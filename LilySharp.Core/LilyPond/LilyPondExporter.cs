@@ -442,6 +442,13 @@ public sealed partial class LilyPondExporter
         public readonly HashSet<int> CircledNientes = new();
         public readonly HashSet<int> NienteEnds = new();
 
+        /// <summary>The hairpins the page ended in another voice of their staff
+        /// (<see cref="CollectHairpinsEndedInAnotherVoice"/>), by the source position of their own
+        /// voice's item at that moment: the items that begin there, and the items sounding
+        /// through it with the time from their start.</summary>
+        public readonly HashSet<int> HairpinStopsOn = new();
+        public readonly Dictionary<int, Fraction> HairpinStopsInside = new();
+
         /// <summary>Diagnostics collected while exporting (constructs dropped because they
         /// are deprecated or out of scope, and the like). Not fatal.</summary>
         public readonly List<string> Warnings = new();
@@ -652,6 +659,8 @@ public sealed partial class LilyPondExporter
         CollectGraceSync(tree, render);
         // Before the part variables too: a niente's hairpin is written with its circled tip.
         CollectNiente(tree, render);
+        // ...and a hairpin the page ends in another voice its `\!`.
+        CollectHairpinsEndedInAnotherVoice(tree, render);
         // ...and the @cross notes write \change Staff.
         CollectCrossTargets(tree, render);
         // ...and the @arpeggio(cross) chords their \once \set, the chords below their \arpeggio.

@@ -1042,8 +1042,8 @@ public sealed partial class LilyPondExporter
         string pitch = EmitMusicPitch(n.Pitch);
         var (harmonic, harmonicString) = NaturalHarmonic(n);
         // `cis?4` / `cis!4`: the accidental marks stand between the pitch and the duration.
-        return prefix + harmonic + pitch + AccidentalMarks(n.Articulations)
-            + EmitEventDuration(n.Duration) + trem + ArpeggioFromAbove(n) + harmonicString + suffix
+        return HairpinStopInside(n) + prefix + harmonic + pitch + AccidentalMarks(n.Articulations)
+            + EmitEventDuration(n.Duration) + trem + ArpeggioFromAbove(n) + harmonicString + suffix + HairpinStopOn(n)
             + SyllabicBeamMarks(n);
     }
 
@@ -1115,7 +1115,7 @@ public sealed partial class LilyPondExporter
     {
         var (prefix, suffix) = SplitAttachments(Semantics.ArticulationRuns.WithCovering(q, q.Articulations));
         string trem = q.Tremolo is { } t ? t.Text : "";
-        string body = prefix + "q" + EmitEventDuration(q.Duration) + trem + ArpeggioFromAbove(q) + suffix;
+        string body = HairpinStopInside(q) + prefix + "q" + EmitEventDuration(q.Duration) + trem + ArpeggioFromAbove(q) + suffix + HairpinStopOn(q);
 
         // ⚠️ Lily#'s q takes octave marks and LilyPond's does not, so a displaced q
         // has to be SAID a different way: the chord is written out at its new octave.
@@ -1313,7 +1313,7 @@ public sealed partial class LilyPondExporter
             return compress + prefix + "R" + Music.BarRest.LilyPondDuration(_bars.BarLength)
                 + mmr + suffix;
         }
-        return compress + prefix + r.RestToken.Text + EmitEventDuration(r.Duration) + mmr + suffix;
+        return HairpinStopInside(r) + compress + prefix + r.RestToken.Text + EmitEventDuration(r.Duration) + mmr + suffix + HairpinStopOn(r);
     }
 
     /// <summary>
@@ -1641,7 +1641,7 @@ public sealed partial class LilyPondExporter
         if (c.HasTiedMembers)
             chordArts = chordArts.Where(a => a is not TieSyntax).ToList();
         var (prefix, suffix) = SplitAttachments(Semantics.ArticulationRuns.WithCovering(c, chordArts));
-        return HeldHeadPositions(c) + prefix + sb.ToString() + ArpeggioFromAbove(c) + suffix + SyllabicBeamMarks(c) + memberFrames;
+        return HairpinStopInside(c) + HeldHeadPositions(c) + prefix + sb.ToString() + ArpeggioFromAbove(c) + suffix + HairpinStopOn(c) + SyllabicBeamMarks(c) + memberFrames;
     }
 
     /// <summary>
@@ -2068,11 +2068,13 @@ public sealed partial class LilyPondExporter
     ///   'DecrescendoEvent / 'CrescendoEvent START;
     /// LILYPOND-REF: ly/spanners-init.ly:56-60 endcresc = make-span-event STOP, and cresc /
     ///   dim / decresc = make-music … 'span-type 'text.
-    /// ⚠️ No <c>\!</c> is synthesised: Lily#'s hairpin ends at the next dynamic or hairpin on
-    ///   its staff (HairpinEngraver.DetectHairpins) exactly as LilyPond's does, and where
+    /// ⚠️ No <c>\!</c> is synthesised HERE: Lily#'s hairpin ends at the next dynamic or hairpin
+    ///   of its voice (HairpinEngraver.DetectHairpins) exactly as LilyPond's does, and where
     ///   neither follows Lily# runs the wedge to the next bar (that engraver's own rule,
     ///   declared there) while LilyPond warns "unterminated crescendo" and draws none —
     ///   that book's twin is not the page, and the warning is LilyPond's to give.
+    ///   A hairpin the page ends in ANOTHER voice of its staff does take one, on its own
+    ///   voice's note (<see cref="CollectHairpinsEndedInAnotherVoice"/>).
     /// </summary>
     /// <remarks>
     /// An explicit side (<c>@f.up</c> / <c>@f.down</c>) is written as LilyPond's <c>^</c> / <c>_</c>
