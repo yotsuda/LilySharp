@@ -646,8 +646,8 @@ static void ShowWavHelp()
         voices installed on this machine, NEUTRINO or DiffSinger) and the voice is mixed
         into the file in the instrument's place, as the preview's Export does. A part the
         score also plays on a staff without words sounds both ways. A voice that cannot
-        be sung (no engine set up, syllables that are not kana) leaves the instrument,
-        with a warning. The program is first asked who would sing each `singer` line on
+        be sung (no engine set up) leaves the instrument, with a warning; a Japanese
+        voice rests on a syllable that is not kana (Ah, la, yeah... are sung as kana). The program is first asked who would sing each `singer` line on
         this machine: a line no installed voice can sing (Latin words, where no voice
         sings Latin) is a warning and its part's instrument plays; a line that says a
         gender alone is sung by that gender's voice. `lysc check --singer` asks the same

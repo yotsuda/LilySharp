@@ -105,16 +105,28 @@ public static class SungVoices
             var words = new Dictionary<int, string>();
             var hyphens = new HashSet<int>();
             var phonemes = new Dictionary<int, string>();
+            var asKana = new List<string>();     // "Ah → あぁ": the words of Music.LatinKana's table sung, said once
+            var unsung = new HashSet<int>();
             foreach (var l in lyrics)
-                if (l.Part == part && l.Track == track && words.TryAdd(l.Tick, AsSung(l.Sung ?? l.Text, language)))     // a reading (漢[かん]) sings かん
-                {
-                    if (l.Hyphen)
-                        hyphens.Add(l.Tick);
-                    if (l.Phonemes != null)
-                        phonemes[l.Tick] = l.Phonemes;
-                }
+            {
+                if (l.Part != part || l.Track != track || words.ContainsKey(l.Tick))
+                    continue;
+                // A reading (漢[かん]) sings かん; a word in Latin letters with none, its kana (Ah → あぁ).
+                string said = AsSung(l.Sung ?? l.Text, language, out bool fromTable);
+                words[l.Tick] = said;
+                if (fromTable && $"{l.Text} → {said}" is var pair && !asKana.Contains(pair, StringComparer.Ordinal))
+                    asKana.Add(pair);
+                // Not sung: a syllable with no reading that a voice singing kana cannot sing. A
+                // reading that is not kana is handed to the voice as written (LYS4037).
+                if (language == Japanese && l.Sung == null && said.Length > 0 && !IsKana(said))
+                    unsung.Add(l.Tick);
+                if (l.Hyphen)
+                    hyphens.Add(l.Tick);
+                if (l.Phonemes != null)
+                    phonemes[l.Tick] = l.Phonemes;
+            }
             var line = Line(midi, part!, words);
-            MoveWordsOntoGraces(line, words, hyphens, phonemes);
+            MoveWordsOntoGraces(line, words, hyphens, phonemes, unsung);
 
             // A vowel is not carried into a section that sings no word (owner's report
             // 2026-11-12: a Coda of two bars with no words, right after the last chorus, was
@@ -140,12 +152,29 @@ public static class SungVoices
             }
 
             var sung = new List<(MidiNote Note, int End, string? Lyric, bool Melisma)>();
+            var strange = new List<string>();
+            var strangeAt = new List<int>();     // each one's first note, as the source places it
             bool singing = false;
             int prevEnd = -1;
             MidiNote? prev = null;
             foreach (var (note, end) in line)
             {
-                if (words.TryGetValue(note.StartTick, out var text))
+                if (words.TryGetValue(note.StartTick, out var text) && unsung.Contains(note.StartTick))
+                {
+                    // A syllable a voice that sings kana cannot sing (a word the table does not
+                    // have, a kanji with no reading) is not sung: the voice rests on its note and
+                    // on the notes it holds, and sings the rest (Orecchiante's request 29,
+                    // 2026-11-27). Until then the whole part went to the engine, which refused it,
+                    // and the part fell back to its instrument. The file says where
+                    // (LYS4087, Semantics.UnsungSyllableValidator).
+                    if (!strange.Contains(text, StringComparer.Ordinal))
+                    {
+                        strange.Add(text);
+                        strangeAt.Add(note.SourcePos);
+                    }
+                    singing = false;
+                }
+                else if (text != null)
                 {
                     // ⚠️ An empty text has no observer: the page files no syllable for `_` or a
                     // detached `~` (SungSyllables), so a held note reaches here wordless and is a
@@ -174,8 +203,6 @@ public static class SungVoices
 
             var levels = Levels(sung.Select(s => s.Note).ToList(), sung.Select(s => s.End).ToList(), secondsAt);
             var notes = new List<SungNote>(sung.Count);
-            var strange = new List<string>();
-            var strangeAt = new List<int>();     // each one's first note, as the source places it
             string? syllable = null;    // the last syllable sung, which a held note carries on
             for (int i = 0; i < sung.Count; i++)
             {
@@ -203,16 +230,13 @@ public static class SungVoices
                     duration -= Math.Min(BreathSeconds, duration / 3);
                 notes.Add(new SungNote(start, duration, note.Pitch + 0.5 * note.QuarterBend, lyric, melisma, breath, note.SourcePos, levels[i].Level, levels[i].End, joined && note.Inhale, lyric != null && !melisma && sung[i].Lyric != null && hyphens.Contains(note.StartTick), note.Vibrato, note.VibratoRate, note.Sing,
                     phonemes.GetValueOrDefault(note.StartTick), note.Glide));    // the syllable's note only: a held note (a vowel sung again after a breath too) has its own tick
-                if (lyric != null && language == Japanese && !IsKana(lyric) && !strange.Contains(lyric, StringComparer.Ordinal))
-                {
-                    strange.Add(lyric);
-                    strangeAt.Add(note.SourcePos);
-                }
             }
             var warnings = new List<string>();
             if (strange.Count > 0)
-                warnings.Add($"{strange.Count} syllable(s) are not kana, which the Japanese voice needs: "
+                warnings.Add($"{strange.Count} syllable(s) are not kana and are not sung (a Japanese voice sings kana — write each one's reading, e.g. {strange[0]}[かな]): "
                     + string.Join(" ", strange.Take(8)) + (strange.Count > 8 ? " …" : ""));
+            if (asKana.Count > 0)
+                warnings.Add(SungAsKana + string.Join(", ", asKana.Take(8)) + (asKana.Count > 8 ? ", …" : ""));
             // One voice for each `singer` line on these words, each sung by itself (docs/lyrics-singer-design.md §2).
             var singers = (first.Singer ?? "").Split(Music.LyricSinger.Joiner);
             // The voices of the part's tracks before this one keep their keys: this track's go on from them.
@@ -315,11 +339,20 @@ public static class SungVoices
     /// <c>ろ~う</c>, printed ろ‿う — is sung whole by a Japanese voice: both kana on the note. The
     /// tie is the page's; sent as printed it was "not kana" and the engine refused the part
     /// (owner, 2026-11-13, kaze.lys; the VSQX sings both halves the same way). Other languages
-    /// keep the syllable as written: what their engines make of a tie is theirs to say.</summary>
-    internal static string AsSung(string text, string language)
-        => language == Japanese && text.Length > 1 && text.IndexOfAny(['‿', '~']) >= 0
-            ? text.Replace("‿", "").Replace("~", "")
-            : text;
+    /// keep the syllable as written: what their engines make of a tie is theirs to say.
+    /// A Japanese voice also sings a word in Latin letters with no reading as kana, <c>Ah</c> as
+    /// あぁ (<see cref="Music.LatinKana"/>, Orecchiante's request 29; <paramref name="fromTable"/>);
+    /// a syllable it cannot sing stays as written, for the warning to name.</summary>
+    internal static string AsSung(string text, string language, out bool fromTable)
+    {
+        fromTable = false;
+        return language == Japanese && text.Length > 0 ? Music.LatinKana.Sung(text, out fromTable) ?? text : text;
+    }
+
+    /// <summary>The head of the warning that says which words in Latin letters were sung as kana
+    /// (<see cref="Music.LatinKana"/>) — a notice, said once, and of no place
+    /// (<see cref="Audio.SingerFailure.WithPlace"/>).</summary>
+    public const string SungAsKana = "sung as kana, as no reading is written: ";
 
     /// <summary>Whether <paramref name="note"/> goes on from the note before it across the
     /// silence a cut made: the note before sounds shorter than it is written (a staccato; 25 %
@@ -693,7 +726,7 @@ public static class SungVoices
 
     /// <summary>A leading grace is sung on the syllable of the note it leads to: the word moves to the
     /// run's first note, and the rest of the run and the note itself carry its vowel on.</summary>
-    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes)
+    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, HashSet<int> unsung)
     {
         for (int i = 0; i < line.Count; i++)
         {
@@ -708,6 +741,8 @@ public static class SungVoices
                 words[line[i].Note.StartTick] = word;
                 if (hyphens.Remove(line[main].Note.StartTick))
                     hyphens.Add(line[i].Note.StartTick);
+                if (unsung.Remove(line[main].Note.StartTick))
+                    unsung.Add(line[i].Note.StartTick);
                 if (phonemes.Remove(line[main].Note.StartTick, out var symbols))
                     phonemes[line[i].Note.StartTick] = symbols;
             }

@@ -2,6 +2,10 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
+## Unreleased
+
+- `[singing]` **A Japanese voice sings `Ah`, `Oh~yeah`, `la` and `baby`, and rests on a syllable it cannot sing.** A word in Latin letters with no reading that a Japanese song often sings is sung as kana (`Ah` as あぁ), said once; a reading you write (`Ah[あー]`) still wins. Any other syllable it cannot sing — a word not in that list, a kanji with no reading — is an error in the Problems panel at the syllable (LYS4087), and the voice rests on that note and sings the rest, where one such syllable used to leave the whole part to its instrument.
+
 ## 0.18.0
 
 - `[preview]` **An edit is heard while it plays.** Change the score during playback and it plays on from where it is with the change — the whole score, A to B, or round and round with Repeat (which waited for its next round). Rewriting a `midiInstrument` (or an instrument) does not even restart: the ringing notes ring on and the part takes its new sound at once. An edit that changes nothing heard, a comment, leaves the playback alone.

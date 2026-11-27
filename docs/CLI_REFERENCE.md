@@ -364,8 +364,9 @@ that drives the singing engines installed on the machine, NEUTRINO or a DiffSing
 bundles none of it), and each voice is mixed into the file from the score's zero **in the
 instrument's place**, as the preview and its Export sing (`docs/singing-design.md` §3, §5). A
 part the score also **plays**, on a staff with no words under it, sounds both ways. Where the
-engine cannot sing a part — no engine set up, syllables that are not kana — its instrument plays
-and a warning says why. `--voice` names the engine's voice as `engine/name` (`neutrino/MERROW`,
+engine cannot sing a part — no engine set up — its instrument plays and a warning says why. A
+Japanese voice sings a few words in Latin letters as kana (`Ah` as あぁ) and rests on a syllable
+it cannot sing (a warning names them; `lysc check` says where, LYS4087). `--voice` names the engine's voice as `engine/name` (`neutrino/MERROW`,
 `diffsinger/TIGER`); without it the program's default sings. Where the engines and voices are is
 Cantoria's own configuration (its environment variables or `cantoria.json`).
 

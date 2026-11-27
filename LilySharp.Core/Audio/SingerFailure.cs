@@ -169,5 +169,5 @@ public static class SingerFailure
     /// <summary>A voice's own warning (<see cref="Midi.SungVoice.Warnings"/>) with where its
     /// first syllable stands (<see cref="Midi.SungVoice.WarningAt"/>).</summary>
     public static string WithPlace(string warning, string? place)
-        => place == null ? warning : $"{warning} — the first at {place}";
+        => place == null || warning.StartsWith(Midi.SungVoices.SungAsKana, StringComparison.Ordinal) ? warning : $"{warning} — the first at {place}";
 }

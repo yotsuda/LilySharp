@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 68 | 観測者がゼロだと自認しているもの |
-| `OWN` | 489 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **618** | |
+| `OWN` | 490 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **619** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -254,7 +254,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（489 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（490 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -368,6 +368,8 @@
 - **`DrumPatterns`** LILYSHARP-OWN (owner's request 2026-10-11): LilyPond ships no pattern library. Every body
 ### `LilySharp.Core/Music/Harmonics.cs`
 - **`Harmonics.ArtificialSounding`** LILYSHARP-OWN: LilyPond's \harmonic changes the head and nothing else —
+### `LilySharp.Core/Music/LatinKana.cs`
+- **`LatinKana`** LILYSHARP-OWN: LilyPond sings nothing.
 ### `LilySharp.Core/Music/LyricReading.cs`
 - **`LyricReading`** that says how it is sung. LILYSHARP-OWN: LilyPond prints lyrics and sings nothing.
 - **`LyricReading.Phonemes`** table has — is sung by the voice's own symbols. LILYSHARP-OWN: LilyPond sings nothing.

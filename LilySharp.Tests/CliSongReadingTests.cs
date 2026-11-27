@@ -185,6 +185,7 @@ public sealed class CliSongReadingTests : IDisposable
         // and a syllable that ends its word has three elements, as before.
         string song = Write("words.lys", """
             tempo 120
+            language english
             part melody { clef treble  instrument soprano }
             section A {
               melody { c'4 d e f | g a( b) c'' | }

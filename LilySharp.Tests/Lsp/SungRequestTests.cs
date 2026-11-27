@@ -129,7 +129,7 @@ public class SungRequestTests
         Assert.Equal("singer sings verse on melody", text[voice.SingerStart!.Value..voice.SingerEnd!.Value]);
         Assert.Equal(text.IndexOf("c4 a8 r", StringComparison.Ordinal), voice.WarningAt);
         Assert.Equal("line 6 (section A, bar 2)", voice.WarningPlace);
-        Assert.Equal("1 syllable(s) are not kana, which the Japanese voice needs: kon — the first at line 6 (section A, bar 2)", Assert.Single(voice.Warnings));
+        Assert.Equal("1 syllable(s) are not kana and are not sung (a Japanese voice sings kana — write each one's reading, e.g. kon[かな]): kon — the first at line 6 (section A, bar 2)", Assert.Single(voice.Warnings));
     }
 
     // Owner's decisions 2026-11-12: how the voice sings is written on its singer line after
@@ -445,7 +445,7 @@ public class SungRequestTests
             time 4/4
             part melody { clef treble  section A { c'4 d e f | g a b c' | } }
             lyrics first { section A { か え る の | う た が き | } }
-            lyrics chosen { section A { frog frog frog frog | | } }
+            lyrics chosen language english { section A { frog frog frog frog | | } }
             singer "diffsinger/TIGER" sings chosen
             form { A }
             score { staff melody  lyrics chosen on melody }
@@ -490,7 +490,7 @@ public class SungRequestTests
             section Chorus {
               her { g'4 a | b c' | }
               bass { g,2 | c,2 | }
-              lyrics words { a ve ma ri | }
+              lyrics words { あ べ ま り | }
             }
             section Coda {
               her { c'2 | }

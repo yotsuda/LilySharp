@@ -1802,6 +1802,12 @@ public static class DiagnosticCodes
     /// it (<c>Semantics.StruckNoteValidator</c>).</summary>
     public const string TieFromAStruckNote = "LYS4086";
 
+    /// <summary>Error: a syllable a <c>singer</c> line sings in Japanese that a voice singing kana
+    /// cannot sing — a word in Latin letters not in <c>Music.LatinKana</c>'s table, a kanji with
+    /// no reading (Orecchiante's request 29, 2026-11-27). The voice rests on its note
+    /// (<c>Semantics.UnsungSyllableValidator</c>).</summary>
+    public const string UnsungSyllable = "LYS4087";
+
     /// <summary>Error: a span end whose name is not the one the span was opened with —
     /// <c>@8va … @!15ma</c> (owner's decision 2026-10-28: a span is closed by its own name;
     /// <c>Semantics.SpanNames</c>). The quick fix writes the start's name.</summary>

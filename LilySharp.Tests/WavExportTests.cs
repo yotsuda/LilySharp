@@ -197,10 +197,10 @@ public sealed class WavExportTests : IDisposable
     {
         // The owner's alto: NEUTRINO's "Failed to load phrase data", and a syllable that is not kana.
         var singer = new FakeSinger { Error = "Failed to load phrase data" };
-        string book = SungBook().Replace("か き く け", "か la く け");
+        string book = SungBook().Replace("か き く け", "か Wheee く け");
         var (_, result) = Export(book, singer);
 
-        Assert.Contains("melody: 1 syllable(s) are not kana, which the Japanese voice needs: la — the first at line 4 (section A, bar 1)", result.Warnings);
+        Assert.Contains("melody: 1 syllable(s) are not kana and are not sung (a Japanese voice sings kana — write each one's reading, e.g. Wheee[かな]): Wheee — the first at line 4 (section A, bar 1)", result.Warnings);
         Assert.Contains(result.Warnings, w => w.StartsWith("melody (singer sings verse on melody, line 5) is not sung: NEUTRINO could not make a phrase out of the notes it was given", StringComparison.Ordinal)
             && w.Contains("Its instrument plays instead. Look first at line 4 (section A, bar 1).", StringComparison.Ordinal)
             && w.EndsWith("The engine said: Failed to load phrase data", StringComparison.Ordinal));

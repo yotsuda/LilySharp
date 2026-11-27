@@ -162,6 +162,11 @@ describe('the words a voice will not sing', () => {
         assert.deepEqual(wordsProblems({ ...alto, Warnings: [warning] }, TEXT), []);     // no place: the status bar's alone
         assert.deepEqual(wordsProblems(alto, TEXT), []);
     });
+    it('leave out the notice of the words sung as kana (Orecchiante\'s request 29)', () => {
+        const notice = 'sung as kana, as no reading is written: Ah → あぁ';
+        const problems = wordsProblems({ ...alto, Warnings: ['1 syllable(s) are not kana and are not sung', notice], WarningAt: strange }, TEXT);
+        assert.deepEqual(problems.map(p => p.message), ['alt: 1 syllable(s) are not kana and are not sung']);
+    });
 });
 
 describe('the Problems panel\'s voices', () => {

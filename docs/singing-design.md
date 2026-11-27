@@ -140,6 +140,18 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   track, `japanese` when nothing is written (`Music.LyricLanguage`); the voice's `Language` is
   its first words' tag, and only Japanese words are checked for kana. Otherwise the score is
   passed as it is and the engine answers that it cannot sing it (NEUTRINO: kanji, romaji).
+  **Latin letters under a Japanese voice** (Orecchiante's request 29, 2026-11-27; owner: "Ah failed
+  the voice — let the voice side sing it", then "put the error on the lyrics line"): a syllable with
+  no reading is sung as kana when each of its elision halves is kana or a word of a small table
+  (`Music.LatinKana`, Orecchiante's `Kana.Sung`: ah → あぁ, oh → おぅ, yeah → いぇー, baby → べいびー …;
+  the marks around a word dropped, full-width letters folded, `Oh~yeah` → おぅいぇー on one note),
+  said once (`SungVoices.SungAsKana`, a notice of no place). A reading still wins. Any other
+  syllable with no reading that is not kana (a word not in the table, a kanji) is NOT SUNG: the
+  voice rests on its note and on the notes it holds, and sings the rest — the whole part used to go
+  to the engine, which refused it, and the part fell back to its instrument. The file says where:
+  LYS4087, an error at the syllable (`Semantics.UnsungSyllableValidator`, words a singer line sings
+  in Japanese). A reading that is not kana is still handed to the voice as written (LYS4037).
+  `lysc timeline`'s `sung` follows: it is what is sung (`Ah` there is あぁ).
 - **Singer** (session 1168): `singer "…"` on the part, the track or the score's row, the nearest
   winning (`Music.LyricSinger`, `SungVoice.Singer`). Lily# carries the string; the Cantoria
   extension resolves it (`resolveSinger`: the named voice when installed, else the default voice of

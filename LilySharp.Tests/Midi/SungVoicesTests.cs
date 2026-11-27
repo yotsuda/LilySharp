@@ -64,7 +64,7 @@ public class SungVoicesTests
     [Fact]
     public void AHyphen_SaysTheNextSyllableIsOfTheSameWord()
     {
-        var notes = Assert.Single(Voices(Book("c'4 d | e f |", "Twin- kle | lit- tle |"))).Notes;
+        var notes = Assert.Single(Voices(Book("c'4 d | e f |", "Twin- kle | lit- tle |", head: "language english"))).Notes;
         Assert.Equal(new[] { true, false, true, false }, notes.Select(n => n.Hyphen));
         Assert.Equal(new[] { "Twin", "kle", "lit", "tle" }, notes.Select(n => n.Lyric));
     }
@@ -72,7 +72,7 @@ public class SungVoicesTests
     [Fact]
     public void AHyphen_MovesWithItsSyllableOntoAGrace()
     {
-        var notes = Assert.Single(Voices(Book("grace { d'16 } c'4 d | e f |", "Twin- kle | lit- tle |"))).Notes;
+        var notes = Assert.Single(Voices(Book("grace { d'16 } c'4 d | e f |", "Twin- kle | lit- tle |", head: "language english"))).Notes;
         Assert.True(notes[0].Hyphen);       // the grace took the syllable
         Assert.False(notes[1].Hyphen);      // its note carries the vowel on
     }
@@ -258,7 +258,7 @@ public class SungVoicesTests
         var voice = Assert.Single(Voices(Book(YukiMusic, YukiWords)));
         // や runs straight into こん across the bar line: no breath there; こ is followed by a rest.
         Assert.Equal(new[] { false, false, false, false, false, true }, voice.Notes.Select(n => n.Breath));
-        var two = Assert.Single(Voices(Book("c'4 r | d4 e |", "a | b c |")));
+        var two = Assert.Single(Voices(Book("c'4 r | d4 e |", "a | b c |", head: "language english")));
         Assert.Equal(new[] { true, false, true }, two.Notes.Select(n => n.Breath));
     }
 
@@ -266,7 +266,7 @@ public class SungVoicesTests
     public void ASlurredNote_TakesNoSyllable_AndIsAMelisma()
     {
         // LilyPond's \lyricsto: the notes inside the slur take none (the words are per bar).
-        var voice = Assert.Single(Voices(Book("c'4( d) | e f |", "la | la la |")));
+        var voice = Assert.Single(Voices(Book("c'4( d) | e f |", "la | la la |", head: "language english")));
         Assert.Equal(new[] { "la", null, "la", "la" }, voice.Notes.Select(n => n.Lyric));
         Assert.Equal(new[] { false, true, false, false }, voice.Notes.Select(n => n.Melisma));
     }
@@ -274,7 +274,7 @@ public class SungVoicesTests
     [Fact]
     public void AChord_SingsItsTopNote()
     {
-        var voice = Assert.Single(Voices(Book("<c' e' g'>4 r | <d' f'>2 |", "a | b |", head: "octave absolute")));
+        var voice = Assert.Single(Voices(Book("<c' e' g'>4 r | <d' f'>2 |", "a | b |", head: "octave absolute\nlanguage english")));
         Assert.Equal(new double[] { 67, 65 }, voice.Notes.Select(n => n.Pitch));
         Assert.Equal(new[] { "a", "b" }, voice.Notes.Select(n => n.Lyric));
     }
@@ -282,15 +282,16 @@ public class SungVoicesTests
     [Fact]
     public void NotesAfterTheWordsRanOut_AreNotSung_PastARest()
     {
-        var voice = Assert.Single(Voices(Book("c'4 d | r e | f g |", "a b |")));
+        var voice = Assert.Single(Voices(Book("c'4 d | r e | f g |", "a b |", head: "language english")));
         Assert.Equal(new[] { "a", "b" }, voice.Notes.Select(n => n.Lyric));
     }
 
     [Fact]
-    public void SyllablesThatAreNotKana_AreSung_AndSaidInAWarning()
+    public void SyllablesThatAreNotKana_AreNotSung_AndSaidInAWarning()
     {
+        // Until Orecchiante's request 29 (2026-11-27) 雪 went to the engine, which refused the part.
         var voice = Assert.Single(Voices(Book("c'4 d | e2 |", "雪 や | こ |")));
-        Assert.Equal(new[] { "雪", "や", "こ" }, voice.Notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { "や", "こ" }, voice.Notes.Select(n => n.Lyric));
         var warning = Assert.Single(voice.Warnings);
         Assert.Contains("雪", warning);
         Assert.DoesNotContain("や", warning);
@@ -607,9 +608,9 @@ public class SungVoicesTests
     [Fact]
     public void ASyllableThatIsNotKana_SaysWhereItsNoteIs()
     {
-        string book = Book("c'4 d' | e' f' |", "ゆ き | la ら |");
+        string book = Book("c'4 d' | e' f' |", "ゆ き | Wheee ら |");     // `la` is sung as ら since Orecchiante's request 29
         var voice = Assert.Single(Voices(book));
-        Assert.Contains("la", Assert.Single(voice.Warnings));
+        Assert.Contains("Wheee", Assert.Single(voice.Warnings));
         Assert.Equal(book.IndexOf("e' f'", StringComparison.Ordinal), voice.WarningAt);
     }
 

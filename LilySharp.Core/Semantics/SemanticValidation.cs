@@ -90,6 +90,7 @@ public static class SemanticValidation
         new FormDeclarationValidator(),// at most one structure per scope
         new LyricSyllableValidator(),       // more syllables than notes
         new LyricReadingKanaValidator(),    // a reading that is not kana, in Japanese words
+        new UnsungSyllableValidator(),      // a syllable a Japanese voice cannot sing, in words a singer line sings
         new TrackNeedsSectionsValidator(),  // by-part lyrics/chords track must use sections
         new LyricSingsValidator(),          // sings bindings: unknown target / conflict / attachment
         new ChordForValidator(),            // chord-track `for`: unknown part / conflict

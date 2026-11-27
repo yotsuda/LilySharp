@@ -448,12 +448,17 @@ export function unsungSyllableNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 
         : `${sungKey(voice)} is not sung: ${who} has no sound for the syllable "${unsung.syllable}" (line ${line}). Write other words there, or give the singer line another voice.`;
 }
 
-/** The warnings the server gives of a voice's words (syllables that are not kana), each on the
+/** The head of Core's notice of the words in Latin letters a Japanese voice sang as kana
+ *  (`Midi.SungVoices.SungAsKana`): a notice of no place, said once and not a problem. */
+export const SUNG_AS_KANA = 'sung as kana, as no reading is written: ';
+
+/** The warnings the server gives of a voice's words (syllables that are not kana, not sung), each on the
  *  note its first such syllable stands under; none where the server names no place. */
 export function wordsProblems(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Warnings' | 'WarningAt'>, text: string): VoiceProblem[] {
     const at = voice.WarningAt;
     if (typeof at !== 'number' || at < 0 || at >= text.length) { return []; }
-    return (voice.Warnings ?? []).map(w => ({ start: at, end: wordEnd(text, at), message: `${sungKey(voice)}: ${w}` }));
+    return (voice.Warnings ?? []).filter(w => !w.startsWith(SUNG_AS_KANA))
+        .map(w => ({ start: at, end: wordEnd(text, at), message: `${sungKey(voice)}: ${w}` }));
 }
 
 /**

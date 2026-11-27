@@ -32,7 +32,7 @@ public class SingerLineTests
         part m { clef treble }
         section A { m { c'2 d | } }
         lyrics ja { あ い | }
-        lyrics en { la la | }
+        lyrics en language english { la la | }
         form { A }
 
         """;
