@@ -98,7 +98,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Join Bars in Pairs（Orecchiante の依頼 21・オーナー決定 2026-11-21・第1342）＝実装済み**（`docs/join-bars-design.md`）。依頼 22（同じ和音 1 つずつの組は `C`）は第1346 `f81f8cd28`。残りは実機（`MANUAL-CHECKS`「Join Bars in Pairs」＝Ctrl+Z で 2 つのファイルが戻る・録音と小節の頭がそろう）と Orecchiante の確認。
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
-- **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で録音を鳴らす）は open**。
+- **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で m4a を鳴らす）＝`f0293ac2c`**（AudioToolbox・Mac で未実行＝CI の `macos-recording` と MANUAL-CHECKS）。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
@@ -122,12 +122,10 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **作曲ガイダンスの改善＝クローズ（オーナー決定 2026-11-02・第1042）**: 「ユーザーが使う機会が少ない機能にかなり投資している。どうしても入れるべき内容でなければクローズして別の課題へ」。**講評のループと検査の追加を、オーナーが言うまで再開しない・提案しない。** 入れなかったもの: W3（section の中の急な落ち込み・試作は Lab `sessions/p1042/proto-w3.ps1`）。未調査のまま: 書き込みの後の再提案で差し戻しが最初からやり直しになる動き。
 - **作曲ガイダンスの流れ・検査の一覧・差し戻しの規則・講評の手順・残りは `docs/compose-in-chat-design.md`**（第1042 でクローズ＝上の行。講評の手順の控えは ARCHIVE「§1.0 から移した閉じた段落（2026-11-18）」）。
 - **人間の曲のレビュー（オーナーの設計 2026-10-30）＝第1038 で §6 の 1〜4 を実装**: ツールとコマンドは実物の VS Code で確認済み。残りは Copilot の AI の振る舞い（MANUAL-CHECKS C55）・目視（C56）・§6-5（消音・頼まれてから）。設計との差は **`docs/review-tool-design.md` §7**（`what` と `fix.say` が 1 文のまま・`fix.edit`／`ask` なし）。
-- **コード図の文法の整理＝第1036 で実装済（§1.1 第1036）**: 残りは MANUAL-CHECKS §2.2 の `[ ]`（実機）だけ。旧綴りの本は普通の語のエラー＝Claude は直さない（全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」）。
 - **OMR の読みを AI で直す＝M1〜M3 実装済・実機未確認**（MANUAL-CHECKS §5 B9〜B11・設計は `docs/omr-ai-fix-design.md`・照合の lysc は VSIX の `server` に同梱済＝§1.1 第975。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」）。
 - **GitHub Pages の OMR デモ動画の撮影＝ユーザーのタスク（第961）**: `site/videos/SHOTLIST.md` の 16・17。置き場は `site/scan-body.html` の `figure.demo-video[data-pending]`（置いたら `data-pending` を外す）。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
 - **学習セットと Pages＝`docs/HANDOFF-LEARNING.md`**（レッスン 12 本・Pages の段 1〜4 は全部済＝判断待ちは無い・細かい残りはそこ。第910 が「段 1／3 済・判断待ち」の古い記述を直した）。
 - **プレビューの音源＝第901 で SoundFont シンセ（`docs/playback-design.md`）**: 音源は同梱しない（2026-10-12 決定・既定は OS の GM バンク）。LSP からの MIDI 出力は第911（Windows は網で実走・**mac／Linux は未実走＝MANUAL-CHECKS §3.5**）。`lysc wav` は第916・エディタの Export に第1030 で接続（C44 未確認）。`midiChannel` は要るときに。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
-- **VS Code の手動確認＝第909 で 107 / 107 済**（手順と期待は `editors/vscode/MANUAL-CHECKS.md`・次の版で足した項目は `[ ]` から。ステップのキーは Ctrl+Shift+↑↓＝調の次の音・Ctrl+Shift+PgUp/PgDn＝オクターブ。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」）。
 - OMR の床 `OMR_MIN_VERSION` 0.4.0。手動確認の `[ ]` は MANUAL-CHECKS §3.6・§3.5 末尾。CHANGELOG は両方の `## Unreleased` に書き release 時に版番号へ（`RELEASING.md` §3）。Lab の本の警告は直さない（ユーザー決定 2026-10-17）。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
 - ⚠️ **quartet の bar 25 の tempo mark の越境は段割れの差（T7 の族）**＝LP の MetronomeMark も右余白へ押し戻さない（第642）
 - **U9 ユーザー報告 `space.lys` の小節頭の余白＝保留（ユーザー判断「一旦この件は忘れて」・第477）**。4 通りすべてで再現せず LP とも同比率（Lab `sessions/p477/`）。⚠️ **毒は今後も同じフォルダで回してよい**（ユーザー決定）＝毒の最中のビルドはユーザー側で避ける
@@ -160,7 +158,8 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 / 0 / 2 / 18523。
 - `4db5bff7b`: Orecchiante の依頼 29。日本語の歌声は読みのない英字を表（`Music.LatinKana`）のかなで歌い 1 度知らせる。表にない英字・読みのない漢字は休み＋LYS4087（エラー）。かなでない読みは今までどおり（LYS4037）。網 `LatinKanaTests` 21・毒 9 本赤。英語を既定の日本語で歌わせていた網 9 本と GRAMMAR_FOR_LLM の例 2 つに `language english`（MIDI の読み込みは言語を持たない＝`MidiImportTests` は LYS4087 を除く）。`koyoi.lys` を neutrino/NAKUMO が歌い切った（Lab `p1401/probe`）。
 - `-End` の full で `IncludeFilesTests.ABooksInclude_SavedAgain…` が 1 度赤（単独 3/3 緑）と §1 の字数（削った）。
-- 次: Orecchiante の依頼 31（macOS・この機械に Mac は無い）。
+- `f0293ac2c`: 依頼 31。LSP が macOS で m4a・mp4・aac を AudioToolbox で解読（`AppleRecordingDecoder`・頭は切らない）、wma は Windows だけ（右クリックの when も）。`audioReader` は platform を取る。拡張子なしの `path` は `cp.spawn`（shell なし）で走る＝読んで確かめた。CI に macOS で `RecordingDecoderTests` だけ回す job（push 後に初めて走る）。
+- 次: REQUESTS に open は無い（29・31 は Orecchiante の done 待ち）。
 
 ## 以下は第1400セッションの経緯
 
