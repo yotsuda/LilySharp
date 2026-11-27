@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 68 | 観測者がゼロだと自認しているもの |
-| `OWN` | 490 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **619** | |
+| `OWN` | 491 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **620** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -26,7 +26,7 @@
 | `LilySharp.Core/Midi/MidiExporter.cs` | 20 |
 | `LilySharp.Core/Svg/Layout/ProseBand.cs` | 19 |
 | `LilySharp.Core/Svg/Layout/MultiStaffLayouter.cs` | 16 |
-| `LilySharp.Core/Svg/EngravingDefaults.cs` | 12 |
+| `LilySharp.Core/Svg/EngravingDefaults.cs` | 13 |
 | `LilySharp.Core/Svg/Collector/MeasureCollector.cs` | 11 |
 | `LilySharp.Core/Svg/Layout/SkylineBuilder.cs` | 10 |
 | `LilySharp.Core/Rendering/SharedRenderer.Overlays.cs` | 9 |
@@ -254,7 +254,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（490 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（491 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -613,6 +613,7 @@
 - **`EngravingDefaults.LedgerCapacity`** LILYSHARP-OWN: a buffer size, not a quantity — LilyPond's vector grows as it fills.
 - **`EngravingDefaults.HeadTakesLedgers`** (owner's report 2026-10-12). LILYSHARP-OWN: LilyPond's \improvisationOn slashes
 - **`EngravingDefaults.MinStemLength`** LILYSHARP-OWN: a 5-half-space floor with no single named LP constant behind it.
+- **`EngravingDefaults.TabGraceHeadCenterOffset`** LILYSHARP-OWN, as is: LilyPond centres a TabNoteHead
 - **`EngravingDefaults.StaffMiddle`** LILYSHARP-OWN: a frame, not a quantity. LilyPond has no counterpart to look up
 - **`EngravingDefaults.NoteheadHalfHeight`** ⚠️ LILYSHARP-OWN: A NOMINAL HALF-HEAD, NOT THE GLYPH'S. LilyPond has no such constant —
 - **`EngravingDefaults.RestHeight`** ⚠️ LILYSHARP-OWN: ONE NOMINAL BOX FOR EVERY REST, WHICH LILYPOND DOES NOT HAVE. There a

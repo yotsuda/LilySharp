@@ -38,10 +38,10 @@
   <text x="21.86" y="33.03" font-size="2.80" text-anchor="middle" data-pos="523">7</text>
   <text x="24.63" y="34.52" font-size="2.80" text-anchor="middle" data-pos="529">13</text>
   <text x="29.08" y="33.05" font-size="2.80" text-anchor="middle" data-pos="549">12</text>
-  <line x1="8.59" y1="29.06" x2="25.88" y2="29.06" stroke="#000000" stroke-width="0.100"/>
-  <line x1="27.11" y1="29.06" x2="31.62" y2="29.06" stroke="#000000" stroke-width="0.100"/>
-  <line x1="8.59" y1="30.56" x2="18.66" y2="30.56" stroke="#000000" stroke-width="0.100"/>
-  <line x1="19.89" y1="30.56" x2="31.62" y2="30.56" stroke="#000000" stroke-width="0.100"/>
+  <line x1="8.59" y1="29.06" x2="26.34" y2="29.06" stroke="#000000" stroke-width="0.100"/>
+  <line x1="27.57" y1="29.06" x2="31.62" y2="29.06" stroke="#000000" stroke-width="0.100"/>
+  <line x1="8.59" y1="30.56" x2="19.12" y2="30.56" stroke="#000000" stroke-width="0.100"/>
+  <line x1="20.34" y1="30.56" x2="31.62" y2="30.56" stroke="#000000" stroke-width="0.100"/>
   <line x1="8.59" y1="32.06" x2="21.08" y2="32.06" stroke="#000000" stroke-width="0.100"/>
   <line x1="22.65" y1="32.06" x2="27.51" y2="32.06" stroke="#000000" stroke-width="0.100"/>
   <line x1="30.66" y1="32.06" x2="31.62" y2="32.06" stroke="#000000" stroke-width="0.100"/>
@@ -52,8 +52,8 @@
   <path d="M 24.55,19.11 C 25.42,17.95 27.77,17.50 29.00,18.26 C 27.79,17.62 25.44,18.06 24.55,19.11 Z" stroke="#000000" stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round" data-pos="533"/>
   <path d="M 17.78,34.79 C 19.21,35.31 21.25,34.59 22.04,33.29 C 21.29,34.70 19.25,35.42 17.78,34.79 Z" stroke="#000000" stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round" data-pos="507"/>
   <path d="M 24.97,34.79 C 26.43,35.35 28.59,34.62 29.42,33.29 C 28.63,34.73 26.47,35.46 24.97,34.79 Z" stroke="#000000" stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round" data-pos="533"/>
-  <text x="19.27" y="31.33" font-size="2.22" text-anchor="middle" data-pos="509">0</text>
-  <text x="26.49" y="29.83" font-size="2.22" text-anchor="middle" data-pos="535">0</text>
+  <text x="19.73" y="31.33" font-size="2.22" text-anchor="middle" data-pos="509">0</text>
+  <text x="26.95" y="29.83" font-size="2.22" text-anchor="middle" data-pos="535">0</text>
   <rect x="12.14" y="16.72" width="2.75" height="2.74" fill="#FFFFFF" stroke="#000000" stroke-width="0.100" data-pos="484"/>
   <text x="13.52" y="19.11" font-size="2.77" text-anchor="middle" data-pos="484">A</text>
   </g>

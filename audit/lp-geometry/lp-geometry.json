@@ -2407,15 +2407,15 @@
       "probe": "tab-grace-slur.ly",
       "score": "TGH",
       "lilypond": -1.2388267106111481,
-      "residual": -0.440198267,
-      "why": "Since session 730 (see slur.tab.grace.hand.span); -0.509 until session 731's digit spacing. Not decomposed: the run is still longer than LilyPond's by the ratified larger digits (slur.tab.up.string-to-attachment), and the bow lies lower with it. RE-MEASURED session 780 with the regular fret face: -0.440198 (was -0.442584 with the bold face)."
+      "residual": -0.400920362,
+      "why": "Since session 730 (see slur.tab.grace.hand.span); -0.509 until session 731's digit spacing. Not decomposed: the run is still longer than LilyPond's by the ratified larger digits (slur.tab.up.string-to-attachment), and the bow lies lower with it. RE-MEASURED session 780 with the regular fret face: -0.440198 (was -0.442584 with the bold face). Session 1402: a grace number stands under its grace head's centre (EngravingDefaults.TabGraceHeadCenterOffset), no longer on its column, so the bow starts 0.46 further right: -0.400920 (was -0.440198)."
     },
     "slur.tab.grace.hand.span": {
       "probe": "tab-grace-slur.ly",
       "score": "TGH",
       "lilypond": 1.0722157275417576,
-      "residual": 0.363031056,
-      "why": "Since session 730 a tab slur bound on a grace column is drawn (it was skipped): the grace's own digit, DOWN when it starts in grace time (score-grace-settings). Since session 731 a TAB-only grace column is spaced by its digits (SpacingRules.GraceColumns, see grace.tab.to-main), no longer by the notation grace's flagged reach (0.655 until then). What is left is the digit size: Lily#'s tab digits are the ratified larger ones (slur.tab.up.string-to-attachment), so the grace digit's half and the main digit's left reach are wider than LilyPond's. RE-MEASURED session 780 with the regular fret face: 0.363031 (was 0.363014 with the bold face)."
+      "residual": 0.195025095,
+      "why": "Since session 730 a tab slur bound on a grace column is drawn (it was skipped): the grace's own digit, DOWN when it starts in grace time (score-grace-settings). Since session 731 a TAB-only grace column is spaced by its digits (SpacingRules.GraceColumns, see grace.tab.to-main), no longer by the notation grace's flagged reach (0.655 until then). What is left is the digit size: Lily#'s tab digits are the ratified larger ones (slur.tab.up.string-to-attachment), so the grace digit's half and the main digit's left reach are wider than LilyPond's. RE-MEASURED session 780 with the regular fret face: 0.363031 (was 0.363014 with the bold face). Session 1402: a grace number stands under its grace head's centre (EngravingDefaults.TabGraceHeadCenterOffset), no longer on its column, so the bow starts 0.46 further right: 0.195025 (was 0.363031), the acciaccatura's span."
     },
     "slur.tab.grace.acciaccatura.string-to-attachment": {
       "probe": "tab-grace-slur.ly",

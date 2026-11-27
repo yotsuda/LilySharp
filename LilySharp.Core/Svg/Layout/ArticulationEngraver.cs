@@ -1109,9 +1109,11 @@ internal static class ArticulationEngraver
                     tabBendStaff = ts;
                 // The fret digit sits a TabHeadCenterOffset right of the note column
                 // (see EngravingDefaults) — the gesture hangs off the digit, not the column.
-                // A GRACE digit is centred ON its column (SharedRenderer.TabGraceDigits).
-                double noteX = tabBendStaff != null && graceHeadLeft is null
-                    ? itemX + EngravingDefaults.TabHeadCenterOffset : itemX;
+                // A GRACE digit sits a TabGraceHeadCenterOffset right of its own
+                // (SharedRenderer.TabGraceDigits).
+                double noteX = tabBendStaff == null ? itemX
+                    : itemX + (graceHeadLeft is null
+                        ? EngravingDefaults.TabHeadCenterOffset : EngravingDefaults.TabGraceHeadCenterOffset);
                 if (tabBendStaff is { Tuning: { } tt })
                 {
                     int strings = Tunings.GetStringCount(tt);
@@ -1343,15 +1345,15 @@ internal static class ArticulationEngraver
                 double space = EngravingDefaults.TabStringSpace(strings);
                 // Centre on the fret digit, which sits a TabHeadCenterOffset right
                 // of the note column (see EngravingDefaults).
-                // A GRACE digit (session 958) is centred ON its column, read off the run as
-                // the notation staff's grace script is (SharedRenderer.TabGraceDigits draws it
-                // at currentX), and is drawn at TabConstants.GraceFretScale with no stem — so
-                // the column's X is the digit's, the digit is read at the grace scale, and the
-                // stem support below is skipped. Until session 958 a script on a tab grace
-                // stood over the MAIN note's digit (the grace item's offset is its main's).
+                // A GRACE digit (session 958) sits a TabGraceHeadCenterOffset right of its own
+                // column, read off the run as the notation staff's grace script is
+                // (SharedRenderer.TabGraceDigits draws it there), and is drawn at
+                // TabConstants.GraceFretScale with no stem — so the digit is read at the grace
+                // scale, and the stem support below is skipped. Until session 958 a script on a
+                // tab grace stood over the MAIN note's digit (the grace item's offset is its main's).
                 bool tabGrace = graceHeadLeft is { } tabGraceX;
                 double colX = tabGrace
-                    ? graceHeadLeft!.Value
+                    ? graceHeadLeft!.Value + EngravingDefaults.TabGraceHeadCenterOffset
                     : measureLayout.X
                       + LayoutUtilities.GetItemXOffset(artMeasures,
                           articulation.MeasureIndex, articulation.ItemIndex, measureLayout)

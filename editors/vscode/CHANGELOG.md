@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[engraving]` **A grace note's fret number stands under its small note.** Where a tab staff stands below a staff, the small number of a grace note was drawn half a head left of the grace note above it; it is centred under it now, as a full number is under a full note. On a tab staff alone the grace number stands that much further from the note before it, and a slur, a bend or a letter on it follows.
 - `[recording]` **On a Mac, an m4a recording plays beside its chart.** An m4a, mp4 or aac — what the iPhone's Voice Memos and Apple Music write — is decoded by macOS's own AudioToolbox, so the preview plays it with the score as it does on Windows, where it used to say "read on Windows only". A wma is still read on Windows alone, and "Convert Recording to Lily# (.lys)…" is no longer offered for a wma on a Mac, where Orecchiante does not read one. Not yet tried on a real Mac.
 - `[singing]` **A Japanese voice sings `Ah`, `Oh~yeah`, `la` and `baby`, and rests on a syllable it cannot sing.** A word in Latin letters with no reading that a Japanese song often sings is sung as kana (`Ah` as あぁ), said once; a reading you write (`Ah[あー]`) still wins. Any other syllable it cannot sing — a word not in that list, a kanji with no reading — is an error in the Problems panel at the syllable (LYS4087), and the voice rests on that note and sings the rest, where one such syllable used to leave the whole part to its instrument.
 

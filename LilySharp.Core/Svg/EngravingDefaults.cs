@@ -942,6 +942,24 @@ internal static class EngravingDefaults
     /// </summary>
     public static double TabHeadCenterOffset => NoteheadBlackWidth / 2;
 
+    /// <summary>
+    /// <see cref="TabHeadCenterOffset"/> for a GRACE fret number: from its grace column (the
+    /// grace notehead's LEFT edge) to the grace notehead's CENTRE, so the small number stands
+    /// under the small head of a companion notation staff as the full number stands under the
+    /// full head.
+    /// </summary>
+    /// <remarks>
+    /// LILYSHARP-OWN, as <see cref="TabHeadCenterOffset"/> is: LilyPond centres a TabNoteHead
+    /// 3/5 of the width of an "8" at the number's own size right of its column — 0.594 for a
+    /// full number and 0.471 for a grace one, beside head centres of 0.652 and 0.459 (MEASURED,
+    /// 2.26.0, Lab sessions/p1402/m t2). Lily#'s numbers are the ratified larger ones, whose "8"
+    /// would carry them off the head, so both read the head's centre instead. Until session 1402
+    /// a grace number was centred ON its column, 0.46 left of its head. Observed by
+    /// TabGraceDigitCentreTests.
+    /// LILYPOND-REF: scm/tablature.scm:249-271 tab-note-head::print — column-offset, the rule departed from.
+    /// </remarks>
+    public static double TabGraceHeadCenterOffset => GraceNoteItem.Font.Advance(MusicGlyph.NoteheadBlack) / 2;
+
     /// <summary>Distance between the two stem-line centres of a tab half note's
     /// double stem (staff spaces).</summary>
     /// <remarks>

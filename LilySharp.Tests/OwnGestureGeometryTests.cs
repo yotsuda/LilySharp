@@ -212,7 +212,7 @@ public sealed class OwnGestureGeometryTests
     /// On a GRACE note (session 957) the gestures hang off the grace column's own head at the
     /// grace's size and keep their own: the approach curve ends 1.55 left of the grace head,
     /// the bend-up leaves the grace head's box right + 0.15 — and on a tab staff the grace
-    /// digit, which is centred ON its column (no TabHeadCenterOffset). Until session 957 a
+    /// digit, which stands under its grace head's centre (TabGraceHeadCenterOffset). Until session 957 a
     /// gesture on a grace was dropped with LYS4020.
     /// </summary>
     [Theory]
@@ -263,7 +263,7 @@ public sealed class OwnGestureGeometryTests
     /// A TAB TECHNIQUE LETTER on a grace note (session 958, GraceBodySupport.IsCarriedTabTechnique)
     /// is a side-positioned script off the grace column at the LETTER's own size: centred on the
     /// grace head (its box right's half), under it by its own clearance. On a tab staff it is
-    /// centred on the grace DIGIT, which stands on its column. The clearances are Lily#'s own
+    /// centred on the grace DIGIT (TabGraceHeadCenterOffset right of its column). The clearances are Lily#'s own
     /// (the letter's ink box through the Script's aligned_side), pinned here as drawn.
     /// </summary>
     [Theory]

@@ -275,12 +275,14 @@ internal static partial class SharedRenderer
         int octaveShift = Tunings.SoundingShift(clef, transposition);
         double fontSize = TabFretEm(fonts, tuningArray.Length) * TabGraceFretScale;
         var colX = g.ColumnOffsets;
-        double currentX = g.X;
+        // A grace number stands under its grace head's centre (EngravingDefaults.TabGraceHeadCenterOffset).
+        double originX = g.X + EngravingDefaults.TabGraceHeadCenterOffset;
+        double currentX = originX;
         int headIndex = 0;
         foreach (var note in g.Columns)
         {
             if (!colX.IsDefault && headIndex < colX.Length)
-                currentX = g.X + colX[headIndex];
+                currentX = originX + colX[headIndex];
             headIndex++;
             // ONE DIGIT PER HEAD: a tab chord prints a fret number on every string it sounds,
             // and a grace chord is no different. The resolver is asked per head so two pitches

@@ -203,17 +203,17 @@ internal static partial class SpacingRules
             if (notes[i].TabDigitHalfWidth > 0 && (next is { } tn ? !tn.IsRest : mainItem is not null))
             {
                 // A TAB-ONLY run (GraceColumnInfo.TabDigitHalfWidth): the columns are fret
-                // digits, drawn centred on the column's X, with no stem — LilyPond's TabStaff
-                // stems are invisible, so stem_dir_correction returns before any branch
-                // (lily/note-spacing.cc:248-249 Stem::is_invisible). The floor is the two digits'
-                // boxes on one row (⒝: the digits' strings are not read), the main note's digit
-                // centred TabHeadCenterOffset right of its column (one digit wide: ⒝ a two-digit
-                // main fret reaches further left).
+                // digits, drawn centred TabGraceHeadCenterOffset right of the column's X, with no
+                // stem — LilyPond's TabStaff stems are invisible, so stem_dir_correction returns
+                // before any branch (lily/note-spacing.cc:248-249 Stem::is_invisible). The floor is
+                // the two digits' boxes on one row (⒝: the digits' strings are not read), the main
+                // note's digit centred TabHeadCenterOffset right of its column (one digit wide: ⒝ a
+                // two-digit main fret reaches further left).
                 // LILYPOND-REF: lily/note-spacing.cc:42-115 Note_spacing::get_spacing — left_head_end is the digit's right edge.
                 double mainLeft = next is { } ng
-                    ? ng.TabDigitHalfWidth
+                    ? ng.TabDigitHalfWidth - EngravingDefaults.TabGraceHeadCenterOffset
                     : TabConstants.FretGlyphWidthAtDefault(notes[i].TabStringCount, "0") / 2.0 - EngravingDefaults.TabHeadCenterOffset;
-                minDistance = notes[i].TabDigitHalfWidth + DefaultExtraSpacingWidth
+                minDistance = EngravingDefaults.TabGraceHeadCenterOffset + notes[i].TabDigitHalfWidth + DefaultExtraSpacingWidth
                               + mainLeft + DefaultExtraSpacingWidth;
                 rod = minDistance + SeparationRodPadding;
                 correction = 0;
@@ -1024,14 +1024,16 @@ internal static partial class SpacingRules
         // LILYPOND-REF: lily/note-spacing.cc:77 — ideal = base.ideal - increment + left_head_end.
         // LILYPOND-REF: lily/note-spacing.cc:111-113 stem_dir_correction — added, then floored at 0.
         // A tab-only grace's head is its fret digit (GraceColumnInfo.TabDigitHalfWidth: drawn
-        // centred on the column, so its right edge is that half width).
+        // centred TabGraceHeadCenterOffset right of the column, so its right edge is that far on).
         // …measured in the PAPER column: a head Note_collision shifted right ends that much further right.
         // LILYPOND-REF: lily/note-spacing.cc:47-70 Note_spacing::get_spacing — left_head_end = g->extent (col, X_AXIS)[RIGHT], col the paper column.
         // MEASURED (2.26.0, Lab
         // sessions/p1396/m v11): `grace { e''16 b'16 }` over `grace { c'16 a'16 }` — a' shifted
         // 0.918, and the last columns stand 1.857 before the main notes = the average of b''s
         // 1.398 and a''s 1.28 − 0.8 + 1.836; Lily# measured a''s head in its own column, 1.548.
-        double headEnd = left.TabDigitHalfWidth > 0 ? left.TabDigitHalfWidth : GraceHeadEnd(left) + left.CollisionShift;
+        double headEnd = left.TabDigitHalfWidth > 0
+            ? EngravingDefaults.TabGraceHeadCenterOffset + left.TabDigitHalfWidth
+            : GraceHeadEnd(left) + left.CollisionShift;
         return Math.Max(0.0,
             baseSpring.IdealDistance - gp.SpacingIncrement + headEnd + stemCorrection);
     }

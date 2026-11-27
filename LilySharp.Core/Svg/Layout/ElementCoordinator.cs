@@ -6677,8 +6677,9 @@ internal sealed class ElementCoordinator
     {
         const double eps = 0.001;
         var voice = score.Voices[slur.VoiceIndex];
-        // A GRACE bound (session 730): the bound is the grace column's own digit — drawn centred
-        // on the column's X at TabConstants.GraceFretScale, with no stem (SharedRenderer.TabGraceDigits).
+        // A GRACE bound (session 730): the bound is the grace column's own digit — drawn a
+        // TabGraceHeadCenterOffset right of the column's X at TabConstants.GraceFretScale, with no
+        // stem (SharedRenderer.TabGraceDigits).
         MusicItem? GraceBoundItem((int Group, int Column)? bound)
         {
             if (bound is not { } b || b.Group < 0 || b.Group >= graceNotes.Length)
@@ -6872,13 +6873,17 @@ internal sealed class ElementCoordinator
 
         // The fret digits sit a TabHeadCenterOffset right of their note columns
         // (see EngravingDefaults), plus the chord zigzag of the digit actually attached to.
-        // A grace digit is drawn CENTRED on its column's X (the run's own placement), so it
-        // takes no TabHeadCenterOffset.
+        // A grace digit sits a TabGraceHeadCenterOffset right of its own column (the run's own
+        // placement, SharedRenderer.TabGraceDigits).
         double startX = segStartX + (isFirst
-            ? (startGraceItem is not null ? startCol.Dx * startScale : EngravingDefaults.TabHeadCenterOffset + startCol.Dx)
+            ? (startGraceItem is not null
+                ? EngravingDefaults.TabGraceHeadCenterOffset + startCol.Dx * startScale
+                : EngravingDefaults.TabHeadCenterOffset + startCol.Dx)
             : 0);
         double endX = segEndX + (isLast
-            ? (endGraceItem is not null ? endCol.Dx * endScale : EngravingDefaults.TabHeadCenterOffset + endCol.Dx)
+            ? (endGraceItem is not null
+                ? EngravingDefaults.TabGraceHeadCenterOffset + endCol.Dx * endScale
+                : EngravingDefaults.TabHeadCenterOffset + endCol.Dx)
             : 0);
         if (endX - startX < 0.5)
             return null;
@@ -6984,9 +6989,9 @@ internal sealed class ElementCoordinator
     /// (a tab grace is a bare number: GraceNoteEngraver skips the beam quant for one).
     /// </summary>
     /// <remarks>
-    /// The X is the renderer's own: <c>groupX + ColumnOffsets[k]</c>, which
-    /// <c>SharedRenderer.TabGraceDigits</c> draws centred on — so, unlike the main
-    /// columns, there is no TabHeadCenterOffset here. The group origin is
+    /// The X is the renderer's own: <c>groupX + ColumnOffsets[k]</c> and the
+    /// <see cref="EngravingDefaults.TabGraceHeadCenterOffset"/> <c>SharedRenderer.TabGraceDigits</c>
+    /// draws its number at — the main columns' TabHeadCenterOffset, at the grace's size. The group origin is
     /// <see cref="AddGraceObstaclesForMeasure"/>'s (the main note's column less the run's
     /// span), which carries the same disclosed simplification: the script overhang
     /// GraceNoteEngraver subtracts is not read.
@@ -7042,7 +7047,8 @@ internal sealed class ElementCoordinator
                     }
                     if (double.IsInfinity(top))
                         continue;
-                    obstacles.Add(new SlurObstacle(hx, top - halfGrace, bottom + halfGrace));
+                    obstacles.Add(new SlurObstacle(
+                        hx + EngravingDefaults.TabGraceHeadCenterOffset, top - halfGrace, bottom + halfGrace));
                 }
             }
         }
