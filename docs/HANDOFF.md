@@ -50,7 +50,7 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
   ＝要るなら取り直す。コード内コメントや ARCHIVE の `scratch/` 表記は書き換えない。
 - ★★★ **開始時に `C:\MyProj\Calamo\docs\repro\REQUESTS.md` の `open` を見る＝open があればそれに優先的に着手する**（ユーザー指示 2026-10-23・第961）。OMR 側（楽譜画像 → `.lys`）からの依頼の 1 枚で、状態は両側で書き換える（直したら `fixed <commit>`・直さないなら `won't`・聞くなら `question`。長い返事は Lab の `sessions/pNNN/` に置いて行から指す）。
 - ★ **Orecchiante（録音 → `.lys` のコード譜・旧名 Dettato、2026-11-20 改名）も同じ使い方の 1 枚**: `C:\MyProj\Orecchiante\docs\repro\REQUESTS.md`。拡張 `yotsuda.orecchiante`（床 0.11.0）・隣のファイル `<stem>.orecchiante.json`。以下の「Dettato」は旧名。Calamo の依頼との優先順はオーナーに聞く。
-- ★ **`C:\MyProj\Shosa\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-20〜・Shosa は Lily# の曲に合わせて踊る言語）。依頼 1〜5 は閉じた（1・4・5 は Shosa が `done`、2 は取り下げ、3 は `fixed`。§1.1 第1339）。6（`timeline` の `sung`）は第1341 で `fixed`・第1346 で Shosa の木で通した（`shosa ir` が偽の lysc の IR とバイト一致）＝Shosa の done 待ち。8（`sung` の 4 つ目の `true`＝単語が続く）は `aeed53aa3` で `fixed`＝同じく done 待ち。Shosa との約束は 2 つあり、形を変えるときはそれぞれの網も直す。
+- ★ **`C:\MyProj\Shosa\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-20〜・Shosa は Lily# の曲に合わせて踊る言語）。依頼 1〜5 は閉じた（1・4・5 は Shosa が `done`、2 は取り下げ、3 は `fixed`。§1.1 第1339）。6（`timeline` の `sung`）・7（サウンドフォントを替えると歌声が消える＝`5708accf3`・オーナーが確かめた）・8（`sung` の 4 つ目の `true`）も `done`（2026-11-27）＝open は 0。Shosa との約束は 2 つあり、形を変えるときはそれぞれの網も直す。
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
   - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
 - ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。依頼 1（音節の `phonemes`）・2（`bend`）は第1375 で `fixed`＝Cantoria の done 待ち。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
@@ -153,6 +153,14 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1402セッション（2026-11-27・YT-DELL2）
+
+base `154560076`。開始時 full 18520 / 1 / skip 2 / 18523（赤は `IncludeFilesTests.ABooksInclude_SavedAgain…`＝単独 6/6 緑・第1401 と同じ不安定）。終了時 18525 / 0 / 2 / 18527。REQUESTS 4 枚に open は無い。
+- `4c7aa674d`: leftovers「タブの装飾音の数字の中心」（第1393 が残した）。タブの装飾音の数字は列の上（符頭の左端）に中心があった → 装飾音の符頭の中心の下（`EngravingDefaults.TabGraceHeadCenterOffset` 0.4595）。LP は「3/5 ×『8』の幅」（`tablature.scm:249-271`）で 0.471＝大きい数字（決定済み）のため LILYSHARP-OWN。読み手 6 か所。五線＋タブ 0.003 → 0.461（LP 0.471）、タブだけは前の数字 → 装飾音が 2.622 → 3.080（LP 3.118）。台帳 `slur.tab.grace.hand.span` 0.363 → 0.195・`.end` −0.440 → −0.401（LP へ）。snapshot 2 枚・掃き 11 / 1289（タブの装飾音の本だけ）。網 `TabGraceDigitCentreTests` 4・毒 9 本のうち 7 本赤（観測者なし 2 本は leftovers の第1402 の節）。探りは Lab `p1402/m`。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
+## 以下は第1401セッションの経緯
+
 ### 1.1 第1401セッション（2026-11-27・YT-DELL2）
 
 base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 / 0 / 2 / 18523。
@@ -160,15 +168,6 @@ base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 /
 - `-End` の full で `IncludeFilesTests.ABooksInclude_SavedAgain…` が 1 度赤（単独 3/3 緑）と §1 の字数（削った）。
 - `f0293ac2c`: 依頼 31。LSP が macOS で m4a・mp4・aac を AudioToolbox で解読（`AppleRecordingDecoder`・頭は切らない）、wma は Windows だけ（右クリックの when も）。`audioReader` は platform を取る。拡張子なしの `path` は `cp.spawn`（shell なし）で走る＝読んで確かめた。CI に macOS で `RecordingDecoderTests` だけ回す job（push 後に初めて走る）。
 - 次: REQUESTS に open は無い（29・31 は Orecchiante の done 待ち）。
-
-## 以下は第1400セッションの経緯
-
-### 1.1 第1400セッション（2026-11-26・YT-DELL2）
-
-base `01c16af92`。開始時 full 18475 / 0 / skip 2 / 18477。終了時 18496 / 1 / 2 / 18499（赤は ARCHIVE に書いた Lab の SHA＝消して緑）。第1398 は §1 なし＝ARCHIVE に見出しで記した。
-- `776c93ef1`: `steps` の小節の長さの警告は拍で言う（LYS2001／LYS2002 の後ろ・phrase の中の表も）。6/8・12/8 で 4 分を数える表は LYS2024（長さが合ってしまうので）。
-- `639cc26e7`: Ctrl+. の「Convert to Drum Steps／Lines」（`DrumStepsConverter`・鳴るものは保つ・書けない表には出さない）。網 +22・毒 9 本すべて赤（素通りした 1 本の仕組みは要らないと分かり外した）。
-- 次: leftovers（タブの装飾音の数字の中心）。
 
 ## 2. 開いている作業
 
