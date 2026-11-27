@@ -206,6 +206,7 @@ internal static class MusicXmlReader
         var staffStrings = new Dictionary<int, int[]>();  // staff number -> its <staff-tuning>s, line 1 first
         var staffLines = new Dictionary<int, int>();      // staff number -> its <staff-lines>
         int staffCount = 1;                               // the part's <staves>
+        ImportKey? keyInForce = null;                     // the last <key> read (a restatement inside a bar is `key!`)
         var voiceStaff = new Dictionary<int, int>();       // voice number -> its staff
         var staffCounts = new Dictionary<(int Voice, int Staff), int>();   // the notes it has on each
         var noteStaff = new Dictionary<ImportNote, int>();  // the staff each head is written on
@@ -322,6 +323,12 @@ internal static class MusicXmlReader
                         {
                             note.ClefBefore = pendingDynamics[i].Dynamic[ClefMark.Length..];
                         }
+                        else if (pendingDynamics[i].Dynamic.StartsWith(KeyMark, StringComparison.Ordinal))
+                        {
+                            var said = pendingDynamics[i].Dynamic[KeyMark.Length..].Split(' ', 2);
+                            note.KeyBeforeRestates = said[0].StartsWith('!');
+                            note.KeyBefore = new ImportKey(int.Parse(said[0].TrimStart('!'), System.Globalization.CultureInfo.InvariantCulture), said[1]);
+                        }
                         else if (EndsWithItsNote(pendingDynamics[i].Dynamic)
                             && (lastNoteOfStaff.TryGetValue(staff, out var before) ? before : partLastNote) is { } last)
                         {
@@ -356,7 +363,20 @@ internal static class MusicXmlReader
                                        staffClefs, report, measureNo,
                                        midBar: position > 0 || measure.VoiceItems.Values.Any(items => items.Count > 0),
                                        clefsInForce, ref staffCount,
-                                       (word, staff) => pendingDynamics.Add(new(ClefMark + word, position, staff)));
+                                       (word, staff) => pendingDynamics.Add(new(ClefMark + word, position, staff)),
+                                       (key, staff, restated) =>
+                                       {
+                                           // An unnumbered key is every staff's: each takes it at its own note.
+                                           // One that states the key in force again is there on purpose: `key!`.
+                                           string mark = KeyMark + (restated ? "!" : "")
+                                               + key.Fifths.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + key.Mode;
+                                           int staves = staffCount;
+                                           if (staff == null && staves > 1)
+                                               for (int s = 1; s <= staves; s++)
+                                                   pendingDynamics.Add(new(mark, position, s));
+                                           else
+                                               pendingDynamics.Add(new(mark, position, staves > 1 ? staff : null));
+                                       }, ref keyInForce);
                         ReadStaffDetails(el, staffStrings, staffLines);
                         break;
 
@@ -578,7 +598,8 @@ internal static class MusicXmlReader
                 var (dyn, dynStaff) = (pending.Dynamic, pending.Staff);
                 // A clef after the bar's last note stands at the next bar's first (and is drawn
                 // before the bar line between them, as a clef opening a bar is).
-                if ((dyn.StartsWith('!') && !EndsWithItsNote(dyn)) || dyn.StartsWith(ClefMark, StringComparison.Ordinal))
+                if ((dyn.StartsWith('!') && !EndsWithItsNote(dyn)) || dyn.StartsWith(ClefMark, StringComparison.Ordinal)
+                    || dyn.StartsWith(KeyMark, StringComparison.Ordinal))
                     carriedEnds.Add((dyn, dynStaff));
                 else if ((dynStaff is { } s && lastNoteOfStaff.TryGetValue(s, out var own) ? own : lastNote) is { } host)
                 {
@@ -596,7 +617,8 @@ internal static class MusicXmlReader
             report.Warn(measureNo, "grace notes after the part's last note have no note to lead to, so they are dropped.");
         // An end after the part's last note has no next note to stand on: its staff's last
         // note carries it — Lily# requires the end, and a line one note short beats none.
-        foreach (var (end, endStaff) in carriedEnds.Where(e => !e.Mark.StartsWith(ClefMark, StringComparison.Ordinal)))
+        foreach (var (end, endStaff) in carriedEnds.Where(e => !e.Mark.StartsWith(ClefMark, StringComparison.Ordinal)
+                     && !e.Mark.StartsWith(KeyMark, StringComparison.Ordinal)))
             if ((endStaff is { } s && lastNoteOfStaff.TryGetValue(s, out var own) ? own
                     : partLastNote) is { } host)
             {
@@ -1202,7 +1224,8 @@ internal static class MusicXmlReader
         XElement el, ImportMeasure measure, ref int divisions, ref string? clefSet,
         ref int? transposeSet,
         Dictionary<int, string> staffClefs, ImportReport report, int measureNo,
-        bool midBar, Dictionary<int, string> clefsInForce, ref int staffCount, Action<string, int?> clefAtItsNote)
+        bool midBar, Dictionary<int, string> clefsInForce, ref int staffCount, Action<string, int?> clefAtItsNote,
+        Action<ImportKey, int?, bool> keyAtItsNote, ref ImportKey? keyInForce)
     {
         if (int.TryParse(Local(el, "divisions")?.Value, out int d) && d > 0)
             divisions = d;
@@ -1214,24 +1237,34 @@ internal static class MusicXmlReader
         if (int.TryParse(Local(Local(el, "measure-style"), "multiple-rest")?.Value, out int bars) && bars > 1)
             measure.MultipleRest = bars;
 
-        var keyEl = Local(el, "key");
-        if (keyEl != null)
+        // A key at a bar's head is the bar's. One inside the bar stands before the note at its
+        // moment, on the staff it names (a key in the music is its part's alone): until
+        // 2026-11-28 it was read at the bar's head, over the notes written before it.
+        foreach (var keyEl in Els(el, "key"))
         {
+            ImportKey? key = null;
             if (int.TryParse(Local(keyEl, "fifths")?.Value, out int fifths))
             {
                 string mode = Local(keyEl, "mode")?.Value.Trim().ToLowerInvariant() ?? "major";
-                measure.Key = new ImportKey(fifths, mode);
+                key = new ImportKey(fifths, mode);
             }
             // A <key> that states nothing — no <fifths>, no <key-step> — is no signature:
             // `key none` (2026-11-15), which is what `lysc xml` writes for it.
             else if (Local(keyEl, "key-step") == null)
             {
-                measure.Key = new ImportKey(0, ImportKey.NoneMode);
+                key = new ImportKey(0, ImportKey.NoneMode);
             }
             else
             {
                 report.Warn(measureNo, "non-traditional key signature dropped.");
             }
+            if (key is not { } said)
+                continue;
+            if (midBar)
+                keyAtItsNote(said, int.TryParse((string?)keyEl.Attribute("number"), out int keyStaff) ? keyStaff : null, said == keyInForce);
+            else
+                measure.Key = said;
+            keyInForce = said;
         }
 
         var timeEl = Local(el, "time");
@@ -1411,6 +1444,9 @@ internal static class MusicXmlReader
 
     /// <summary>How a clef change waits among the marks for the note at its moment.</summary>
     private const string ClefMark = "clef ";
+    /// <summary>A key written inside a bar, waiting for the note at its moment as a clef does:
+    /// "key " + fifths + " " + mode, the fifths after a "!" where it restates the key in force.</summary>
+    private const string KeyMark = "key ";
 
     private static string ClefName(XElement clefEl, ImportReport report, int measureNo)
     {

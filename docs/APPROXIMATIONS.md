@@ -13,9 +13,9 @@
 | 区分 | 件数 | 意味 |
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
-| `UNWATCHED` | 68 | 観測者がゼロだと自認しているもの |
+| `UNWATCHED` | 69 | 観測者がゼロだと自認しているもの |
 | `OWN` | 491 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **620** | |
+| **計** | **621** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -138,12 +138,14 @@
 ### `LilySharp.Core/Svg/Model/BeamGroup.cs`
 - **`BeamRestStem`** ⚠️ One more LilyPond clamp is NOT ported: lily/beam.cc:1260-1262 (Beam::set_beaming)
 
-## UNWATCHED — 観測者がゼロだと自認しているもの（68 件）
+## UNWATCHED — 観測者がゼロだと自認しているもの（69 件）
 
 ### `LilySharp.Core/Midi/MidiExporter.cs`
 - **`MidiExporter.SwellInstruments`** (No observer for `Written`: no book yet has a level a lane or a repeat's turn reopens
 ### `LilySharp.Core/Midi/SungVoices.cs`
 - **`SungVoices.Read`** ⚠️ An empty text has no observer: the page files no syllable for `_` or a
+### `LilySharp.Core/MusicXml/MusicXmlExporter.cs`
+- **`MusicXmlExporter.ProcessKeySignature`** (NO OBSERVER for `inTheMusic`, session 1404's poison P3: a section's key written
 ### `LilySharp.Core/Rendering/SharedRenderer.Beams.cs`
 - **`SharedRenderer.AccidentalGroupLength`** no observer; add the paren widths when a book brings one. A lone note's
 ### `LilySharp.Core/Rendering/SharedRenderer.Marks.cs`

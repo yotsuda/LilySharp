@@ -459,11 +459,23 @@ internal static class LysWriter
                 // A short implicit bar is a pickup, which only a section's head can declare.
                 if (i > 0 && PickupOf(doc, i) != null)
                     points.TryAdd(i, null);
-                (time, key) = (m.Time ?? time, m.Key ?? key);
+                (time, key) = (m.Time ?? time, KeyLeftBy(m) ?? m.Key ?? key);
                 clef = m.Clef ?? clef;
             }
         }
         return points;
+    }
+
+    /// <summary>The key a bar leaves in force when one was written inside it
+    /// (<see cref="ImportNote.KeyBefore"/>) — what the next bar's key is compared with — or null.</summary>
+    private static ImportKey? KeyLeftBy(ImportMeasure measure)
+    {
+        ImportKey? left = null;
+        foreach (var items in measure.VoiceItems.Values)
+            foreach (var item in items)
+                if (item is ImportNote { KeyBefore: { } key })
+                    left = key;
+        return left;
     }
 
     /// <summary>The bars a <c>&lt;print new-system="yes"&gt;</c> or <c>new-page</c> opens, in any
@@ -500,7 +512,7 @@ internal static class LysWriter
                     time != null && m.Time == time,
                     key != null && m.Key == key,
                     part.StaffGroup == null && clef != null && m.Clef == clef);
-            (time, key) = (m.Time ?? time, m.Key ?? key);
+            (time, key) = (m.Time ?? time, KeyLeftBy(m) ?? m.Key ?? key);
             clef = m.Clef ?? clef;
         }
         return result;
@@ -1183,7 +1195,7 @@ internal static class LysWriter
                 || m.Key != null || m.Time != null || m.Clef != null || m.Tempo != null
                 || LoneBarRest(m, voice) is not { } r
                 || r.NoteValue != head.NoteValue || r.Dots != head.Dots || r.IsSpacer != head.IsSpacer
-                || r.Articulations.Count > 0 || r.TupletStart != null || r.ClefBefore != null)
+                || r.Articulations.Count > 0 || r.TupletStart != null || r.ClefBefore != null || r.KeyBefore != null)
                 break;
             k++;
         }
@@ -1280,6 +1292,7 @@ internal static class LysWriter
                 if (!keyChanges)
                     keys.Add(k);
             }
+            k = KeyLeftBy(measures[i]) ?? k;
         }
         return (MostCommon(times, time), MostCommon(keys, key));
     }
@@ -1384,6 +1397,12 @@ internal static class LysWriter
 
             changes[i] = sb.ToString();
             opening[i] = open.ToString();
+            // A key written inside the bar (ImportNote.KeyBefore) is the one the next bar meets.
+            if (KeyLeftBy(m) is { } left && left != key)
+            {
+                key = left;
+                keyText = "key " + KeyToLily(left, report) + " ";
+            }
         }
         return new PartDirectives(changes, opening);
     }
@@ -1482,6 +1501,8 @@ internal static class LysWriter
             OpenCueIfNeeded(note);
             if (note.ClefBefore is { } clefBefore)
                 tokens.Add("clef " + clefBefore);
+            if (note.KeyBefore is { } keyBefore)
+                tokens.Add((note.KeyBeforeRestates ? "key! " : "key ") + KeyToLily(keyBefore, report));
             if (note.IsRest)
             {
                 // A whole-measure rest is `R` (and `R…*N` when the bars fold — WriteVoiceRange);

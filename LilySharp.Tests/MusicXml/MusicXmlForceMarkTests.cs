@@ -79,10 +79,22 @@ public class MusicXmlForceMarkTests
     }
 
     [Fact]
-    public void AForcedKeyAfterNotes_WaitsForTheNextBar()
+    public void AForcedKeyAfterNotes_StandsWhereItWasWritten()
     {
-        // Seen after the bar's notes, the change is held to the next bar's head, as any is.
+        // Inside the bar it is in the note stream, at its moment, as the page draws it
+        // (MusicXmlMidBarKeyTests); until 2026-11-28 it was held to the next bar's head.
         var measures = Measures("key g major c2 key! g major c2 | c1 |");
+        Assert.Null(measures[1].Attributes?.KeyFifths);
+        var inStream = Assert.Single(measures[0].Notes, n => n.RawElement?.Element("key") != null);
+        Assert.Equal(1, measures[0].Notes.IndexOf(inStream));
+        Assert.Equal("1", inStream.RawElement!.Element("key")!.Element("fifths")!.Value);
+    }
+
+    [Fact]
+    public void AForcedKeyAfterTheBarsLastNote_OpensTheNextBar()
+    {
+        var measures = Measures("key g major c1 key! g major | c1 |");
         Assert.Equal(1, measures[1].Attributes?.KeyFifths);
+        Assert.DoesNotContain(measures[0].Notes, n => n.RawElement != null);
     }
 }

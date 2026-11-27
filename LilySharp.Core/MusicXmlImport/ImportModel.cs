@@ -290,6 +290,12 @@ internal sealed class ImportNote : ImportItem
     /// <summary>A clef change written before this note: one inside a bar, or on one staff of a
     /// split part (<see cref="ImportMeasure.Clef"/> is a whole staff's at a bar's head).</summary>
     public string? ClefBefore { get; set; }
+    /// <summary>A key written before this note, inside its bar (<see cref="ImportMeasure.Key"/>
+    /// is the one at a bar's head): the page draws it there, and the bar's first notes are in
+    /// the key before it.</summary>
+    public ImportKey? KeyBefore { get; set; }
+    /// <summary><see cref="KeyBefore"/> states the key already in force: <c>key!</c>.</summary>
+    public bool KeyBeforeRestates { get; set; }
     /// <summary>The written string (MusicXML <c>&lt;technical&gt;&lt;string&gt;</c>), emitted
     /// as a <c>\N</c> on this note — inside the brackets when it is a chord member.</summary>
     public int? StringNumber { get; set; }

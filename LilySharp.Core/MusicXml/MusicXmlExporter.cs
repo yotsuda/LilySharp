@@ -711,6 +711,7 @@ public sealed class MusicXmlExporter
                 var l = lower.Measures[i];
                 NumberMidBarClefs(u, 1);
                 NumberMidBarClefs(l, 2);
+                SettleMidBarKeys(u, l);
                 bool headCrosses = false;
                 foreach (var n in u.Notes)
                     if (n.RawElement == null && !n.IsBackup)
@@ -3091,6 +3092,7 @@ public sealed class MusicXmlExporter
             _attributesDirty = true;
         }
         NoteTheTiesOpenAtTheBarsEnd();
+        CarryTheKeyWrittenAtTheBarsEnd();
         _currentMeasure = new MusicXmlMeasure { Number = _measureNumber++ };
 
         if (addAttributes)
@@ -3159,7 +3161,11 @@ public sealed class MusicXmlExporter
     private void SyncAttributes()
     {
         if (_currentMeasure == null || _currentPart == null) return;
-        if (_currentMeasure.Notes.Count > 0) { _attributesDirty = true; return; }
+        // (After a NOTE: what stands in the stream before the bar's first one — an instrument
+        // change's <sound> and transpose — leaves the walk at the bar's head. Until 2026-11-28
+        // any entry held the change, and `| instrument piccolo key d major d'1 |` in a piece's
+        // last bar wrote no key at all: Lab sessions/p1404/key i1.)
+        if (StandsInsideTheBar(_currentMeasure)) { _attributesDirty = true; return; }
 
         var key = (EffectiveKeyFifths(), _keyMode, _keyCustomXml);
         var time = RunningTime;
@@ -3451,7 +3457,7 @@ public sealed class MusicXmlExporter
                 break;
 
             case KeySignatureSyntax key:
-                ProcessKeySignature(key);
+                ProcessKeySignature(key, inTheMusic: true);
                 break;
 
             case ClefDeclarationSyntax clef:
@@ -4232,7 +4238,7 @@ public sealed class MusicXmlExporter
             _document.Rights = copyright;
     }
 
-    private void ProcessKeySignature(KeySignatureSyntax key)
+    private void ProcessKeySignature(KeySignatureSyntax key, bool inTheMusic = false)
     {
         _forcedKey |= key.IsForced;
         (_keyFifths, string? mode, _keyCustomXml) = KeyStateOf(key, _keyMode);
@@ -4242,8 +4248,57 @@ public sealed class MusicXmlExporter
             // Advance the phrase auto-transpose baseline to this key's (written) tonic.
             _ambientTonic = KeyTonic.Of(key);
         }
+        // (A later voice's bars are a scratch stream merged behind the first voice's: only its
+        // notes reach the document, so its key is in the note stream wherever it stands.)
+        // (NO OBSERVER for `inTheMusic`, session 1404's poison P3: a section's key written
+        // here after the last bar's notes is carried to the next bar's head all the same —
+        // CarryTheKeyWrittenAtTheBarsEnd. It is kept because a section's key is a bar head's.)
+        if (inTheMusic && _currentPart != null && _currentMeasure is { } bar && (_voiceLine > 0 || StandsInsideTheBar(bar)))
+        {
+            WriteKeyHere();
+            return;
+        }
         _attributesDirty = true;
         SyncAttributes();
+    }
+
+    /// <summary>True when the walk stands after a note of <paramref name="bar"/>.</summary>
+    private static bool StandsInsideTheBar(MusicXmlMeasure bar)
+        => bar.Notes.Any(n => n.RawElement == null);
+
+    /// <summary>A key written after a bar's last note — <c>c'1 key d major | d'1</c>, a full bar
+    /// or one its bar line closes short — is the next bar's: it leaves the note stream for that
+    /// bar's own attributes, where a key at a bar line belongs (<see cref="SyncAttributes"/>).
+    /// Only the bar the walk is leaving; the piece's last bar and a later voice's keep theirs
+    /// where they were written.</summary>
+    private void CarryTheKeyWrittenAtTheBarsEnd()
+    {
+        if (_voiceLine > 0 || _currentMeasure is not { Notes.Count: > 0 } bar
+            || bar.Notes[^1].RawElement is not { Name.LocalName: "attributes" } raw
+            || raw.Element("key") == null)
+            return;
+        bar.Notes.RemoveAt(bar.Notes.Count - 1);
+        _writtenKey = null;
+        _attributesDirty = true;
+    }
+
+    /// <summary>A key written after the bar's first notes stands where it was written, as the
+    /// page draws it: an <c>&lt;attributes&gt;</c> in the note stream (<see cref="WriteClefHere"/>
+    /// is the clef's). A restatement that changes nothing writes nothing. Until 2026-11-28 it
+    /// waited for the next bar's head — a bar late, never in the piece's last bar, and never
+    /// from a later voice (MEASURED before, Lab sessions/p1404/key k1 k4: `c'2 key d major fis'2
+    /// | g'1 | c'2 key bes major d'2 |` wrote 2 sharps at bar 2 and no flats at all). A key is
+    /// its part's alone, so on a grand staff it names its staff (<see cref="MergeGrandStaves"/>).</summary>
+    private void WriteKeyHere()
+    {
+        var key = (EffectiveKeyFifths(), _keyMode, _keyCustomXml);
+        bool changed = _forcedKey || _writtenKey is null || !_writtenKey.Value.Equals(key);
+        _forcedKey = false;
+        if (!changed || OnPercussionStaff)
+            return;
+        _writtenKey = key;
+        var attributes = new MusicXmlAttributes { Divisions = null, KeyFifths = key.Item1, KeyMode = _keyMode, KeyCustom = _keyCustomXml };
+        _currentMeasure!.Notes.Add(new MusicXmlNote { RawElement = new XElement("attributes", attributes.ToXml().Element("key")) });
     }
 
     /// <summary>
@@ -4397,6 +4452,42 @@ public sealed class MusicXmlExporter
                 _clefLine > 0 ? new XElement("line", _clefLine) : null,
                 _clefOctaveChange is { } octave ? new XElement("clef-octave-change", octave) : null)),
         });
+    }
+
+    /// <summary>The keys the two hands of a grand staff wrote inside one bar, as the one part
+    /// says them: a key both hands state at one moment is the part's (said once, unnumbered,
+    /// as its bar-head key is), and a key one hand states alone names that hand's staff — a
+    /// key in the music is its part's alone.</summary>
+    private static void SettleMidBarKeys(MusicXmlMeasure upper, MusicXmlMeasure lower)
+    {
+        static List<(MusicXmlNote Entry, XElement Key, int At)> KeysOf(MusicXmlMeasure measure)
+        {
+            var keys = new List<(MusicXmlNote, XElement, int)>();
+            int at = 0;
+            foreach (var n in measure.Notes)
+            {
+                if (n.RawElement is { Name.LocalName: "attributes" } raw && raw.Element("key") is { } key)
+                    keys.Add((n, key, at));
+                else if (n.RawElement == null && !n.IsChord && !n.IsGrace)
+                    at += n.IsBackup ? -n.Duration : n.Duration;
+            }
+            return keys;
+        }
+
+        var lowerKeys = KeysOf(lower);
+        foreach (var (_, key, at) in KeysOf(upper))
+        {
+            int twin = lowerKeys.FindIndex(k => k.At == at && XNode.DeepEquals(k.Key, key));
+            if (twin >= 0)
+            {
+                lower.Notes.Remove(lowerKeys[twin].Entry);
+                lowerKeys.RemoveAt(twin);
+            }
+            else
+                key.SetAttributeValue("number", 1);
+        }
+        foreach (var (_, key, _) in lowerKeys)
+            key.SetAttributeValue("number", 2);
     }
 
     /// <summary>The staff a clef written in the note stream stands on, in a part that has two.</summary>
