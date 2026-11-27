@@ -139,6 +139,52 @@ public class DynamicSideRoundTripTests
         Assert.Equal(Sides(first), Sides(Document(back)));
     }
 
+    private static string Sections(string form, string parts, params string[] sections)
+        => "octave absolute\ntime 4/4\n" + string.Concat(parts.Split(' ').Select(p => "part " + p + " { clef treble }\n"))
+           + string.Concat(sections.Select((s, i) => "section " + (char)('A' + i) + " { " + s + " }\n"))
+           + "form { " + form + " }\nscore { " + string.Join("\n ", parts.Split(' ').Select(p => "staff " + p)) + " }\n";
+
+    /// <summary>A line runs on through a section's edge while its hairpin does, as the page's
+    /// does: the next section's level that ends it stands on the side its start wrote. Until
+    /// session 1405 the document forgot the line at every section and said <c>below</c> under
+    /// a page that draws the level above (Lab sessions/p1405/cut s4 t2 t4 t5 t6) — and the book
+    /// read back said <c>@f.down</c>.</summary>
+    [Theory]
+    [InlineData("A B", "m", new[] { "m { c'2 d'2@cresc.up | }", "m { d'1 | f'1@f | }" },
+        new[] { "crescendo:above", "f:above" })]
+    // Each part its own line, written a section at a time, turn by turn.
+    [InlineData("A B", "m n", new[] { "m { c'2 d'2@cresc.up | } n { c'2 d'2@cresc | }", "m { d'1 | f'1@f | } n { d'1 | f'1@f | }" },
+        new[] { "crescendo:above", "f:above", "crescendo:below", "f:below" })]
+    // A later voice's line too.
+    [InlineData("A B", "m", new[] { "m { voice { c''1 | } { c'2 d'2@cresc.up | } }", "m { voice { c''1@mf | } { d'1@f | } }" },
+        new[] { "crescendo:above", "mf:below", "f:above" })]
+    // …and it is that part's: the next part's later voice starts its own.
+    [InlineData("A", "m n", new[] { "m { voice { c''1 | } { c'2 d'2@cresc.up | } } n { voice { c''1 | } { c'1@f | } }" },
+        new[] { "crescendo:above", "f:below" })]
+    // A level alone ends its line with its moment: nothing runs on.
+    [InlineData("A B", "m", new[] { "m { c'2@p.up d'2 | }", "m { d'1@f | }" },
+        new[] { "p:above", "f:below" })]
+    // Played again, the same again.
+    [InlineData("A B A B", "m", new[] { "m { c'2@p d'2@cresc.up | }", "m { d'1@f | f'1@decresc | }" },
+        new[] { "p:below", "crescendo:above", "f:above", "diminuendo:below", "p:below", "crescendo:above", "f:above", "diminuendo:below" })]
+    public void ALine_RunsOnThroughASectionsEdge(string form, string parts, string[] sections, string[] sides)
+    {
+        string book = Sections(form, parts, sections);
+        var first = Document(book);
+        Assert.Equal(sides, Sides(first));
+        // The page's own sides, level by level (its hairpins follow the same lines).
+        var tree = SyntaxTree.Parse(book);
+        var layout = new LayoutEngine().Layout(SvgGenerator.CollectScore(tree, RenderSpecParser.FindFirst(tree)));
+        var levels = sides.Where(s => !s.Contains("endo")).Select(s => s.Split(':')).ToList();
+        foreach (var name in levels.Select(l => l[0]).Distinct())
+            Assert.Equal(
+                levels.Where(l => l[0] == name).Select(l => l[1] == "above").OrderBy(a => a),
+                layout.DynamicLayouts.Where(d => d.Text == name).Select(d => d.IsAbove).OrderBy(a => a));
+        string back = Import(first);
+        Assert.DoesNotContain(".down", back);
+        Assert.Equal(sides, Sides(Document(back)));
+    }
+
     /// <summary>Over lyrics the staff's own side is above: there <c>.down</c> is what is said.</summary>
     [Fact]
     public void OverLyrics_TheSideSaidIsBelow()

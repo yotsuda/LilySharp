@@ -392,6 +392,8 @@ public sealed class MusicXmlExporter
         _openAtBarEnd.Clear();
         _writtenByPart.Clear();
         (_writtenKey, _writtenTime, _writtenClef) = (null, null, null);
+        _linesByPart.Clear();
+        _currentPartName = null;
         _homeTonic = ScoreHomeKey.Read(root);
         _ambientTonic = _homeTonic;
 
@@ -2697,10 +2699,25 @@ public sealed class MusicXmlExporter
         // in the SAME play continues it in the flow, as it always did.
         _tieToNextNote = false;
         _tieOpen.Clear();
+        // The line a part's dynamics ride is the part's, and it runs on through its sections as
+        // the page's does (DynamicLineSides.Resolve reads a staff's voice from end to end): a
+        // hairpin written `.up` that the next section's level ends has that level above too.
+        // Until 2026-11-28 the line was forgotten at every block, and the level was written
+        // `below` under a page that draws it above (Lab sessions/p1405/cut s4).
+        // (NO OBSERVER for the kept moment, session 1405's poison Q5: a block's first mark
+        // stands in a bar the block before it did not write. Kept with the line it belongs to.)
+        if (_currentPartName is { } leavingPart)
+            _linesByPart[leavingPart] = (_line, _lineMoment, new(_laterVoiceLines));
         _currentPartName = partName;
-        _line = default;
-        _lineMoment = default;
         _laterVoiceLines.Clear();
+        if (_linesByPart.TryGetValue(partName, out var ownLines))
+        {
+            (_line, _lineMoment) = (ownLines.Line, ownLines.Moment);
+            foreach (var (voice, line) in ownLines.Later)
+                _laterVoiceLines[voice] = line;
+        }
+        else
+            (_line, _lineMoment) = (default, default);
         if (_openAtEnd.Remove((partName, _xmlPlaySerial), out var samePlay))
         {
             _tieOpen.AddRange(samePlay);
@@ -7147,6 +7164,11 @@ public sealed class MusicXmlExporter
     // page — until session 1260 the voices shared one, read in the order they are written.
     private readonly Dictionary<int, (Svg.Collector.DynamicLineSides Line, Svg.Collector.DynamicLineSides BeforeLevel,
         (MusicXmlMeasure? Measure, int Offset) Moment, MusicXmlDirection? Level, bool? LevelWritten, bool Hairpin)> _laterVoiceLines = new();
+    // …and all of it for each part that is not being written, kept from its last block to its
+    // next (ProcessPartBlock): the parts are written a section at a time, turn by turn.
+    private readonly Dictionary<string, (Svg.Collector.DynamicLineSides Line, (MusicXmlMeasure? Measure, int Offset) Moment,
+        Dictionary<int, (Svg.Collector.DynamicLineSides Line, Svg.Collector.DynamicLineSides BeforeLevel,
+            (MusicXmlMeasure? Measure, int Offset) Moment, MusicXmlDirection? Level, bool? LevelWritten, bool Hairpin)> Later)> _linesByPart = new();
 
     /// <summary>
     /// Whether the part being written stands its dynamics and wedges ABOVE its staff on the
