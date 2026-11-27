@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1403セッションの経緯
+
+### 1.1 第1403セッション（2026-11-28・YT-DELL2）
+
+base `6a6570024`。開始時 full 18525 / 0 / skip 2 / 18527。終了時 18537 / 0 / 2 / 18539（`-End` の full は `KeystrokeSideWorkTests…CollectsOnce…` が 1 度赤・単独 3/3 緑）。
+- `993b35c1e`: leftovers（第1306 が残した）。`.ly` は、ページが別の声部の強弱・ヘアピンで終えたヘアピンに終わりを書かず、LilyPond は unterminated crescendo で描かなかった → 自分の声部のその瞬間の音・和音・休符に `\!`、伸ばしている音には `\after 1*n/d \!`（連符の中は倍率を戻す）。`CollectHairpinsEndedInAnotherVoice`（ページの対を読む＝`CollectNiente` と同じ）。LP 2.26.0 で探り譜 24 冊が警告なし（何も終えないヘアピンの 2 冊は今までどおり）。網 `HairpinVoiceTwinTests` 12・毒 10 本すべて赤・`.ly` の掃き 0 / 1289（コーパスにこの形は無い）。探りは Lab `p1403/hp`。
+- 測って残した: スラーが内側のタブの装飾音を覆う形は LP と比べられない（LP の full tab は装飾音に符幹と旗＝leftovers の第1403 の節）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1402セッションの経緯
 
 ### 1.1 第1402セッション（2026-11-27・YT-DELL2）

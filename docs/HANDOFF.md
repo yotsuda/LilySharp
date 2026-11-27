@@ -153,6 +153,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1405セッション（2026-11-28・YT-DELL2）
+
+base `44dd6b319`。開始時 full 18576 / 0 / skip 2 / 18578。終了時 18582 / 0 / 2 / 18584。
+- `a7a3ed75b`: leftovers の未測定（第1260・第1261: section の境をまたぐ線と向き）を測って出た欠陥。`.up` のヘアピンが次の section の強弱で終わるとき、ページはその強弱を上に描くのに MusicXML は `below`、`lysc import` は書かれていない `.down` を付けた。書き手が強弱の線の状態を part の block ごとに捨てていた → part ごとに持ち越す（`_linesByPart`・2 声部目も）。網 `DynamicSideRoundTripTests.ALine_RunsOnThroughASectionsEdge`（xml・ページ・往復）。探りは Lab `p1405/cut`。
+- 測って欠陥なし: `.ly`・MIDI の小節の途中の `key`（第1404 の残り）／section の境をまたぐ rit・palm mute・trill・8va・ペダルなどの往復（s1〜s9）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
+## 以下は第1404セッションの経緯
+
 ### 1.1 第1404セッション（2026-11-28・YT-DELL2）
 
 base `19c96cc16`。開始時 full 18537 / 0 / skip 2 / 18539。終了時 18576 / 0 / 2 / 18578。REQUESTS 4 枚に open は無い。
@@ -160,15 +169,6 @@ base `19c96cc16`。開始時 full 18537 / 0 / skip 2 / 18539。終了時 18576 /
 - 読み手も: 小節の途中の `<key>` はその瞬間の音の前の `key`（`ImportNote.KeyBefore`・`LysWriter.KeyLeftBy`）。前は小節の頭で読んだ。
 - 探りで見つけた欠陥も同じ commit: 小節頭の `instrument piccolo` の直後の `key`／`time` が最後の小節で消えた（`SyncAttributes` は音だけを数える）。
 - 網 `MusicXmlMidBarKeyTests`（`MusicXmlForceMarkTests` の 1 本は旧挙動の主張＝書き換え）・毒 30 本のうち 29 本赤・xml と往復の掃き 1 / 1289（`test/keysig-change`）。探りと残りは Lab `p1404/key`・leftovers の第1404 の節。
-- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1403セッションの経緯
-
-### 1.1 第1403セッション（2026-11-28・YT-DELL2）
-
-base `6a6570024`。開始時 full 18525 / 0 / skip 2 / 18527。終了時 18537 / 0 / 2 / 18539（`-End` の full は `KeystrokeSideWorkTests…CollectsOnce…` が 1 度赤・単独 3/3 緑）。
-- `993b35c1e`: leftovers（第1306 が残した）。`.ly` は、ページが別の声部の強弱・ヘアピンで終えたヘアピンに終わりを書かず、LilyPond は unterminated crescendo で描かなかった → 自分の声部のその瞬間の音・和音・休符に `\!`、伸ばしている音には `\after 1*n/d \!`（連符の中は倍率を戻す）。`CollectHairpinsEndedInAnotherVoice`（ページの対を読む＝`CollectNiente` と同じ）。LP 2.26.0 で探り譜 24 冊が警告なし（何も終えないヘアピンの 2 冊は今までどおり）。網 `HairpinVoiceTwinTests` 12・毒 10 本すべて赤・`.ly` の掃き 0 / 1289（コーパスにこの形は無い）。探りは Lab `p1403/hp`。
-- 測って残した: スラーが内側のタブの装飾音を覆う形は LP と比べられない（LP の full tab は装飾音に符幹と旗＝leftovers の第1403 の節）。
 - 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
 
 ## 2. 開いている作業
