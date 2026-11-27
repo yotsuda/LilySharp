@@ -286,6 +286,14 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1402セッションの経緯
+
+### 1.1 第1402セッション（2026-11-27・YT-DELL2）
+
+base `154560076`。開始時 full 18520 / 1 / skip 2 / 18523（赤は `IncludeFilesTests.ABooksInclude_SavedAgain…`＝単独 6/6 緑・第1401 と同じ不安定）。終了時 18525 / 0 / 2 / 18527。REQUESTS 4 枚に open は無い。
+- `4c7aa674d`: leftovers「タブの装飾音の数字の中心」（第1393 が残した）。タブの装飾音の数字は列の上（符頭の左端）に中心があった → 装飾音の符頭の中心の下（`EngravingDefaults.TabGraceHeadCenterOffset` 0.4595）。LP は「3/5 ×『8』の幅」（`tablature.scm:249-271`）で 0.471＝大きい数字（決定済み）のため LILYSHARP-OWN。読み手 6 か所。五線＋タブ 0.003 → 0.461（LP 0.471）、タブだけは前の数字 → 装飾音が 2.622 → 3.080（LP 3.118）。台帳 `slur.tab.grace.hand.span` 0.363 → 0.195・`.end` −0.440 → −0.401（LP へ）。snapshot 2 枚・掃き 11 / 1289（タブの装飾音の本だけ）。網 `TabGraceDigitCentreTests` 4・毒 9 本のうち 7 本赤（観測者なし 2 本は leftovers の第1402 の節）。探りは Lab `p1402/m`。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1401セッションの経緯
 
 ### 1.1 第1401セッション（2026-11-27・YT-DELL2）

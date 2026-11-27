@@ -153,19 +153,22 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1404セッション（2026-11-28・YT-DELL2）
+
+base `19c96cc16`。開始時 full 18537 / 0 / skip 2 / 18539。終了時 18576 / 0 / 2 / 18578。REQUESTS 4 枚に open は無い。
+- `c45122d55`: leftovers（第1363 が残した）「MusicXML は小節の途中の `key` を書かない」。書き手は音の後の `key` を次の小節の頭まで持ち越し、最後の小節と 2 声部目では落としていた→ 書いた場所の音の流れに `<attributes><key>`（`WriteKeyHere`＝途中の clef と同じ形）。小節の最後の音の後の `key` は次の小節の頭へ（`CarryTheKeyWrittenAtTheBarsEnd`）。grand staff で片手だけの調は `<key number>`（`SettleMidBarKeys`）。
+- 読み手も: 小節の途中の `<key>` はその瞬間の音の前の `key`（`ImportNote.KeyBefore`・`LysWriter.KeyLeftBy`）。前は小節の頭で読んだ。
+- 探りで見つけた欠陥も同じ commit: 小節頭の `instrument piccolo` の直後の `key`／`time` が最後の小節で消えた（`SyncAttributes` は音だけを数える）。
+- 網 `MusicXmlMidBarKeyTests`（`MusicXmlForceMarkTests` の 1 本は旧挙動の主張＝書き換え）・毒 30 本のうち 29 本赤・xml と往復の掃き 1 / 1289（`test/keysig-change`）。探りと残りは Lab `p1404/key`・leftovers の第1404 の節。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
+## 以下は第1403セッションの経緯
+
 ### 1.1 第1403セッション（2026-11-28・YT-DELL2）
 
 base `6a6570024`。開始時 full 18525 / 0 / skip 2 / 18527。終了時 18537 / 0 / 2 / 18539（`-End` の full は `KeystrokeSideWorkTests…CollectsOnce…` が 1 度赤・単独 3/3 緑）。
 - `993b35c1e`: leftovers（第1306 が残した）。`.ly` は、ページが別の声部の強弱・ヘアピンで終えたヘアピンに終わりを書かず、LilyPond は unterminated crescendo で描かなかった → 自分の声部のその瞬間の音・和音・休符に `\!`、伸ばしている音には `\after 1*n/d \!`（連符の中は倍率を戻す）。`CollectHairpinsEndedInAnotherVoice`（ページの対を読む＝`CollectNiente` と同じ）。LP 2.26.0 で探り譜 24 冊が警告なし（何も終えないヘアピンの 2 冊は今までどおり）。網 `HairpinVoiceTwinTests` 12・毒 10 本すべて赤・`.ly` の掃き 0 / 1289（コーパスにこの形は無い）。探りは Lab `p1403/hp`。
 - 測って残した: スラーが内側のタブの装飾音を覆う形は LP と比べられない（LP の full tab は装飾音に符幹と旗＝leftovers の第1403 の節）。
-- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1402セッションの経緯
-
-### 1.1 第1402セッション（2026-11-27・YT-DELL2）
-
-base `154560076`。開始時 full 18520 / 1 / skip 2 / 18523（赤は `IncludeFilesTests.ABooksInclude_SavedAgain…`＝単独 6/6 緑・第1401 と同じ不安定）。終了時 18525 / 0 / 2 / 18527。REQUESTS 4 枚に open は無い。
-- `4c7aa674d`: leftovers「タブの装飾音の数字の中心」（第1393 が残した）。タブの装飾音の数字は列の上（符頭の左端）に中心があった → 装飾音の符頭の中心の下（`EngravingDefaults.TabGraceHeadCenterOffset` 0.4595）。LP は「3/5 ×『8』の幅」（`tablature.scm:249-271`）で 0.471＝大きい数字（決定済み）のため LILYSHARP-OWN。読み手 6 か所。五線＋タブ 0.003 → 0.461（LP 0.471）、タブだけは前の数字 → 装飾音が 2.622 → 3.080（LP 3.118）。台帳 `slur.tab.grace.hand.span` 0.363 → 0.195・`.end` −0.440 → −0.401（LP へ）。snapshot 2 枚・掃き 11 / 1289（タブの装飾音の本だけ）。網 `TabGraceDigitCentreTests` 4・毒 9 本のうち 7 本赤（観測者なし 2 本は leftovers の第1402 の節）。探りは Lab `p1402/m`。
 - 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
 
 ## 2. 開いている作業
