@@ -98,14 +98,14 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Join Bars in Pairs（Orecchiante の依頼 21・オーナー決定 2026-11-21・第1342）＝実装済み**（`docs/join-bars-design.md`）。依頼 22（同じ和音 1 つずつの組は `C`）は第1346 `f81f8cd28`。残りは実機（`MANUAL-CHECKS`「Join Bars in Pairs」＝Ctrl+Z で 2 つのファイルが戻る・録音と小節の頭がそろう）と Orecchiante の確認。
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
+- **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で録音を鳴らす）は open**。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
-- **★ 0.18.0 は 2026-11-27 に公開**（タグは `4e283938b`・Marketplace 8/8・Release 12 個）。Sound Font 1.0.1 も同じ日。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
 - **★ Cantoria の依頼 1（音節の音素 `병[/pp.y.eo.NG/]`）・2（歌う `bend`・お試し）＝第1375 で実装済み**（`singing-design.md` §3）。残りは Cantoria の done とオーナーの耳（`MANUAL-CHECKS` 第1375）。
 - **★ コード行の中に書けるもの（オーナー決定 2026-11-16・第1285）**: `time`・`tempo`・`%`・`key` は済み（§1.1）。**残り＝コードに付ける印 `@rit`／`@accel`／`@rall`（`…@!rit`）・`@fermata`・`@text("…")`**（今は `@todo` だけ）。強弱は見送り。
 - **★ 録音を聴きながら直す（Dettato #4・オーナーの希望 2026-11-15）＝`docs/recording-design.md`**: S1〜S4 と §1 7（楽譜と録音を同時に）・§7（書き出しに録音・第1286）は済み（§1.1 第1284〜第1286）。**次は S5**（帯・`Mark Bar Line Here`・ドラッグ・`byHand`）→ S6（CHANGELOG・Dettato への返事）。§8 の録音のパート（Dettato #16）は第1288 で実装・実測済み・使っている間のメモリは今のまま（オーナー決定 2026-11-17）＝残りは耳の確認（`MANUAL-CHECKS`「録音のパート」）。耳の確認は `MANUAL-CHECKS` §3.9（オーナー）。
-- **★ 反復とナビ記号を section の音楽にも書く（オーナー提案 2026-11-14・第1243＝第1249 で段 0〜8 が済み・LYS1034 は phrase だけ）**: 全部 `docs/inline-repeat-design.md`（規則 §3・段取り §4・未決 §6・経過 §7・エディタのコマンド §8）。オーナー決定（2026-11-14）: 対は form に組み立てた列で見る／`| |:` は空小節のまま／歌詞の verse は 5 規則／書き出しはなるべく form 側（Q2）。**次**（順は上から。歌詞の規則 3 と警告の 4 種目は第1253、ending・ナビ記号を全パートに書くコマンドと LYS1070 の quick fix は第1254 で済み＝§1.1）: ⑴ この島（反復とナビ記号を音楽に書く）の「次」は無い＝判断待ちも残りの形も 0。step キー・`PlayForm` の一本化（第1255）、3 番括弧＝3 回（form は第1256・音楽は第1257・コードの行は第1258）は済み。次の一手は下の積み残しから（オーナーに訊く）。段 9（読み込みと OMR の書き出し）は Q2 の決定で今の形のまま＝作業なし。Calamo と Orecchiante の REQUESTS への知らせ（Q2）は 2026-11-27 に書いた（0.17.0 で出ていた）。実機は `MANUAL-CHECKS` 第1243・第1249・第1253・第1254・第1255。
+- **★ 反復とナビ記号を section の音楽にも書く（オーナー提案 2026-11-14・第1243＝第1249 で段 0〜8 が済み・LYS1034 は phrase だけ）**: 全部 `docs/inline-repeat-design.md`（規則 §3・段取り §4・未決 §6・経過 §7・エディタのコマンド §8）。オーナー決定（2026-11-14）: 対は form に組み立てた列で見る／`| |:` は空小節のまま／歌詞の verse は 5 規則／書き出しはなるべく form 側（Q2）。**次**（順は上から。歌詞の規則 3 と警告の 4 種目は第1253、ending・ナビ記号を全パートに書くコマンドと LYS1070 の quick fix は第1254 で済み＝§1.1）: ⑴ この島（反復とナビ記号を音楽に書く）の「次」は無い＝判断待ちも残りの形も 0。次の一手は下の積み残しから（オーナーに訊く）。段 9（読み込みと OMR の書き出し）は Q2 の決定で今の形のまま＝作業なし。実機は `MANUAL-CHECKS` 第1243・第1249・第1253・第1254・第1255。
 - **★ 歌詞と歌い手の文法の作り直し（オーナー決定 2026-11-10・第1217）**: `docs/lyrics-singer-design.md` が全部（§9 が作業順）。①②③④は済み（§1.1 第1217〜第1219）。⚠️ ④の `ん` の聞こえ方はオーナーの実聴待ち（`MANUAL-CHECKS` 第1219）。Cantoria の master は zh／ko を歌う（VSIX の入れ直しはオーナー）。`singer` は 1 行 1 声で score の中にも書ける（第1220）。古い書き方を案内する専用エラーは作らない（オーナー指示）。設計 §10「パート自身の歌詞」（`part sop { lyrics words }`）は第1222 で実装（§1.1 第1222・実機は `MANUAL-CHECKS` 第1222）＝§9 は全部済み。**次の一手の指示はまだ無い＝下の積み残しから選ぶならオーナーに訊く**。積み残し: Calamo の生成コードが `lyrics … sings` のまま（`docs\repro\REQUESTS.md` に連絡済み・Calamo 側は未 commit）／実機確認（`MANUAL-CHECKS` 第1217）／perf ベンチ／コーパス外のオーナーのファイル（Downloads の Tabidachi・Rose Garden など）は未移行で、`LilySharp-Lab\sessions\p1217\migrate\migrate.ps1 -Lys -Files` で書き換えられる／Rose Garden のオクターブ変換はオーナーの回答待ち。
 - **★ 歌詞のある譜表では強弱記号とヘアピンを譜表の上に（オーナー決定 2026-11-11）＝設計 `docs/dynamics-above-lyrics-design.md` §5 の 1〜6 は全部済み（第1224〜第1225・§1.1）**。**D3 は LilyPond の規則に替えた（オーナー決定 2026-11-11「LP に合わせて」）**＝向きを書いた記号が*線*の向きを決め、同じ線の後続（向きを書いていない記号）は従う。歌詞のない譜表でも同じ（`c@f.up@decresc … g@p` の p は上）。残りはオーナー: 実機のプレビュー（`MANUAL-CHECKS` 第1225）と release（CHANGELOG は 2 つとも `## Unreleased`・`[engraving]`）。残る穴: 2 声部の譜表で上の声部のヘアピンの線に下の声部の同じ拍の強弱記号も乗る（ヘアピンが声部を持たない既知の穴＝`DynamicAlignEngraver` の注 ⑵・Lab `p1225/dyn/out/vv.png`）。線の向きは第1260 で声部ごとにした。**次の一手の指示はまだ無い＝上の行の積み残しから選ぶならオーナーに訊く**。
 - **★ 評価 5（オーナー指示 2026-11-22「大きな曲を書いて改善点を」→「優先度をつけて順に」）＝Lab `sessions/p1362/eval5/SUMMARY.md`**。欠陥 2〜10・A12〜A18 は第1363〜1367 で済み（1 は誤報・A12 は LP と同じ）。A19 は直すものなし（§1.1 第1367）。B4・B3 は第1368〜第1370、B1（テンポ系）・B8・D1・D3・D4・D6 は第1371。**次**: ほかの B（ディヴィジ・黙るパートの省略・ギター記号ほか）はオーナーに相談。
@@ -155,20 +155,21 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1401セッション（2026-11-27・YT-DELL2）
+
+base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 / 0 / 2 / 18523。
+- `4db5bff7b`: Orecchiante の依頼 29。日本語の歌声は読みのない英字を表（`Music.LatinKana`）のかなで歌い 1 度知らせる。表にない英字・読みのない漢字は休み＋LYS4087（エラー）。かなでない読みは今までどおり（LYS4037）。網 `LatinKanaTests` 21・毒 9 本赤。英語を既定の日本語で歌わせていた網 9 本と GRAMMAR_FOR_LLM の例 2 つに `language english`（MIDI の読み込みは言語を持たない＝`MidiImportTests` は LYS4087 を除く）。`koyoi.lys` を neutrino/NAKUMO が歌い切った（Lab `p1401/probe`）。
+- `-End` の full で `IncludeFilesTests.ABooksInclude_SavedAgain…` が 1 度赤（単独 3/3 緑）と §1 の字数（削った）。
+- 次: Orecchiante の依頼 31（macOS・この機械に Mac は無い）。
+
+## 以下は第1400セッションの経緯
+
 ### 1.1 第1400セッション（2026-11-26・YT-DELL2）
 
 base `01c16af92`。開始時 full 18475 / 0 / skip 2 / 18477。終了時 18496 / 1 / 2 / 18499（赤は ARCHIVE に書いた Lab の SHA＝消して緑）。第1398 は §1 なし＝ARCHIVE に見出しで記した。
 - `776c93ef1`: `steps` の小節の長さの警告は拍で言う（LYS2001／LYS2002 の後ろ・phrase の中の表も）。6/8・12/8 で 4 分を数える表は LYS2024（長さが合ってしまうので）。
 - `639cc26e7`: Ctrl+. の「Convert to Drum Steps／Lines」（`DrumStepsConverter`・鳴るものは保つ・書けない表には出さない）。網 +22・毒 9 本すべて赤（素通りした 1 本の仕組みは要らないと分かり外した）。
 - 次: leftovers（タブの装飾音の数字の中心）。
-
-## 以下は第1399セッションの経緯
-
-### 1.1 第1399セッション（2026-11-26・YT-DELL2）
-
-base `8851af697`。開始時 full 18447 / 1 / skip 2 / 18450（§1 の見出し待ち）。終了時 18474 / 1 / 2 / 18477（不安定な `ScoreVideoShapeTests`・単独 3/3 緑）。
-- Orecchiante の依頼 24＝ドラムの `steps { hh "x.x. x.x." … }`（オーナー決定 2026-11-26「入れて」・ゴーストは (b)）。設計 `docs/drum-steps-design.md`。パーサーが文字列を `drums { }` の字句に置き換える（`SyntaxToken.Spelled`・`StepsPattern`）＝描画・MIDI・書き出しは無変更。**承認から変えた 1 つ**: 拍は書いたもの（既定 4 分・`steps 4.`）で拍子からは取らない（設計 §2 の 1）。ゴースト＝ドラムの `@parenthesize` は強さ 2/5（`MidiExporter.IsGhost`）。LYS0048／LYS0049。網 `DrumStepsTests` 27・毒 4 本すべて赤。
-- 残した: 設計 §3・オーナーの実機。
 
 ## 2. 開いている作業
 
