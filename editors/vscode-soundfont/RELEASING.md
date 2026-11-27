@@ -24,7 +24,8 @@ For whoever publishes it (the owner). Nothing here is in the package (`.vscodeig
    installing or updating Lily# there brings the member — look at that on the first release.
    The other way round, **1.0.1 carries `"extensionDependencies": ["yotsuda.lilysharp"]`** (owner's
    decision 2026-11-26: the font's downloads grew and Lily#'s did not, so installing the font must
-   install Lily#, without which it plays nothing). Lily# still installs without the font; removing
+   install Lily#, without which it plays nothing). **1.0.1 was published 2026-11-27** (from the
+   YT-DELL2 machine after `vsce login`; step 3 was not repeated, the font being byte for byte 1.0.0's). Lily# still installs without the font; removing
    Lily# removes the font too, as the pack already did. NOT tried: that a user of 1.0.0 who updates
    to 1.0.1 without Lily# gets Lily# installed — look at that after publishing.
 
