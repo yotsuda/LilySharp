@@ -132,10 +132,17 @@ export function audioPathFor(recordingPath: string, audio: string): string {
 }
 
 /** The recordings the preview decodes itself (MEASURED in VS Code 1.146's webview, 2026-11-15:
- *  wav, mp3, flac, ogg), and the ones the language server decodes on Windows only (an m4a: the
- *  webview has no AAC; docs/recording-design.md §1 5). */
+ *  wav, mp3, flac, ogg), and the ones the language server decodes (an m4a: the webview has no AAC;
+ *  docs/recording-design.md §1 5): on Windows by Media Foundation, on macOS by AudioToolbox, which
+ *  has no WMA (Orecchiante's request 31, 2026-11-27). */
 export const WEBVIEW_AUDIO = ['wav', 'mp3', 'flac', 'ogg'];
 export const WINDOWS_AUDIO = ['m4a', 'mp4', 'aac', 'wma'];
+export const MAC_AUDIO = ['m4a', 'mp4', 'aac'];
+
+/** The recordings the language server decodes on `platform` (Node's `process.platform`). */
+export function serverAudio(platform: string): readonly string[] {
+    return platform === 'win32' ? WINDOWS_AUDIO : platform === 'darwin' ? MAC_AUDIO : [];
+}
 
 function extensionOf(name: string): string {
     const slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
@@ -143,17 +150,22 @@ function extensionOf(name: string): string {
     return dot > slash ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-/** How a recording is read: by the webview, by the language server (Windows), or not at all
- *  (with the words to say why). */
-export function audioReader(name: string, isWindows: boolean): 'webview' | 'server' | { refused: string } {
+/** How a recording is read on `platform` (Node's `process.platform`; '' for the webview alone): by
+ *  the webview, by the language server (Windows, macOS), or not at all (with the words to say why). */
+export function audioReader(name: string, platform: string): 'webview' | 'server' | { refused: string } {
     const ext = extensionOf(name);
     if (WEBVIEW_AUDIO.includes(ext)) {
         return 'webview';
     }
-    if (WINDOWS_AUDIO.includes(ext)) {
-        return isWindows ? 'server' : { refused: `a .${ext} recording is read on Windows only — use a wav, mp3, flac or ogg` };
+    if (serverAudio(platform).includes(ext)) {
+        return 'server';
     }
-    return { refused: `not a recording Lily# reads (${[...WEBVIEW_AUDIO, ...(isWindows ? WINDOWS_AUDIO : [])].join(', ')})` };
+    if (WINDOWS_AUDIO.includes(ext)) {
+        return { refused: MAC_AUDIO.includes(ext)
+            ? `a .${ext} recording is read on Windows and macOS only — use a wav, mp3, flac or ogg`
+            : `a .${ext} recording is read on Windows only — use a wav, mp3, flac, ogg${platform === 'darwin' ? ' or m4a' : ''}` };
+    }
+    return { refused: `not a recording Lily# reads (${[...WEBVIEW_AUDIO, ...serverAudio(platform)].join(', ')})` };
 }
 
 /** The chart a recording is attached to, when it is right-clicked: the .lys of its own stem in

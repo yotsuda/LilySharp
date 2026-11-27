@@ -31,6 +31,9 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 4. **（2026-11-15・同じ便）伸縮のエンジンは Signalsmith Stretch（MIT・公式の Web 版を同梱）。**
 5. **m4a は (a)**: Windows では LSP（.NET）が Media Foundation で復号し、拡張の保存場所（`globalStorageUri`）に置いて webview に渡す。
    mac／Linux の m4a は最初の版では受けない（受けないと言う）。wav・mp3・flac・ogg は webview が自分で復号する（§3 で実測）。
+   **（2026-11-27・Orecchiante の依頼 31）macOS でも受ける**: LSP が AudioToolbox（ExtAudioFile）で復号する（`LilySharp.Lsp/AppleRecordingDecoder.cs`・Orecchiante の `Apple.cs` と同じ読み方）。
+   エンコーダの無音は ExtAudioFile がファイルの言うとおり飛ばすので、Windows のような頭の切り取りはしない。wma は macOS に復号器が無いので受けない。
+   Lily# は Mac で動かしていない（CI の `macos-recording` が `RecordingDecoderTests` のクリックの位置を確かめる）。Linux は今も受けない。
 6. **最初の版は §4 の 1〜4。**
    小節を打つ操作について（オーナー 2026-11-15「Transcribe! を意識しすぎな感じもするが、便利な機能だから拝借してよい」）:
    Lily# では意味が違う＝Transcribe! は打った所に小節を**作る**が、Lily# の小節は `.lys` が持っていて、打つのは

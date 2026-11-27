@@ -51,10 +51,11 @@ public class RecordingDecoderTests
     {
         var output = Path.Combine(Path.GetTempPath(), $"lys-decode-{Guid.NewGuid():N}.wav");
         var response = LilySharpLanguageServer.DecodeRecording(new DecodeRecordingParams { Input = Fixture(name), Output = output });
-        if (!OperatingSystem.IsWindows())
+        // (macOS decodes by AudioToolbox, Orecchiante's request 31: the same click, the same place)
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
         {
             Assert.False(response.Ok);
-            Assert.Contains("Windows only", response.Error);
+            Assert.Contains("Windows and macOS only", response.Error);
             return;
         }
         try

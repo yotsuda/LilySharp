@@ -68,7 +68,7 @@ interface Stem {
   - メトロノームと Count-in は出さない。
 - **voice**: 歌声ごとの Cantoria の WAV。プレビューと同じ鍵なので、プレビューで一度歌ったものはすぐ返る。
 - **recording / recordingPart**: 隣のファイルの `audio` と `parts` を、そのまま返す（手を加えない）。
-  - m4a は、Lily# が Windows で復号して置いた WAV を返す。
+  - m4a は、Lily# が Windows か macOS で復号して置いた WAV を返す。
   - Shosa は `recording`（元の録音）か `recordingPart`（分けたパート）のどちらかを鳴らす。
     Lily# のプレビューと同じ規則にするなら、パートが全部オンで 100% のときは元の録音、そうでなければパートの和（recording-design.md §8）。
   - 隣のファイルが `"silent": true`（伴奏を Accept した曲・accompaniment-design.md）なら、この 2 つは出さない。`timeline` は `'recording'` のまま（part と voice は録音の秒の上）で、`notes` に理由を書く（2026-11-26）。

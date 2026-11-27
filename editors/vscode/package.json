@@ -1601,7 +1601,7 @@
       "explorer/context": [
         {
           "command": "lilysharp.attachRecording",
-          "when": "resourceExtname =~ /^\\.(wav|mp3|flac|ogg)$/i || isWindows && resourceExtname =~ /^\\.(m4a|mp4|aac|wma)$/i",
+          "when": "resourceExtname =~ /^\\.(wav|mp3|flac|ogg)$/i || (isWindows || isMac) && resourceExtname =~ /^\\.(m4a|mp4|aac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i",
           "group": "7_modification"
         },
         {
@@ -1616,7 +1616,7 @@
         },
         {
           "command": "lilysharp.convertRecording",
-          "when": "(lilysharp.orecchianteAvailable || isWindows) && resourceExtname =~ /^\\.(wav|mp3|m4a|mp4|aac|flac|wma)$/i",
+          "when": "(lilysharp.orecchianteAvailable || isWindows) && (resourceExtname =~ /^\\.(wav|mp3|m4a|mp4|aac|flac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i)",
           "group": "7_modification"
         },
         {

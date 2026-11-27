@@ -158,6 +158,9 @@ describe('Orecchiante, the recording reader', () => {
         for (const ext of ORECCHIANTE_INPUTS) {
             assert.match(item.when, new RegExp(`\\b${ext}\\b`), ext);
         }
+        // A wma on Windows alone: Orecchiante on macOS reads no WMA (its request 31, 2026-11-27).
+        assert.ok(item.when.includes('|| isWindows && resourceExtname =~ /^\\.wma$/i)'), item.when);
+        assert.doesNotMatch(item.when.slice(0, item.when.indexOf('|| isWindows && resourceExtname')), /wma/);
         // Shown without the reader too: the command offers it (owner's decision 2026-11-15) — the
         // same condition as Calamo's "Convert Image/PDF to Lily# (.lys)…", in the right-click and
         // in the palette.

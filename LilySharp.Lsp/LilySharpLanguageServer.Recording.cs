@@ -42,8 +42,9 @@ public sealed partial class LilySharpLanguageServer
 {
     /// <summary>
     /// Decodes a recording the preview's webview cannot (an m4a: VS Code's Chromium has no AAC)
-    /// with Windows' Media Foundation (<see cref="RecordingDecoder"/>). Windows only — elsewhere it
-    /// says so (owner's decision 2026-11-15, docs/recording-design.md §1 5).
+    /// with Windows' Media Foundation or macOS's AudioToolbox (<see cref="RecordingDecoder"/>; macOS
+    /// from Orecchiante's request 31, 2026-11-27, without a WMA). Elsewhere it says so (owner's
+    /// decision 2026-11-15, docs/recording-design.md §1 5).
     /// </summary>
     [JsonRpcMethod("lilysharp/decodeRecording", UseSingleObjectParameterDeserialization = true)]
     public Task<DecodeRecordingResponse> DecodeRecordingAsync(DecodeRecordingParams @params, CancellationToken token)
@@ -51,8 +52,10 @@ public sealed partial class LilySharpLanguageServer
 
     public static DecodeRecordingResponse DecodeRecording(DecodeRecordingParams @params)
     {
-        if (!OperatingSystem.IsWindows())
-            return new DecodeRecordingResponse { Error = "this kind of recording is read on Windows only — use a wav, mp3, flac or ogg" };
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            return new DecodeRecordingResponse { Error = "this kind of recording is read on Windows and macOS only — use a wav, mp3, flac or ogg" };
+        if (OperatingSystem.IsMacOS() && Path.GetExtension(@params.Input).Equals(".wma", StringComparison.OrdinalIgnoreCase))
+            return new DecodeRecordingResponse { Error = "a .wma recording is read on Windows only — use a wav, mp3, flac, ogg or m4a" };
         if (!File.Exists(@params.Input))
             return new DecodeRecordingResponse { Error = $"no such file: {@params.Input}" };
         if (string.IsNullOrEmpty(@params.Output))

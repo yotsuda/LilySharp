@@ -6,6 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[recording]` **On a Mac, an m4a recording plays beside its chart.** An m4a, mp4 or aac — what the iPhone's Voice Memos and Apple Music write — is decoded by macOS's own AudioToolbox, so the preview plays it with the score as it does on Windows, where it used to say "read on Windows only". A wma is still read on Windows alone, and "Convert Recording to Lily# (.lys)…" is no longer offered for a wma on a Mac, where Orecchiante does not read one. Not yet tried on a real Mac.
 - `[singing]` **A Japanese voice sings `Ah`, `Oh~yeah`, `la` and `baby`, and rests on a syllable it cannot sing.** A word in Latin letters with no reading that a Japanese song often sings — ah, oh, ooh, yeah, wow, hey, la, na, da, baby, love, you, my… — is sung as kana (`Ah` as あぁ, `Oh~yeah` as おぅいぇー), and the voice says once which words it sang so; a reading you write (`Ah[あー]`) still wins. Any other syllable it cannot sing — a word not in that list, a kanji with no reading — is now an error at the syllable (LYS4087, "write its reading, e.g. Wheee[かな]"), and the voice rests on that note and sings the rest. Until now one such syllable made the engine refuse the whole part, which fell back to its instrument, and why was only in the output's log. English words need `language english` (the words are Japanese unless a line says otherwise).
 
 ## 0.18.0

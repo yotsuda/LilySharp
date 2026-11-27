@@ -36,14 +36,27 @@ namespace LilySharp.Lsp;
 /// </remarks>
 internal static class RecordingDecoder
 {
-    /// <summary>The kinds of file this decodes, by extension.</summary>
+    /// <summary>The kinds of file this decodes on Windows, by extension.</summary>
     public static readonly string[] Inputs = ["m4a", "mp4", "aac", "wma"];
 
+    /// <summary>The kinds of file this decodes on macOS (AudioToolbox has no WMA decoder).</summary>
+    public static readonly string[] MacInputs = ["m4a", "mp4", "aac"];
+
     /// <summary>Decodes <paramref name="input"/> into a 32-bit float WAV at <paramref name="output"/>,
-    /// its own rate and channels, the encoder's lead cut. InvalidDataException says why not, in words
-    /// for the user.</summary>
-    [SupportedOSPlatform("windows")]
+    /// its own rate and channels, the encoder's lead cut: Windows' Media Foundation, or macOS's
+    /// AudioToolbox (<see cref="AppleRecordingDecoder"/>, Orecchiante's request 31). InvalidDataException
+    /// says why not, in words for the user.</summary>
     public static (int Rate, int Channels, double Seconds) DecodeToWav(string input, string output)
+    {
+        if (OperatingSystem.IsMacOS())
+            return AppleRecordingDecoder.DecodeToWav(input, output);
+        if (!OperatingSystem.IsWindows())
+            throw new InvalidDataException("this kind of recording is read on Windows and macOS only — use a wav, mp3, flac or ogg");
+        return DecodeOnWindows(input, output);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static (int Rate, int Channels, double Seconds) DecodeOnWindows(string input, string output)
     {
         try
         {

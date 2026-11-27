@@ -111,13 +111,21 @@ describe('the file beside a chart', () => {
 });
 
 describe('attaching a recording', () => {
-    it('reads wav, mp3, flac and ogg in the webview, an m4a by the server on Windows only', () => {
-        assert.equal(audioReader('a.WAV', false), 'webview');
-        assert.equal(audioReader('C:\\x\\take.ogg', true), 'webview');
-        assert.equal(audioReader('take.m4a', true), 'server');
-        assert.match((audioReader('take.m4a', false) as { refused: string }).refused, /Windows only/);
-        assert.match((audioReader('take.opus', true) as { refused: string }).refused, /not a recording/);
-        assert.match((audioReader('noext', true) as { refused: string }).refused, /not a recording/);
+    it('reads wav, mp3, flac and ogg in the webview, an m4a by the server on Windows and macOS, a wma on Windows', () => {
+        assert.equal(audioReader('a.WAV', ''), 'webview');
+        assert.equal(audioReader('C:\\x\\take.ogg', 'win32'), 'webview');
+        assert.equal(audioReader('take.m4a', 'win32'), 'server');
+        assert.equal(audioReader('take.wma', 'win32'), 'server');
+        // macOS: AudioToolbox reads an m4a, not a wma (Orecchiante's request 31)
+        assert.equal(audioReader('/Users/x/Voice Memo.M4A', 'darwin'), 'server');
+        assert.equal(audioReader('take.aac', 'darwin'), 'server');
+        assert.equal((audioReader('take.wma', 'darwin') as { refused: string }).refused,
+            'a .wma recording is read on Windows only — use a wav, mp3, flac, ogg or m4a');
+        assert.match((audioReader('take.m4a', 'linux') as { refused: string }).refused, /Windows and macOS only/);
+        assert.match((audioReader('take.wma', 'linux') as { refused: string }).refused, /Windows only — use a wav, mp3, flac, ogg$/);
+        assert.match((audioReader('take.opus', 'win32') as { refused: string }).refused, /not a recording/);
+        assert.equal((audioReader('take.opus', 'darwin') as { refused: string }).refused, 'not a recording Lily# reads (wav, mp3, flac, ogg, m4a, mp4, aac)');
+        assert.match((audioReader('noext', 'win32') as { refused: string }).refused, /not a recording/);
     });
 
     it('goes to the chart of its own name, else the open chart in its folder, else the folder\'s only chart', () => {

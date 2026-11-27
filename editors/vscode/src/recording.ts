@@ -20,12 +20,12 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import {
-    CopySource, WEBVIEW_AUDIO, WINDOWS_AUDIO, audioReader, audioRef, chartForRecording, chartPathFor, copiedRecordingText, newRecording,
+    CopySource, WEBVIEW_AUDIO, WINDOWS_AUDIO, audioReader, serverAudio, audioRef, chartForRecording, chartPathFor, copiedRecordingText, newRecording,
     parseRecording, rebasedParts, recordingPathFor, resolveAudio, samePath, serializeRecording, shownPartOrder, sourceForCopy, workForRename,
 } from './recordingCore';
 import { importFilters } from './fileFilters';
 
-const isWindows = process.platform === 'win32';
+const platform = process.platform;
 
 async function exists(uri: vscode.Uri): Promise<boolean> {
     try {
@@ -61,7 +61,7 @@ export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vsc
     let chart = uri && uri.fsPath.toLowerCase().endsWith('.lys') ? uri : undefined;
 
     if (audio) {
-        const how = audioReader(audio.fsPath, isWindows);
+        const how = audioReader(audio.fsPath, platform);
         if (typeof how === 'object') {
             void vscode.window.showErrorMessage(`Lily#: ${how.refused}.`);
             return undefined;
@@ -90,7 +90,7 @@ export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vsc
             void vscode.window.showErrorMessage('Lily#: open the chart (.lys) to attach a recording to.');
             return undefined;
         }
-        const kinds = [...WEBVIEW_AUDIO, ...(isWindows ? WINDOWS_AUDIO : [])];
+        const kinds = [...WEBVIEW_AUDIO, ...serverAudio(platform)];
         const picked = await vscode.window.showOpenDialog({
             title: `Attach a recording to ${path.basename(chart.fsPath)}`,
             defaultUri: vscode.Uri.file(path.dirname(chart.fsPath)),
@@ -102,7 +102,7 @@ export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vsc
             return undefined;
         }
         audio = picked[0];
-        const how = audioReader(audio.fsPath, isWindows);
+        const how = audioReader(audio.fsPath, platform);
         if (typeof how === 'object') {
             void vscode.window.showErrorMessage(`Lily#: ${how.refused}.`);
             return undefined;
@@ -243,7 +243,7 @@ export async function sendRecording(panel: vscode.WebviewPanel, chart: vscode.Ur
         offerLocate(chart, audio!.fsPath, key);
         return;
     }
-    const how = audioReader(rec.audio, isWindows);
+    const how = audioReader(rec.audio, platform);
     if (typeof how === 'object') {
         post({ ...base, error: how.refused });
         return;
@@ -281,7 +281,7 @@ export async function sendRecording(panel: vscode.WebviewPanel, chart: vscode.Ur
         const p = parts[i];
         if (!partKeys[i]) {
             sent.push({ name: p.name, error: `${p.written} cannot be found` });
-        } else if (audioReader(p.written, false) !== 'webview') {
+        } else if (audioReader(p.written, '') !== 'webview') {
             sent.push({ name: p.name, error: `${path.basename(p.uri.fsPath)}: the preview reads wav, mp3, flac and ogg parts` });
         } else {
             try {
@@ -357,7 +357,7 @@ function offerLocate(chart: vscode.Uri, lookedFor: string, key: string): void {
         `Lily#: the recording of ${path.basename(chart.fsPath)} cannot be found: ${lookedFor}.`, locate)
         .then(async choice => {
             if (choice !== locate) { return; }
-            const kinds = [...WEBVIEW_AUDIO, ...(isWindows ? WINDOWS_AUDIO : [])];
+            const kinds = [...WEBVIEW_AUDIO, ...serverAudio(platform)];
             const picked = await vscode.window.showOpenDialog({
                 title: `Where is ${path.basename(lookedFor)}?`, canSelectMany: false,
                 defaultUri: vscode.Uri.file(path.dirname(chart.fsPath)), filters: importFilters('Recordings', kinds), openLabel: 'Use This Recording',

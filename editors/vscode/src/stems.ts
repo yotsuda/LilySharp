@@ -67,7 +67,7 @@ export interface StemsApi {
     writeAudio(mix: { left: Float32Array; right: Float32Array; sampleRate: number }, options: { format: AudioFormat; path: string }): Promise<void>;
 }
 
-const isWindows = process.platform === 'win32';
+const platform = process.platform;
 
 /** The exports' stems, and what keeps onDidChangeStems told; the listeners go with the context. */
 export function stemsApi(deps: StemsDeps): StemsApi {
@@ -197,7 +197,7 @@ async function recordingOf(lys: vscode.Uri, deps: StemsDeps, notes: string[]): P
     const name = path.basename(audio.fsPath);
     const stamp = await fileStamp(audio);
     if (!stamp) { notes.push(`${name} cannot be found (${audio.fsPath})`); return undefined; }
-    const how = audioReader(rec.audio, isWindows);
+    const how = audioReader(rec.audio, platform);
     if (typeof how === 'object') { notes.push(how.refused); return undefined; }
     let file = audio.fsPath;
     if (how === 'server') {
@@ -209,7 +209,7 @@ async function recordingOf(lys: vscode.Uri, deps: StemsDeps, notes: string[]): P
     for (const p of rec.parts ?? []) {
         const f = path.normalize(resolveAudio(beside, p.file));
         if (!fs.existsSync(f)) { notes.push(`the recording's part ${p.name}: ${p.file} cannot be found`); continue; }
-        if (audioReader(p.file, false) !== 'webview') { notes.push(`the recording's part ${p.name}: ${path.basename(f)} is not a wav, mp3, flac or ogg`); continue; }
+        if (audioReader(p.file, '') !== 'webview') { notes.push(`the recording's part ${p.name}: ${path.basename(f)} is not a wav, mp3, flac or ogg`); continue; }
         parts.push({ name: p.name, file: f });
     }
     return { name, file, bars: rec.bars.map(b => ({ start: b.start, end: b.end })), parts, silent: rec.silent === true };
