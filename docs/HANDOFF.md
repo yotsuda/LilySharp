@@ -153,21 +153,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1403セッション（2026-11-28・YT-DELL2）
+
+base `6a6570024`。開始時 full 18525 / 0 / skip 2 / 18527。終了時 18537 / 0 / 2 / 18539（`-End` の full は `KeystrokeSideWorkTests…CollectsOnce…` が 1 度赤・単独 3/3 緑）。
+- `993b35c1e`: leftovers（第1306 が残した）。`.ly` は、ページが別の声部の強弱・ヘアピンで終えたヘアピンに終わりを書かず、LilyPond は unterminated crescendo で描かなかった → 自分の声部のその瞬間の音・和音・休符に `\!`、伸ばしている音には `\after 1*n/d \!`（連符の中は倍率を戻す）。`CollectHairpinsEndedInAnotherVoice`（ページの対を読む＝`CollectNiente` と同じ）。LP 2.26.0 で探り譜 24 冊が警告なし（何も終えないヘアピンの 2 冊は今までどおり）。網 `HairpinVoiceTwinTests` 12・毒 10 本すべて赤・`.ly` の掃き 0 / 1289（コーパスにこの形は無い）。探りは Lab `p1403/hp`。
+- 測って残した: スラーが内側のタブの装飾音を覆う形は LP と比べられない（LP の full tab は装飾音に符幹と旗＝leftovers の第1403 の節）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
+## 以下は第1402セッションの経緯
+
 ### 1.1 第1402セッション（2026-11-27・YT-DELL2）
 
 base `154560076`。開始時 full 18520 / 1 / skip 2 / 18523（赤は `IncludeFilesTests.ABooksInclude_SavedAgain…`＝単独 6/6 緑・第1401 と同じ不安定）。終了時 18525 / 0 / 2 / 18527。REQUESTS 4 枚に open は無い。
 - `4c7aa674d`: leftovers「タブの装飾音の数字の中心」（第1393 が残した）。タブの装飾音の数字は列の上（符頭の左端）に中心があった → 装飾音の符頭の中心の下（`EngravingDefaults.TabGraceHeadCenterOffset` 0.4595）。LP は「3/5 ×『8』の幅」（`tablature.scm:249-271`）で 0.471＝大きい数字（決定済み）のため LILYSHARP-OWN。読み手 6 か所。五線＋タブ 0.003 → 0.461（LP 0.471）、タブだけは前の数字 → 装飾音が 2.622 → 3.080（LP 3.118）。台帳 `slur.tab.grace.hand.span` 0.363 → 0.195・`.end` −0.440 → −0.401（LP へ）。snapshot 2 枚・掃き 11 / 1289（タブの装飾音の本だけ）。網 `TabGraceDigitCentreTests` 4・毒 9 本のうち 7 本赤（観測者なし 2 本は leftovers の第1402 の節）。探りは Lab `p1402/m`。
 - 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1401セッションの経緯
-
-### 1.1 第1401セッション（2026-11-27・YT-DELL2）
-
-base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 / 0 / 2 / 18523。
-- `4db5bff7b`: Orecchiante の依頼 29。日本語の歌声は読みのない英字を表（`Music.LatinKana`）のかなで歌い 1 度知らせる。表にない英字・読みのない漢字は休み＋LYS4087（エラー）。かなでない読みは今までどおり（LYS4037）。網 `LatinKanaTests` 21・毒 9 本赤。英語を既定の日本語で歌わせていた網 9 本と GRAMMAR_FOR_LLM の例 2 つに `language english`（MIDI の読み込みは言語を持たない＝`MidiImportTests` は LYS4087 を除く）。`koyoi.lys` を neutrino/NAKUMO が歌い切った（Lab `p1401/probe`）。
-- `-End` の full で `IncludeFilesTests.ABooksInclude_SavedAgain…` が 1 度赤（単独 3/3 緑）と §1 の字数（削った）。
-- `f0293ac2c`: 依頼 31。LSP が macOS で m4a・mp4・aac を AudioToolbox で解読（`AppleRecordingDecoder`・頭は切らない）、wma は Windows だけ（右クリックの when も）。`audioReader` は platform を取る。拡張子なしの `path` は `cp.spawn`（shell なし）で走る＝読んで確かめた。CI に macOS で `RecordingDecoderTests` だけ回す job（push 後に初めて走る）。
-- 次: REQUESTS に open は無い（29・31 は Orecchiante の done 待ち）。
 
 ## 2. 開いている作業
 

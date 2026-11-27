@@ -286,6 +286,16 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1401セッションの経緯
+
+### 1.1 第1401セッション（2026-11-27・YT-DELL2）
+
+base `44df1e6c5`。開始時 full 18500 / 0 / skip 2 / 18502。終了時 18521 / 0 / 2 / 18523。
+- `4db5bff7b`: Orecchiante の依頼 29。日本語の歌声は読みのない英字を表（`Music.LatinKana`）のかなで歌い 1 度知らせる。表にない英字・読みのない漢字は休み＋LYS4087（エラー）。かなでない読みは今までどおり（LYS4037）。網 `LatinKanaTests` 21・毒 9 本赤。英語を既定の日本語で歌わせていた網 9 本と GRAMMAR_FOR_LLM の例 2 つに `language english`（MIDI の読み込みは言語を持たない＝`MidiImportTests` は LYS4087 を除く）。`koyoi.lys` を neutrino/NAKUMO が歌い切った（Lab `p1401/probe`）。
+- `-End` の full で `IncludeFilesTests.ABooksInclude_SavedAgain…` が 1 度赤（単独 3/3 緑）と §1 の字数（削った）。
+- `f0293ac2c`: 依頼 31。LSP が macOS で m4a・mp4・aac を AudioToolbox で解読（`AppleRecordingDecoder`・頭は切らない）、wma は Windows だけ（右クリックの when も）。`audioReader` は platform を取る。拡張子なしの `path` は `cp.spawn`（shell なし）で走る＝読んで確かめた。CI に macOS で `RecordingDecoderTests` だけ回す job（push 後に初めて走る）。
+- 次: REQUESTS に open は無い（29・31 は Orecchiante の done 待ち）。
+
 ## 以下は第1400セッションの経緯
 
 ### 1.1 第1400セッション（2026-11-26・YT-DELL2）
