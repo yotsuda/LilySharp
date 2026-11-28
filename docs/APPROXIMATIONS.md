@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 495 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **628** | |
+| `OWN` | 496 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **629** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（495 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（496 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -346,6 +346,8 @@
 - **`MidiForFile`** (). LILYSHARP-OWN: LilyPond writes no singer.
 ### `LilySharp.Core/Midi/PlayedTimeline.cs`
 - **`PlayedTimeline`** LILYSHARP-OWN: the language's reading of its own signs, on ticks. Departs from: LilyPond
+### `LilySharp.Core/Midi/ReaperTempoScript.cs`
+- **`ReaperTempoScript`** the tempo map and the markers off. LILYSHARP-OWN: LilyPond writes nothing for a DAW.
 ### `LilySharp.Core/Midi/SungVoices.cs`
 - **`SungVoices`** drifted from the page). LILYSHARP-OWN: LilyPond writes no sound.
 - **`SungVoices.SungBy`** LILYSHARP-OWN.

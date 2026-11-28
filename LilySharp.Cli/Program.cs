@@ -505,14 +505,16 @@ static int RunMidi(string[] args)
 
     var r = PlayOptions(OutputOptions()
         .Value("score", "--score requires a score name", "--score")
-        .Flag("tempo-map", "--tempo-map"))
+        .Flag("tempo-map", "--tempo-map")
+        .Flag("reaper-script", "--reaper-script"))
         .Parse(args);
     if (r.Error != null) return OptionError(r.Error, "midi");
     var play = PlayOf(r);
     if (play.Error != null) return OptionError(play.Error, "midi");
     // --tempo-map: the piece's time for a DAW alone — tempo, meters, keys, section markers, no
-    // notes (docs/daw-tempo-map-design.md), as <input>.tempo.mid.
-    string format = r.Has("tempo-map") ? "tempomap" : "midi";
+    // notes (docs/daw-tempo-map-design.md), as <input>.tempo.mid; --reaper-script: the same as a
+    // REAPER script that writes it into the open project, as <input>.reaper.lua.
+    string format = r.Has("reaper-script") ? "reaper" : r.Has("tempo-map") ? "tempomap" : "midi";
 
     return RunScoreOutputs("midi", r, ScoreExport.Extensions[format], (tree, output) =>
     {
@@ -574,11 +576,14 @@ static void ShowMidiHelp()
                                  the tempo (rit. and fermatas in), the meters (a pickup or a short
                                  bar as a bar of its own length), the keys and a marker at each
                                  section — no notes
+          --reaper-script        The same tempo map as a REAPER script, <input>.reaper.lua: run it in
+                                 REAPER (Actions > ReaScript > Run) to write it into the open project
           -h, --help             Show this help
 
         Examples:
           lysc midi score.lys
           lysc midi --tempo-map score.lys      # score.tempo.mid, to import into a DAW
+          lysc midi --reaper-script score.lys  # score.reaper.lua, to run in REAPER
           lysc midi -d out score.lys
           lysc midi --score movement2 multi-movement.lys
         """);

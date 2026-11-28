@@ -323,6 +323,7 @@ lysc midi [options] <input.lys>
 | `--order "A B A"` | Play these sections in this order instead of the score's form (as `timeline`) |
 | `--tempo <bpm>` | Start at this tempo; later changes keep their proportions (as `timeline`) |
 | `--tempo-map` | Write the piece's time for a DAW instead, as `<input>.tempo.mid` (below) |
+| `--reaper-script` | Write the same time as a REAPER script, `<input>.reaper.lua` (below) |
 | `-h, --help` | Show help |
 
 **`--tempo-map`: the piece's time for a DAW.** One track and no notes: the tempo as Lily# plays
@@ -332,6 +333,15 @@ line, so a DAW counts the bars as Lily# does — the keys, and a marker (meta 0x
 as the form plays it, with `End` at the end. Imported into a DAW, its timeline runs as the score
 does (docs/daw-tempo-map-design.md). The editor's Export writes the same when MIDI is chosen and
 "Tempo map for a DAW" picked.
+
+**`--reaper-script`: the same time as a REAPER script.** A ReaScript (Lua, UTF-8) that writes the
+tempo map into the project open in REAPER: run it there (Actions › ReaScript › Run…, or hand it to
+the running REAPER with `reaper.exe -nonewinst <file>`). REAPER's MIDI File Import dialog leaves the
+tempo map and the markers off; the script needs no dialog. Every place is in quarter notes, timed by
+REAPER's own map as the script builds it. The project's tempo and meter markers are replaced; the
+section markers a Lily# script added before are replaced, and every other marker is kept — so run it
+again after the score changed. One Undo takes it back. (Editor: Export → MIDI → "Tempo map as a
+REAPER script".)
 
 One file holds one form, so every score writes its form to a file of its own. Scores that
 share a form (`score`, `score tab`) write the same music under their own names.
@@ -353,6 +363,7 @@ lysc midi score.lys                   # Creates score.mid (+ score-<name>.mid)
 lysc midi -d out score.lys            # The same, into out/
 lysc midi --score movement2 suite.lys # One named movement: suite-movement2.mid
 lysc midi --tempo-map score.lys       # score.tempo.mid: the tempo, meters and sections for a DAW
+lysc midi --reaper-script score.lys   # score.reaper.lua: the same, written into REAPER's open project
 ```
 
 ### wav - Render to sound (WAV)

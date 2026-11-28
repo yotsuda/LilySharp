@@ -232,22 +232,28 @@ export async function exportPreview(
     // A MIDI file is the whole piece, or its time alone for a DAW (docs/daw-tempo-map-design.md:
     // the tempo with its rit. and fermatas, the meters, the keys, a marker at each section — no
     // notes), named NAME.tempo.mid. A name already ending in .tempo.mid asks nothing.
+    // …or the same time as a REAPER script that writes it into the open project (docs/daw-tempo-map-design.md
+    // §4 step 4: REAPER's import dialog leaves the tempo map off; a script needs none), named NAME.reaper.lua.
     let outputPath = target.fsPath;
     if (format === 'midi') {
-        const asMap = /\.tempo\.midi?$/i.test(outputPath) ? true : await (async () => {
-            const piece = 'The whole piece', map = 'Tempo map for a DAW';
+        const kind = /\.tempo\.midi?$/i.test(outputPath) ? 'map' : await (async () => {
+            const piece = 'The whole piece', map = 'Tempo map for a DAW', reaper = 'Tempo map as a REAPER script';
             const pick = await vscode.window.showQuickPick([
                 { label: piece, description: 'notes, tempo and meters — every part a track' },
                 { label: map, description: 'tempo, meters, keys and section markers, no notes — import it into a DAW so its bars and tempo match the score' },
-            ], { title: 'Lily#: export as MIDI', placeHolder: 'What should the .mid hold?' });
-            return pick === undefined ? undefined : pick.label === map;
+                { label: reaper, description: 'the same, as a .lua to run in REAPER (Actions > ReaScript > Run): it writes the tempo map and the section markers into the open project, no import dialog' },
+            ], { title: 'Lily#: export as MIDI', placeHolder: 'What should the file hold?' });
+            return pick === undefined ? undefined : pick.label === map ? 'map' : pick.label === reaper ? 'reaper' : 'piece';
         })();
-        if (asMap === undefined) {
+        if (kind === undefined) {
             return;
         }
-        if (asMap) {
+        if (kind === 'map') {
             format = 'tempomap';
             if (!/\.tempo\.midi?$/i.test(outputPath)) { outputPath = outputPath.replace(/\.midi?$/i, '.tempo.mid'); }
+        } else if (kind === 'reaper') {
+            format = 'reaper';
+            outputPath = outputPath.replace(/(\.tempo)?\.midi?$/i, '.reaper.lua');
         }
     }
 

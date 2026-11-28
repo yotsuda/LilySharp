@@ -132,6 +132,8 @@ public static class ScoreExport
             // The piece's time for a DAW: tempo, meters, keys, section markers — no notes
             // (Midi.TempoMapForDaw; docs/daw-tempo-map-design.md).
             ["tempomap"] = ".tempo.mid",
+            // …and as a REAPER script that writes it into the open project (Midi.ReaperTempoScript).
+            ["reaper"] = ".reaper.lua",
         };
 
     /// <summary>The SVG options an export uses: the bundled font embedded as base64 so the
@@ -233,6 +235,7 @@ public static class ScoreExport
             }
 
             case "tempomap":
+            case "reaper":
             {
                 // The score's form as it plays — the same export as the .mid's — reduced to its time.
                 var exporter = new MidiExporter { Form = options.PlayForm ?? form, Score = spec };
@@ -240,7 +243,15 @@ public static class ScoreExport
                 if (options.Tempo is { } mapTempo)
                     SongReading.Retime(played, mapTempo);
                 var map = TempoMapForDaw.Of(played, tree.GetRoot(), spec);
-                map.Save(outputPath);
+                if (format == "reaper")
+                {
+                    string name = Path.GetFileName(outputPath);
+                    if (name.EndsWith(".reaper.lua", StringComparison.OrdinalIgnoreCase)) name = name[..^".reaper.lua".Length];
+                    // (UTF-8 without a byte-order mark: REAPER's Lua reads the bytes as they are)
+                    File.WriteAllText(outputPath, ReaperTempoScript.Of(map, name), new System.Text.UTF8Encoding(false));
+                }
+                else
+                    map.Save(outputPath);
                 var track = map.Tracks[0];
                 return new ExportResult([outputPath],
                     [$"Tempo changes: {track.TempoChanges.Count}", $"Meters: {track.TimeSignatures.Count}",

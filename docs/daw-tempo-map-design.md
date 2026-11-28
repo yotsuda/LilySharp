@@ -40,7 +40,7 @@ Dorico の回避策（MTC を送って Cubase を従わせる）が破綻する�
 | 1 | **テンポの地図の `.mid`**（音符なし・指揮者トラックだけ） | テンポ（rit.・フェルマータ込み）・拍子（弱起と不規則な小節は短い拍子）・調・セクションのマーカー（FF 06） | **この便で作る** |
 | 2 | Link のプラグインが DAW のテンポの地図と照合 | 再生のたびに DAW のテンポと拍子（ホストが渡す）を Lily# の地図と比べ、違えば「テンポの地図が楽譜と違う——読み込み直して」と出す。地図の指紋（ハッシュ）で変更も分かる | Link の設計と一緒 |
 | 3 | DAWproject の書き出し | テンポの自動化・拍子・マーカー（Bitwig・Studio One・Cubase 14 以降が読む） | ステムの書き出しと一緒 |
-| 4 | DAW ごとの自動の書き込み | Reaper の ReaScript（`SetTempoTimeSigMarker`）など、書ける DAW だけ Link が地図を直接書く | 対応 DAW を決めてから |
+| 4 | DAW ごとの自動の書き込み | Reaper の ReaScript（`SetTempoTimeSigMarker`）など、書ける DAW だけ地図を直接書く | **REAPER は実装済み**（§7・2026-11-29） |
 | — | MIDI クロック（済み） | DAW が Lily# に付いて来る逆向きの道。DAW 主導ではない | `playback-design.md` §6 |
 
 - 段 1 で作るものは、どの DAW でも「MIDI ファイルを読み込む」だけで使える。DAW ごとの読み込み方（テンポの地図を
@@ -81,7 +81,35 @@ ReaScript（`import-tempo-map.lua`）で新しいプロジェクトに `.mid` �
 - 1 回目の起動だけ、テンポの地図の挿入が何も言わずに失敗した（`InsertMedia` が 0）。2 回目からは同じファイルが入る＝初回起動の状態
   と考える（type 0 と空のトラックを足した形も試したが、どれも同じく入った＝形の問題ではない）。
 
+### REAPER を Lily# に従わせる同期（MIDI クロック・MTC）＝動かなかった（2026-11-29・オーナーと一緒に）
+
+逆向きの補助の道（Lily# が主導・REAPER が従う）。**どの形でも REAPER の再生位置は 0 のまま動かなかった**。
+
+- 前提として確かめたこと: loopMIDI の入力を有効にした後、REAPER は音符・Start・Stop を受けている（`MIDI_GetRecentInputEvent`。クロックと SPP はこの記録に残らない作り）。同期の設定（Enable synchronization・Playback・Start playback on valid timecode when stopped）はプロジェクトの `SMPTESYNC` に保存され（7 つ目の数の 0x40 が SPP／MTC の別）、入切のアクション 40620 はオン、音声デバイスは WaveOut で動作中、同期を外せば普通に再生は進む。
+- 試したもの: SPP 0 → Start → クロック 2〜8 秒 → Stop／Start の前からクロック 2 秒／SPP 0 と 32 で Continue／1 拍ごとに SPP を送り直す／REAPER の再生を先に押して待たせる（待つ状態にはなるが位置が進まない）／MTC（full frame の SysEx ＋ 30fps の quarter frame、6 秒と 120 秒）。
+- Lily# が正しく出していることは loopMIDI の受け側の記録で確かめた。原因は REAPER 側（画面から見えない設定か挙動）＝**未解決のまま止めた**（オーナー判断「1 からやって」＝段 4 へ）。REAPER のフォーラムにも「MIDI クロックの受け手としてはロックが遅いか、全くロックしない」という報告がある（公式フォーラムはボット対策で自動では読めなかった）。
+- 途中で REAPER が二重に起動し、空のプロジェクトで試していた時間がある（`-nonewinst` で渡したつもりのスクリプトが新しい起動を作った）。プロジェクトを開いている起動が 1 つだけかを、まず `EnumProjects` で確かめること。
+- Lily# の MIDI クロックの送信は、クロックを素直に受ける DAW や機材のために残す。
+
 ### 未確認
 
 - Cubase・Studio One・Logic・Bitwig・Ableton の取り込み方。Ableton はテンポの地図を取り込まないかもしれない（記憶だけ）。
-- REAPER の MIDI クロックへの同期（`playback-design.md` §6「For a DAW」）——画面の設定が要るので、オーナーと一緒に。
+
+## 7. 段 4: REAPER のスクリプト（2026-11-29・オーナー「1 からやって」）
+
+- **形式 `reaper`**（`.reaper.lua`・`Midi.ReaperTempoScript`）: テンポの地図（`TempoMapForDaw` と同じもの）を、REAPER で開いて
+  いるプロジェクトに書き込む ReaScript（Lua・UTF-8・BOM なし）。REAPER で Actions › ReaScript › Run…、または
+  `reaper.exe -nonewinst FILE.lua`。読み込みの画面（テンポとマーカーが既定でオフ）が要らない。Lily# 本体は REAPER を起動しない
+  （テキストを書くだけ＝ネイティブを持たない方針のまま）。入口は `lysc midi --reaper-script` と、エディタの Export → MIDI →
+  「Tempo map as a REAPER script」。
+- **場所はすべて四分音符**（§3 の原則）。REAPER が作りかけの地図で秒に直す（`TimeMap_QNToTime_abs`）。⚠️ 最初は秒（百万分の 1 で丸め）で
+  置き、小節線の上のマーカーがわずかに手前に落ちて前の小節に数えられた（Turn が 8 小節目でなく 7 小節目）＝四分音符に替えて直った。
+- **テンポと拍子の印は丸ごと置き換え**。テンポの変化ごとに 1 つ（拍子が変わる所では拍子も・変わらない所は 0）。
+- **マーカーは自分が書いたものだけ置き換え**: 書いたマーカーの番号と名前をプロジェクトに残し（`SetProjExtState("LilySharp", "markers")`）、
+  次の実行で両方が一致するものだけ消す。⚠️ 最初は `AddProjectMarker2` の戻り値を番号として消し、ユーザーのマーカーを消した
+  （戻り値は番号ではなかった）＝追加の後に場所と名前で番号を探す形に直った。
+- Undo 1 回で全部戻る（`Undo_BeginBlock2`／`Undo_EndBlock2`）。
+- **確かめ**（REAPER 7.86・Lab `sessions/p1426/reaper`）: 新しいプロジェクトのタブにユーザーのマーカー「mine」を置き、スクリプトを 2 回実行 →
+  テンポと拍子の印 38 個が MIDI ファイルの取り込みと同じ・小節の頭 16 個が同じ・マーカー Intro・Verse・Turn・Verse・End が小節 1・4・8・10・14・
+  「mine」は残り、Lily# のマーカーは積み重ならない。網 `TempoMapForDawTests`（四分音符の場所・行の数・Lua の文字列・BOM なし）。
+- 未: REAPER の画面での目視（テンポの線・マーカーの表示）・Undo を画面で押すこと（`MANUAL-CHECKS`）・Mac の REAPER。

@@ -128,6 +128,52 @@ public class TempoMapForDawTests
         Assert.Equal(["A", "B", TempoMapForDaw.EndMarker], map.Tracks[0].Markers.Select(m => m.Text));
     }
 
+    /// <summary>The REAPER script (docs/daw-tempo-map-design.md §4 step 4): the tempo map and the
+    /// markers at their places in quarter notes — REAPER times them by its own map (seconds rounded
+    /// put a marker at a bar line in the bar before, 2026-11-29) — every tempo change once, a meter only
+    /// where it changes, and the markers it added before found by number and name.</summary>
+    [Fact]
+    public void TheReaperScript_PlacesEverythingInQuarterNotes_AndReplacesOnlyItsOwnMarkers()
+    {
+        var (_, map) = Both(Song);
+        string lua = ReaperTempoScript.Of(map, "song");
+        var track = map.Tracks[0];
+        int tpq = map.TicksPerQuarterNote;
+        // One tempo row a tick of change; the first at 0 with the meter.
+        int rows = lua.Split('\n').SkipWhile(l => l != "local tempo = {").Skip(1).TakeWhile(l => l != "}").Count();
+        Assert.Equal(track.TempoChanges.Select(t => t.Tick).Concat(track.TimeSignatures.Select(m => m.Tick)).Distinct().Count(), rows);
+        Assert.Contains("  { 0, 120, 4, 4 },", lua);
+        // The markers by quarter notes: B starts after A's two bars of 4/4 = quarter 8.
+        int bTick = track.Markers.First(m => m.Text == "B").Tick;
+        Assert.Contains($"  {{ {bTick / tpq}, \"B\" }},", lua);
+        Assert.Contains("TimeMap_QNToTime_abs(proj, t[1])", lua);
+        Assert.Contains("TimeMap_QNToTime_abs(proj, m[1])", lua);
+        Assert.Contains("if ours[m.number] == m.name then reaper.DeleteProjectMarker(proj, m.number, false) end", lua);
+        Assert.Contains("reaper.Undo_EndBlock2(proj, \"Lily#: tempo map of song\", -1)", lua);
+        // Names as Lua strings: quotes and backslashes escaped, other text as it is (UTF-8).
+        Assert.Equal("\"a \\\"b\\\" c\\\\d サビ\"", ReaperTempoScript.LuaString("a \"b\" c\\d サビ"));
+        Assert.Equal("\"x\\ny\"", ReaperTempoScript.LuaString("x\ny"));
+    }
+
+    [Fact]
+    public void TheReaperScript_IsWrittenAsUtf8WithoutAMark()
+    {
+        var tree = Parse(Song);
+        string path = Path.Combine(Path.GetTempPath(), $"lys-reaper-{System.Guid.NewGuid():N}.reaper.lua");
+        try
+        {
+            ScoreExport.Write(tree, "reaper", path, null);
+            byte[] bytes = File.ReadAllBytes(path);
+            Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, "a byte-order mark would be read by Lua as code");
+            Assert.StartsWith("-- lys-reaper-", Encoding.UTF8.GetString(bytes));
+            Assert.Equal(".reaper.lua", ScoreExport.Extensions["reaper"]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>What is written: one track of meta events — no note on, the markers as meta 0x06 —
     /// through the export's format `tempomap`, named .tempo.mid.</summary>
     [Fact]
