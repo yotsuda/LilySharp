@@ -153,22 +153,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1406セッション（2026-11-28・YT-DELL2）
+
+base `3d2fb95de`。開始時 full 18582 / 0 / skip 2 / 18584。終了時 18603 / 0 / 2 / 18605。
+- `af57b8ee9`: leftovers の未測定（第1264: `%` の小節の印）を測って出た欠陥。`lysc import` は `<measure-repeat>` を読まず、`%` の小節を書き下して戻した＝ページが 1 回だけ刷る印が繰り返しごとに付いた → `%`／`%N` として読む（`ImportMeasure.PercentBars`・`LysWriter.PercentSpan`）。書けない形（複数声部・section の境・小節頭の変更・弱起）は書き下す。網 `MusicXmlPercentImportTests`。探りと残りは Lab `p1406/pc`・leftovers の第1406 の節。
+- 測って欠陥なし: 2 声部目の線の終わりの往復（第1259 の残り・Lab `p1406/v`）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
+## 以下は第1405セッションの経緯
+
 ### 1.1 第1405セッション（2026-11-28・YT-DELL2）
 
 base `44dd6b319`。開始時 full 18576 / 0 / skip 2 / 18578。終了時 18582 / 0 / 2 / 18584。
 - `a7a3ed75b`: leftovers の未測定（第1260・第1261: section の境をまたぐ線と向き）を測って出た欠陥。`.up` のヘアピンが次の section の強弱で終わるとき、ページはその強弱を上に描くのに MusicXML は `below`、`lysc import` は書かれていない `.down` を付けた。書き手が強弱の線の状態を part の block ごとに捨てていた → part ごとに持ち越す（`_linesByPart`・2 声部目も）。網 `DynamicSideRoundTripTests.ALine_RunsOnThroughASectionsEdge`（xml・ページ・往復）。探りは Lab `p1405/cut`。
 - 測って欠陥なし: `.ly`・MIDI の小節の途中の `key`（第1404 の残り）／section の境をまたぐ rit・palm mute・trill・8va・ペダルなどの往復（s1〜s9）。
-- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1404セッションの経緯
-
-### 1.1 第1404セッション（2026-11-28・YT-DELL2）
-
-base `19c96cc16`。開始時 full 18537 / 0 / skip 2 / 18539。終了時 18576 / 0 / 2 / 18578。REQUESTS 4 枚に open は無い。
-- `c45122d55`: leftovers（第1363 が残した）「MusicXML は小節の途中の `key` を書かない」。書き手は音の後の `key` を次の小節の頭まで持ち越し、最後の小節と 2 声部目では落としていた→ 書いた場所の音の流れに `<attributes><key>`（`WriteKeyHere`＝途中の clef と同じ形）。小節の最後の音の後の `key` は次の小節の頭へ（`CarryTheKeyWrittenAtTheBarsEnd`）。grand staff で片手だけの調は `<key number>`（`SettleMidBarKeys`）。
-- 読み手も: 小節の途中の `<key>` はその瞬間の音の前の `key`（`ImportNote.KeyBefore`・`LysWriter.KeyLeftBy`）。前は小節の頭で読んだ。
-- 探りで見つけた欠陥も同じ commit: 小節頭の `instrument piccolo` の直後の `key`／`time` が最後の小節で消えた（`SyncAttributes` は音だけを数える）。
-- 網 `MusicXmlMidBarKeyTests`（`MusicXmlForceMarkTests` の 1 本は旧挙動の主張＝書き換え）・毒 30 本のうち 29 本赤・xml と往復の掃き 1 / 1289（`test/keysig-change`）。探りと残りは Lab `p1404/key`・leftovers の第1404 の節。
 - 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
 
 ## 2. 開いている作業

@@ -286,6 +286,17 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1404セッションの経緯
+
+### 1.1 第1404セッション（2026-11-28・YT-DELL2）
+
+base `19c96cc16`。開始時 full 18537 / 0 / skip 2 / 18539。終了時 18576 / 0 / 2 / 18578。REQUESTS 4 枚に open は無い。
+- `c45122d55`: leftovers（第1363 が残した）「MusicXML は小節の途中の `key` を書かない」。書き手は音の後の `key` を次の小節の頭まで持ち越し、最後の小節と 2 声部目では落としていた→ 書いた場所の音の流れに `<attributes><key>`（`WriteKeyHere`＝途中の clef と同じ形）。小節の最後の音の後の `key` は次の小節の頭へ（`CarryTheKeyWrittenAtTheBarsEnd`）。grand staff で片手だけの調は `<key number>`（`SettleMidBarKeys`）。
+- 読み手も: 小節の途中の `<key>` はその瞬間の音の前の `key`（`ImportNote.KeyBefore`・`LysWriter.KeyLeftBy`）。前は小節の頭で読んだ。
+- 探りで見つけた欠陥も同じ commit: 小節頭の `instrument piccolo` の直後の `key`／`time` が最後の小節で消えた（`SyncAttributes` は音だけを数える）。
+- 網 `MusicXmlMidBarKeyTests`（`MusicXmlForceMarkTests` の 1 本は旧挙動の主張＝書き換え）・毒 30 本のうち 29 本赤・xml と往復の掃き 1 / 1289（`test/keysig-change`）。探りと残りは Lab `p1404/key`・leftovers の第1404 の節。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1403セッションの経緯
 
 ### 1.1 第1403セッション（2026-11-28・YT-DELL2）
