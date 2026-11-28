@@ -150,6 +150,8 @@ public class TempoMapForDawTests
         Assert.Contains("TimeMap_QNToTime_abs(proj, m[1])", lua);
         Assert.Contains("if ours[m.number] == m.name then reaper.DeleteProjectMarker(proj, m.number, false) end", lua);
         Assert.Contains("reaper.Undo_EndBlock2(proj, \"Lily#: tempo map of song\", -1)", lua);
+        // …and it says what it wrote, and where, in REAPER's console (owner's report 2026-11-29).
+        Assert.Contains("reaper.ShowConsoleMsg(\"Lily#: the tempo map of song is written into \"", lua);
         // Names as Lua strings: quotes and backslashes escaped, other text as it is (UTF-8).
         Assert.Equal("\"a \\\"b\\\" c\\\\d サビ\"", ReaperTempoScript.LuaString("a \"b\" c\\d サビ"));
         Assert.Equal("\"x\\ny\"", ReaperTempoScript.LuaString("x\ny"));

@@ -40,6 +40,9 @@ namespace LilySharp.Core.Midi;
 /// — and every other marker of the project is left alone. So the script can be run again after the
 /// score changed.</item>
 /// <item>One undo point: REAPER's Undo takes the whole map back.</item>
+/// <item>It writes the ACTIVE project tab, and says so in REAPER's console (which waits for nothing):
+/// the piece, the project, how many markers (owner's report 2026-11-29: run on another tab than the one
+/// looked at, it seemed to do nothing).</item>
 /// </list>
 /// </remarks>
 public static class ReaperTempoScript
@@ -139,6 +142,11 @@ public static class ReaperTempoScript
             reaper.PreventUIRefresh(-1)
             reaper.UpdateTimeline()
             reaper.Undo_EndBlock2(proj, {{LuaString("Lily#: tempo map of " + safeTitle)}}, -1)
+            -- Said in REAPER's console (a window that waits for nothing): what was written, and into which
+            -- project - the active tab is the one written, and an unnoticed tab looked like nothing done.
+            local _, where = reaper.EnumProjects(-1, "")
+            reaper.ShowConsoleMsg({{LuaString("Lily#: the tempo map of " + safeTitle + " is written into ")}} .. ((where ~= "" and where) or "the unsaved project")
+              .. " - " .. #tempo .. " tempo / meter marker(s), " .. #markers .. " section marker(s). Undo takes it back.\n")
 
             """);
         return sb.ToString();
