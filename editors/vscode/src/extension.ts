@@ -1475,7 +1475,10 @@ export function activate(context: vscode.ExtensionContext) {
         }),
         // The song a DAW plays — every part in quarter notes, the tempo map — for the extension that
         // links Lily# to a DAW (docs/daw-link-design.md §4; owner's goal 2026-11-28, DAW-led playback).
-        ...linkApi({ context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady }),
+        ...linkApi({
+            context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
+            postToPreview: (lys, message) => void previewPanels.get(lys.toString())?.webview.postMessage(message),
+        }),
     };
 }
 

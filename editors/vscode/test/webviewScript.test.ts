@@ -871,3 +871,23 @@ describe('the mixer\'s All pressed in', () => {
         assert.match(html, /const hint = \(title \? title \+ '\\\\n' : ''\) \+ ONLY_THIS_HINT;/);
     });
 });
+
+// Following the DAW (docs/daw-link-design.md §6): the DAW's place in quarter notes is put in the score's
+// seconds by the beats' places — between two beats in proportion, before the first and after the last by
+// the nearest stretch's pace (a tempo change between beats is in their seconds).
+describe('the preview puts the DAW\'s place in the score\'s seconds', () => {
+    const secondsOfQ = pageFunction('secondsOfQ', {}) as (beats: { T: number; Q: number }[], q: number) => number;
+    // 120 bpm for two quarters, then 60.
+    const beats = [{ T: 0, Q: 0 }, { T: 0.5, Q: 1 }, { T: 1, Q: 2 }, { T: 2, Q: 3 }, { T: 3, Q: 4 }];
+    it('reads between the beats', () => {
+        assert.equal(secondsOfQ(beats, 0), 0);
+        assert.equal(secondsOfQ(beats, 1.5), 0.75);
+        assert.equal(secondsOfQ(beats, 2.5), 1.5);
+        assert.equal(secondsOfQ(beats, 4), 3);
+    });
+    it('runs on past the last beat at its pace, and before the first', () => {
+        assert.equal(secondsOfQ(beats, 5), 4);
+        assert.equal(secondsOfQ(beats, -1), -0.5);
+    });
+});
+

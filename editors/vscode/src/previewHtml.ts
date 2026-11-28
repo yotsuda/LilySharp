@@ -3571,6 +3571,69 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             followAlong(pending.notes, pending.offset, playClock);
         }
 
+        // Following the DAW (docs/daw-link-design.md §6; Suonatore tells where the DAW plays — the
+        // exports' follow): the notes there are lit as when the page plays itself, on a clock that is the
+        // DAW's place in quarter notes, run on between its messages at its tempo and put in the score's
+        // seconds by the beats' places (PlaybackBeat.Q). Nothing sounds here. The page's own Play wins:
+        // while it plays, the DAW is not followed. No word for 1.5 s (the DAW stopped, or Suonatore went):
+        // it ends. A jump (a loop, a seek) walks the notes again from the new place.
+        var dawFollow = null;          // { q, at, qps, beats, timer } while the DAW is followed
+        var dawPending = null;         // the place told while the notes are on their way
+        var pendingDawFollow = false;  // a playback list asked for, for the DAW's follow
+        const DAW_SILENT_MS = 1500, DAW_JUMP_Q = 0.5;
+        function secondsOfQ(beats, q) {
+            if (q <= beats[0].Q) return beats[0].T + (q - beats[0].Q) * ((beats[1].T - beats[0].T) / ((beats[1].Q - beats[0].Q) || 1));
+            for (let i = 1; i < beats.length; i++) {
+                const a = beats[i - 1], b = beats[i];
+                if (q <= b.Q || i === beats.length - 1) return a.T + (q - a.Q) * ((b.T - a.T) / ((b.Q - a.Q) || 1));
+            }
+            return beats[beats.length - 1].T;
+        }
+        function dawQNow() { return dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps; }
+        function dawClock() { return dawFollow ? secondsOfQ(dawFollow.beats, dawQNow()) : 0; }
+        function dawPosition(message) {
+            if (playClock !== null) {   // the page plays itself
+                if (dawFollow) { clearTimeout(dawFollow.timer); dawFollow = null; }
+                return;
+            }
+            if (!message.playing || typeof message.q !== 'number') { dawFollowEnd(); return; }
+            const now = performance.now(), qps = (message.bpm || 120) / 60;
+            if (!dawFollow) {
+                dawPending = { q: message.q, at: now, qps };
+                if (!pendingDawFollow) { pendingDawFollow = true; requestPlay(); }
+                return;
+            }
+            const jumped = Math.abs(dawQNow() - message.q) > DAW_JUMP_Q;
+            dawFollow.q = message.q; dawFollow.at = now; dawFollow.qps = qps;
+            clearTimeout(dawFollow.timer);
+            dawFollow.timer = setTimeout(dawFollowEnd, DAW_SILENT_MS);
+            if (jumped && rawNotes) followAlong(rawNotes, 0, dawClock);
+        }
+        /** The notes came (playbackData): the follow starts, or goes on with the edited text's notes. */
+        function dawFollowStart() {
+            pendingDawFollow = false;
+            const beats = rawBeats;
+            if (!rawNotes || !beats || beats.length < 2 || typeof beats[0].Q !== 'number' || playClock !== null) { dawPending = null; return; }
+            if (dawFollow) {
+                dawFollow.beats = beats;
+                followAlong(rawNotes, 0, dawClock, true);
+                return;
+            }
+            const p = dawPending;
+            dawPending = null;
+            if (!p) return;
+            stopPlayback();
+            dawFollow = { q: p.q, at: p.at, qps: p.qps, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
+            followAlong(rawNotes, 0, dawClock);
+        }
+        function dawFollowEnd() {
+            dawPending = null;
+            if (!dawFollow) return;
+            clearTimeout(dawFollow.timer);
+            dawFollow = null;
+            if (playClock === null) stopPlayback();
+        }
+
         // Follow-along: light the notes SOUNDING now (a quarter stays lit while the other
         // hand's eighths change under it) — each entry carries the server-side printed-copy
         // ordinal (O), so repeats and seeks cannot drift — and keep the newest onset in
@@ -6745,6 +6808,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             followHeld = performance.now() + 2000;
                             requestPlay();
                         }
+                        // Following the DAW: the new text's notes, at their new places (dawFollowStart).
+                        if (dawFollow && !pendingDawFollow) {
+                            pendingDawFollow = true;
+                            followHeld = performance.now() + 2000;
+                            requestPlay();
+                        }
                         collectPages();
                         lap('pages');
                         applyBarFlags();
@@ -7004,6 +7073,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 case 'midiStarted':
                     midiStarted(message);
                     break;
+                case 'dawPosition':
+                    dawPosition(message);
+                    break;
                 // Context-menu actions.
                 case 'ctxStop':
                     stopPlayback();
@@ -7079,11 +7151,17 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (message.error || !message.notes) {
                         setPlayUi(false);
                         pendingAudition = null;
+                        pendingDawFollow = false;   // (the DAW's next word asks again)
+                        dawPending = null;
                         if (message.error) {
                             zoomInfo.textContent = 'Play: ' + message.error;
                             zoomInfo.classList.add('visible');
                             setTimeout(() => zoomInfo.classList.remove('visible'), 2500);
                         }
+                    } else if (pendingDawFollow) {
+                        // These notes were fetched to follow the DAW: nothing plays here.
+                        rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null; rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
+                        dawFollowStart();
                     } else if (pendingAudition && (typeof message.seq !== 'number' || message.seq === auditionSeq)) {
                         // These notes were fetched for an audition, not the Play button.
                         takeAuditionNotes(message);

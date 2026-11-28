@@ -26,7 +26,11 @@ describe('the link on the exports', () => {
     const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
 
     it('is spread into what activate returns, beside the stems', () => {
-        assert.match(extensionSource(), /\.\.\.linkApi\(\{ context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady \}\),/);
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*\}\),/);
+    });
+
+    it('follows the DAW: its place goes to the .lys\'s preview, which lights the notes there and sounds nothing', () => {
+        assert.match(link, /follow: \(lys, at\) => \{[\s\S]*?deps\.postToPreview\(lys, playing \? \{ type: 'dawPosition', playing: true, q: at!\.q, bpm: at!\.bpm \} : \{ type: 'dawPosition', playing: false \}\);/);
     });
 
     it('carries its version, the song and its change, and asks the server for the song', () => {

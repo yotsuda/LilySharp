@@ -123,11 +123,20 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 | L0 ✅ | Lily# 本体: §4 の API（言語サーバーの要求・拡張の exports）と網（2026-11-29） | 網・Lily# の `.mid` と同じ音符か・実物の VS Code |
 | L1 ✅ | Link 拡張の骨組み: §5 のサーバー・見つけ方のファイル・試験用のクライアント（プラグインの代わり）で写しと位置が往復する（2026-11-29・repo Suonatore の `docs/DESIGN.md` §2・§3.1） | 試験用クライアントで・実物の VS Code |
 | L2 ✅ | Link プラグイン（VST3・Windows）: つなぐ・写しを受ける・PPQ で MIDI を出す（2026-11-29・Suonatore の `docs/DESIGN.md` §3.3） | REAPER: 書き出した音の高さが楽譜どおり・VS Code で直した音が次の書き出しに入る・VS Code 無しでも保存した写しで鳴る |
-| L3 | REAPER の準備のスクリプト・楽譜が付いて来る（§6）・テンポの照合（§7） | REAPER |
+| L3 ✅ | REAPER の準備のスクリプト・楽譜が付いて来る（§6）・テンポの照合（§7）（2026-11-29・下の「L3 で実装した形」） | REAPER（Lab `sessions/p1426/suonatore-setup`・`suonatore-follow`） |
 | L4 | Cubase の体験版で: MIDI の経路・DAWproject・テンポ | Cubase Pro |
 | L5 | 歌声の音声・アーティキュレーション→キースイッチ・強弱の CC（Lily# 側の仕事・`mix-engine-design.md` §0） | — |
 
 - L0 は Lily# 本体だけで閉じる＝訊かずに着手できる大きさ。L1 から別の repo。
+- **L3 で実装した形（2026-11-29）**:
+  - Lily# 本体: exports の `follow(uri, { playing, q, bpm } | null)`（`linkVersion` は 1 のまま・足しただけ。Suonatore は有無を見る）→
+    その `.lys` のプレビューに `dawPosition`。プレビュー（`previewHtml.ts` の `dawPosition`・`dawFollowStart`・`dawFollowEnd`）は再生の
+    リストを訊き（音は出さない）、DAW の四分音符を拍の位置（`PlaybackBeat.Q`・`secondsOfQ`）で楽譜の秒に直した時計で、いつもの
+    「鳴っている所を光らせる」（`followAlong`）を回す。メッセージの間は DAW のテンポで進める・0.5 拍より飛んだら（ループ・シーク）探し直す・
+    1.5 秒何も来なければやめる・プレビュー自身の ▶ が優先・追従中に直した楽譜は新しい音符で続ける。網（`secondsOfQ`・exports）。
+  - Suonatore: コマンド「Set Up REAPER for This Score」（パートごとのトラック・Suonatore に `.lys`／score／パートを状態で書く・音源・
+    score に無いパートはミュート・テンポの地図・マーカー・1 回の取り消し・2 回目は作ったトラックを残す）。テンポの照合はプラグインでなく
+    拡張で（プラグインの transport と楽譜の地図を比べ、違えばステータスバーに小節つきで・押すと準備をやり直す）。詳細は Suonatore の `docs/DESIGN.md` §3.4。
 
 ## 10. オーナーの答え（2026-11-29）
 
