@@ -348,15 +348,30 @@ lysc midi --score movement2 suite.lys # One named movement: suite-movement2.mid
 ### wav - Render to sound (WAV)
 
 ```bash
-lysc wav --soundfont <file.sf2> [options] <input.lys>
+lysc wav --soundfont <file> [options] <input.lys>
 ```
 
-Plays the MIDI that `lysc midi` writes through a SoundFont and writes the sound: 16-bit
-stereo PCM at 44.1 kHz, with two seconds after the last note so it rings out. The synthesizer
-is MeltySynth. No sound font comes with Lily#: name a **SoundFont 2** (`.sf2`; GeneralUser GS
-is one) with `--soundfont`, or once in the `LILYSHARP_SOUNDFONT` environment variable. A
-compressed `.sf3` (MuseScore's) and a DLS bank (Windows' `gm.dls`, which the preview plays)
-cannot be read here, and are refused with that sentence.
+Plays each score through a sound font and writes the sound: 16-bit stereo PCM at 44.1 kHz,
+the last notes left to ring out. No sound font comes with Lily#: name one (GeneralUser GS is
+one) with `--soundfont`, or once in the `LILYSHARP_SOUNDFONT` environment variable.
+
+**The sound is the editor's.** `lysc wav` hands the notes the preview plays to the editor's own
+renderer — the preview's synth, with the file's [`mix`](SYNTAX_REFERENCE.md): each line's
+`volume` and `pan`, a sung voice placed by its `voice` row, the master's place — so the file is
+what the editor's Export as WAV writes with no preview open. It reads a SoundFont 2 (`.sf2`), a
+compressed `.sf3` (MuseScore's) and a DLS bank (Windows' `gm.dls`). `--mix NAME` hears a named
+mix in place of the score's own; a name no mix of the file has is an error.
+
+That renderer is a script, `lysc-render.js`, which stands beside lysc (in the VS Code
+extension, in the `out` folder next to lysc's `server` folder) and runs under **Node.js 18 or
+later**: `node` on the PATH, or the one `--node` or the `LILYSHARP_NODE` environment variable
+names — VS Code's own executable serves (`--node "…\Microsoft VS Code\Code.exe"`). A Node.js
+that is named and not there is an error; it is never passed over for another.
+
+**With no Node.js** (or no script beside lysc), the file is still written: through a built-in
+synth (MeltySynth, playing the MIDI `lysc midi` writes) — a simpler sound, **no mix**, a
+SoundFont 2 only — and lysc says so in one line on stderr. `--mix`, an `.sf3` and a DLS bank
+are then refused, with the reason.
 
 With `--singer`, the lyrics are sung. The parts a `singer` line sings (`singer on melody sings verse`) are given, with their syllables and seconds,
 to a [`cantoria`](https://github.com/yotsuda/cantoria) program (a separate Apache-2.0 project
@@ -389,7 +404,9 @@ asks the same without rendering.
 **Options:**
 | Option | Description |
 |--------|-------------|
-| `--soundfont <file>` | The SoundFont 2 to play through (default: `LILYSHARP_SOUNDFONT`) |
+| `--soundfont <file>` | The sound font to play through (default: `LILYSHARP_SOUNDFONT`) |
+| `--mix <name>` | Hear this named mix instead of the score's own (needs the editor's renderer) |
+| `--node <file>` | The Node.js to render with (default: `LILYSHARP_NODE`, then the PATH's `node`) |
 | `--singer <program>` | The `cantoria` program that sings the lyrics (default: `LILYSHARP_SINGER`; none: the instruments alone) |
 | `--voice <engine/name>` | Its voice (default: the program's) |
 | `-d, --out-dir <folder>` | Write into this folder (default: the input's folder) |
@@ -404,6 +421,7 @@ One file holds one form, as for `midi`.
 ```bash
 lysc wav --soundfont GeneralUser.sf2 score.lys           # Creates score.wav (+ score-<name>.wav)
 lysc wav --soundfont GeneralUser.sf2 -d out score.lys    # The same, into out/
+lysc wav --soundfont MuseScore_General.sf3 --mix stage song.lys   # The mix named stage, through an .sf3
 lysc wav --soundfont GeneralUser.sf2 --singer cantoria --voice neutrino/MERROW song.lys   # The lyrics sung
 ```
 

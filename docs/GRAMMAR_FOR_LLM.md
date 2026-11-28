@@ -2268,7 +2268,7 @@ Rules worth knowing before emitting one:
 ## Mix (`mix { … }`)
 
 How loud each line SOUNDS and where it stands between the speakers: the preview's sound and
-the exported WAV / MP3 / MP4's. The printed page, a `.mid` file and `lysc wav` do not read it.
+the exported WAV / MP3 / MP4's. The printed page and a `.mid` file do not read it; `lysc wav` applies it (`--mix NAME` for a named one) where a Node.js is found.
 Write one only when asked for a balance (a louder bass, a quieter click, a voice to one side) —
 a file with no mix sounds as written.
 

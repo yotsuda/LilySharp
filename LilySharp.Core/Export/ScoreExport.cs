@@ -79,6 +79,17 @@ public sealed class ExportOptions
     /// changes tempo keeps its proportions (<c>lysc midi|wav --tempo</c>; <see cref="SongReading.Retime"/>).</summary>
     public double? Tempo { get; init; }
 
+    /// <summary>WAV: the editor's renderer to play the notes through (<see cref="Audio.NodeRender"/>;
+    /// <c>lysc wav</c> where a Node.js and the script are found) — the preview's synth, a
+    /// <c>.sf3</c> or a DLS bank read too, the file's <c>mix</c> applied. Null: the built-in synth
+    /// (<see cref="Audio.WavRenderer"/>), a SoundFont 2 alone and no mix.</summary>
+    public Audio.NodeRender? Renderer { get; init; }
+
+    /// <summary>WAV, with <see cref="Renderer"/>: a named mix to hear in place of the score's own
+    /// (<c>lysc wav --mix</c>; the preview's choice, docs/mix-engine-design.md §4.2). A name no
+    /// mix of the file has is refused.</summary>
+    public string? MixName { get; init; }
+
     public static ExportOptions Default { get; } = new();
 }
 
@@ -218,8 +229,13 @@ public static class ScoreExport
                     exporter.Warnings.ToList());
             }
 
+            case "wav" when options.Renderer is { } renderer:
+                return WavByTheEditorsRenderer(tree, spec, form, outputPath, options, renderer);
+
             case "wav":
             {
+                if (options.MixName != null)
+                    throw new ArgumentException("a mix is applied by the editor's renderer, which needs Node.js");
                 // The .mid export's own MIDI, played through the named font (Audio.WavRenderer).
                 // No font is bundled, so every door names one: the command line's --soundfont,
                 // the editor's playback font when it is a SoundFont 2, else the .sf2 it asks for.
@@ -280,6 +296,89 @@ public static class ScoreExport
     }
 
     /// <summary>
+    /// A WAV as the editor's Export writes it with no preview open (docs/mix-engine-design.md
+    /// §4.7): the score's notes as <see cref="Playback.ScorePlayback"/> lists them — the list the
+    /// preview plays — handed with the file's mix and the sung voices to the editor's renderer
+    /// (<see cref="Audio.NodeRender"/>), which sounds them through the preview's synth.
+    /// </summary>
+    /// <remarks>
+    /// What the command line reshapes is reshaped here, before the list is read: the form played
+    /// (<see cref="ExportOptions.PlayForm"/>), the tempo (<see cref="ExportOptions.Tempo"/>), and
+    /// the notes of a part a voice sings in its instrument's place (<see cref="SingTheSungParts"/>).
+    /// A voice's lead before the score's 0 moves the notes and the voices later together
+    /// (<see cref="Audio.WavRenderer.PrerollOf"/>), so the first consonant is heard. The mixing —
+    /// each line's volume and place, the master's place, the file's level — is the renderer's:
+    /// one implementation, the editor's.
+    /// </remarks>
+    private static ExportResult WavByTheEditorsRenderer(SyntaxTree tree, RenderSpec? spec, FormDeclarationSyntax? form,
+        string outputPath, ExportOptions options, Audio.NodeRender renderer)
+    {
+        if (string.IsNullOrEmpty(options.SoundFont))
+            throw new ArgumentException("a WAV export needs a sound font");
+        if (Audio.NodeRender.SoundFontProblem(options.SoundFont) is { } problem)
+            throw new InvalidDataException(problem);
+        var root = tree.GetRoot();
+        if (options.MixName is { } asked && asked != Semantics.MixPlanReader.DefaultChoice
+            && !Semantics.MixPlanReader.Names(root).Contains(asked, StringComparer.Ordinal))
+        {
+            var names = Semantics.MixPlanReader.Names(root);
+            throw new ArgumentException(names.Count > 0
+                ? $"no mix is named '{asked}' (the file's: {string.Join(", ", names)})"
+                : $"no mix is named '{asked}': the file names no mix");
+        }
+
+        var exporter = new MidiExporter { Form = options.PlayForm ?? form, Score = spec };
+        var midi = exporter.Export(tree);
+        if (options.Tempo is { } tempo)
+            SongReading.Retime(midi, tempo);
+        var notes = new List<string>();
+        var warnings = exporter.Warnings.ToList();
+        var mix = Semantics.MixPlanReader.Heard(root, spec, options.MixName);
+        var voices = options.Singer != null
+            ? SingTheSungParts(tree, spec, midi, options.Singer, notes, warnings,
+                silent: v => mix.Of(new Semantics.MixLine(Semantics.MixLineKind.Voice, v.Part)).Gain <= 0)
+            : [];
+        double preroll = Audio.WavRenderer.PrerollOf(voices);
+
+        var played = Playback.ScorePlayback.Of(tree, spec, soundingOnly: true, mixName: options.MixName, played: midi);
+        if (played.Error != null)
+            throw new InvalidOperationException(played.Error);
+        var sounded = played.Notes ?? [];
+        if (preroll > 0)
+            foreach (var note in sounded)
+                note.T += preroll;
+
+        string voiceFolder = Path.Combine(Path.GetTempPath(), $"lysc-voices-{Guid.NewGuid():N}");
+        try
+        {
+            var sung = new List<Audio.NodeRender.Voice>();
+            if (voices.Count > 0)
+                Directory.CreateDirectory(voiceFolder);
+            foreach (var voice in voices)
+            {
+                string wav = Path.Combine(voiceFolder, $"voice{sung.Count}.wav");
+                Audio.NodeRender.WriteVoice(voice.Sound, wav);
+                sung.Add(new Audio.NodeRender.Voice(wav, voice.At + preroll, voice.Key ?? voice.Part));
+            }
+            renderer.Render(new Audio.NodeRender.Request(Path.GetFullPath(options.SoundFont), "wav",
+                [new Audio.NodeRender.Job(Path.GetFullPath(outputPath), sounded, played.Parts ?? [], played.Mix, sung)]));
+        }
+        finally
+        {
+            if (Directory.Exists(voiceFolder))
+                Directory.Delete(voiceFolder, recursive: true);
+        }
+
+        notes.Insert(0, $"Length: {Audio.NodeRender.LengthOf(outputPath):m\\:ss}");
+        notes.Insert(1, $"Sound font: {Path.GetFileName(options.SoundFont)}");
+        if (played.Mix is { Lines.Length: > 0 } heard)
+            notes.Insert(2, $"Mix: {heard.Name ?? "the file's"} ({heard.Lines.Length} {(heard.Lines.Length == 1 ? "line" : "lines")})");
+        if (preroll > 0)
+            notes.Add($"Voice lead: {preroll:0.00} s (the first consonant before the beat; the instruments start after it)");
+        return new ExportResult([outputPath], notes, warnings);
+    }
+
+    /// <summary>
     /// The sung voices of a WAV export (<c>lysc wav --singer</c>), as the editor's export mixes
     /// them (docs/singing-design.md §5 "Export"): every part the score SINGS — a staff with its
     /// words under it (<see cref="SungStaves"/>) — is sung by <paramref name="singer"/> from the
@@ -300,10 +399,12 @@ public static class ScoreExport
     /// An engine with no plan (an older cantoria, which says so in a warning) sings as before.
     /// </remarks>
     private static List<Audio.VoiceTrack> SingTheSungParts(SyntaxTree tree, RenderSpec? spec, MidiFile midi,
-        Audio.SingingEngine singer, List<string> notes, List<string> warnings)
+        Audio.SingingEngine singer, List<string> notes, List<string> warnings, Func<SungVoice, bool>? silent = null)
     {
         var tracks = new List<Audio.VoiceTrack>();
-        var voices = SungVoicesOf(tree, spec, midi);
+        // A voice the mix silences is not sung, and its part's instrument stays — as the editor's
+        // export leaves it (exportPreview.ts singJobs: a voice at gain 0 is as switched off).
+        var voices = SungVoicesOf(tree, spec, midi).Where(v => silent == null || !silent(v)).ToList();
         if (voices.Count == 0)
             return tracks;
         var shown = spec ?? RenderSpecParser.PlayedSpec(tree, null, null);
@@ -388,7 +489,7 @@ public static class ScoreExport
         foreach (var (voice, sound, name) in sang)
         {
             // The engine's WAV begins SungScoreJson.Lead before the score's 0 (the first consonant's room).
-            tracks.Add(new Audio.VoiceTrack(voice.Part, sound, -Audio.SungScoreJson.Lead));
+            tracks.Add(new Audio.VoiceTrack(voice.Part, sound, -Audio.SungScoreJson.Lead, voice.Key ?? voice.Part));
             bool played = sounds.Played.Contains(voice.Part, StringComparer.Ordinal);
             if (!played)
                 foreach (var track in midi.Tracks)

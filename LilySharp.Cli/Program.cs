@@ -589,7 +589,9 @@ static int RunWav(string[] args)
         .Value("score", "--score requires a score name", "--score")
         .Value("soundfont", "--soundfont requires a SoundFont 2 file (.sf2)", "--soundfont")
         .Value("singer", "--singer requires a cantoria program", "--singer")
-        .Value("voice", "--voice requires a voice name (engine/name)", "--voice"))
+        .Value("voice", "--voice requires a voice name (engine/name)", "--voice")
+        .Value("mix", "--mix requires a mix's name", "--mix")
+        .Value("node", "--node requires the Node.js executable", "--node"))
         .Parse(args);
     if (r.Error != null) return OptionError(r.Error, "wav");
     var play = PlayOf(r);
@@ -599,8 +601,29 @@ static int RunWav(string[] args)
     // the environment.
     string? font = r.Get("soundfont") ?? Environment.GetEnvironmentVariable("LILYSHARP_SOUNDFONT");
     if (string.IsNullOrWhiteSpace(font))
-        return OptionError("name a SoundFont 2 (.sf2) with --soundfont <file>, or set LILYSHARP_SOUNDFONT", "wav");
-    if (LilySharp.Core.Audio.WavRenderer.SoundFontProblem(font) is { } problem)
+        return OptionError("name a sound font with --soundfont <file>, or set LILYSHARP_SOUNDFONT", "wav");
+
+    // The editor's renderer, where its script stands beside lysc and a Node.js is found: the
+    // preview's sound, with the file's mix (owner's decision 2026-11-28, docs/mix-engine-design.md
+    // §4.7). Without either, the built-in synth — said once, and the file is still written.
+    string? script = LilySharp.Core.Audio.NodeRender.ScriptAt(AppContext.BaseDirectory);
+    string? node = LilySharp.Core.Audio.NodeRender.NodeAt(r.Get("node"), out string? missingNode);
+    if (missingNode != null)
+        return OptionError($"Node.js not found: {missingNode}", "wav");
+    var renderer = script != null && node != null ? new LilySharp.Core.Audio.NodeRender(node, script) : null;
+    if (renderer == null)
+    {
+        string why = script == null
+            ? $"{LilySharp.Core.Audio.NodeRender.ScriptName} is not beside lysc"
+            : "Node.js was not found (install Node.js 18 or later, or name one with --node or LILYSHARP_NODE)";
+        if (r.Get("mix") != null)
+            return OptionError($"--mix needs the editor's renderer: {why}", "wav");
+        if (LilySharp.Core.Audio.WavRenderer.SoundFontProblem(font) is { } problem)
+            return OptionError(LilySharp.Core.Audio.NodeRender.SoundFontProblem(font) == null
+                ? $"{problem}; the editor's renderer reads it, but {why}" : problem, "wav");
+        Console.Error.WriteLine($"lysc wav: {why}; playing through the built-in synth (a simpler sound, and the file's mix is not applied)");
+    }
+    else if (LilySharp.Core.Audio.NodeRender.SoundFontProblem(font) is { } problem)
         return OptionError(problem, "wav");
 
     // Nor is a singing engine (docs/singing-design.md §6): a `cantoria` program the user
@@ -619,6 +642,7 @@ static int RunWav(string[] args)
         var options = new ExportOptions
         {
             SoundFont = font, Singer = engine, PlayForm = play.Form, Tempo = play.Tempo,
+            Renderer = renderer, MixName = r.Get("mix"),
         };
         int rc = Report(ScoreExport.Write(tree, "wav", output.Path, output.Score, options));
         if (rc == 0 && output.Score == null && play.Order == null) WarnFormsLeftOut(tree);
@@ -631,15 +655,22 @@ static void ShowWavHelp()
     Console.WriteLine("""
         Render Lily# source to sound (WAV)
 
-        Usage: lysc wav --soundfont <file.sf2> [options] <input.lys>
+        Usage: lysc wav --soundfont <file> [options] <input.lys>
 
-        Plays the MIDI that `lysc midi` writes through a SoundFont and writes the sound:
-        <input>.wav for the unnamed score and <input>-<name>.wav for each other one
-        (16-bit stereo, 44.1 kHz, two seconds after the last note for it to ring out).
+        Plays each score through a sound font and writes the sound: <input>.wav for the
+        unnamed score and <input>-<name>.wav for each other one (16-bit stereo, 44.1 kHz,
+        the last notes left to ring out).
 
-        No sound font comes with Lily#: name a SoundFont 2 (.sf2) — GeneralUser GS is
-        one — with --soundfont, or once in the LILYSHARP_SOUNDFONT environment variable.
-        A compressed .sf3 and Windows' gm.dls (DLS) cannot be read here.
+        The sound is the editor's: the notes the preview plays, through the preview's synth,
+        with the file's `mix` — each line's volume and place — as the editor's Export writes
+        it. That renderer runs under Node.js (18 or later): `node` on the PATH, or the one
+        --node or the LILYSHARP_NODE environment variable names (VS Code's own executable
+        serves). Without a Node.js, the file is played through a built-in synth instead — a
+        simpler sound, a SoundFont 2 (.sf2) only, and no mix — and lysc says so.
+
+        No sound font comes with Lily#: name one — GeneralUser GS is one — with --soundfont,
+        or once in the LILYSHARP_SOUNDFONT environment variable: a SoundFont 2 (.sf2), a
+        compressed .sf3, or a DLS bank (Windows' gm.dls).
 
         With --singer, the parts the score sings — a staff with its words under it — are
         sung by a cantoria program (https://github.com/yotsuda/cantoria; it drives the
@@ -654,7 +685,9 @@ static void ShowWavHelp()
         without rendering.
 
         Options:
-          --soundfont <file>     The SoundFont 2 to play through (default: LILYSHARP_SOUNDFONT)
+          --soundfont <file>     The sound font to play through (default: LILYSHARP_SOUNDFONT)
+          --mix <name>           Hear this named mix instead of the score's own
+          --node <file>          The Node.js to render with (default: LILYSHARP_NODE, then the PATH's node)
           --singer <program>     The cantoria program that sings the lyrics (default: LILYSHARP_SINGER)
           --voice <engine/name>  Its voice, e.g. neutrino/MERROW or diffsinger/TIGER (default: the program's)
           -d, --out-dir <folder> Write into this folder (default: the input's folder)

@@ -127,10 +127,7 @@ public static class WavRenderer
         // A voice that begins before the score's 0 (At < 0: the engine's lead, the first syllable's
         // consonant in it) is heard whole: the instruments start `preroll` later, as far as the
         // voice's sound before the beat reaches — silence in the lead is not waited for.
-        double preroll = 0;
-        foreach (var voice in voices ?? [])
-            if (voice.At < 0 && voice.Sound.SoundStart(-voice.At) is { } sounds)
-                preroll = Math.Max(preroll, -voice.At - sounds);
+        double preroll = PrerollOf(voices);
 
         double seconds = sequence.Length.TotalSeconds + preroll;
         var mixed = new List<(long Start, long Frames, double Ratio, float[] Samples)>();
@@ -184,6 +181,19 @@ public static class WavRenderer
             output.Write(pcm, 0, n * 4);
         }
         return new Rendered(TimeSpan.FromSeconds((double)frames / sampleRate), preroll);
+    }
+
+    /// <summary>The seconds a file begins before the score's 0 so that every voice is heard
+    /// whole: as far as the earliest voice's sound before the beat reaches (a voice's
+    /// <see cref="VoiceTrack.At"/> is negative by the engine's lead, the first syllable's consonant
+    /// in it). Silence in the lead is not waited for; 0 with no such voice.</summary>
+    public static double PrerollOf(IReadOnlyList<VoiceTrack>? voices)
+    {
+        double preroll = 0;
+        foreach (var voice in voices ?? [])
+            if (voice.At < 0 && voice.Sound.SoundStart(-voice.At) is { } sounds)
+                preroll = Math.Max(preroll, -voice.At - sounds);
+        return preroll;
     }
 
     private static void WriteSample(byte[] buffer, int at, float value)

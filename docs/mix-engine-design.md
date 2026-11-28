@@ -221,12 +221,23 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 **形（案。細部は Claude が決める・違えば直す）**
 
 1. ✅ **音符の一覧の家を Core へ**（第1421）: 家は `LilySharp.Core/Playback`＝読みは `ScorePlayback.Of`・`MixOf`・`RowsOf`、型は `PlaybackAnswer.cs`。Newtonsoft の属性は型の `ShouldSerializeX`（Newtonsoft の慣習・参照は要らない）に替えた。⚠️ 言語サーバーの通信は null を 1 つも送らない（StreamJsonRpc の formatter の設定）＝通信で効くのは `PlaybackNote.E` だけで、ほかの null の印は `JsonConvert` で読む網のため。網は `PlaybackWireTests`（formatter のシリアライザで文字列を固定）。以下は着手前の文: `PlaybackOf`・`MixOf`・`RowsOf`・`MetronomeBeats` と答えの型（`PlaybackNote`・`PlaybackBeat`・`PlaybackMix`・`PlaybackExport` ほか）は Lsp にある。lysc は Core しか参照しない＝Core へ移す（中身は Core の `MidiExporter` の上に立っていて、Lsp のものは使っていない）。⚠️ 型には Newtonsoft の属性（null や既定値を送らない）が付いていて、Core は Newtonsoft を参照しない＝属性を Core に持ち込まずに同じ JSON を出す形を先に決める（プレビューの答えの大きさは打鍵の値段）。音を変えない移動＝網は今の `ExportRequestTests`・`playback` の網がそのまま門。
+**できた形（第1421・下の 2〜5 の案との違い）**
+
+- **スクリプト**: `src/lyscRender.ts`（入口）と `src/lyscRenderCore.ts`（頼みを `AudioJob` にする純粋な部分・網 `test/lyscRenderCore.test.ts`）。esbuild の 3 つ目の入口で `out/lysc-render.js`（934 KB）。
+- **置き場**: lysc の隣か、lysc のフォルダの隣の `out`（拡張では lysc が `server/`、スクリプトが `out/` ＝VSIX と `Deploy-Lsp.ps1` は今のままで届く）。`LILYSHARP_RENDER_SCRIPT` が名指せばそれ（ビルドの木と網）。lysc の zip には `release.yml` の `cli` の脚が入れる（LGPL の本文も。lamejs がスクリプトに入っているので）。
+- **頼み**: `Core/Audio/NodeRender.cs` が一時ファイルに書く JSON（`SoundFont`・`Format`・`Jobs`＝`OutputPath`・`Notes`・`Parts`・`Mix`・`Voices`）。答えは終了コードと stderr の 1 行だけ。長さは書かれた WAV のヘッダから読む。
+- **C# がすること**（`ScoreExport.WavByTheEditorsRenderer`）: `--order`・`--tempo`・「声が歌うパートの音符を抜く」を export に当ててから `ScorePlayback.Of(…, played: midi)` で一覧にする。声の前置き（最初の子音）は C# が測り、音符と声を一緒に後ろへずらす。声は 32 bit float の WAV にして渡す。mix が無音にした声は歌わせず、楽器が残る（エディタの書き出しと同じ）。
+- **スクリプトがすること**: 混ぜること全部（線の音量とパン・声の音量とパン・master のパン・ファイルの音量）＝実装は 1 つ。
+- **Node が無いとき**: MeltySynth で書き、stderr に 1 行（終了コード 0）。`--mix`・`.sf3`・DLS は理由つきで断る。`--node` や `LILYSHARP_NODE` が名指したファイルが無ければエラー（PATH の node に黙って替えない）。
+- **確かめ**: 網（`NodeRenderTests` 16 本・`PlaybackWireTests`・TS 4 本）、毒 19 本赤（Lab `p1421/poisons2.ps1`）、実物（Lab `p1421/wav`: `.sf3` で `melody volume -6dB pan 60L` が左 −10.68／右 −20.24 dB＝第1420 の実験と同じ値、`--mix loud` は −11.02／−10.96 dB、VS Code の `Code.exe` を `--node` にしても同じ値）。⚠️ Node のある脚でしか通しの網は走らない（CI の C# の脚は Node の描画を通らず戻る＝この PC では走って毒で赤くなる）。
+- **未**: `lysc mp3`。`lysc wav` を拡張の中から呼ぶ道具に `--node <Code.exe>` を渡すこと（今は PATH の node を探す）。録音（`recording` の行）は lysc では混ぜない。
+
 2. **描画のスクリプト**: `editors/vscode/src/lyscRender.ts`（esbuild の 2 つ目の入口）→ 1 ファイル `lysc-render.js`。入力は JSON（job の列・サウンドフォント・形式）。やることは拡張の「プレビューを開いていない書き出し」と同じ＝`exportPlan(notes, parts, beats, null, extra, mixLevels(mix))` → `renderAudioFiles`。置き場は lysc の隣（拡張の `server/` と、lysc の配布物）。
 3. **`lysc wav`**: 隣に `lysc-render.js` があり Node が見つかれば（`--node`・`LILYSHARP_NODE`・PATH の `node` の順）それで描く。無ければ今の MeltySynth で描き、stderr に 1 行そう言う（終了コードは成功）。sf3 と DLS は Node のときだけ読める（無いときの断りの文は今のまま）。`--mix NAME`（`--score` と同じ形）。`--singer` の声は job の `Voices` に WAV のパスで渡し、混ぜるのは Node 側（`WavRenderer.RenderWithVoices` は簡易の音の側に残る）。
 4. `.mid` は mix を読まないまま（`--mix` は `wav` だけ）。`lysc mp3` は同じ道で足せる＝別に決める。
 5. **確かめ**: C# の網（job の JSON の形・`--mix`）・TS の網（スクリプト）・通しの 1 本（Node のある脚で `lysc wav` → 左右の比）。配布は `release.yml` の 2 か所（lysc の zip・拡張の `server/`）と `Deploy-Lsp.ps1`。
 
-**訊くこと（急がない）**: 端末から lysc を打つ人には Node が要る（無ければ簡易の音）＝README と `lysc wav --help` にそう書くだけでよいか。拡張の中から呼ぶ道具は VS Code 自身を Node として使える。
+**訊くこと（急がない）**: 端末から lysc を打つ人には Node が要る（無ければ簡易の音）＝`lysc wav --help` と CHANGELOG にそう書いた（第1421）。それだけでよいか。拡張の中から呼ぶ道具は VS Code 自身を Node として使える。
 
 ## 5. プラグイン（VST3・CLAP）
 
@@ -275,9 +286,9 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
      - 残り（ページと拡張・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`recHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、フェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。拡張はページの頼みを `lilysharp/mixEdit` に渡して `WorkspaceEdit` を当てる（型は `editCommands.ts` の `spreadRepeatSigns`。`Version` が今の文書と違えば当てない）。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。**Use in This Score**（score に `mix NAME` を書く編集）はまだ無い。
      - ✅ **ページと拡張（第1418）＝§4.5**。上の「残り」は選択欄の使用数の表示を除いて済み。`lilysharp/mixEdit` には `action`（`set`／`use`／`new`）が付いた。
   4. ✅ エディタの言葉（第1419・形は §4.6）: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site（`manual-body.html` の Mix の節・`editor-body.html` のパネルの表）もここで書いた。
-  5. CLI の `--mix NAME` と、`lysc wav` をエディタの音にする（オーナー決定 2026-11-28＝§4.7。実験は済み。§4.7 の形の 1 は第1421 で済み・2 から先は未着手）。
+  5. ✅ CLI の `--mix NAME` と、`lysc wav` をエディタの音にする（第1421・オーナー決定 2026-11-28・形は §4.7）。
   6. インサート（EQ・コンプ）とセンドのリバーブ（`reverb`）。自前の Worklet が要る（§2）。
-- `lysc wav`（MeltySynth）は Node の描画を呼ぶ形に替える（§4.7）。MeltySynth は Node が無いときの代わりに残る。
+- `lysc wav` は Node の描画を呼ぶ（第1421・§4.7）。MeltySynth は Node が無いときの代わりに残る。
 
 ## 7. オーナーに訊くこと
 

@@ -78,13 +78,18 @@ public static class ScorePlayback
     /// primary form, every part), as <see cref="Of(SyntaxTree, string?, bool, string?)"/> gives them
     /// for the score it chooses. The WAV the editor renders asks for each score it writes
     /// (<c>ExportParams.PlaybackOnly</c>).</summary>
-    public static PlaybackResponse Of(SyntaxTree tree, RenderSpec? score, bool soundingOnly = false, string? mixName = null)
+    /// <param name="played">The export to read in place of the score's own: one a caller has
+    /// reshaped — <c>lysc wav</c>'s, under <c>--order</c> and <c>--tempo</c> and with the notes a
+    /// voice sings in their instrument's place taken out (<c>Export.ScoreExport</c>). Null: the
+    /// score's export, as the preview plays it.</param>
+    public static PlaybackResponse Of(SyntaxTree tree, RenderSpec? score, bool soundingOnly = false, string? mixName = null,
+        LilySharp.Core.Midi.MidiFile? played = null)
     {
         if (tree.HasErrors)
             return new PlaybackResponse { Error = "Score has errors" };
         try
         {
-            var midi = new LilySharp.Core.Midi.MidiExporter { Form = score?.Form, Score = score }.Export(tree);
+            var midi = played ?? new LilySharp.Core.Midi.MidiExporter { Form = score?.Form, Score = score }.Export(tree);
             int tpq = midi.TicksPerQuarterNote;
 
             // Tempo map: merged from all tracks, sorted; default 120 bpm — the clock the singing

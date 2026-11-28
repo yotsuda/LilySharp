@@ -1731,7 +1731,7 @@ row naming no line of the file is an error.
 The preview's mixer writes these rows — a fader is its line's `volume`, the slider beside it
 its `pan` — and its list tries any of the file's mixes on the score shown. `master volume` is
 the preview's alone (an exported file is set to its own level); `master pan` is heard in both.
-A `.mid` file and `lysc wav` do not read the mix.
+A `.mid` file does not read the mix; `lysc wav` applies it where a Node.js is found (it then plays through the editor's renderer), and `lysc wav --mix NAME` hears a named mix in place of the score's own.
 
 `mix` is not a reserved word: a part may be named `mix` (`staff mix` renders it), and a
 singer's setting is still spelled `mix.NAME`.

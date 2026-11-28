@@ -219,15 +219,34 @@ async function main() {
         legalComments: 'inline',
         logLevel: 'warning',
     });
+    // lysc-render.js: the editor's WAV rendering as a program `lysc wav` runs under Node
+    // (src/lyscRender.ts; docs/mix-engine-design.md §4.7). One file with everything in it — it
+    // stands beside lysc, where there is no node_modules — and no `vscode`.
+    const lyscCtx = await esbuild.context({
+        entryPoints: ['src/lyscRender.ts'],
+        bundle: true,
+        format: 'cjs',
+        platform: 'node',
+        target: 'node18',
+        outfile: 'out/lysc-render.js',
+        minify: production,
+        sourcemap: false,
+        banner: { js: LICENSE_BANNER },
+        legalComments: 'inline',
+        logLevel: 'warning',
+    });
     if (watch) {
         await ctx.watch();
         await synthCtx.watch();
+        await lyscCtx.watch();
         console.log('esbuild: watching...');
     } else {
         await ctx.rebuild();
         await synthCtx.rebuild();
+        await lyscCtx.rebuild();
         await ctx.dispose();
         await synthCtx.dispose();
+        await lyscCtx.dispose();
     }
 }
 

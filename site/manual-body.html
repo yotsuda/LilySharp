@@ -1468,7 +1468,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
   <p>The <a href="editor.html#practice">preview's mixer</a> writes these rows: a fader is its
   line's <code>volume</code>, the slider beside it its <code>pan</code>. <code>master volume</code>
   is the preview's alone — an exported file is set to its own level — and a <code>.mid</code>
-  file and <code>lysc wav</code> do not read the mix. <code>mix</code> is not a reserved word: a
+  file does not read the mix; <code>lysc wav</code> applies it where a Node.js is found (<code>--mix NAME</code> hears a named one). <code>mix</code> is not a reserved word: a
   part may be named <code>mix</code>.</p>
 </section>
 

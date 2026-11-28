@@ -357,4 +357,4 @@ public static class SungScoreJson
 /// <summary>A sung voice mixed into a rendered file: the sound, and where its first sample
 /// falls in the score's seconds — <c>−SungScoreJson.Lead</c> for a WAV from the engine, which
 /// begins that long before the score's 0 with the first consonant in the lead.</summary>
-public sealed record VoiceTrack(string Part, MonoAudio Sound, double At = 0);
+public sealed record VoiceTrack(string Part, MonoAudio Sound, double At = 0, string? Key = null);

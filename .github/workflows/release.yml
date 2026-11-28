@@ -63,6 +63,23 @@ jobs:
           -p:PublishReadyToRun=true
           -p:Version=${GITHUB_REF_NAME#v}
           -o publish/${{ matrix.rid }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build lysc-render.js beside lysc
+        # `lysc wav` sounds as the editor does where a Node.js is found
+        # (LilySharp.Core/Audio/NodeRender.cs, docs/mix-engine-design.md 4.7): the
+        # renderer is the extension's audioRender.ts bundled into ONE file, which
+        # lysc looks for beside itself. Without it the archive's lysc would always
+        # fall to the built-in synth and say "lysc-render.js is not beside lysc".
+        # The test -s is the gate: an empty or missing bundle fails the release
+        # here, not on a user's machine.
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          node esbuild.js --production
+          test -s out/lysc-render.js
+          cp out/lysc-render.js ../../publish/${{ matrix.rid }}/lysc-render.js
       - name: Archive
         # Everything THIRD-PARTY-NOTICES.md points at has to travel with the
         # binary, or the notices name licenses the recipient never receives:
@@ -71,7 +88,7 @@ jobs:
         # their authors' copyright lines.
         run: |
           cp LICENSE THIRD-PARTY-NOTICES.md THIRD-PARTY-NOTICES-SkiaSharp.txt \
-             LICENSE-Apache-2.0.txt LILYPOND-ATTRIBUTION.md publish/${{ matrix.rid }}/
+             LICENSE-Apache-2.0.txt LICENSE-LGPL-3.0.txt LILYPOND-ATTRIBUTION.md publish/${{ matrix.rid }}/
           cd publish/${{ matrix.rid }}
           if [[ "${{ matrix.rid }}" == win-* ]]; then
             zip -r ../../lysc-${{ github.ref_name }}-${{ matrix.rid }}.zip .
@@ -196,8 +213,9 @@ jobs:
           cp THIRD-PARTY-NOTICES.md editors/vscode/THIRD-PARTY-NOTICES.md
           cp THIRD-PARTY-NOTICES-SkiaSharp.txt editors/vscode/THIRD-PARTY-NOTICES-SkiaSharp.txt
           cp LICENSE-Apache-2.0.txt editors/vscode/LICENSE-Apache-2.0.txt
-          # The extension alone carries lamejs (the MP3 export), so the LGPL's text travels
-          # with the VSIX and not the CLI archives.
+          # lamejs (the MP3 export) is in the extension's bundles, so the LGPL's text travels
+          # with the VSIX — and with the CLI archives too since lysc-render.js went into
+          # them (the same bundle of audioRender.ts; the cli job copies the text itself).
           cp LICENSE-LGPL-3.0.txt editors/vscode/LICENSE-LGPL-3.0.txt
           cp LILYPOND-ATTRIBUTION.md editors/vscode/LILYPOND-ATTRIBUTION.md
       - name: Sync extension version to tag

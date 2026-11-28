@@ -121,7 +121,7 @@ of them are reproduced verbatim, as received from the SkiaSharp project, in
 [THIRD-PARTY-NOTICES-SkiaSharp.txt](THIRD-PARTY-NOTICES-SkiaSharp.txt), which
 ships with the binaries.
 
-## Node libraries (bundled in the VS Code extension)
+## Node libraries (bundled in the VS Code extension, and in `lysc-render.js` beside lysc)
 
 | Package | Copyright | License |
 |---|---|---|
@@ -143,12 +143,15 @@ browser half is bundled into `out/synth/preview-synth.js` and its AudioWorklet p
 ships unmodified as `out/synth/spessasynth_processor.min.js`. Both carry MIT-licensed code
 the project vendors (hajimehoshi's stbvorbis.js, 101arrowz's fflate), noticed in the
 processor file's own legal comments. spessasynth_core renders the WAV and MP3 exports
-through the preview's sound font (`editors/vscode/src/audioRender.ts`).
+through the preview's sound font (`editors/vscode/src/audioRender.ts`) — in the extension,
+and in `lysc-render.js`, the same renderer bundled as one file that `lysc wav` runs under
+Node.js (`editors/vscode/src/lyscRender.ts`; it ships in the extension's `out/` and beside
+lysc in the command line's archives).
 
 lamejs encodes the MP3 export. It is the JavaScript port of **LAME** (<https://lame.sourceforge.io/>,
 formerly lame.sourceforge.net), published on npm as `@breezystack/lamejs` 1.2.7 (source:
 <https://github.com/shijinyu/lamejs>, forked from <https://github.com/zhuker/lamejs>). It is
-bundled unmodified into `out/extension.js`, under the GNU Lesser General Public License,
+bundled unmodified into `out/extension.js` and into `lysc-render.js`, under the GNU Lesser General Public License,
 version 3, whose text ships as [LICENSE-LGPL-3.0.txt](LICENSE-LGPL-3.0.txt) beside the GNU GPL
 it supplements ([LICENSE](LICENSE)). The extension is free software under the GPL with its
 complete source published, so anyone may change and rebuild the library inside it.
@@ -245,7 +248,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Apache License 2.0
 
 Applies to the components marked "Apache-2.0" above (the Six Labors
-libraries, and spessasynth_lib / spessasynth_core in the VS Code extension).
+libraries, and spessasynth_lib / spessasynth_core in the VS Code extension and in `lysc-render.js`).
 The full text ships as [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt), as
 section 4(a) requires. The Six Labors libraries are redistributed unmodified,
 in binary form, exactly as published on NuGet; spessasynth's processor file
