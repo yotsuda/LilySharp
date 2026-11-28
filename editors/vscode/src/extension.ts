@@ -57,7 +57,7 @@ import { PlaybackMix, PracticeState, mixLevels, practiceSummary } from './webvie
 import { writeVideos } from './videoExport';
 import { registerSinging, deactivateSinging, installCantoria, upgradeCantoria, checkCantoriaUpgrade, firstSongFile, hearSinger, stepSingerAt, renderer, disposeSinger, menuVoices, missingVoices, followVoices, forgetVoices, pageReloaded, prepareVoices, candidateVoices } from './singing';
 import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls } from './soundFont';
-import { useMidiOutHost, midiOutputSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
+import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
 import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
 import { useAiEntryHost, aiTransformWholeScore, aiTransformFromScore, askAiInChat, noteSelectionEnd } from './aiEntry';
 import { useMusicXmlImportHost, importMusicXml } from './musicXmlImport';
@@ -2067,11 +2067,14 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             // start (the port is not there) is reported, and the page plays its own synth.
             if (message.type === 'midiPlay') {
                 midiPlaybackPanel = panel;
+                // (the DAW's clock goes along unless the setting is off — the page sends the beats
+                // on the list's time where a clock can count them: midiClockMap)
+                const clock = midiClockSetting() && Array.isArray(message.clock) && message.clock.length >= 2 ? message.clock : null;
                 const r = await midiOutRequest<{ Started?: boolean; StartedAtMs?: number; EndSeconds?: number; Error?: string | null }>(
-                    'lilysharp/midiOut/play', { port: message.port, notes: message.notes, offset: message.offset });
+                    'lilysharp/midiOut/play', { port: message.port, notes: message.notes, offset: message.offset, clock });
                 if (r.Error) { reportMidiOutError(message.port, r.Error); }
                 outputChannel.appendLine(`MIDI out: ${(message.notes ?? []).length} notes from ${Number(message.offset ?? 0).toFixed(3)} s`
-                    + `, to ${Number(r.EndSeconds ?? 0).toFixed(3)} s`);
+                    + `, to ${Number(r.EndSeconds ?? 0).toFixed(3)} s` + (clock ? ', with the clock' : ''));
                 panel.webview.postMessage({
                     type: 'midiStarted', ok: !!r.Started, t0Ms: r.StartedAtMs ?? 0, end: r.EndSeconds ?? 0, error: r.Error ?? null,
                 });
@@ -2080,6 +2083,13 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             if (message.type === 'midiStop') {
                 if (midiPlaybackPanel === panel) { midiPlaybackPanel = undefined; }
                 void midiOutRequest('lilysharp/midiOut/stop', {});
+                return;
+            }
+            // A line's level or place moved while the port plays (a fader, the mix's text): the
+            // channels' CC 7 / CC 10 now, the playback going on.
+            if (message.type === 'midiLevels') {
+                const r = await midiOutRequest<{ Error?: string | null }>('lilysharp/midiOut/levels', { port: message.port, lines: message.lines ?? [] });
+                if (r.Error) { reportMidiOutError(message.port, r.Error); }
                 return;
             }
             if (message.type === 'midiStrike') {

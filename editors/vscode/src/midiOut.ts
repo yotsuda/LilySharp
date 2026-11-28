@@ -48,6 +48,13 @@ export function midiOutputSetting(): string {
     return vscode.workspace.getConfiguration('lilysharp').get<string>('playback.MIDIOutput', '').trim();
 }
 
+/** `lilysharp.playback.MIDIClock`: whether a play on the MIDI output sends a DAW its sync — the
+ *  Song Position Pointer, Start / Continue / Stop and the Timing Clock (owner's request
+ *  2026-11-28). On by default: a synth ignores them, and a DAW follows them only when set to. */
+export function midiClockSetting(): boolean {
+    return vscode.workspace.getConfiguration('lilysharp').get<boolean>('playback.MIDIClock', true);
+}
+
 /** The lilysharp/midiOut requests go one after another: the server dispatches requests
  *  concurrently, and a Stop must not overtake the Play it follows. No server: an error
  *  answer, as the server would give. */

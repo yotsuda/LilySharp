@@ -42,6 +42,26 @@ public class MidiOutPlayParams
     public string Port { get; set; } = "";
     public PlaybackNote[] Notes { get; set; } = System.Array.Empty<PlaybackNote>();
     public double Offset { get; set; }
+    /// <summary>The score's beats on the list's time (<see cref="PlaybackBeat.T"/> as the list is
+    /// timed, <see cref="PlaybackBeat.Q"/> as the server gave it), or null: no clock — a loop, an
+    /// A-B, a stretch cut out, or the setting <c>lilysharp.playback.MIDIClock</c> off.</summary>
+    public PlaybackBeat[]? Clock { get; set; }
+}
+
+/// <summary>Parameters for lilysharp/midiOut/levels: lines whose level or place changed while
+/// the port plays — each channel's CC 7 (<see cref="MidiOutLevel.Level"/>, a gain) and CC 10
+/// (<see cref="MidiOutLevel.Pan"/>, −1 to 1); a value not given is not sent.</summary>
+public class MidiOutLevelsParams
+{
+    public string Port { get; set; } = "";
+    public MidiOutLevel[] Lines { get; set; } = System.Array.Empty<MidiOutLevel>();
+}
+
+public class MidiOutLevel
+{
+    public int Channel { get; set; } = -1;
+    public double? Level { get; set; }
+    public double? Pan { get; set; }
 }
 
 /// <summary>Response for lilysharp/midiOut/play. <see cref="StartedAtMs"/> is the wall clock

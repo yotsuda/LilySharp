@@ -143,8 +143,10 @@ internal sealed class CoreMidiPort : IMidiOutPort
         lock (_gate)
         {
             if (_packets == IntPtr.Zero) return;
-            int count = (status & 0xF0) is 0xC0 or 0xD0 ? 2 : 3;
-            var data = count == 2 ? new[] { status, data1 } : new[] { status, data1, data2 };
+            // (a system message's length is its own: the clock, Start, Continue and Stop one byte,
+            // the song position three — MidiOutEvents.Clock)
+            int count = status >= 0xF8 ? 1 : status == 0xF2 ? 3 : (status & 0xF0) is 0xC0 or 0xD0 ? 2 : 3;
+            var data = count switch { 1 => new[] { status }, 2 => new[] { status, data1 }, _ => new[] { status, data1, data2 } };
             IntPtr packet = MIDIPacketListInit(_packets);
             packet = MIDIPacketListAdd(_packets, (nuint)PacketListBytes, packet, 0, (nuint)count, data);
             if (packet == IntPtr.Zero)

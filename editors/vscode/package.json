@@ -464,22 +464,29 @@
             "type": "string",
             "default": "",
             "scope": "machine-overridable",
-            "markdownDescription": "A MIDI output port of this machine to play through instead of the preview's own synth — the Play button, Alt+P / Alt+M and the auditions all go there — named as the **Lily#: Choose MIDI Output…** command lists it. **While a port is named, `#lilysharp.playback.soundFont#` is not used**; the port's own instruments sound (if the port cannot be opened, the preview plays with its sound font and says so). Empty: the preview's sound font. On Windows *Microsoft GS Wavetable Synth* plays with no setup; a virtual port (loopMIDI on Windows, an IAC bus on a Mac) carries the notes into a DAW or a VST host, where your own instruments are. Each part keeps its channel and sends its General MIDI program (its `midiInstrument` or preset), as the exported MIDI does; the drums are on channel 10. Takes effect on the next sound.\n\n**[Choose a port…](command:lilysharp.chooseMidiOutput)**"
+            "markdownDescription": "A MIDI output port of this machine to play through instead of the preview's own synth — the Play button, Alt+P / Alt+M and the auditions all go there — named as the **Lily#: Choose MIDI Output…** command lists it. **While a port is named, `#lilysharp.playback.soundFont#` is not used**; the port's own instruments sound (if the port cannot be opened, the preview plays with its sound font and says so). Empty: the preview's sound font. On Windows *Microsoft GS Wavetable Synth* plays with no setup; a virtual port (loopMIDI on Windows, an IAC bus on a Mac) carries the notes into a DAW or a VST host, where your own instruments are. Each part keeps its channel and sends its General MIDI program (its `midiInstrument` or preset), as the exported MIDI does; the drums are on channel 10. Each part's level (its fader and the file's `mix`) goes as the channel's volume (CC 7) and its `pan` as CC 10; the notes keep their written velocity. Takes effect on the next sound.\n\n**[Choose a port…](command:lilysharp.chooseMidiOutput)**"
+          },
+          "lilysharp.playback.MIDIClock": {
+            "order": 3,
+            "type": "boolean",
+            "default": true,
+            "scope": "machine-overridable",
+            "markdownDescription": "While the preview plays through `#lilysharp.playback.MIDIOutput#`, send a DAW its sync: the song position, Start / Continue / Stop and the MIDI clock (24 a quarter note), following the score's tempo, the practice tempo and a count-in. Set the DAW to follow an external MIDI clock on that port, and it plays along from the same bar. Not sent for a loop, an A-B repeat or a bar played alone. A synth ignores it."
           },
           "lilysharp.playback.audition": {
-            "order": 3,
+            "order": 4,
             "type": "boolean",
             "default": true,
             "description": "Sound notes as you edit: the note the caret lands on, a note as you type it, and what the step keys (Ctrl+Shift+Up / Down, Ctrl+Shift+PageUp / PageDown) step a note or a chord shape to. Plays through the open preview, so nothing sounds while no preview is open. Play Note at Cursor (Alt+P) and Play Current Measure (Alt+M) are not affected."
           },
           "lilysharp.playback.highlightSource": {
-            "order": 4,
+            "order": 5,
             "type": "boolean",
             "default": true,
             "markdownDescription": "While the preview plays, light the text of the notes sounding now in the editor — each note, chord, drum stroke and chord symbol as it is heard, in every part at once. The notes are those of the text as it was when Play was pressed: after an edit nothing more is lit until the next Play."
           },
           "lilysharp.playback.prepareSinging": {
-            "order": 5,
+            "order": 6,
             "type": "string",
             "enum": ["afterEdit", "onPlay"],
             "default": "afterEdit",

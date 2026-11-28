@@ -60,7 +60,8 @@ public sealed partial class LilySharpLanguageServer
     {
         try
         {
-            var (startedAt, end) = _midiOut.Play(@params.Port, @params.Notes, @params.Offset);
+            var clock = @params.Clock?.Select(b => new MidiOutEvents.ClockPoint(b.T, b.Q)).ToList();
+            var (startedAt, end) = _midiOut.Play(@params.Port, @params.Notes, @params.Offset, clock);
             return new MidiOutPlayResponse { Started = true, StartedAtMs = startedAt, EndSeconds = end };
         }
         catch (Exception ex)
@@ -95,6 +96,24 @@ public sealed partial class LilySharpLanguageServer
         try
         {
             return new MidiOutResponse { Channel = _midiOut.Strike(@params.Port, @params.Pitches, @params.Timbre, @params.Program) };
+        }
+        catch (Exception ex)
+        {
+            return new MidiOutResponse { Error = ex.Message };
+        }
+    }
+
+    [JsonRpcMethod("lilysharp/midiOut/levels", UseSingleObjectParameterDeserialization = true)]
+    public Task<MidiOutResponse> MidiOutLevelsAsync(MidiOutLevelsParams @params, CancellationToken token)
+        => OffDispatch(() => MidiOutLevels(@params), token);
+
+    /// <summary>Lines' levels and places while the port plays (<see cref="MidiOutPlayer.SetLevels"/>).</summary>
+    public MidiOutResponse MidiOutLevels(MidiOutLevelsParams @params)
+    {
+        try
+        {
+            _midiOut.SetLevels(@params.Port, @params.Lines.Select(l => (l.Channel, l.Level, l.Pan)));
+            return new MidiOutResponse();
         }
         catch (Exception ex)
         {

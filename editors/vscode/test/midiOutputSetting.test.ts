@@ -115,9 +115,25 @@ describe('the preview routes its sounds to the MIDI output', () => {
     // Owner's request 2026-11-02: the server plays on a thread of its own, so a closed preview's
     // Play went on sounding. Its own only: another preview may have taken the output since.
     it('stops the output when the preview that started it closes, and only then', () => {
-        assert.match(source, /if \(message\.type === 'midiPlay'\) \{\s*midiPlaybackPanel = panel;\s*const r = await midiOutRequest/);
+        assert.match(source, /if \(message\.type === 'midiPlay'\) \{\s*midiPlaybackPanel = panel;[\s\S]{0,400}?const r = await midiOutRequest/);
         assert.match(source, /panel\.onDidDispose\(\(\) => \{[^}]*\}[^}]*if \(midiPlaybackPanel === panel\) \{\s*midiPlaybackPanel = undefined;\s*void midiOutRequest\('lilysharp\/midiOut\/stop', \{\}\);/);
         assert.match(source, /if \(message\.type === 'midiStop'\) \{\s*if \(midiPlaybackPanel === panel\) \{ midiPlaybackPanel = undefined; \}/);
+    });
+
+    // Owner's request 2026-11-28: a DAW follows Lily#'s place and tempo — the beats on the list's
+    // time go with a play where a clock can count them, unless the setting is off; a level or a
+    // place moved while the port plays is relayed at once.
+    it('hands the server the clock\'s beats and the lines\' levels', () => {
+        assert.match(html, /vscode\.postMessage\(\{ type: 'midiPlay', port: midiOutput, notes: played, offset, clock: midiClockMap\(origin, span\) \}\);/);
+        const at = html.indexOf('function midiClockMap(');
+        const body = html.slice(at, html.indexOf('\n        }', at));
+        assert.match(body, /if \(loopList \|\| span \|\| lastSpan !== undefined\) return null;/);
+        assert.match(body, /T: b\.T \/ speed - \(origin \|\| 0\) \+ countInFix, Q: b\.Q/);
+        assert.match(source, /const clock = midiClockSetting\(\) && Array\.isArray\(message\.clock\) && message\.clock\.length >= 2 \? message\.clock : null;/);
+        assert.match(source, /'lilysharp\/midiOut\/play', \{ port: message\.port, notes: message\.notes, offset: message\.offset, clock \}/);
+        assert.match(source, /if \(message\.type === 'midiLevels'\) \{\s*const r = await midiOutRequest<\{ Error\?: string \| null \}>\('lilysharp\/midiOut\/levels', \{ port: message\.port, lines: message\.lines \?\? \[\] \}\);/);
+        // On a port the notes keep their velocity: the faders are the lines' (A, X), sent as CCs.
+        assert.match(html, /const lines = !!midiOutput \|\| !!\(sfSynth && sfSynth\.ready\);/);
     });
 
     it('lets a strum still to come die with its preview', () => {

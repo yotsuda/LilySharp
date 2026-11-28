@@ -239,6 +239,26 @@ the server, and the sound font plays only while no port is named or the named po
   setting takes effect on the next sound; the host sends the requests one after another
   (`midiOutRequest`), because the server dispatches concurrently and a Stop must not overtake
   the Play it follows.
+- **For a DAW (owner's request 2026-11-28, `docs/mix-engine-design.md` §0 — the first step toward
+  DAW-led playback).** ⑴ **The lines' levels are CCs, not velocities**: on a port the page marks the
+  notes as it does for its own synth's lines (`practiced`'s `lines`: `A` the fader times the mix's
+  gain, `X` the mix's place) and `MidiOutEvents.From` sends each channel's CC 7 (`VolumeOf` =
+  100·√gain — GM's (v/127)² law, 100 as written, top 127 = +4.2 dB) and CC 10 (`PanOf`) at the start;
+  the notes keep their written velocity (a sampled instrument's velocity is its timbre). A fader or a
+  mix row moved while the port plays is `lilysharp/midiOut/levels` at once (`applyLevels`' MIDI
+  branch, `midiLevelsTold`) — no new plan unless a line goes silent or comes back. ⑵ **The clock**:
+  the playback answer's beats carry their place in quarters (`PlaybackBeat.Q`); the page hands
+  them, on the time of the list it plays (`midiClockMap`: ÷ the speed, − a stretch's start, + the
+  count-in), with `lilysharp/midiOut/play`; `MidiOutEvents.Clock` sends the Song Position Pointer at
+  the first sixteenth at or after the offset, Start (from the top) or Continue, 24 Timing Clocks a
+  quarter read straight between the beats, and Stop at the end — and at a stop. Not for a loop, an
+  A-B or a stretch played alone (the list jumps back or starts by its own rule), nor with
+  `lilysharp.playback.MIDIClock` off. The ports send the system messages: winmm as they are,
+  CoreMIDI with their own lengths, ALSA as its SONGPOS / START / CONTINUE / STOP / CLOCK events
+  (Mac and Linux not run). Measured into loopMIDI in a real VS Code (Lab `sessions/p1426/midi-clock`):
+  quarters of 500 ms, then 1000 ms where the tempo halves; the notes on the clock's quarters;
+  velocities as written; the count-in's bar before Start; CC 7 71 / CC 10 51 for `volume -6dB pan
+  20L`, then 50 with the fader at 50 %.
 - **The events are the same.** `MidiOutEvents.From` is the server-side twin of `toEvents`
   (§2): each pitched channel's program once at the start, a quarter tone as the key below bent
   up by the wheel and centred after, at one instant a note's off before its re-strike and the

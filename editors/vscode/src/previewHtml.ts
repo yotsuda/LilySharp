@@ -3417,6 +3417,23 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         let playGeneration = 0;
         // origin: given by the score's own Play (and its changes and loop rounds) — the score's
         // played time the list's 0 is — and then the recording sounds with it (startRecordingAlong).
+        /** The score's beats on the time of the list a MIDI output is handed — what the server
+         *  counts the DAW's clock and song position from (owner's request 2026-11-28): the beats as
+         *  the list is timed (a recording's pace, the practice tempo), less where a stretch starts
+         *  (origin), plus the count-in before the music (countInFix, set just before). Null where no
+         *  clock can count the list: a loop's rounds, an A-B or a stretch played alone (the list
+         *  jumps back or starts mid-piece by its own rule), or no beats with their places (an older
+         *  server). */
+        function midiClockMap(origin, span) {
+            if (loopList || span || lastSpan !== undefined) return null;
+            const beats = playedBeats();
+            if (!beats || beats.length < 2 || typeof beats[0].Q !== 'number') return null;
+            const speed = playedSpeed();
+            return beats.map(b => ({ T: b.T / speed - (origin || 0) + countInFix, Q: b.Q }));
+        }
+        /** What the MIDI output's channels were last told of each line's level and place
+         *  (applyLevels: a fader moved while the port plays is sent at once, as CC 7 / CC 10). */
+        var midiLevelsTold = {};
         function startPlayback(notes, offset, plainTones, here, countFix, origin, span) {
             offset = offset || 0;
             // A wait below (the context, the sound font) plays this Play again once it is over;
@@ -3463,8 +3480,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // the port - the voices alone - plays here.)
                 const gen = ++playGeneration;
                 midiPlayPending = { gen, notes, offset };
+                midiLevelsTold = {};
                 setPlayUi(true);
-                vscode.postMessage({ type: 'midiPlay', port: midiOutput, notes: played, offset });
+                vscode.postMessage({ type: 'midiPlay', port: midiOutput, notes: played, offset, clock: midiClockMap(origin, span) });
                 return;
             }
             const ctx = audio();
@@ -4945,7 +4963,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /** What the strips are of: the listener's own with no mix heard, else the answer's. */
         function settleMix() {
             rawMix = mixless() ? tempMix : (serverMix || {});
-            if (audioCtx) applyLevels();
+            // (the MIDI output too: a page that never made an audio context still tells the port)
+            if (audioCtx || midiPlaying) applyLevels();
             settleMixSwitches();
         }
         /** …and its lines' on and off, which are the mix's too (settleSwitches). They are told by
@@ -5323,9 +5342,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // where the music is — a loop's round, the A-B window, and the bar lit while only the
             // recording sounds (owner's request 2026-11-17).
             // The faders: the lines' gains where the sound font synth plays (each part keeps its
-            // timbre and takes a channel of its own); the notes' velocities for a MIDI port and
-            // the plain tones, which have no lines (docs/mix-engine-design.md §3).
-            const lines = !midiOutput && !!(sfSynth && sfSynth.ready);
+            // timbre and takes a channel of its own) and on a MIDI port, where the server sends each
+            // channel's level and place as CC 7 / CC 10 and the notes keep their velocity (owner's
+            // request 2026-11-28: a sampled instrument's velocity is its timbre); the notes'
+            // velocities for the plain tones, which have no lines (docs/mix-engine-design.md §3).
+            const lines = !!midiOutput || !!(sfSynth && sfSynth.ready);
             plannedSilent = silentLines(eff());
             // (under the faders, the file's mix: each line's gain and place — rawMix)
             return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed, mix: rawMix }), rawExtra, true, lines);
@@ -5460,6 +5481,25 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /** The menu's levels to what sounds now: the synth's lines and the voices' gains. */
         function applyLevels() {
             const e = eff();
+            // The MIDI output playing: each part's channel told its level and place (CC 7 / CC 10)
+            // now, the server's playback going on (owner's request 2026-11-28) — only what changed
+            // since it was last told (midiLevelsTold, cleared at each Play).
+            if (midiPlaying && midiOutput && rawParts && rawNotes) {
+                const lines = [];
+                for (const { track, channel } of midiChannels()) {
+                    const level = partLevel(e, rawParts[track]);
+                    const pan = rawMix ? mixPanOf(partMix(rawParts[track])) : null;
+                    const was = midiLevelsTold[channel] || {};
+                    const line = { channel };
+                    if (level > 0 && was.level !== level) line.level = level;
+                    if (pan !== null && was.pan !== pan) line.pan = pan;
+                    if ('level' in line || 'pan' in line) {
+                        midiLevelsTold[channel] = { level: 'level' in line ? line.level : was.level, pan: 'pan' in line ? line.pan : was.pan };
+                        lines.push(line);
+                    }
+                }
+                if (lines.length > 0) vscode.postMessage({ type: 'midiLevels', port: midiOutput, lines });
+            }
             if (sfPlayer && sfPlayer.lined && rawParts) {
                 // (what this playback was last told, kept on the player: a new one is told afresh)
                 const told = sfPlayer.liveTold || (sfPlayer.liveTold = {});
@@ -5521,7 +5561,26 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  planned without a silent part's notes, and a voice at 0 leaves its part to the
          *  instrument, so then the list is planned again from where it plays (as for a MIDI port
          *  and the plain tones, whose faders are the notes' velocities). */
+        /** Each track's channel on the MIDI output, as the server's notes play it (PlaybackNote.N
+         *  and C; the first track of a channel — the drums share one): what a level is sent on. */
+        function midiChannels() {
+            const seen = new Set(), out = [];
+            for (const n of rawNotes || []) {
+                if (typeof n.N !== 'number' || n.N < 0 || typeof n.C !== 'number' || n.P < 0 || n.L) continue;
+                if (seen.has(n.N)) continue;
+                seen.add(n.N);
+                if (out.some(x => x.channel === n.C)) continue;
+                out.push({ track: n.N, channel: n.C });
+            }
+            return out;
+        }
         function levelsChanged() {
+            // (the MIDI output: a level or a place is a CC sent now — no new plan while the same lines sound)
+            if (playingNow() && midiPlaying && silentLines(eff()) === plannedSilent) {
+                showPractice();
+                applyLevels();
+                return;
+            }
             if (playingNow() && sfPlayer && sfPlayer.lined && silentLines(eff()) === plannedSilent) {
                 showPractice();
                 applyLevels();

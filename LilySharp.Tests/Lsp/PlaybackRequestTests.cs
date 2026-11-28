@@ -195,6 +195,8 @@ public class PlaybackRequestTests
         Assert.NotNull(pb.Beats);
         Assert.Equal(new[] { 0.0, 0.5, 1.0, 1.5 }, pb.Beats!.Select(b => Math.Round(b.T, 3)));
         Assert.Equal(new[] { true, false, false, false }, pb.Beats!.Select(b => b.A));
+        // …each with its place in quarter notes, what a MIDI output's clock counts (owner's request 2026-11-28).
+        Assert.Equal(new[] { 0.0, 1, 2, 3 }, pb.Beats!.Select(b => b.Q));
     }
 
     /// <summary>A pickup keeps the accents on the bar lines (owner's report 2026-10-25): the

@@ -50,6 +50,13 @@ internal sealed class AlsaSeqPort : IMidiOutPort
     private const byte SND_SEQ_EVENT_PGMCHANGE = 11;
     private const byte SND_SEQ_EVENT_CHANPRESS = 12;
     private const byte SND_SEQ_EVENT_PITCHBEND = 13;
+    // (the system messages a DAW syncs to — alsa/seq_event.h; the sequencer's MIDI encoder turns
+    // them into 0xF2, 0xFA, 0xFB, 0xFC and 0xF8)
+    private const byte SND_SEQ_EVENT_SONGPOS = 20;
+    private const byte SND_SEQ_EVENT_START = 30;
+    private const byte SND_SEQ_EVENT_CONTINUE = 31;
+    private const byte SND_SEQ_EVENT_STOP = 32;
+    private const byte SND_SEQ_EVENT_CLOCK = 36;
 
     /// <summary>snd_seq_event_t: 28 bytes — type, flags, tag, queue; the 8-byte timestamp;
     /// source and destination addresses (client, port each); and 12 bytes of data, which
@@ -208,6 +215,23 @@ internal sealed class AlsaSeqPort : IMidiOutPort
                 DestPort = SND_SEQ_ADDRESS_UNKNOWN,
                 D0 = (byte)(status & 0x0F),
             };
+            if (status >= 0xF0)
+            {
+                ev.D0 = 0;
+                switch (status)
+                {
+                    case 0xF2: ev.Type = SND_SEQ_EVENT_SONGPOS; ev.D8 = data1 | (data2 << 7); break;
+                    case 0xFA: ev.Type = SND_SEQ_EVENT_START; break;
+                    case 0xFB: ev.Type = SND_SEQ_EVENT_CONTINUE; break;
+                    case 0xFC: ev.Type = SND_SEQ_EVENT_STOP; break;
+                    case 0xF8: ev.Type = SND_SEQ_EVENT_CLOCK; break;
+                    default: return;
+                }
+                int sent = snd_seq_event_output_direct(_handle, ref ev);
+                if (sent < 0)
+                    throw new InvalidOperationException($"MIDI output \"{Name}\": {Error(sent)}");
+                return;
+            }
             switch (status & 0xF0)
             {
                 case 0x80: ev.Type = SND_SEQ_EVENT_NOTEOFF; ev.D1 = data1; ev.D2 = data2; break;

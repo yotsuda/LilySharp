@@ -37,8 +37,9 @@ describe('a fader dragged while the preview plays', () => {
         throw new Error(head);
     };
 
-    function page(lined = true, mix: unknown = null) {
+    function page(lined = true, mix: unknown = null, midi = false) {
         const told: string[] = [];
+        const posted: Record<string, unknown>[] = [];
         const placed: string[] = [];
         const master: number[][] = [];
         const rec = { level: -1, pan: 0, setLevel(v: number) { rec.level = v; }, setPan(v: number) { rec.pan = v; } };
@@ -67,9 +68,14 @@ describe('a fader dragged while the preview plays', () => {
             showPractice: () => { /* the menu's look */ },
             practiceChanged: (speed: number) => { replanned.push(speed); },
             requestAnimationFrame: (f: () => void) => { frames.push(f); },
+            // (the MIDI output: the port named and playing, the notes' channels — melody 0, bass 1,
+            // drums 9 — and what the page posts the extension)
+            midiPlaying: midi, midiOutput: midi ? 'loopMIDI Port' : '', midiLevelsTold: {},
+            rawNotes: [{ T: 0, P: 60, N: 0, C: 0 }, { T: 0, P: 36, N: 1, C: 1 }, { T: 0, P: 36, N: 2, C: 9 }, { T: 1, P: 62, N: 0, C: 0 }],
+            vscode: { postMessage: (m: Record<string, unknown>) => { posted.push(JSON.parse(JSON.stringify(m))); } },
         });
         new vm.Script([
-            'var liveLevelsDue = false; var plannedSilent = "";',
+            'var liveLevelsDue = false; var plannedSilent = "";', cut('function midiChannels()'),
             'function eff() { return practice; }', 'function playingNow() { return playing; }',
             cut('function liveLevels()'), cut('function applyLevels()'), cut('function silentLines(e)'), cut('function levelsChanged()'),
             cut('function mixGainOf(line)'), cut('function mixPanOf(line)'), cut('function partMix(name)'), cut('function voiceMixOf(key)'),
@@ -78,7 +84,7 @@ describe('a fader dragged while the preview plays', () => {
             'function settleMixSwitches() { }',     // (the lines' on / off: mixSwitch.test.ts)
         ].join('\n')).runInContext(context);
         const run = (code: string) => new vm.Script(code).runInContext(context);
-        return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, frames, run, context };
+        return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, frames, run, context, posted };
     }
 
     it('gives the line its level once a frame, and only the line that moved', () => {
@@ -142,12 +148,46 @@ describe('a fader dragged while the preview plays', () => {
         assert.deepEqual(replanned, [1, 1, 1]);
     });
 
-    it('let go, plans the list again where there are no lines (a MIDI port, the plain tones)', () => {
+    it('let go, plans the list again where there are no lines (the plain tones)', () => {
         const { practice, told, replanned, run } = page(false);
         practice.levels.bass = 0.5;
         run('levelsChanged()');
         assert.deepEqual(replanned, [1]);
         assert.deepEqual(told, []);
+    });
+
+    // Owner's request 2026-11-28: on a MIDI port the level is the channel's CC 7 and the place its
+    // CC 10, sent while the port plays — the velocity kept, nothing planned again.
+    it('on a MIDI port, tells each channel its level and place now, only what moved, and plans nothing', () => {
+        const { practice, posted, replanned, frames, run, context } = page(false, { parts: { bass: { gain: 0.5, pan: -0.2 } } }, true);
+        run('liveLevels()');
+        frames.shift()!();
+        // The first telling says every channel (the drums' too); a track's channel once.
+        assert.deepEqual(posted, [{ type: 'midiLevels', port: 'loopMIDI Port', lines: [
+            { channel: 0, level: 1, pan: 0 }, { channel: 1, level: 0.5, pan: -0.2 }, { channel: 9, level: 1, pan: 0 }] }]);
+        practice.levels.bass = 0.5;
+        run('liveLevels()');
+        frames.shift()!();
+        assert.deepEqual(posted[1], { type: 'midiLevels', port: 'loopMIDI Port', lines: [{ channel: 1, level: 0.25 }] });
+        run('liveLevels()');
+        frames.shift()!();
+        assert.equal(posted.length, 2, 'nothing when nothing moved');
+        // Let go: the same CC, no new plan while the same lines sound.
+        practice.levels.bass = 0.8;
+        run('levelsChanged()');
+        assert.deepEqual(replanned, []);
+        assert.deepEqual(posted[2], { type: 'midiLevels', port: 'loopMIDI Port', lines: [{ channel: 1, level: 0.4 }] });
+        // …but a line silenced is planned again (its notes leave the list).
+        run('plannedSilent = silentLines(eff())');
+        practice.levels.bass = 0;
+        run('levelsChanged()');
+        assert.deepEqual(replanned, [1]);
+        // Not playing on the port: nothing told.
+        context.midiPlaying = false;
+        practice.levels.melody = 0.3;
+        run('liveLevels()');
+        frames.shift()!();
+        assert.equal(posted.filter(m => m.type === 'midiLevels').length, 3);
     });
 
     it('is what the faders call: the level while dragged, the plan\'s question when let go', () => {
@@ -209,6 +249,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
             window: { LysSynth: { masterBus: () => ({ set: (g: number, p: number) => { master.push([g, p]); } }) } },
             levelIn: (levels: Record<string, number> | undefined, name: string) => (levels && typeof levels[name] === 'number') ? levels[name] : 1,
             playing: true, showPractice: () => { /* */ }, practiceChanged: (s: number) => { replanned.push(s); },
+            midiPlaying: false, midiOutput: '',     // (the MIDI output: the first describe)
         });
         new vm.Script([
             'var plannedSilent = "";', 'function eff() { return practice; }', 'function playingNow() { return playing; }',
@@ -291,7 +332,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
         const calls: string[] = [];
         const context = vm.createContext({
             Math, Object, isFinite, rawMix: mix, serverMix: mix, tempMix: {}, mixChoice: choice, audioCtx: { currentTime: 0 },
-            MIX_DEFAULT: '(Default)', MIX_MIN_DB: -60, MIX_MAX_DB: 6,
+            MIX_DEFAULT: '(Default)', MIX_MIN_DB: -60, MIX_MAX_DB: 6, midiPlaying: false,
             mixInfo: { name: null, own: null, names: [] as string[] },
             vscode: { postMessage: (m: Record<string, unknown>) => { posted.push(m); } },
             tellMix: () => { calls.push('tellMix'); }, liveLevels: () => { calls.push('liveLevels'); },

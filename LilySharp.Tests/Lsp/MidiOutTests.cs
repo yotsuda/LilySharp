@@ -149,6 +149,99 @@ public class MidiOutTests
         Assert.Equal(1, events.First(e => Kind(e) == "on").Data2);
     }
 
+    // ---- a DAW's sync and the lines' levels (owner's request 2026-11-28) ----
+
+    /// <summary>A line's level and place as the editor marks the notes (A, X): each channel's CC 7
+    /// and CC 10 once, at the start, before its first note — the velocity the note's own.</summary>
+    [Fact]
+    public void ALinesLevelAndPlace_AreItsChannelsVolumeAndPan_AtTheStart_TheVelocityKept()
+    {
+        PlaybackNote Lined(double t, int c, double? a, double? x, int i = 0) { var n = Note(t, 0.5, 60, c: c, g: 40, i: i, v: 90); n.A = a; n.X = x; return n; }
+        var events = MidiOutEvents.From([Lined(0, 0, 0.5, -0.2), Lined(0.5, 0, 0.9, 1), Lined(1, 1, 1, null), Lined(1, 9, 2, 0, i: 9)], 0);
+        var controls = events.Where(e => Kind(e) == "control").Select(e => (e.Time, e.Channel, (int)e.Data1, (int)e.Data2)).ToList();
+        Assert.Equal([(0.0, 0, 7, 71), (0.0, 0, 10, 51), (0.0, 1, 7, 100), (0.0, 9, 7, 127), (0.0, 9, 10, 64)], controls);
+        // (before each channel's first note, with its program)
+        var kinds = events.Where(e => e.Channel == 0).Select(Kind).ToList();
+        Assert.Equal(["program", "control", "control", "on"], kinds.Take(4));
+        Assert.All(events.Where(e => Kind(e) == "on"), e => Assert.Equal(90, e.Data2));
+        // A list the editor did not mark: no CC at all, as before.
+        Assert.DoesNotContain(MidiOutEvents.From([Note(0, 1, 60)], 0), e => Kind(e) == "control");
+        Assert.Equal([0, 71, 100, 122, 127, 127], new[] { 0, 0.5, 1, 1.5, 2, 4 }.Select(MidiOutEvents.VolumeOf));
+        Assert.Equal([0, 32, 64, 96, 127], new[] { -1, -0.5, 0, 0.5, 1 }.Select(MidiOutEvents.PanOf));
+    }
+
+    private static MidiOutEvents.ClockPoint P(double t, double q) => new(t, q);
+
+    /// <summary>From the top at a quarter of 0.5 s: the pointer at 0, Start, a clock every 1/48 s,
+    /// Stop at the end — the clock never in a channel's silence.</summary>
+    [Fact]
+    public void TheClock_FromTheTop_IsThePointerStartTwentyFourAQuarterAndStop()
+    {
+        var clock = MidiOutEvents.Clock([P(0, 0), P(0.5, 1), P(1, 2)], 0, 1);
+        Assert.Equal((MidiOutEvents.SongPosition, 0, 0), (clock[0].Status, (int)clock[0].Data1, (int)clock[0].Data2));
+        Assert.Equal(MidiOutEvents.Start, clock[1].Status);
+        var ticks = clock.Where(e => e.Status == MidiOutEvents.ClockTick).Select(e => e.Time).ToList();
+        Assert.Equal(49, ticks.Count);                           // 0 … 1 s, 48 steps
+        Assert.Equal(1.0 / 48, ticks[1] - ticks[0], 5);
+        Assert.Equal((MidiOutEvents.StopClock, 1.0), (clock[^1].Status, clock[^1].Time));
+        Assert.Empty(MidiOutEvents.ChannelsOf(clock));
+    }
+
+    /// <summary>From the middle, with the tempo halving at quarter 2: the pointer at the next
+    /// sixteenth, Continue, and the ticks follow the beats' times on the list.</summary>
+    [Fact]
+    public void TheClock_FromAPlace_ContinuesAtTheNextSixteenth_AndFollowsTheTempo()
+    {
+        // quarters 0–2 at 0.5 s each, then 1 s each
+        var map = new[] { P(0, 0), P(0.5, 1), P(1, 2), P(2, 3), P(3, 4) };
+        var clock = MidiOutEvents.Clock(map, 0.6, 3);
+        // 0.6 s is quarter 1.2 → sixteenth 4.8 → the pointer at 5 (quarter 1.25, at 0.625 s)
+        Assert.Equal(5, clock[0].Data1 | (clock[0].Data2 << 7));
+        Assert.Equal(MidiOutEvents.Continue, clock[1].Status);
+        var ticks = clock.Where(e => e.Status == MidiOutEvents.ClockTick).Select(e => e.Time).ToList();
+        Assert.Equal(0.625 - 0.6, ticks[0], 6);
+        // a tick's step: 0.5/24 before quarter 2, 1/24 after
+        int at2 = ticks.FindIndex(t => t > 1 - 0.6 + 1e-9);
+        // (the events' times are to the microsecond)
+        Assert.Equal(0.5 / 24, ticks[1] - ticks[0], 5);
+        Assert.Equal(1.0 / 24, ticks[at2 + 1] - ticks[at2], 5);
+        // past the last beat, the last stretch's pace
+        Assert.Equal(1.0 / 24, MidiOutEvents.Clock([P(0, 0), P(1, 1)], 0, 3).Where(e => e.Status == MidiOutEvents.ClockTick).Select(e => e.Time).Skip(30).Take(2).Aggregate((a, b) => b - a), 5);
+    }
+
+    /// <summary>A count-in before the music (the beats moved by it): the pointer at 0 and Start
+    /// where the music starts, not at the list's zero.</summary>
+    [Fact]
+    public void TheClock_AfterACountIn_StartsWithTheMusic()
+    {
+        var clock = MidiOutEvents.Clock([P(2, 0), P(2.5, 1), P(3, 2)], 0, 3);
+        Assert.Equal(0, clock[0].Data1 | (clock[0].Data2 << 7));
+        Assert.Equal(MidiOutEvents.Start, clock[1].Status);
+        Assert.Equal(2.0, clock.First(e => e.Status == MidiOutEvents.ClockTick).Time, 6);
+        Assert.True(clock[1].Time < 2.0);
+    }
+
+    [Fact]
+    public void NoClock_ForAMapThatJumpsBack_OrIsTooShort_OrPastThePointersReach()
+    {
+        Assert.Empty(MidiOutEvents.Clock([P(0, 0), P(1, 2), P(2, 0), P(3, 2)], 0, 3));   // a loop's next round
+        Assert.Empty(MidiOutEvents.Clock([P(0, 0)], 0, 3));
+        Assert.Empty(MidiOutEvents.Clock([P(0, 5000), P(1, 5100)], 0.5, 1));   // sixteenth 20200
+    }
+
+    /// <summary>Merged with the notes: the pointer and Start before the first note of the same
+    /// instant, the clock's Stop after the last note's off.</summary>
+    [Fact]
+    public void TheClock_AndTheNotes_GoInTheOneOrder()
+    {
+        var notes = MidiOutEvents.From([Note(0, 1, 60, g: 40)], 0);
+        var all = MidiOutEvents.Merge(notes, MidiOutEvents.Clock([P(0, 0), P(0.5, 1)], 0, 1));
+        var statuses = all.Select(e => e.Status).ToList();
+        Assert.Equal([MidiOutEvents.SongPosition, MidiOutEvents.Start, (byte)0xC0, (byte)0x90], statuses.Take(4));
+        Assert.Equal(MidiOutEvents.StopClock, statuses[^1]);
+        Assert.True(statuses.IndexOf(0x80) < statuses.Count - 1);
+    }
+
     // ---- the player (MidiOutPlayer), on a recording port ----
 
     private sealed class Recorder : IMidiOutPort
@@ -221,6 +314,28 @@ public class MidiOutTests
         Assert.Equal([64, 123, 120], silence.Take(3).Select(s => (int)s.D1));
         Assert.Equal(MidiOutEvents.BendCentre, silence[3].D1 | (silence[3].D2 << 7));
         Assert.DoesNotContain(sent, s => s.Status == 0x93 && s.D1 == 62);
+        player.Dispose();
+    }
+
+    /// <summary>Owner's request 2026-11-28: a level or a place moved while the port plays is its
+    /// channel's CC now; a play with the clock tells the DAW to stop when it is stopped.</summary>
+    [Fact]
+    public void LevelsWhileItPlays_AreCCsNow_AndAStopWithTheClock_StopsTheDaw()
+    {
+        var (player, opened) = PlayerWithRecorder();
+        player.Play("Recorder", [Note(0, 0.02, 60, c: 3), Note(5, 1, 62, c: 3)], 0, [P(0, 0), P(0.5, 1)]);
+        var port = opened[0];
+        SpinWait.SpinUntil(() => { lock (port.Sent) return port.Sent.Any(s => s.Status == MidiOutEvents.ClockTick); }, 3000);
+        player.SetLevels("Recorder", [(3, 0.5, -1.0), (4, null, 0.5)]);
+        player.SetLevels("Another", [(3, 1.0, null)]);             // (not the open port: nothing)
+        List<(double At, byte Status, byte D1, byte D2)> sent;
+        lock (port.Sent) sent = [.. port.Sent];
+        Assert.Equal([(0xB3, 7, 71), (0xB3, 10, 0), (0xB4, 10, 96)],
+            sent.Where(s => s.Status is 0xB3 or 0xB4 && s.D1 is 7 or 10).Select(s => ((int)s.Status, (int)s.D1, (int)s.D2)));
+        Assert.Equal([MidiOutEvents.SongPosition, MidiOutEvents.Start], sent.Where(s => s.Status is MidiOutEvents.SongPosition or MidiOutEvents.Start).Select(s => s.Status));
+        player.Stop();
+        lock (port.Sent) sent = [.. port.Sent];
+        Assert.Equal(MidiOutEvents.StopClock, sent[^1].Status);
         player.Dispose();
     }
 

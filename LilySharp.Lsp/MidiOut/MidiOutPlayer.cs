@@ -68,10 +68,16 @@ public sealed class MidiOutPlayer : IDisposable
     /// <summary>Plays <paramref name="notes"/> from <paramref name="offset"/> seconds into
     /// the piece on the port named, stopping what was playing. Returns when the playback's
     /// zero is on the wall clock (Unix ms) and when it ends (seconds into the piece).</summary>
-    public (long StartedAtMs, double EndSeconds) Play(string portName, IReadOnlyList<PlaybackNote> notes, double offset)
+    /// <param name="clock">The score's beats on the list's time, or null: with two or more, the
+    /// DAW's sync goes along (<see cref="MidiOutEvents.Clock"/> — the Song Position Pointer,
+    /// Start / Continue, 24 clocks a quarter, Stop at the end and at a stop).</param>
+    public (long StartedAtMs, double EndSeconds) Play(string portName, IReadOnlyList<PlaybackNote> notes, double offset,
+        IReadOnlyList<MidiOutEvents.ClockPoint>? clock = null)
     {
-        var events = MidiOutEvents.From(notes, offset);
         double end = MidiOutEvents.EndOf(notes, offset);
+        var events = MidiOutEvents.From(notes, offset);
+        if (clock is { Count: >= 2 })
+            events = MidiOutEvents.Merge(events, MidiOutEvents.Clock(clock, offset, end));
         lock (_gate)
         {
             StopPlayback();
@@ -113,6 +119,23 @@ public sealed class MidiOutPlayer : IDisposable
                 port.Send((byte)(MidiOutEvents.NoteOn | c), Key(p), (byte)Math.Clamp(velocity, 1, 127));
             _struck.Add(c);
             return c;
+        }
+    }
+
+    /// <summary>A line's level or place changed while it plays (a fader moved, a mix's row stepped):
+    /// its channel's CC 7 / CC 10 now, the playback going on — no new plan, no note struck again.
+    /// Nothing when the port named is not the open one (nothing plays there).</summary>
+    public void SetLevels(string portName, IEnumerable<(int Channel, double? Level, double? Pan)> lines)
+    {
+        lock (_gate)
+        {
+            if (_port == null || _port.Name != portName) return;
+            foreach (var (c, level, pan) in lines)
+            {
+                if (c is < 0 or > 15) continue;
+                if (level is { } l) _port.Send((byte)(MidiOutEvents.Control | c), MidiOutEvents.ChannelVolume, (byte)MidiOutEvents.VolumeOf(l));
+                if (pan is { } p) _port.Send((byte)(MidiOutEvents.Control | c), MidiOutEvents.ChannelPan, (byte)MidiOutEvents.PanOf(p));
+            }
         }
     }
 
@@ -186,6 +209,9 @@ public sealed class MidiOutPlayer : IDisposable
                 foreach (var c in MidiOutEvents.ChannelsOf(_events))
                     foreach (var e in MidiOutEvents.Silence(c))
                         _port.Send(e.Status, e.Data1, e.Data2);
+                // (a DAW following the clock stops too — again, if the end already said so: harmless)
+                if (_events.Any(e => e.Status == MidiOutEvents.ClockTick))
+                    _port.Send(MidiOutEvents.StopClock, 0, 0);
             }
             catch (Exception ex) { Error ??= ex.Message; }
         }

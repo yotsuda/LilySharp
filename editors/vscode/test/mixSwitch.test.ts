@@ -186,7 +186,7 @@ describe('a mix line\'s on and off', () => {
         assert.match(extension, /practice\.instrumentsOn = \[\];\s*writeSwitches\(\);/);
         assert.match(extension, /if \(mixless\(\)\) \{ settleMix\(\); showMix\(\); \} else settleSwitches\(\);/);
         assert.match(extension, /mixSwitched: !mixless\(\),/);
-        assert.match(extension, /if \(audioCtx\) applyLevels\(\);\s*settleMixSwitches\(\);/);
+        assert.match(extension, /if \(audioCtx \|\| midiPlaying\) applyLevels\(\);\s*settleMixSwitches\(\);/);
         assert.match(extension, /if \(!mixless\(\) && mixSaysSwitch\(rawMix\) && partsKey !== lastScoreKey && lastScoreKey !== null\) requestParts\(\);\s*if \(settleSwitches\(\)\) \{/);
         assert.match(extension, /menuVoicesInScore = inScore;/);
         assert.match(extension, /message\.action === 'use' \|\| message\.action === 'save' \|\| message\.action === 'switch' \? message\.action : 'set'/);

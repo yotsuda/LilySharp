@@ -254,7 +254,7 @@ public static class ScorePlayback
                 }
             }
 
-            var beats = LilySharp.Core.Midi.MetronomeBeats.Of(midi, tpq, out int barEnd).Select(b => new PlaybackBeat { T = SecondsAt(b.Tick), A = b.Accent }).ToArray();
+            var beats = LilySharp.Core.Midi.MetronomeBeats.Of(midi, tpq, out int barEnd).Select(b => new PlaybackBeat { T = SecondsAt(b.Tick), A = b.Accent, Q = (double)b.Tick / tpq }).ToArray();
             // Which parts the score sings and which it plays, off its rows (a file with no score
             // block plays every part).
             var shown = score ?? RenderSpecParser.PlayedSpec(tree, null, null);

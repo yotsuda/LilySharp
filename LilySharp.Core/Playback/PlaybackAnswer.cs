@@ -88,6 +88,16 @@ public class PlaybackNote
     /// (<see cref="U"/>), a part that is played — and then not written.</summary>
     public string[]? W { get; set; }
     public bool ShouldSerializeW() => W != null;
+    /// <summary>The level of the note's line (its fader times the file's mix, 1 as written) —
+    /// set by the EDITOR, never the server, on a list it hands a MIDI output
+    /// (<c>lilysharp/midiOut/play</c>): sent as the channel's CC 7, the velocity kept (owner's
+    /// request 2026-11-28: a sampled instrument's velocity is its timbre). Null otherwise.</summary>
+    public double? A { get; set; }
+    public bool ShouldSerializeA() => A != null;
+    /// <summary>…and where the line stands, −1 left to 1 right, where the file's mix is known:
+    /// the channel's CC 10. Null otherwise.</summary>
+    public double? X { get; set; }
+    public bool ShouldSerializeX() => X != null;
 }
 
 /// <summary>One metronome beat: when (seconds) and whether it opens a bar.</summary>
@@ -96,6 +106,12 @@ public class PlaybackBeat
     public double T { get; set; }
     /// <summary>The bar's first beat, clicked louder.</summary>
     public bool A { get; set; }
+    /// <summary>Where the beat stands in quarter notes from the piece's start (repeats played
+    /// out, as the times are) — what a MIDI output's clock counts: the editor hands the beats,
+    /// on the time of the list it plays, to <c>lilysharp/midiOut/play</c>, and the server sends
+    /// 24 clocks a quarter and the Song Position Pointer from them (owner's request 2026-11-28:
+    /// a DAW follows Lily#'s tempo and place).</summary>
+    public double Q { get; set; }
 }
 
 /// <summary>One row of the mix a score sounds with (<c>Semantics.MixStrip</c>): a line and what
