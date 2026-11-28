@@ -121,7 +121,7 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 | 段 | 中身 | 確かめ |
 |---|---|---|
 | L0 ✅ | Lily# 本体: §4 の API（言語サーバーの要求・拡張の exports）と網（2026-11-29） | 網・Lily# の `.mid` と同じ音符か・実物の VS Code |
-| L1 | Link 拡張の骨組み: §5 のサーバー・見つけ方のファイル・試験用のクライアント（プラグインの代わり）で写しと位置が往復する | 試験用クライアントで |
+| L1 ✅ | Link 拡張の骨組み: §5 のサーバー・見つけ方のファイル・試験用のクライアント（プラグインの代わり）で写しと位置が往復する（2026-11-29・repo Suonatore の `docs/DESIGN.md` §2・§3.1） | 試験用クライアントで・実物の VS Code |
 | L2 | Link プラグイン（VST3・Windows）: つなぐ・写しを受ける・PPQ で MIDI を出す | REAPER（ReaScript で配線して、MIDI を受けた音源の出力か MIDI のログで） |
 | L3 | REAPER の準備のスクリプト・楽譜が付いて来る（§6）・テンポの照合（§7） | REAPER |
 | L4 | Cubase の体験版で: MIDI の経路・DAWproject・テンポ | Cubase Pro |
