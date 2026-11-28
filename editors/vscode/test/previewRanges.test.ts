@@ -195,7 +195,7 @@ describe('the preview\'s Range panel', () => {
         // Rewind: the A flag to the top; playing, from there (owner's request 2026-11-17).
         assert.match(html, /getElementById\('rewindBtn'\)\.addEventListener\('click', \(\) => \{\s*setA\(0, false\);\s*if \(playingNow\(\)\) \{ document\.getElementById\('playBtn'\)\.click\(\); return; \}/);
         // The parts turned off stay in the list (Z): silent, and lighting the bar while nothing else sounds.
-        assert.match(html, /practiceNotes\(timed, rawParts, playedBeats\(\), Object\.assign\(\{\}, eff\(\), \{ speed: playBasis\.speed \}\), rawExtra, true, lines\);/);
+        assert.match(html, /practiceNotes\(timed, rawParts, playedBeats\(\), Object\.assign\(\{\}, eff\(\), \{ speed: playBasis\.speed, mix: rawMix \}\), rawExtra, true, lines\);/);
         assert.match(html, /if \(quiet && quiet\.changed && r\.sounding\.length === 0\) \{[\s\S]{0,300}lightPlayingBar\(els\);/);
         // A click on a bar (or a note of it) takes the A flag there.
         assert.match(html, /const m = measureOfStaffBox\(bar\);\s+if \(m >= 0\) setA\(m\);/);
@@ -487,7 +487,7 @@ describe('the preview\'s Range panel', () => {
         const plays: unknown[] = [];
         const context = vm.createContext({
             playBasis: { warp: {}, speed: 0.5 }, countInFix: 0, loopRound: 4, loopGap: 0, lastSpan: undefined as unknown, playSpan: 0, recSettings: {}, recSound: () => ({}), practice: { speed: 0.5 },
-            recordingAlong: () => true, recLevel: () => 1,
+            recordingAlong: () => true, recLevel: () => 1, recHeard: (fader: number) => fader,
             recPlayer: {
                 duration: 60, loop: null as unknown,
                 presetLoop(l: unknown) { this.loop = l; }, setLevel() { /* */ },

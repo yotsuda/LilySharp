@@ -140,6 +140,7 @@ public sealed partial class LilySharpLanguageServer
             {
                 OutputPath = path, Notes = pb.Notes ?? [], Parts = pb.Parts ?? [], Extra = pb.Extra ?? [], Beats = pb.Beats ?? [], BarEnd = pb.BarEnd, Rows = pb.Rows ?? [],
                 Sung = pb.Sung ?? [], Played = pb.Played ?? [],
+                Mix = pb.Mix,
                 Score = score?.Spec.Name,
             });
             return new LilySharp.Core.Export.ExportResult([path], [], []);

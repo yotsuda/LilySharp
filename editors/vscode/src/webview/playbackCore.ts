@@ -53,6 +53,10 @@ export interface PlaybackNote {
      *  lines' gains (practiceNotes' `lines`, docs/mix-engine-design.md §3) and sent to the synth as
      *  the channel's gain (toEvents). Page-side, not the server's. */
     A?: number;
+    /** Where the note's line stands between the speakers, −1 left to 1 right — the file's mix
+     *  (`pan`, practiceNotes' `mix`), set beside A and sent to the synth as the channel's pan
+     *  (toEvents). Page-side, not the server's. */
+    X?: number;
 }
 
 /** A metronome beat as the server sends it: seconds, and whether it opens a bar. */
@@ -76,6 +80,11 @@ export interface Practice {
      *  (one rule for the preview's synth, the MIDI output and the exports; 127 is the ceiling);
      *  a sung voice's (`voiceLevels`, by part) is a gain on its WAV. */
     levels?: Readonly<Record<string, number>>; voiceLevels?: Readonly<Record<string, number>>;
+    /** The file's mix (docs/mix-engine-design.md §4): each line's gain and place UNDER the faders
+     *  — a line sounds at its fader times its mix gain, so a fader at 200 % over a mix at +6dB is
+     *  four times, and either at 0 is silence. Null or absent: no mix is known (the notes carry
+     *  no place); an empty one: the file sets nothing, and every line stands in the middle. */
+    mix?: MixLevels | null;
 }
 
 /** A fader's top: 200 % (owner's request 2026-11-09, session 1157; it was 100 % for a day). */
@@ -85,6 +94,81 @@ export const LEVEL_MAX = 2;
 export function levelOf(levels: Readonly<Record<string, number>> | undefined, name: string): number {
     const v = levels?.[name];
     return typeof v === 'number' && Number.isFinite(v) ? Math.min(LEVEL_MAX, Math.max(0, v)) : 1;
+}
+
+/** What the file's mix sets of one line: its gain (1 as written, 0 silent) and its place between
+ *  the speakers (−1 left, 0 the middle, 1 right). One not set is absent. */
+export interface MixLine { gain?: number; pan?: number }
+
+/** The file's mix as the page and the exports apply it (mixLevels): the instruments' lines by
+ *  track name (PlaybackResponse.Parts — a chord track's is `NAME (chords)`), the voices by the
+ *  part they sing, the recording beside the file, and everything together. */
+export interface MixLevels {
+    parts?: Readonly<Record<string, MixLine>>;
+    voices?: Readonly<Record<string, MixLine>>;
+    recording?: MixLine;
+    master?: MixLine;
+}
+
+/** The mix as the server answers it (LspProtocolDtos.PlaybackMix). */
+export interface PlaybackMix {
+    Name?: string | null; Own?: string | null; Names?: readonly string[] | null;
+    Lines?: readonly { Kind: string; Name?: string | null; Track?: string | null; Volume?: number | null; Gain?: number | null; Pan?: number | null }[] | null;
+}
+
+/** The server's mix by line (MixLevels); null when it sets nothing — no `mix` in the file, or
+ *  none of its rows names a line this score sounds. */
+export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null {
+    const parts: Record<string, MixLine> = {}, voices: Record<string, MixLine> = {};
+    const out: { parts?: Record<string, MixLine>; voices?: Record<string, MixLine>; recording?: MixLine; master?: MixLine } = {};
+    for (const l of mix?.Lines ?? []) {
+        const line: MixLine = {};
+        if (typeof l.Gain === 'number' && Number.isFinite(l.Gain)) { line.gain = Math.max(0, l.Gain); }
+        if (typeof l.Pan === 'number' && Number.isFinite(l.Pan)) { line.pan = Math.max(-1, Math.min(1, l.Pan)); }
+        if (line.gain === undefined && line.pan === undefined) { continue; }
+        if ((l.Kind === 'part' || l.Kind === 'chords') && l.Track) { parts[l.Track] = line; out.parts = parts; }
+        else if (l.Kind === 'voice' && l.Track) { voices[l.Track] = line; out.voices = voices; }
+        else if (l.Kind === 'recording') { out.recording = line; }
+        else if (l.Kind === 'master') { out.master = line; }
+    }
+    return out.parts || out.voices || out.recording || out.master ? out : null;
+}
+
+/** A mix line's gain: 1 where the mix sets none. */
+export function mixGain(line: MixLine | null | undefined): number {
+    const g = line?.gain;
+    return typeof g === 'number' && Number.isFinite(g) ? Math.max(0, g) : 1;
+}
+
+/** A mix line's place: the middle (0) where the mix sets none. */
+export function mixPan(line: MixLine | null | undefined): number {
+    const p = line?.pan;
+    return typeof p === 'number' && Number.isFinite(p) ? Math.max(-1, Math.min(1, p)) : 0;
+}
+
+/** The mix's row for a sung voice: its part's (a voice's key is its part, or `part#line` for one
+ *  of several singer lines — singerCore.sungKey). */
+export function voiceMix(mix: MixLevels | null | undefined, key: string): MixLine | undefined {
+    const voices = mix?.voices;
+    if (!voices) { return undefined; }
+    const hash = key.indexOf('#');
+    return voices[key] ?? (hash > 0 ? voices[key.slice(0, hash)] : undefined);
+}
+
+/**
+ * What a place between the speakers multiplies the left and the right channel by — ONE law for
+ * every kind of line: the synth's own for a channel's `pan` (measured, spessasynth_core 4.3.22,
+ * Lab sessions/p1414/gain/gain.mjs: the middle changes nothing, a side all the way has the other
+ * silent and its own 3.01 dB up, half way +2.32 and −5.33 dB), which the voices, the recording
+ * and the master are given here: constant power, the middle at 1.
+ */
+export function panGains(pan: number): [number, number] {
+    const p = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
+    if (p === 0) { return [1, 1]; }
+    if (p === -1) { return [Math.SQRT2, 0]; }
+    if (p === 1) { return [0, Math.SQRT2]; }
+    const a = (p + 1) * Math.PI / 4;
+    return [Math.SQRT2 * Math.cos(a), Math.SQRT2 * Math.sin(a)];
 }
 
 /** A note's velocity at `level`: scaled and rounded, never below 1 while the level is above 0
@@ -112,11 +196,14 @@ export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly st
     keepSilent = false, lines = false): PlaybackNote[] {
     const silent = new Set([...practice.muted, ...(extra ?? [])]);
     for (const name of practice.extraOn ?? []) { if (!practice.muted.includes(name)) { silent.delete(name); } }
-    if (practice.levels && parts) {
-        for (const name of parts) { if (levelOf(practice.levels, name) <= 0) { silent.add(name); } }
+    // A line sounds at its fader times the file's mix (Practice.mix): either at 0 silences it.
+    const mix = practice.mix ?? null;
+    const lineLevel = (name: string) => levelOf(practice.levels, name) * mixGain(mix?.parts?.[name]);
+    if ((practice.levels || mix?.parts) && parts) {
+        for (const name of parts) { if (lineLevel(name) <= 0) { silent.add(name); } }
     }
     const k = 1 / (practice.speed > 0 ? practice.speed : 1);
-    const faded = practice.levels && parts && Object.keys(practice.levels).length > 0;
+    const faded = !!parts && ((!!practice.levels && Object.keys(practice.levels).length > 0) || (!!mix?.parts && Object.keys(mix.parts).length > 0));
     // A part turned off is left out — or, with keepSilent, kept marked Z: what a loop's round and
     // the A-B window are measured on is every part, whatever sounds (owner's report 2026-11-17:
     // every part off but the recording, the round was 0 s and the recording never sounded).
@@ -125,13 +212,17 @@ export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly st
         .filter(n => keepSilent || !isSilent(n))
         .map(n => {
             const z = keepSilent && isSilent(n);
-            const level = faded && typeof n.N === 'number' && n.N >= 0 && n.N < parts!.length && !isPedal(n) ? levelOf(practice.levels, parts![n.N]) : 1;
+            const name = parts && typeof n.N === 'number' && n.N >= 0 && n.N < parts.length ? parts[n.N] : null;
+            const level = faded && name !== null && !isPedal(n) ? lineLevel(name) : 1;
             if (k === 1 && level === 1 && !z && !lines) { return n; }
             // On lines the fader is the line's gain (A: the synth of our own gives the track a channel
             // of its own, linesFor) and the note keeps its velocity — its timbre; else it scales the
             // velocity, the one thing a MIDI port and the plain tones take.
             const m: PlaybackNote = lines ? { ...n, T: n.T * k, D: n.D * k, A: level }
                 : { ...n, T: n.T * k, D: n.D * k, V: level === 1 ? n.V : velocityAt(n.V, level) };
+            // …and the line's place, where a mix is known (an empty one too: the middle is said, so
+            // a line a mix placed before stands there no more). A port and the tones have no place.
+            if (lines && mix) { m.X = name !== null ? mixPan(mix.parts?.[name]) : 0; }
             if (z) { m.Z = true; }
             return m;
         });
@@ -205,6 +296,7 @@ export const isKitChannel = (c: number) => c % 16 === DRUM_CHANNEL;
 
 export type MidiEvent =
     | { t: number; kind: 'gain'; c: number; value: number }
+    | { t: number; kind: 'pan'; c: number; value: number }
     | { t: number; kind: 'program'; c: number; g: number }
     | { t: number; kind: 'bend'; c: number; value: number }
     | { t: number; kind: 'pedal'; c: number; v: number }
@@ -248,7 +340,7 @@ export function programOf(program: number | undefined, timbre: number | undefine
 /** The order of events at one instant: a pedal's lift before anything, so the old notes end under
  *  it; a note's off before its own re-strike; the programs, the bends and a pedal's press before
  *  the notes they catch. */
-const KIND_ORDER: Record<Exclude<MidiEvent['kind'], 'pedal'>, number> = { off: 0, gain: 1, program: 1, bend: 2, on: 3 };
+const KIND_ORDER: Record<Exclude<MidiEvent['kind'], 'pedal'>, number> = { off: 0, gain: 1, pan: 1, program: 1, bend: 2, on: 3 };
 const orderOf = (e: MidiEvent) => e.kind === 'pedal' ? (e.v === 0 ? -1 : 2) : KIND_ORDER[e.kind];
 
 /** An entry of the note list that is the sustain pedal changing (LspProtocolDtos.PlaybackNote.PedalPitch), not a note. */
@@ -291,6 +383,7 @@ export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[
     const programs = new Map<number, number>();
     const sounding = new Map<number, number>();
     const gains = new Map<number, number>(), level = new Map<number, number>();
+    const pans = new Map<number, number>(), place = new Map<number, number>();
     for (const n of notes) {
         if (n.T < offset - 0.001 || isLight(n)) { continue; }
         const c = channelOf(n);
@@ -300,6 +393,12 @@ export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[
             if (!gains.has(c)) { gains.set(c, n.A); }
             else if (level.get(c) !== n.A) { events.push({ t: micro(Math.max(0, n.T - offset)), kind: 'gain', c, value: n.A }); }
             level.set(c, n.A);
+        }
+        // …and its place (PlaybackNote.X) the channel's pan, the same way.
+        if (typeof n.X === 'number' && !isPedal(n)) {
+            if (!pans.has(c)) { pans.set(c, n.X); }
+            else if (place.get(c) !== n.X) { events.push({ t: micro(Math.max(0, n.T - offset)), kind: 'pan', c, value: n.X }); }
+            place.set(c, n.X);
         }
         if (isPedal(n)) {
             events.push({ t: micro(Math.max(0, n.T - offset)), kind: 'pedal', c, v: n.V });
@@ -334,6 +433,7 @@ export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[
     }
     for (const [c, g] of programs) { events.push({ t: 0, kind: 'program', c, g }); }
     for (const [c, value] of gains) { events.push({ t: 0, kind: 'gain', c, value }); }
+    for (const [c, value] of pans) { events.push({ t: 0, kind: 'pan', c, value }); }
     // A stable sort keeps a note's bend before its on (pushed in that order) at equal t.
     return events
         .map((e, i) => ({ e, i }))
@@ -693,15 +793,19 @@ export function exportNotes(notes: readonly PlaybackNote[], parts: readonly stri
  */
 export function exportPlan(notes: readonly PlaybackNote[], parts: readonly string[] | null,
     beats: readonly PlaybackBeat[] | null, practice: PracticeState | null | undefined,
-    extra: readonly string[] | null = null): { notes: PlaybackNote[]; lead: number } {
+    extra: readonly string[] | null = null, mix: MixLevels | null = null): { notes: PlaybackNote[]; lead: number } {
     // No practice: the score as written — the parts it does not sound stay silent.
     const silentExtra = extra && extra.length > 0 && parts
         ? notes.filter(n => !(typeof n.N === 'number' && extra.includes(parts[n.N])))
         : [...notes];
-    if (!practice) { return { notes: silentExtra, lead: 0 }; }
+    if (!practice && !mix) { return { notes: silentExtra, lead: 0 }; }
+    // The file's mix (`mix`: the exported text's own, as the server read it) under the menu — or,
+    // with no preview open, under a menu that changes nothing.
+    const menu: PracticeState = practice ?? { speed: 1, muted: [], click: false, countIn: false };
+    const under: PracticeState = mix ? { ...menu, mix } : menu;
     // On lines: a file is rendered by the synth of our own, where a fader is its line's gain.
-    const played = practiceNotes(notes, parts, beats, practice, extra, false, true);
-    if (!practice.countIn || !beats) { return { notes: played, lead: 0 }; }
+    const played = practiceNotes(notes, parts, beats, under, extra, false, true);
+    if (!practice || !practice.countIn || !beats) { return { notes: played, lead: 0 }; }
     const k = 1 / (practice.speed > 0 ? practice.speed : 1);
     const counted = countIn(played, 0, 0, beats.map(b => ({ T: b.T * k, A: b.A })));
     return counted ? { notes: counted.notes, lead: counted.lead } : { notes: played, lead: 0 };

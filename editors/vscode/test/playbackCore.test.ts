@@ -22,6 +22,7 @@ import {
     programOf, toEvents, nextVoiceEntry, strikeKey, strikeKeys, voiceEntries, voiceEntryEarly, VOICE_ENTRY_NOTICE_S, VOICE_ENTRY_EARLY_S,
     fromOffset, playBarsWindow, exportNotes, practiceSummary, PracticeState, voiceCues, voiceBadge, soundStart, withVoiceLead,
     levelOf, velocityAt,
+    exportPlan, mixGain, mixLevels, mixPan, panGains, voiceMix,
 } from '../src/webview/playbackCore';
 import { instrumentsOnly, withTrackSounds } from '../src/webview/playbackCore';
 import { readFileSync } from 'node:fs';
@@ -461,6 +462,108 @@ describe('the notes the practice menu plays', () => {
         // An export with no menu open plays the score as written: without them.
         assert.deepEqual(exportNotes(list, withExtra, beats, undefined, ['bass']).map(n => n.P), [72, 64, 74]);
         assert.deepEqual(exportNotes(list, withExtra, beats, { ...as, countIn: false, extraOn: ['bass'] }, ['bass']).map(n => n.P), [72, 64, 74, 40]);
+    });
+});
+
+// docs/mix-engine-design.md §4 (stage 3, step 2): the file's `mix` sounds under the faders — each
+// line at its fader times its mix gain, at the mix's place.
+describe('the file\'s mix under the practice menu', () => {
+    const parts = ['sop', 'alt', 'kit'];
+    const notes = [note(0, 1, 72, { N: 0 }), note(0, 1, 64, { N: 1, C: 1 }), note(1, 1, 38, { N: 2, C: 9, I: 9 }), note(1, 1, 74, { N: 0 })];
+    const as = { speed: 1, muted: [] as string[], click: false };
+
+    it('reads the server\'s rows by line, and nothing where none sets anything', () => {
+        const mix = mixLevels({ Name: null, Own: null, Names: ['stage'], Lines: [
+            { Kind: 'part', Name: 'sop', Track: 'sop', Volume: -6, Gain: 0.5, Pan: -0.2 },
+            { Kind: 'chords', Name: 'prog', Track: 'prog (chords)', Pan: 1 },
+            { Kind: 'voice', Name: 'sop', Track: 'sop', Gain: 2 },
+            { Kind: 'recording', Name: '', Gain: 0 },
+            { Kind: 'master', Name: '', Pan: 0.5 },
+            { Kind: 'part', Name: 'unsounded', Gain: 0.1 },       // a part this score does not sound: no track
+            { Kind: 'part', Name: 'bare', Track: 'bare' },        // a row that sets nothing
+        ] });
+        assert.deepEqual(mix, {
+            parts: { sop: { gain: 0.5, pan: -0.2 }, 'prog (chords)': { pan: 1 } },
+            voices: { sop: { gain: 2 } }, recording: { gain: 0 }, master: { pan: 0.5 },
+        });
+        assert.equal(mixLevels(null), null);
+        assert.equal(mixLevels({ Lines: [] }), null);
+        assert.equal(mixLevels({ Lines: [{ Kind: 'part', Name: 'bare', Track: 'bare' }] }), null);
+        // The defaults: as written, in the middle; and a voice's row is its part's, whichever line of it sings.
+        assert.equal(mixGain(undefined), 1);
+        assert.equal(mixPan(undefined), 0);
+        assert.equal(mixGain({ gain: -3 }), 0);
+        assert.equal(mixPan({ pan: 7 }), 1);
+        assert.deepEqual(voiceMix(mix, 'sop#2'), { gain: 2 });
+        assert.deepEqual(voiceMix(mix, 'sop'), { gain: 2 });
+        assert.equal(voiceMix(mix, 'alt'), undefined);
+        assert.equal(voiceMix(null, 'sop'), undefined);
+    });
+
+    it('places a line by the synth\'s own law: the middle untouched, a side all the way 3 dB up', () => {
+        const db = (g: number) => 20 * Math.log10(g);
+        assert.deepEqual(panGains(0), [1, 1]);
+        assert.deepEqual(panGains(-1), [Math.SQRT2, 0]);
+        assert.deepEqual(panGains(1), [0, Math.SQRT2]);
+        // Measured on the synth (Lab sessions/p1414/gain/gain.mjs): half way +2.32 dB and −5.33 dB.
+        const [l, r] = panGains(-0.5);
+        assert.ok(Math.abs(db(l) - 2.32) < 0.01 && Math.abs(db(r) + 5.33) < 0.01, `${db(l)} ${db(r)}`);
+        const [rl, rr] = panGains(0.5);
+        assert.ok(Math.abs(rl - r) < 1e-12 && Math.abs(rr - l) < 1e-12, 'the same law to the right');
+        // Constant power: the two channels' power is the middle's, wherever the line stands.
+        for (const p of [-0.9, -0.3, 0.2, 0.7]) { const [a, b] = panGains(p); assert.ok(Math.abs(a * a + b * b - 2) < 1e-12); }
+        assert.deepEqual(panGains(NaN), [1, 1]);
+        assert.deepEqual(panGains(-5), panGains(-1));
+    });
+
+    it('on lines, a note carries its fader times its mix gain, and its place', () => {
+        const mix = { parts: { sop: { gain: 0.5, pan: -0.2 }, kit: { pan: 1 } } };
+        const played = practiceNotes(notes, parts, null, { ...as, levels: { sop: 2, alt: 0.5 }, mix }, null, false, true);
+        assert.deepEqual(played.map(n => [n.P, n.V, n.A, n.X]), [[72, 90, 1, -0.2], [64, 90, 0.5, 0], [38, 90, 1, 1], [74, 90, 1, -0.2]]);
+        // An empty mix is a mix: every line is said to stand in the middle. None known: no place at all.
+        assert.deepEqual(practiceNotes(notes, parts, null, { ...as, mix: {} }, null, false, true).map(n => n.X), [0, 0, 0, 0]);
+        assert.deepEqual(practiceNotes(notes, parts, null, as, null, false, true).map(n => n.X), [undefined, undefined, undefined, undefined]);
+        assert.deepEqual(practiceNotes(notes, parts, null, { ...as, mix: null }, null, false, true).map(n => n.A), [1, 1, 1, 1]);
+    });
+
+    it('a line at -60dB is silent, as a fader at 0 is', () => {
+        const mix = { parts: { alt: { gain: 0 } } };
+        assert.deepEqual(practiceNotes(notes, parts, null, { ...as, mix }, null, false, true).map(n => n.P), [72, 38, 74]);
+        // Kept for a loop's round, marked (keepSilent), like any silent part.
+        assert.deepEqual(practiceNotes(notes, parts, null, { ...as, mix }, null, true, true).map(n => !!n.Z), [false, true, false, false]);
+    });
+
+    it('where there are no lines (a MIDI port, the plain tones) the gain is the velocity, and there is no place', () => {
+        const mix = { parts: { sop: { gain: 0.5, pan: -1 } } };
+        const played = practiceNotes(notes, parts, null, { ...as, mix });
+        assert.deepEqual(played.map(n => [n.P, n.V, n.A, n.X]), [[72, 45, undefined, undefined], [64, 90, undefined, undefined], [38, 90, undefined, undefined], [74, 45, undefined, undefined]]);
+    });
+
+    it('the events give a line its place at the start, and again where it changes', () => {
+        const lined = [note(0, 1, 60, { C: 0, A: 1, X: -0.2 }), note(0, 1, 64, { C: 1, A: 0.5, X: 0 }), note(2, 1, 62, { C: 0, A: 1, X: 0.4 })];
+        const pans = toEvents(lined).filter(e => e.kind === 'pan');
+        assert.deepEqual(pans, [{ t: 0, kind: 'pan', c: 0, value: -0.2 }, { t: 0, kind: 'pan', c: 1, value: 0 }, { t: 2, kind: 'pan', c: 0, value: 0.4 }]);
+        // Before the notes it places; and notes that carry no place send none.
+        const events = toEvents(lined);
+        assert.ok(events.findIndex(e => e.kind === 'pan') < events.findIndex(e => e.kind === 'on'));
+        assert.equal(toEvents([note(0, 1, 60, { A: 1 })]).some(e => e.kind === 'pan'), false);
+        // A playback from an offset is told the place that stands there.
+        assert.deepEqual(toEvents(lined, 1.5).filter(e => e.kind === 'pan'), [{ t: 0, kind: 'pan', c: 0, value: 0.4 }]);
+    });
+
+    it('an export sounds the mix with no preview open, and under the menu with one', () => {
+        const mix = { parts: { sop: { gain: 0.5, pan: 0.3 } } };
+        // No menu, no mix: the notes as they came (the very same objects).
+        const plain = exportPlan(notes, parts, null, undefined);
+        assert.ok(plain.notes.every((n, i) => n === notes[i]));
+        // No menu, a mix: on lines, each at its mix.
+        assert.deepEqual(exportPlan(notes, parts, null, undefined, null, mix).notes.map(n => [n.A, n.X]), [[0.5, 0.3], [1, 0], [1, 0], [0.5, 0.3]]);
+        // …the parts the score does not sound still silent.
+        assert.deepEqual(exportPlan(notes, parts, null, undefined, ['alt'], mix).notes.map(n => n.P), [72, 38, 74]);
+        // A menu: its fader times the mix.
+        const menu: PracticeState = { speed: 1, muted: [], click: false, countIn: false, levels: { sop: 2 } };
+        assert.deepEqual(exportPlan(notes, parts, null, menu, null, mix).notes.map(n => n.A), [1, 1, 1, 1]);
+        assert.deepEqual(exportPlan(notes, parts, null, menu, null, null).notes.map(n => [n.A, n.X]), [[2, undefined], [1, undefined], [1, undefined], [2, undefined]]);
     });
 });
 

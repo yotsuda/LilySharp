@@ -1442,7 +1442,7 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
 
 (* HOW LOUD EACH LINE SOUNDS, AND WHERE IT STANDS (owner's decisions 2026-11-28,
    docs/mix-engine-design.md §4) - the preview's and the exports' sound, written in the file. The
-   page does not read it. The fifth block of the 'fonts' / 'paper' / 'layout' shape, by the same
+   printed page does not read it. The fifth block of the 'fonts' / 'paper' / 'layout' shape, by the same
    rules:
 
      mix { melody volume -3dB pan 20L   bass volume +2dB }     the file's default

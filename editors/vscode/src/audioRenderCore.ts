@@ -22,7 +22,7 @@
 // processor and lamejs's encoder), so the scheduling and the framing are tested here without a
 // sound font or an encoder.
 
-import { MidiEvent, PlaybackNote, endOf, linesFor, onLines, toEvents } from './webview/playbackCore';
+import { MidiEvent, PlaybackNote, endOf, linesFor, onLines, panGains, toEvents } from './webview/playbackCore';
 import { Line, Strip, mixBlock } from './mixCore';
 
 /** Stereo at 44.1 kHz, as `lysc wav` writes (16-bit in a WAV). */
@@ -56,7 +56,7 @@ export interface OfflineSynth {
         startIndex: number, sampleCount: number): void;
     /** The synth's channels: how many lines `processSplit` fills, and each one's gain (a line's
      *  fader: it scales the channel's sound and what it sends to the effects alike). */
-    readonly midiChannels?: ArrayLike<{ setSystemParameter?(parameter: 'gain', value: number): void }>;
+    readonly midiChannels?: ArrayLike<{ setSystemParameter?(parameter: 'gain' | 'pan', value: number): void }>;
     /** One more channel. ⚠️ A channel so made has every controller at 0 — its volume too: it is
      *  silent — and a kit's flag whatever its number, until `reset` (measured, spessasynth_core
      *  4.3.22: Lab sessions/p1414/gain/newch.mjs). */
@@ -90,6 +90,7 @@ export interface ChannelMix {
 export function dispatch(synth: OfflineSynth, e: MidiEvent): void {
     switch (e.kind) {
         case 'gain': synth.midiChannels?.[e.c]?.setSystemParameter?.('gain', e.value); break;
+        case 'pan': synth.midiChannels?.[e.c]?.setSystemParameter?.('pan', e.value); break;
         case 'program': synth.programChange(e.c, e.g); break;
         case 'bend': synth.pitchWheel(e.c, e.value); break;
         case 'pedal': synth.controllerChange(e.c, SUSTAIN, e.v); break;
@@ -109,6 +110,8 @@ export interface VoiceTrack {
     wav: string; at: number; duration: number;
     /** The practice menu's fader for the voice (0–1); 1, or absent, as rendered. */
     gain?: number;
+    /** Where the file's mix places the voice (−1 left to 1 right); 0, or absent, the middle. */
+    pan?: number;
     /** Which voice it is (singerCore.sungKey): a stem's name (docs/stems-api-design.md). */
     name?: string;
 }
@@ -131,6 +134,8 @@ export function fileSeconds(notes: readonly PlaybackNote[], voices: readonly Voi
  */
 export interface RecordingTrack {
     left: Float32Array; right: Float32Array; sampleRate: number; at: number; gain: number;
+    /** Where the file's mix places it (−1 left to 1 right); 0, or absent, as recorded. */
+    pan?: number;
 }
 
 /** The preview synth's master gain (previewSynth.ts), which the exports leave out (fileLevel): a
@@ -156,14 +161,27 @@ export function mixInStereo(left: Float32Array, right: Float32Array, track: Reco
         left = l; right = r;
     }
     const sl = track.left, sr = track.right;
+    const [pl, pr] = panGains(track.pan ?? 0);
+    const gl = track.gain * pl, gr = track.gain * pr;
     for (let i = 0; i < frames; i++) {
         const pos = skip + i * ratio;
         const i0 = Math.floor(pos), t = pos - i0;
         const i1 = i0 + 1 < sl.length ? i0 + 1 : i0;
-        left[start + i] += (sl[i0] * (1 - t) + sl[i1] * t) * track.gain;
-        right[start + i] += (sr[i0] * (1 - t) + sr[i1] * t) * track.gain;
+        left[start + i] += (sl[i0] * (1 - t) + sl[i1] * t) * gl;
+        right[start + i] += (sr[i0] * (1 - t) + sr[i1] * t) * gr;
     }
     return [left, right];
+}
+
+/** The master's place on a finished file (the mix's `master pan`): the two channels by panGains.
+ *  Its volume is not the file's: a file is scaled as one to its own level (fileLevel). */
+export function panFile(left: Float32Array, right: Float32Array, pan: number): void {
+    const [gl, gr] = panGains(pan);
+    if (gl === 1 && gr === 1) { return; }
+    for (let i = 0; i < left.length; i++) {
+        left[i] *= gl;
+        right[i] *= gr;
+    }
 }
 
 /** A decoded WAV: one channel (several averaged), at the file's own rate. */
@@ -220,7 +238,7 @@ export function decodeWav(bytes: Uint8Array): DecodedWav {
  * two arrays returned are the channels to use from here on.
  */
 export function mixIn(left: Float32Array, right: Float32Array, voice: DecodedWav, at: number,
-    sampleRate = WAV_SAMPLE_RATE, gain = 1): [Float32Array, Float32Array] {
+    sampleRate = WAV_SAMPLE_RATE, gain = 1, pan = 0): [Float32Array, Float32Array] {
     const start = Math.max(0, Math.round(at * sampleRate));
     const skip = at < 0 ? Math.min(voice.samples.length, Math.round(-at * voice.sampleRate)) : 0;
     const ratio = voice.sampleRate / sampleRate;
@@ -232,12 +250,15 @@ export function mixIn(left: Float32Array, right: Float32Array, voice: DecodedWav
         left = l; right = r;
     }
     const src = voice.samples;
+    // (its place between the speakers: the mix's `pan` of the voice — panGains, 1 and 1 in the middle)
+    const [pl, pr] = panGains(pan);
+    const gl = gain * pl, gr = gain * pr;
     for (let i = 0; i < frames; i++) {
         const pos = skip + i * ratio;
         const i0 = Math.floor(pos), t = pos - i0;
         const s = i0 + 1 < src.length ? src[i0] * (1 - t) + src[i0 + 1] * t : src[i0];
-        left[start + i] += s * gain;
-        right[start + i] += s * gain;
+        left[start + i] += s * gl;
+        right[start + i] += s * gr;
     }
     return [left, right];
 }

@@ -1,7 +1,7 @@
 # 音のエンジンを 1 つにする・ミキサー・プラグイン（設計メモ）
 
 2026-11-28・第1412。オーナーの目標「音楽ソフトウェアをひとつに統合するプラットフォーム」への最初の土台。
-調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 2 までと、段 3 の 1 つ目（`mix` の文法と再生の答え・第1415）＝その先は案で、§7 がオーナーに訊くこと。
+調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 2 までと、段 3 の 2 つ目まで（`mix` の文法と再生の答え・第1415／エディタが mix を鳴らす・第1416＝§4.4）＝その先は案で、§7 がオーナーに訊くこと。
 
 ## 0. オーナー決定（2026-11-28）
 
@@ -127,7 +127,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 - 行は語で切る（改行ではない）＝設定でない語が次の行を始める。コード行の音は `chords NAME`（名前なしは `chords` だけ）、名前のない part は `part`。
 - 設定は `volume`（−60dB〜+6dB・小数 1 桁・**−60dB はフェーダーの底＝無音**）と `pan`（`1L`〜`100L`・`1R`〜`100R`・真ん中は `C`）の 2 つだけ。`reverb` はセンドのリバーブ（段 3 の残り）と一緒に入れる。
 - 名前つきの mix をどの score も指していなくても警告しない（プレビューの選択欄と `--mix` が選べる）。
-- 再生の答え（`lilysharp/playback`）に `Mix`＝`{ Name, Own, Names, Lines[{ Kind, Name, Track, Volume, Gain, Pan }] }`。`Track` は答えの `Parts` の名前（コード行は `NAME (chords)`）。頼み側の `MixName` は試聴（その名前の mix だけ）。**エディタはまだ読んでいない＝音は変わらない。**
+- 再生の答え（`lilysharp/playback`）に `Mix`＝`{ Name, Own, Names, Lines[{ Kind, Name, Track, Volume, Gain, Pan }] }`。`Track` は答えの `Parts` の名前（コード行は `NAME (chords)`）。頼み側の `MixName` は試聴（その名前の mix だけ）。エディタが読む形は §4.4（第1416）。
 
 ### 4.2 プレビュー＝保存されるものと、聴くための道具を分ける
 
@@ -152,6 +152,23 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 1. ミュートは保存しない側（Listen）に置く。
 2. パンの書き方は `20L` / `20R`（`pan 20L`）。
 3. mix の選択欄はミキサーのパネルの先頭に置く。
+
+### 4.4 エディタが mix を鳴らす（第1416・段 3 の 2）
+
+Claude が決めた点（違えば直す）。画面はまだ無い＝フェーダーは 100% のまま、その下で mix が掛かる。
+
+- **音量**: 線は「フェーダー × mix の gain」で鳴る。200% × `+6dB` は 4 倍。どちらかが 0 なら無音で、フェーダーの 0% と同じ扱い（音符は一覧から外れ、歌声は楽器に譲る）。
+- **パンの法則は 1 つ**＝シンセのチャンネルの `pan`（§2 の実測: 真ん中は何もしない・片側いっぱいで自分の側が +3.01 dB、逆側は無音・半分で +2.32／−5.33 dB）。
+  - パートとコード行: チャンネルの `pan`（音符の `X`・`toEvents` の `pan`）。プレビューも書き出しも同じイベント。
+  - 歌声・録音・master: 同じ 2 つの係数（`playbackCore.panGains`）を左右に掛ける（プレビューは `webview/masterBus.ts` の `panStage`、書き出しは `mixIn`・`mixInStereo`・`panFile`）。
+  - ⚠️ シンセのリバーブは共通の 1 本で、パンされない＝片側いっぱいでも逆側に −20 dB ほど残る（センドのリバーブを作る段 3 の 6 まで）。
+- **渡し方**: 答えの `Mix` を拡張が線ごとの表にしてページへ渡す（`playbackCore.mixLevels`→`playbackData` の `mix`: `parts` は答えの `Parts` の名前、`voices` は歌うパート、`recording`、`master`）。`{}` は「何も決めていない」＝全部の線に真ん中と言い直す（消した `pan` がシンセに残らない）。
+- **再生中の書き換え**: gain と pan は鳴っている線にその場で届く（`applyLevels`・`Player.setPlace`）。無音との境をまたぐときだけ、そこから弾き直す。
+- **master**: ページの音（シンセ・歌声・録音・オシレーター）はどれも 1 本のバス（`masterBus`）を通って出る。`master volume` はプレビューだけ＝書き出しはファイル全体を自分の音量に揃える（`fileLevel`）ので効かない。`master pan` は両方に効く。
+- **書き出し**: サーバーが job ごとに `Mix` を載せる（`PlaybackExport.Mix`）＝書き出すテキスト自身の mix で、プレビューが開いていなくても掛かる。ステム（`stems-api-design.md`）には掛けない（混ぜる前の線）。
+- **MIDI 出力とオシレーター**: gain はベロシティ（フェーダーと同じ）、パンは無い。`.mid` と `lysc wav` は変わらない。
+- **未**: 頼みの `mixName`（試聴）は選択欄と一緒に段 3 の 3。score に無いパート（Extra）をミキサーで鳴らしたときに mix の行が当たるかは未確認。
+- **確かめ**: 網（`playbackCore.test.ts`「the file's mix under the practice menu」・`previewLiveLevels.test.ts`・`audioRenderCore.test.ts`・`ExportRequestTests`）。毒 21 本赤（Lab `p1416/poisons.ps1` の 20 本と C# の 1 本）。本物のシンセの書き出し（`p1416/export/pan.mjs`: `-6dB` が −6.00 dB・`100L` が +3.00／−21 dB・`+6dB` × 50% が −0.02 dB）。ヘッドレスの Edge（`p1416/browser`: Worklet の線の pan・再生中の `setPlace`・`panStage`・バス）。実物の VS Code は未実行（`MANUAL-CHECKS`「`mix { }` が聞こえる」）。
 
 ## 5. プラグイン（VST3・CLAP）
 
@@ -190,9 +207,10 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 - 段 1 は音を変えないリファクタ＝訊かずに着手できる形。段 2 から先は聴いて決めるものがある。
 - **段 3 の内訳**（上から順に）:
   1. ✅ 文法・読み取り・検証（Core）と再生の答えの `Mix`（第1415）。
-  2. エディタが `Mix` を読む: 線の gain（`volume`）と pan をプレビュー（`PreviewSynth` のチャンネルの `gain`・`pan`）と書き出し（`mixCore` のストリップ）に掛ける。歌声・録音・`master` も。
-     入り口（第1415 の末に読んだ場所・未着手）: 答えを取るのは `extension.ts` の `lilysharp/playback` の 2 か所（頼みに `mixName`）。ページでは `previewHtml.ts` の `eff()`（鳴らす値を 1 か所で作る＝スコア全体のフェーダーを掛けている所。書き出しの `practiceState` もここを通る）・`practiced()`（`practiceNotes` に線の値を渡す）・`applyLevels()`（鳴っている線へ）。⚠️ `levelIn` は 200% で切る＝mix の +6dB とフェーダーの 200% を掛けると切られる。⚠️ 歌声は今 100% で切っている（`Math.min(1, …)`）。パンは `PreviewSynth`・`toEvents`・`mixCore` にまだ道がない。⚠️ 3 を入れるまで、フェーダーは 100% のまま下で mix が掛かる＝画面が音を言わない。2 と 3 は続けて入れる。
+  2. ✅ エディタが `Mix` を鳴らす（第1416・形は §4.4）: 線の gain と pan をプレビューと書き出しに。歌声・録音・`master` も。
+     ⚠️ 3 を入れるまで、フェーダーは 100% のまま下で mix が掛かる＝画面が音を言わない。
   3. 画面（§4.2）: Mix／Listen の見出し・選択欄・試聴と Use in This Score・フェーダーとパンの書き戻し（mix が無ければ名前なしの `mix { }` を作る）。フェーダーの表示は dB。
+     入り口（第1416 の末・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`recHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、ページのフェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。書き戻しは行の位置が要る（`MixPlanReader` の行に span があるかを先に見る）。
   4. エディタの言葉: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site はここで（音が変わる段で書く）。
   5. CLI の `--mix NAME`（`lysc wav`・`midi` の扱いは下の行と一緒に決める）。
   6. インサート（EQ・コンプ）とセンドのリバーブ（`reverb`）。自前の Worklet が要る（§2）。

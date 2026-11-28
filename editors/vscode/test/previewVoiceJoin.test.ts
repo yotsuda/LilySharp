@@ -74,6 +74,8 @@ describe('a voice that lands while the preview plays', () => {
             ],
             sfPlayer: { get handedOutUntil() { return handedOut; }, silence: (list: { T: number; N: number }[]) => { silenced.push(list); } },
             voiceOutput: () => ({ level: 1 }),
+            // (the voice's place in front of the output — the file's mix; none here)
+            voicePlaced: () => ({ level: 1 }), rawMix: null,
             levelIn: (levels: Record<string, number>, name: string) => levels[name] ?? 1,
             flashInfo: (text: string) => { flashed.push(text); },
             ...over,
@@ -82,6 +84,7 @@ describe('a voice that lands while the preview plays', () => {
             cut('function voiceKeysOf(part)'), cut('function soundingVoices()'), cut('function sungTracks()'),
             cut('function menuVoicesOf(part)'), cut('function instrumentSounds(i, sung)'), cut('function voiceFitsPlay(key, list)'),
             cut('function joinVoice(key, entries, sungBefore)'), cut('function voiceGainOf(key, g)'),
+            cut('function mixGainOf(line)'), cut('function voiceMixOf(key)'), cut('function voiceLevel(e, key)'),
             'function eff() { return practice; }',   // (no solo, no group fader: the menu as it is)
         ].join('\n')).runInContext(context);
         const join = (entries: { at: number; room: number }[], sungBefore: number[] = []) => {

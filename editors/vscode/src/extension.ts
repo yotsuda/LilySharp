@@ -53,7 +53,7 @@ import { stemsApi } from './stems';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
 import { renderAudioFiles } from './audioRender';
-import { PracticeState, practiceSummary } from './webview/playbackCore';
+import { PlaybackMix, PracticeState, mixLevels, practiceSummary } from './webview/playbackCore';
 import { writeVideos } from './videoExport';
 import { registerSinging, deactivateSinging, installCantoria, upgradeCantoria, checkCantoriaUpgrade, firstSongFile, hearSinger, stepSingerAt, renderer, disposeSinger, menuVoices, missingVoices, followVoices, forgetVoices, pageReloaded, prepareVoices, candidateVoices } from './singing';
 import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls } from './soundFont';
@@ -1793,7 +1793,8 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     // until the server was told which score (user report 2026-09-29).
                     const pb = await client.sendRequest<{ Notes?: { T: number, D: number, P: number, V: number, N?: number, U?: boolean, W?: string[] | null }[], Error?: string,
                         Parts?: string[] | null, Extra?: string[] | null, Sung?: string[] | null, Played?: string[] | null,
-                        Beats?: { T: number; A: boolean }[] | null; BarEnd?: number; Lights?: { T: number, D: number, P: number, V: number }[] | null }>(
+                        Beats?: { T: number; A: boolean }[] | null; BarEnd?: number; Lights?: { T: number, D: number, P: number, V: number }[] | null;
+                        Mix?: PlaybackMix | null }>(
                         'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null });
                     // The tracks and the beats ride along for the practice menu's parts and metronome;
                     // the parts the score does not sound (Extra) too, off until the menu turns them on;
@@ -1807,7 +1808,10 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     // (seq: the page's request, said back — it plays only the answer to its latest)
                     panel.webview.postMessage({ type: 'playbackData', seq: message.seq, notes, error: pb.Error ?? null,
                         parts: pb.Parts ?? null, extra: pb.Extra ?? null, sung: pb.Sung ?? null, played: pb.Played ?? null,
-                        beats: pb.Beats ?? null, barEnd: pb.BarEnd ?? null });
+                        beats: pb.Beats ?? null, barEnd: pb.BarEnd ?? null,
+                        // The file's mix for this score, by line (docs/mix-engine-design.md §4): the
+                        // page sounds each line at its fader times this, at this place. {}: it sets nothing.
+                        mix: mixLevels(pb.Mix) ?? {} });
                     // The lyrics' voice, rendered now — a voice the text's rest had not yet sent to
                     // the engine goes at once — so the next Play finds it (docs/singing-design.md §5).
                     void prepareVoices(panel, uri, 'play');

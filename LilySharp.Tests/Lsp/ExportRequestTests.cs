@@ -260,6 +260,34 @@ public sealed class ExportRequestTests : IDisposable
             $"{p.OutputPath}: bar end {p.BarEnd}"));
     }
 
+    // The file's mix rides with each score's notes (docs/mix-engine-design.md §4): the editor
+    // renders the file at each line's volume and place — the mix THAT score sounds with, a
+    // preview open or not.
+    [Fact]
+    public void Wav_PlaybackOnly_GivesEachScoreItsMix()
+    {
+        var book = Book("mixed.lys", TwoScores.ReplaceLineEndings("\n").Replace(
+            "score sub { form sub staff melody }",
+            "score sub { mix stage form sub staff melody }\nmix { melody volume -6dB }\nmix stage { melody pan 30L  master volume -3dB }"));
+
+        var all = Server().Export(new ExportParams { Path = book, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
+
+        Assert.True(all.Success, all.Error);
+        var main = Assert.Single(all.Playbacks![0].Mix!.Lines);
+        Assert.Equal(("part", "melody", "melody", -6.0), (main.Kind, main.Name, main.Track, main.Volume));
+        Assert.Equal(0.501, main.Gain!.Value, 3);
+        Assert.Null(main.Pan);
+        var stage = all.Playbacks[1].Mix!;
+        Assert.Equal("stage", stage.Name);
+        Assert.Equal(new[] { "part", "master" }, stage.Lines.Select(l => l.Kind));
+        Assert.Equal(-0.3, stage.Lines[0].Pan!.Value, 6);
+        Assert.Null(stage.Lines[0].Gain);
+        Assert.Equal(-3.0, stage.Lines[1].Volume);
+        // A file with no mix: the answer is there and sets nothing.
+        var plain = Server().Export(new ExportParams { Path = Book("two.lys", TwoScores), Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
+        Assert.All(plain.Playbacks!, p => Assert.Empty(p.Mix!.Lines));
+    }
+
     // An MP3 is the editor's alone (it encodes what it renders): asked with PlaybackOnly, each
     // score's file under the .mp3 name and its notes, nothing written; asked to write, refused.
     [Fact]

@@ -288,6 +288,10 @@ public class PlaybackExport
     public double BarEnd { get; set; }
     /// <summary>The names the score's rows show, top to bottom (<see cref="PlaybackResponse.Rows"/>).</summary>
     public string[] Rows { get; set; } = [];
+    /// <summary>The mix the score sounds with (<see cref="PlaybackResponse.Mix"/>): the editor
+    /// applies each line's volume and place to the file it renders, under the practice menu's
+    /// faders (docs/mix-engine-design.md §4).</summary>
+    public PlaybackMix? Mix { get; set; }
     /// <summary>The score's name, as <see cref="VideoFramesParams.Score"/> names it back for an
     /// MP4's pictures: "" for the unnamed score, null for a file that declares none.</summary>
     public string? Score { get; set; }

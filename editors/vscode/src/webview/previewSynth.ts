@@ -32,6 +32,7 @@ import {
     TrackSound, withTrackSounds,
     nextVoiceEntry, soundStart, strikeKey, strikeKeys, voiceBadge, voiceBar, voiceEntryEarly, voiceRound, voiceBarShown, voiceCues, voiceProgress, voiceRowProgress, voiceStillSinging, withVoiceLead,
 } from './playbackCore';
+import { masterBus, panStage } from './masterBus';
 import { RecordingPlayer } from './recordingPlayer';
 import { RECORDING_DEFAULTS, RECORDING_LIMITS, barAt, recordingPlan, recordingSecondAt, scoreBars, scoreTimeAt, timeWarp, unwarpTime, warpKey, warpBeats, warpNotes, warpTime } from '../recordingCore';
 
@@ -132,6 +133,8 @@ export class Player {
             // stands at a playback's start, before its first note, with nothing of the last
             // playback left to hear it (PreviewSynth.play waits for the queue to drain).
             case 'gain': this.synth.midiChannels[e.c]?.setSystemParameter('gain', e.value); break;
+            // A line's place (PlaybackNote.X: the file's mix), at once as its gain is.
+            case 'pan': this.synth.midiChannels[e.c]?.setSystemParameter('pan', e.value); break;
             case 'program': this.synth.programChange(e.c, e.g, at); break;
             case 'bend': this.synth.pitchWheel(e.c, e.value, at); break;
             case 'pedal': this.synth.controllerChange(e.c, SUSTAIN, e.v, at); break;
@@ -153,6 +156,17 @@ export class Player {
         const gain = Number.isFinite(level) ? Math.max(0, level) : 1;
         for (const c of [this.lines.pitched.get(track), this.lines.kits.get(track)]) {
             if (c !== undefined) { this.synth.midiChannels[c]?.setSystemParameter('gain', gain); }
+        }
+        return true;
+    }
+
+    /** A track's place NOW (−1 left to 1 right) — the file's mix read again while it plays: the
+     *  pan of the track's lines, as `setLevel` their gain. False where the playback has no lines. */
+    setPlace(track: number, pan: number): boolean {
+        if (!this.lines) { return false; }
+        const place = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
+        for (const c of [this.lines.pitched.get(track), this.lines.kits.get(track)]) {
+            if (c !== undefined) { this.synth.midiChannels[c]?.setSystemParameter('pan', place); }
         }
         return true;
     }
@@ -215,7 +229,8 @@ export class PreviewSynth {
         limiter.attack.value = 0.002;
         limiter.release.value = 0.12;
         this.master.connect(limiter);
-        limiter.connect(ctx.destination);
+        // (to the page's master, where the file's mix sets everything's volume and place)
+        limiter.connect(masterBus(ctx).input);
         // `init` is the synth alone. setSoundFont awaits it, so it must not await
         // setSoundFont back: until session 901's third build start() did, and the two
         // waited on each other for ever — the log stopped at "the worklet answered",
@@ -435,6 +450,9 @@ const api = {
     soundStart,
     nextVoiceEntry,
     voiceEntryEarly,
+    // The file's mix (docs/mix-engine-design.md §4): the page's master, and a line's place.
+    masterBus,
+    panStage,
     // The recording beside a chart (docs/recording-design.md).
     RecordingPlayer,
     RECORDING_DEFAULTS,

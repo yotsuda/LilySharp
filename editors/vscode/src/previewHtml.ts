@@ -2547,10 +2547,24 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 limiter.threshold.value = -10; limiter.knee.value = 12; limiter.ratio.value = 12;
                 limiter.attack.value = 0.002; limiter.release.value = 0.12;
                 gain.connect(limiter);
-                limiter.connect(ctx.destination);
+                // (to the page's master, where the file's mix sets everything's volume and place)
+                limiter.connect(window.LysSynth && window.LysSynth.masterBus ? window.LysSynth.masterBus(ctx).input : ctx.destination);
                 voiceOut = gain;
             }
             return voiceOut;
+        }
+        // Where the voices now singing stand between the speakers, by voice (the file's mix:
+        // "voice PART pan …"): each sound's stage in front of the voices' output, set when the
+        // mix is read again (tellMix).
+        var voicePlaces = new Map();    // (var: tellMix asks whether it is there yet)
+        function voicePlaced(ctx, key) {
+            const out = voiceOutput(ctx);
+            if (!window.LysSynth || !window.LysSynth.panStage) return out;
+            const stage = window.LysSynth.panStage(ctx, out);
+            stage.set(mixPanOf(voiceMixOf(key)));
+            if (!voicePlaces.has(key)) voicePlaces.set(key, []);
+            voicePlaces.get(key).push(stage);
+            return stage.input;
         }
         // A chosen voice's short phrase: the next one cuts it off (session 1170).
         let voiceSampleSource = null;
@@ -2801,7 +2815,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     const v = voices.get(key);
                     const own = !rawSung || rawSung.includes(name);
                     const e = eff(), on = own ? !e.voicesOff.includes(key) : e.voicesOn.includes(key);
-                    if (Math.abs(v.speed - practice.speed) < 1e-6 && (v.warp || '') === warp && on && levelIn(e.voiceLevels, key) > 0) { keys.push(key); }
+                    if (Math.abs(v.speed - practice.speed) < 1e-6 && (v.warp || '') === warp && on && voiceLevel(e, key) > 0) { keys.push(key); }
                 }
             }
             return keys;
@@ -2823,6 +2837,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             for (const s of voiceSources) { try { s.stop(); } catch (e) { /* ended */ } }
             voiceSources = [];
             voiceGains.clear();
+            voicePlaces.clear();
         }
         function voiceGainOf(key, g) {
             if (!voiceGains.has(key)) voiceGains.set(key, []);
@@ -2878,11 +2893,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const t0 = audioCtx.currentTime - playClock();
             const when = t0 + (entry.at - playOffset) - early;
             // The menu's fader for the voice (at most 1 here, as startVoices), faded in.
-            const level = Math.min(1, levelIn(eff().voiceLevels, key));
+            // (…times the file's mix for the voice, which places it too: voiceLevel, voicePlaced)
+            const level = voiceLevel(eff(), key);
             const g = audioCtx.createGain();
             g.gain.setValueAtTime(0, when);
             g.gain.linearRampToValueAtTime(level, when + 0.03);
-            g.connect(voiceOutput(audioCtx));
+            g.connect(voicePlaced(audioCtx, key));
             voiceGainOf(key, g);
             const src = audioCtx.createBufferSource();
             src.buffer = v.buffer;
@@ -2984,12 +3000,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 const cues = window.LysSynth.voiceCues(from, countInFix, voicePlan.pieces, voicePlan.rounds, v.buffer.duration - lead, voicePlan.gap || 0)
                     .map(c => from === listTime ? c : Object.assign({}, c, { at: c.at + from - listTime }));
                 // The menu's fader for the voice: a gain of its own before the voices' output.
-                const level = levelIn(eff().voiceLevels, key);
+                // (times the file's mix for the voice — voiceLevel — at the mix's place: voicePlaced)
+                const level = voiceLevel(eff(), key);
                 // (always there, at 1 too: a fader dragged while it sings sets it — liveLevels)
-                let out = voiceOutput(ctx);
+                let out = voicePlaced(ctx, key);
                 {
                     const g = ctx.createGain();
-                    g.gain.value = Math.min(1, level);
+                    g.gain.value = level;
                     g.connect(out);
                     voiceGainOf(key, g);
                     out = g;
@@ -4006,6 +4023,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function takeAuditionNotes(message) {
             rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null;
             rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
+            takeMix(message.mix);
             playbackNotes = practiced(rawNotes);
         }
 
@@ -4657,7 +4675,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const before = rawNotes;
             rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null; rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
             const sounds = before && window.LysSynth && window.LysSynth.instrumentsOnly ? window.LysSynth.instrumentsOnly(before, rawNotes) : null;
-            if (sounds && (sounds.size === 0 || (sfPlayer && sfPlayer.retune))) {
+            // (the file's mix read again took a line to silence or back — "volume -60dB" typed or
+            // taken away: the list is planned without a silent line's notes, so it is planned again)
+            const silenced = silentLines(eff()) !== plannedSilent;
+            if (sounds && !silenced && (sounds.size === 0 || (sfPlayer && sfPlayer.retune))) {
                 playbackNotes = practiced(rawNotes);
                 if (sounds.size > 0) sfPlayer.retune(sounds);
                 // The notes at the places the edit moved them to (the same notes in the same order:
@@ -4809,7 +4830,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!key) return;
             if (solo.has(key)) solo.delete(key); else solo.add(key);
             refreshMixer();
-            if (recPlayer) recPlayer.setLevel(recLevel());
+            if (recPlayer) recPlayer.setLevel(recHeard(recLevel()));
             recReplayIfSwitched();
             practiceChanged(practice.speed);
         }
@@ -4865,6 +4886,33 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const v = levels[name];
             return typeof v === 'number' ? Math.min(FADER_MAX, Math.max(0, v)) : 1;
         }
+        // ---- The file's mix (docs/mix-engine-design.md §4), as the last answer that could be read
+        // gave it (playbackData's mix — playbackCore.MixLevels): each line's gain and place UNDER
+        // the faders. A line sounds at its fader times its mix gain (partLevel / voiceLevel), so
+        // either at 0 is silence; the faders themselves still show their own 100 %. null until an
+        // answer came; {} for a file whose mix sets nothing (every line in the middle, and said so).
+        var rawMix = null;
+        function mixGainOf(line) { const g = line && line.gain; return typeof g === 'number' && isFinite(g) ? Math.max(0, g) : 1; }
+        function mixPanOf(line) { const p = line && line.pan; return typeof p === 'number' && isFinite(p) ? Math.max(-1, Math.min(1, p)) : 0; }
+        function partMix(name) { return (rawMix && rawMix.parts && rawMix.parts[name]) || null; }
+        /** A voice's row is its part's (a key is the part, or part#line for one of several singer lines). */
+        function voiceMixOf(key) {
+            const v = rawMix && rawMix.voices;
+            if (!v) return null;
+            const hash = key.indexOf('#');
+            return v[key] || (hash > 0 ? v[key.slice(0, hash)] : null) || null;
+        }
+        /** What a part's line sounds at: its fader (e: eff()) times the mix. */
+        function partLevel(e, name) { return levelIn(e.levels, name) * mixGainOf(partMix(name)); }
+        /** What a voice sounds at: its fader (at most 1, as ever) times the mix. */
+        function voiceLevel(e, key) { return Math.min(1, levelIn(e.voiceLevels, key)) * mixGainOf(voiceMixOf(key)); }
+        /** The recording's fader times the mix's row for it: what its player is told. */
+        function recHeard(fader) { return fader * mixGainOf(rawMix && rawMix.recording); }
+        /** A new answer's mix: kept, and told to what sounds now. */
+        function takeMix(mix) {
+            rawMix = mix || {};
+            if (audioCtx) applyLevels();
+        }
         // What each line of the Parts list shows, refreshed after a reset (partsReset / resetAll).
         let partRefreshers = [];
         // The document and score the page shows (updateContent's scoreKey), and the one the Parts
@@ -4909,7 +4957,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // the plain tones, which have no lines (docs/mix-engine-design.md §3).
             const lines = !midiOutput && !!(sfSynth && sfSynth.ready);
             plannedSilent = silentLines(eff());
-            return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed }), rawExtra, true, lines);
+            // (under the faders, the file's mix: each line's gain and place — rawMix)
+            return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed, mix: rawMix }), rawExtra, true, lines);
         }
         /** The score's beats and last bar line on the list's time base (playBasis), before the speed. */
         function playedBeats() {
@@ -5041,29 +5090,57 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (sfPlayer && sfPlayer.lined && rawParts) {
                 // (what this playback was last told, kept on the player: a new one is told afresh)
                 const told = sfPlayer.liveTold || (sfPlayer.liveTold = {});
+                const placed = sfPlayer.livePlaced || (sfPlayer.livePlaced = {});
                 for (let i = 0; i < rawParts.length; i++) {
-                    const level = levelIn(e.levels, rawParts[i]);
-                    if (told[i] === level) continue;
-                    sfPlayer.setLevel(i, level);
-                    told[i] = level;
+                    // (the fader times the file's mix; and the mix's place, once one is known)
+                    const level = partLevel(e, rawParts[i]);
+                    if (told[i] !== level) {
+                        sfPlayer.setLevel(i, level);
+                        told[i] = level;
+                    }
+                    const pan = mixPanOf(partMix(rawParts[i]));
+                    if (rawMix && placed[i] !== pan && sfPlayer.setPlace) {
+                        sfPlayer.setPlace(i, pan);
+                        placed[i] = pan;
+                    }
                 }
             }
             if (audioCtx) {
                 for (const [key, gains] of voiceGains) {
-                    const level = Math.min(1, levelIn(e.voiceLevels, key));
+                    const level = voiceLevel(e, key);
                     for (const g of gains) {
                         g.gain.cancelScheduledValues(audioCtx.currentTime);
                         g.gain.setTargetAtTime(level, audioCtx.currentTime, 0.01);
                     }
                 }
+                tellMix();
             }
         }
-        /** The lines and voices a level silences (0): what a list is planned without (practiced). */
+        /** The mix's rows that are no part's line, to what sounds them: the voices' places, the
+         *  recording's level and place, and the master's (everything the page sounds goes through
+         *  it — LysSynth.masterBus). */
+        function tellMix() {
+            if (typeof voicePlaces !== 'undefined') {
+                for (const [key, stages] of voicePlaces) { for (const s of stages) s.set(mixPanOf(voiceMixOf(key))); }
+            }
+            if (typeof recPlayer !== 'undefined' && recPlayer) {
+                recPlayer.setLevel(recHeard(recLevel()));
+                if (recPlayer.setPan) recPlayer.setPan(mixPanOf(rawMix && rawMix.recording));
+            }
+            const L = typeof window !== 'undefined' && window.LysSynth;
+            if (L && L.masterBus && audioCtx) {
+                const master = rawMix && rawMix.master;
+                L.masterBus(audioCtx).set(mixGainOf(master), mixPanOf(master));
+            }
+        }
+        /** The lines and voices a level silences (0): what a list is planned without (practiced).
+         *  The level is the fader's times the file's mix: either silences. */
         function silentLines(e) {
             const out = [];
-            for (const name of rawParts || []) { if (levelIn(e.levels, name) <= 0) out.push('p:' + name); }
-            for (const key of Object.keys(e.voiceLevels || {})) { if (levelIn(e.voiceLevels, key) <= 0) out.push('v:' + key); }
-            return out.sort().join('\\n');
+            for (const name of rawParts || []) { if (partLevel(e, name) <= 0) out.push('p:' + name); }
+            for (const key of Object.keys(e.voiceLevels || {})) { if (voiceLevel(e, key) <= 0) out.push('v:' + key); }
+            for (const part of Object.keys((rawMix && rawMix.voices) || {})) { if (mixGainOf(rawMix.voices[part]) <= 0) out.push('v:' + part); }
+            return [...new Set(out)].sort().join('\\n');
         }
         var plannedSilent = '';    // silentLines when the list now playing was planned
         /** A fader let go. Where the synth's lines sound, the levels are theirs already (applyLevels)
@@ -5426,6 +5503,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 recPlayer = new window.LysSynth.RecordingPlayer(audioContext(), cfg.stretch);
                 // (alone, its end is the playback's; with the score, the score's end is)
                 recPlayer.onEnded = () => { if (!playClock) setPlayUi(false); };
+                // (where the file's mix places it: "recording pan …")
+                if (recPlayer.setPan) recPlayer.setPan(mixPanOf(rawMix && rawMix.recording));
             }
             return recPlayer;
         }
@@ -5451,7 +5530,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             recLevelSlider.title = 'Volume ' + level + '% (double-click: 100%)';
             recLevelSlider.setAttribute('aria-label', 'Recording volume ' + level + '%');
             document.getElementById('recLevelValue').textContent = level === 100 ? '' : level + '%';
-            if (recPlayer) recPlayer.setLevel(recLevel());
+            if (recPlayer) recPlayer.setLevel(recHeard(recLevel()));
             postPracticeState();    // (the exports mix the recording in as it sounds now)
         }
         /** The recording's level as it sounds: its fader. A solo in the score's group does not
@@ -5610,7 +5689,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // first one — the seconds before the stretch, silence where they are before its 0
             // (RecordingPlayer: a loop may begin before the recording does).
             recPlayer.presetLoop(looping ? { from: (origin - loopGap) * k, to: (origin + loopRound) * k } : null);
-            recPlayer.setLevel(recLevel());
+            recPlayer.setLevel(recHeard(recLevel()));
             void recPlayer.play(sec, recSound(), { tempo: playBasis.recTempo ?? practice.speed, at });
             if (looping) return 0;
             // A bar heard with the recording (Alt+M): the recording stops with the bar.
@@ -5849,7 +5928,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         recLevelSlider.addEventListener('input', () => {
             document.getElementById('recLevelValue').textContent = recLevelSlider.value === '100' ? '' : recLevelSlider.value + '%';
             // While it is dragged the recording's gain follows.
-            if (recPlayer) recPlayer.setLevel(Math.min(FADER_MAX, Math.max(0, Number(recLevelSlider.value) / 100)));
+            if (recPlayer) recPlayer.setLevel(recHeard(Math.min(FADER_MAX, Math.max(0, Number(recLevelSlider.value) / 100))));
         });
         recLevelSlider.addEventListener('change', () => setRecLevel(Number(recLevelSlider.value)));
         resetOnDoubleClick(recLevelSlider, () => setRecLevel(100));
@@ -5908,7 +5987,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             recPartsOff = [];
             if (recording && recSettings.octave !== 0) { recSettings.octave = 0; recChanged(); }   // (kept per recording, as the − + keep it)
             refreshMixer();
-            if (recPlayer) { recPlayer.setLevel(recLevel()); recPlayer.setPartLevels(recPartMix()); }
+            if (recPlayer) { recPlayer.setLevel(recHeard(recLevel())); recPlayer.setPartLevels(recPartMix()); }
             // The recording playing alone, now off: it stops, as its own button stops it (flipRecording).
             if (recWasOn && !playClock && recPlayer && recPlayer.playing) {
                 recPlayer.stop();
@@ -6473,6 +6552,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     // Whether the text as it is now can be played: the last answer says (the Play
                     // button's edge, while what sounds is the last version that could — markUnreadable).
                     markUnreadable(!!(message.error || !message.notes));
+                    // The file's mix as this answer read it (text that cannot be read keeps the last).
+                    if (!message.error && message.notes) takeMix(message.mix);
                     if (pendingLiveRefresh && !message.error && message.notes) {
                         pendingLiveRefresh = false;
                         liveRefresh(message);

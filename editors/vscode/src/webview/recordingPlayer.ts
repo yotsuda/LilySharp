@@ -25,6 +25,7 @@
 /// <reference lib="dom" />
 
 import { RecordingSettings, recordingPlan } from '../recordingCore';
+import { PanStage, masterBus, panStage } from './masterBus';
 
 /** How far Chromium's DynamicsCompressorNode holds its input back (its fixed look-ahead):
  *  MEASURED 2026-11-20 (Lab sessions/p1339/align/measure.mjs) — 264 samples at 44.1 kHz. */
@@ -72,6 +73,8 @@ export class RecordingPlayer {
     private readonly gain: GainNode;
     /** The fader's level (the practice menu's Recording line, docs/recording-design.md §1 7). */
     private readonly level: GainNode;
+    /** Its place between the speakers, behind the fader (the file's mix; masterBus.panStage). */
+    private readonly place: PanStage;
     /** The practice menu's tempo the sound now playing was started with (update keeps it). */
     private tempo = 1;
     /** Where the sound now playing began: the context time, the recording's second, its rate. */
@@ -120,12 +123,19 @@ export class RecordingPlayer {
         limiter.release.value = 0.1;
         this.gain.connect(limiter);
         limiter.connect(this.level);
-        this.level.connect(ctx.destination);
+        // Its place (the file's mix: `recording pan`), then the page's master with everything else.
+        this.place = panStage(ctx, masterBus(ctx).input);
+        this.level.connect(this.place.input);
     }
 
-    /** The fader: 0–2 (0 to 200 %), at once. */
+    /** The fader — times the file's mix for the recording, so past 200 %: 0 to 4, at once. */
     setLevel(level: number): void {
-        this.level.gain.value = Number.isFinite(level) ? Math.min(2, Math.max(0, level)) : 1;
+        this.level.gain.value = Number.isFinite(level) ? Math.min(4, Math.max(0, level)) : 1;
+    }
+
+    /** Where the recording stands between the speakers (−1 left to 1 right; 0 as recorded). */
+    setPan(pan: number): void {
+        this.place.set(pan);
     }
 
     /** The recording's length in seconds, once loaded. */

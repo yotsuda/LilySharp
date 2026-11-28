@@ -25,7 +25,7 @@
 // No vscode here: the extension and the tests share it.
 
 import { recordingPlan, timeWarp, warpBeats, warpNotes } from './recordingCore';
-import { PlaybackBeat, PlaybackNote, PracticeState, RecordingAlong, exportPlan } from './webview/playbackCore';
+import { MixLevels, PlaybackBeat, PlaybackNote, PracticeState, RecordingAlong, exportPlan } from './webview/playbackCore';
 
 /** How the recording plays in an export: the tempo its player is handed (the practice tempo —
  *  RecordingPlayer.play's `tempo`), its panel's settings, and its fader. */
@@ -44,15 +44,16 @@ export interface RecordingPlay {
 export function recordedExportPlan(notes: readonly PlaybackNote[], parts: readonly string[] | null,
     beats: readonly PlaybackBeat[] | null, barEnd: number | null | undefined,
     practice: PracticeState | null | undefined, extra: readonly string[] | null = null,
+    mix: MixLevels | null = null,
 ): { notes: PlaybackNote[]; lead: number; recording: RecordingPlay | null } {
     const rec = practice?.recording;
     const warp = practice && rec && beats ? timeWarp(beats, barEnd ?? null, { bars: rec.bars.map(b => ({ start: b.start, end: b.end })) }) : null;
     if (!practice || !rec || !beats || !warp) {
-        return { ...exportPlan(notes, parts, beats, practice, extra), recording: null };
+        return { ...exportPlan(notes, parts, beats, practice, extra, mix), recording: null };
     }
     const tempo = practice.speed;
     const speed = recordingPlan(rec.sound, tempo).rate;
-    const plan = exportPlan(warpNotes(notes, warp), parts, warpBeats(beats, warp), { ...practice, speed }, extra);
+    const plan = exportPlan(warpNotes(notes, warp), parts, warpBeats(beats, warp), { ...practice, speed }, extra, mix);
     // Silent (docs/accompaniment-design.md): on the recording's seconds, the recording not mixed in.
     return { ...plan, recording: rec.silent ? null : { tempo, sound: rec.sound, level: rec.level } };
 }

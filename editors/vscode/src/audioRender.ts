@@ -24,9 +24,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SoundBankLoader, SpessaSynthProcessor, audioToWav } from 'spessasynth_core';
 import { Mp3Encoder } from '@breezystack/lamejs';
-import type { PlaybackBeat, PlaybackNote } from './webview/playbackCore';
+import { PlaybackBeat, PlaybackMix, PlaybackNote, mixLevels, mixPan } from './webview/playbackCore';
 import {
-    MP3_KBPS, OfflineSynth, RecordingTrack, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, encodeMp3, fileLevel, mixIn, mixInStereo, renderNotes,
+    MP3_KBPS, OfflineSynth, RecordingTrack, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, encodeMp3, fileLevel, mixIn, mixInStereo, panFile, renderNotes,
 } from './audioRenderCore';
 import type { RecordingPlay } from './recordingExportCore';
 
@@ -43,6 +43,9 @@ export interface AudioJob {
     Played?: string[] | null;
     Beats?: PlaybackBeat[] | null;
     Score?: string | null;
+    /** The mix the score sounds with (PlaybackExport.Mix): each line's volume and place, applied
+     *  under the practice menu's faders (docs/mix-engine-design.md §4). */
+    Mix?: PlaybackMix | null;
     /** Where the music's time 0 stands in the file: a count-in's lead, else 0 (exportPlan). */
     Lead?: number;
     /** The sung voices mixed into the file (docs/singing-design.md §5), rendered by the singing
@@ -92,13 +95,15 @@ export async function renderAudioFiles(jobs: readonly AudioJob[], bankPath: stri
         synth.destroySynthProcessor();
         // The sung voices, in the instruments' place, from the music's zero (after a count-in).
         for (const voice of job.Voices ?? []) {
-            [left, right] = mixIn(left, right, decodeWav(fs.readFileSync(voice.wav)), voice.at, WAV_SAMPLE_RATE, voice.gain ?? 1);
+            [left, right] = mixIn(left, right, decodeWav(fs.readFileSync(voice.wav)), voice.at, WAV_SAMPLE_RATE, voice.gain ?? 1, voice.pan ?? 0);
             await breathe();
         }
         // The recording beside the chart, as Play sounds it with the score (recording-design §7).
         if (job.Recording) {
             [left, right] = mixInStereo(left, right, job.Recording, WAV_SAMPLE_RATE);
         }
+        // The mix's master: its place (its volume is the listener's — fileLevel sets the file's own).
+        panFile(left, right, mixPan(mixLevels(job.Mix)?.master));
         fileLevel(left, right);
         const data = format === 'mp3'
             ? await encodeMp3(new Mp3Encoder(2, WAV_SAMPLE_RATE, MP3_KBPS), left, right, breathe)

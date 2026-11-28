@@ -30,7 +30,7 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
-import { PracticeState, VOICE_LEAD_S, levelOf, practiceSummary, soundStart } from './webview/playbackCore';
+import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixPan, practiceSummary, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
@@ -337,7 +337,7 @@ export function practisedJobs(jobs: readonly AudioJob[], practice: PracticeState
     return jobs.map(job => {
         // With the recording the page sounds with the score: the notes on its seconds, and how it
         // plays (docs/recording-design.md §7); recordJobs renders it once the voices are in.
-        const plan = recordedExportPlan(job.Notes, job.Parts ?? null, job.Beats ?? null, job.BarEnd, practice, job.Extra ?? null);
+        const plan = recordedExportPlan(job.Notes, job.Parts ?? null, job.Beats ?? null, job.BarEnd, practice, job.Extra ?? null, mixLevels(job.Mix));
         if (practice?.recording && !practice.recording.silent && !plan.recording) {
             outputChannel.appendLine(`recording: export: its bars do not line up with ${path.basename(job.OutputPath)}'s; written without it`
                 + ` (the score ends at ${job.BarEnd ?? '?'} s, ${job.Beats?.length ?? 0} beats; the recording places ${practice.recording.bars.length} bars)`);
@@ -414,7 +414,9 @@ export async function recordJobs(jobs: readonly AudioJob[], uri: string | undefi
         outputChannel.appendLine(`recording: export: ${path.basename(job.OutputPath)} with the recording (${(rendered.left.length / rendered.sampleRate).toFixed(1)} s, tempo ×${play.tempo.toFixed(3)})`);
         out.push({ ...job, Recording: {
             left: rendered.left, right: rendered.right, sampleRate: rendered.sampleRate,
-            at: job.Lead ?? 0, gain: play.level / PREVIEW_MASTER,
+            // (under its fader, the mix's row for the recording: its volume and its place)
+            at: job.Lead ?? 0, gain: play.level * mixGain(mixLevels(job.Mix)?.recording) / PREVIEW_MASTER,
+            pan: mixPan(mixLevels(job.Mix)?.recording),
         } });
     }
     return out;
@@ -459,7 +461,9 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
         for (const voice of sung.Voices ?? []) {
             // The menu's fader for the voice (owner's request 2026-11-09): its gain in the mix; at 0 it is as switched off.
             const key = sungKey(voice);
-            const gain = levelOf(practice?.voiceLevels, key);
+            // …times the file's mix for the voice (`voice PART volume …`), which places it too.
+            const mixed = voiceMix(mixLevels(job.Mix), key);
+            const gain = levelOf(practice?.voiceLevels, key) * mixGain(mixed);
             // The score's own voice unless the menu switched it off; one the score does not sing
             // only when the menu turned it on (voicesOn, session 1163).
             const sings = voice.InScore !== false ? sungParts.has(voice.Part) && !silentVoices.has(key) : voicesOn.has(key) && !silentVoices.has(key);
@@ -480,7 +484,7 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
                 const { rendered } = await engine.render(voiceOnWarp(voice, warp), speed);
                 const v = await rendered;
                 // The WAV begins VOICE_LEAD_S before the score's 0 (the first consonant's room).
-                voices.push({ wav: v.wav, at: (job.Lead ?? 0) - VOICE_LEAD_S, duration: v.duration, gain, name: key });
+                voices.push({ wav: v.wav, at: (job.Lead ?? 0) - VOICE_LEAD_S, duration: v.duration, gain, pan: mixPan(mixed), name: key });
                 // A part the score only sings keeps its instrument out of the mix unless the menu
                 // turned it on (instrumentsOn; session 1165) - a part it plays, or the menu's own
                 // voice of a played part, sounds both ways.

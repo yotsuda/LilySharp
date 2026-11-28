@@ -16,10 +16,10 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { PlaybackNote, toEvents } from '../src/webview/playbackCore';
+import { PlaybackNote, panGains, toEvents } from '../src/webview/playbackCore';
 import {
     MP3_FRAME, Mp3Encoder, OfflineSynth, RENDER_BLOCK, WAV_PEAK, WAV_TAIL_S,
-    MP3_ENCODER_DELAY, crc16, encodeMp3, fileLevel, frameCount, mp3Frames, renderNotes, toInt16, withGaplessTag,
+    MP3_ENCODER_DELAY, crc16, encodeMp3, fileLevel, frameCount, mixIn, mixInStereo, mp3Frames, panFile, renderNotes, toInt16, withGaplessTag,
 } from '../src/audioRenderCore';
 
 /** The server's pitch for a sustain-pedal change (PlaybackNote.PedalPitch; isPedal reads P < 0). */
@@ -83,6 +83,44 @@ describe('the WAV render', () => {
         assert.equal(left.length, frameCount(notes, rate));
         assert.equal(left.length, Math.ceil((2.5 + WAV_TAIL_S) * rate));
         assert.equal(right.length, left.length);
+    });
+
+    // The file's mix (docs/mix-engine-design.md §4): a line's place is its channel's pan, told as
+    // its gain is — the synth's own `pan`, so the file stands as the preview does.
+    it('gives a line\'s gain and place to its channel before its first note', async () => {
+        const told: string[] = [];
+        const synth = new RecordingSynth();
+        const channels = Array.from({ length: 16 }, (_, c) => ({
+            setSystemParameter(p: 'gain' | 'pan', v: number) { told.push(`${synth.calls.length} ${p} ${c} ${v}`); },
+        }));
+        const lined = Object.assign(synth, { midiChannels: channels });
+        await renderNotes(lined, [note(0, 0.5, 60, { N: 0, A: 0.5, X: -0.2 }), note(0, 0.5, 64, { N: 1, C: 1, A: 1, X: 0.4 })], rate);
+        // (each track on a line of its own — onLines: track 0 on channel 0, track 1 on channel 1)
+        assert.deepEqual(told.map(t => t.replace(/^\d+ /, '')).sort(), ['gain 0 0.5', 'gain 1 1', 'pan 0 -0.2', 'pan 1 0.4']);
+        const firstOn = synth.calls.findIndex(c => / on /.test(c));
+        assert.ok(told.every(t => Number(t.split(' ')[0]) <= firstOn), 'said before a note sounds');
+    });
+
+    it('places a voice and the recording by the same law, and the master on the finished file', () => {
+        const [gl, gr] = panGains(-0.5);
+        const voice = { sampleRate: rate, samples: new Float32Array([1, 1, 1, 1]) };
+        const [l, r] = mixIn(new Float32Array(8), new Float32Array(8), voice, 0, rate, 0.5, -0.5);
+        assert.ok(Math.abs(l[0] - 0.5 * gl) < 1e-6 && Math.abs(r[0] - 0.5 * gr) < 1e-6, `${l[0]} ${r[0]}`);
+        // In the middle the voice is on both as it always was.
+        const [ml, mr] = mixIn(new Float32Array(8), new Float32Array(8), voice, 0, rate, 0.5);
+        assert.equal(ml[0], 0.5); assert.equal(mr[0], 0.5);
+        const track = { left: new Float32Array([1, 1]), right: new Float32Array([-1, -1]), sampleRate: rate, at: 0, gain: 2 };
+        const [rl, rr] = mixInStereo(new Float32Array(4), new Float32Array(4), { ...track, pan: 1 }, rate);
+        assert.equal(rl[0], 0, 'all the way right: nothing on the left');
+        assert.ok(Math.abs(rr[0] + 2 * Math.SQRT2) < 1e-6);
+        const [ul, ur] = mixInStereo(new Float32Array(4), new Float32Array(4), track, rate);
+        assert.equal(ul[0], 2); assert.equal(ur[0], -2);
+        // The master's place: the two channels of the file as it stands.
+        const left = new Float32Array([0.5, 0.5]), right = new Float32Array([0.25, 0.25]);
+        panFile(left, right, 0);
+        assert.deepEqual([...left, ...right], [0.5, 0.5, 0.25, 0.25], 'the middle touches nothing');
+        panFile(left, right, -0.5);
+        assert.ok(Math.abs(left[0] - 0.5 * gl) < 1e-6 && Math.abs(right[0] - 0.25 * gr) < 1e-6);
     });
 
     it('pauses between stretches of a long render', async () => {
