@@ -1087,7 +1087,7 @@ internal static class LysWriter
         var voices = part.Measures.SelectMany(m => m.VoiceItems.Keys).Distinct().OrderBy(x => x).ToList();
         if (voices.Count <= 1)
             return WriteVoiceRange(part, voices.Count == 1 ? voices[0] : 1, seg, report, Rel(relative),
-                directives, "\n" + MusicIndent, lead: true);
+                directives, "\n" + MusicIndent, lead: true, alone: true);
         // Several voices on one staff → one parallel span. Ascending voice order puts voice 1
         // (the upper part, stems up) first. Each voice is its own relative-octave stream; the
         // staff's changes ride the first one only.
@@ -1120,7 +1120,7 @@ internal static class LysWriter
     /// </remarks>
     private static string WriteVoiceRange(
         ImportPart part, int voice, VoltaSegment seg, ImportReport report, RelativeOctave? rel,
-        PartDirectives? directives, string newline, bool lead)
+        PartDirectives? directives, string newline, bool lead, bool alone = false)
     {
         var sb = new StringBuilder();
         int start = seg.Start, end = Math.Min(seg.End, part.Measures.Count);
@@ -1131,7 +1131,15 @@ internal static class LysWriter
             var items = part.Measures[i].VoiceItems.TryGetValue(voice, out var v) ? v : EmptyItems;
             if (directives != null)
                 sb.Append(i == start ? directives.Opening[i] : directives.Changes[i]);
-            sb.Append(items.Count > 0 ? WriteMeasureItems(items, report, rel, bars) : lead ? "R" : "");
+            // The bars before again, under the source's sign: `%`, or `%N` over N bars.
+            int percent = alone ? PercentSpan(part.Measures, i, start, end, directives) : 0;
+            if (percent > 0)
+            {
+                bars = percent;
+                sb.Append(percent == 1 ? "%" : "%" + percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+                sb.Append(items.Count > 0 ? WriteMeasureItems(items, report, rel, bars) : lead ? "R" : "");
             // A further voice that stops short of its bar is filled out with spacers (owner's
             // request 2026-10-27, homr.musicxml: a second voice with notes for half a bar and no
             // <forward> after them): what the source leaves blank stays blank, and the bar adds up.
@@ -1200,6 +1208,45 @@ internal static class LysWriter
             k++;
         }
         return k;
+    }
+
+    /// <summary>
+    /// How many bars the mark written at <paramref name="i"/> repeats — the source's
+    /// measure-repeat sign there (<see cref="ImportMeasure.PercentBars"/>) — or 0 where the
+    /// measure is written out: no sign, or a repetition a <c>%N</c> cannot say here.
+    /// </summary>
+    /// <remarks>
+    /// A mark repeats the N bars written just before it in the same section, and nothing can
+    /// be said inside it: the bars it repeats and the bars it stands for are all in the
+    /// section's range, none of the latter opens with a change, a repeat or an ending, and the
+    /// bar lines inside the bars a <c>%N</c> stands for are plain. A part of several
+    /// voices is written out (a mark is its part's, not a voice's — LYS1048), and so is a sign
+    /// over a bar rest's fold or a pickup (the bars a mark repeats are whole bars).
+    /// </remarks>
+    private static int PercentSpan(IReadOnlyList<ImportMeasure> measures, int i, int start, int end, PartDirectives? directives)
+    {
+        int bars = measures[i].PercentBars;
+        if (bars <= 0 || i - bars < start || i + bars > end)
+            return 0;
+        for (int k = i - bars; k < i + bars; k++)
+        {
+            var m = measures[k];
+            bool repeated = k >= i;
+            // (The bars repeated are written with their own lines, and the mark's closing line
+            // as it is — `a || % |.`; a line INSIDE the bars a `%N` stands for has no place.)
+            if (repeated && k < i + bars - 1 && (m.BarlineRight != BarlineKind.Plain || m.EndingStop))
+                return 0;
+            if (m.MultipleRest != null || m.Implicit)
+                return 0;
+            if (!repeated)
+                continue;
+            // (NO OBSERVER for the repeat and the ending, session 1406's poison W8: the form
+            // cuts a section at both, so such a bar is its section's first — the range's test above.)
+            if (m.RepeatForward || m.EndingStart != null || (k > i && !m.PercentInside)
+                || (directives != null && directives.Changes[k].Length > 0))
+                return 0;
+        }
+        return bars;
     }
 
     // The measure's one item when it is a whole-measure rest alone in the bar, else null.

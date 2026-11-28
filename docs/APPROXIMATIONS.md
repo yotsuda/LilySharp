@@ -13,9 +13,9 @@
 | 区分 | 件数 | 意味 |
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
-| `UNWATCHED` | 70 | 観測者がゼロだと自認しているもの |
+| `UNWATCHED` | 71 | 観測者がゼロだと自認しているもの |
 | `OWN` | 491 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **622** | |
+| **計** | **623** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -138,7 +138,7 @@
 ### `LilySharp.Core/Svg/Model/BeamGroup.cs`
 - **`BeamRestStem`** ⚠️ One more LilyPond clamp is NOT ported: lily/beam.cc:1260-1262 (Beam::set_beaming)
 
-## UNWATCHED — 観測者がゼロだと自認しているもの（70 件）
+## UNWATCHED — 観測者がゼロだと自認しているもの（71 件）
 
 ### `LilySharp.Core/Midi/MidiExporter.cs`
 - **`MidiExporter.SwellInstruments`** (No observer for `Written`: no book yet has a level a lane or a repeat's turn reopens
@@ -147,6 +147,8 @@
 ### `LilySharp.Core/MusicXml/MusicXmlExporter.cs`
 - **`MusicXmlExporter.EmitPartMusic`** (NO OBSERVER for the kept moment, session 1405's poison Q5: a block's first mark
 - **`MusicXmlExporter.ProcessKeySignature`** (NO OBSERVER for `inTheMusic`, session 1404's poison P3: a section's key written
+### `LilySharp.Core/MusicXmlImport/LysWriter.cs`
+- **`LysWriter.PercentSpan`** (NO OBSERVER for the repeat and the ending, session 1406's poison W8: the form
 ### `LilySharp.Core/Rendering/SharedRenderer.Beams.cs`
 - **`SharedRenderer.AccidentalGroupLength`** no observer; add the paren widths when a book brings one. A lone note's
 ### `LilySharp.Core/Rendering/SharedRenderer.Marks.cs`

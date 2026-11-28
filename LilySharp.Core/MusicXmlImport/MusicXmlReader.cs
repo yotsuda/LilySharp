@@ -207,6 +207,7 @@ internal static class MusicXmlReader
         var staffLines = new Dictionary<int, int>();      // staff number -> its <staff-lines>
         int staffCount = 1;                               // the part's <staves>
         ImportKey? keyInForce = null;                     // the last <key> read (a restatement inside a bar is `key!`)
+        (int Bars, int Written) percent = (0, 0);         // the measure-repeat sign running, and its measures so far
         var voiceStaff = new Dictionary<int, int>();       // voice number -> its staff
         var staffCounts = new Dictionary<(int Voice, int Staff), int>();   // the notes it has on each
         var noteStaff = new Dictionary<ImportNote, int>();  // the staff each head is written on
@@ -376,7 +377,7 @@ internal static class MusicXmlReader
                                                    pendingDynamics.Add(new(mark, position, s));
                                            else
                                                pendingDynamics.Add(new(mark, position, staves > 1 ? staff : null));
-                                       }, ref keyInForce);
+                                       }, ref keyInForce, ref percent);
                         ReadStaffDetails(el, staffStrings, staffLines);
                         break;
 
@@ -610,6 +611,16 @@ internal static class MusicXmlReader
             pendingDynamics.Clear();
             ConnectArpeggios(arpeggiated);
             ReadArpeggioBrackets(bracketed);
+
+            // Under a measure-repeat sign (ReadAttributes): every Nth measure opens a repetition.
+            if (percent.Bars > 0)
+            {
+                if (percent.Written % percent.Bars == 0)
+                    measure.PercentBars = percent.Bars;
+                else
+                    measure.PercentInside = true;
+                percent.Written++;
+            }
 
             part.Measures.Add(measure);
         }
@@ -1198,6 +1209,8 @@ internal static class MusicXmlReader
                     BarlineRight = measure.BarlineRight,
                     // The fermata over the bar line, on the upper staff's line once.
                     BarFermata = staff == staves[0] ? measure.BarFermata : null,
+                    PercentBars = measure.PercentBars,
+                    PercentInside = measure.PercentInside,
                 };
                 foreach (var (voice, items) in measure.VoiceItems)
                     if (voiceStaff.GetValueOrDefault(voice, 1) == staff)
@@ -1225,7 +1238,7 @@ internal static class MusicXmlReader
         ref int? transposeSet,
         Dictionary<int, string> staffClefs, ImportReport report, int measureNo,
         bool midBar, Dictionary<int, string> clefsInForce, ref int staffCount, Action<string, int?> clefAtItsNote,
-        Action<ImportKey, int?, bool> keyAtItsNote, ref ImportKey? keyInForce)
+        Action<ImportKey, int?, bool> keyAtItsNote, ref ImportKey? keyInForce, ref (int Bars, int Written) percent)
     {
         if (int.TryParse(Local(el, "divisions")?.Value, out int d) && d > 0)
             divisions = d;
@@ -1236,6 +1249,17 @@ internal static class MusicXmlReader
         // writer folds them back into one `R…*N`.
         if (int.TryParse(Local(Local(el, "measure-style"), "multiple-rest")?.Value, out int bars) && bars > 1)
             measure.MultipleRest = bars;
+
+        // A measure-repeat sign: from its start to its stop the measures are the N bars before
+        // them again (the count is the element's content; 1 with none). `lysc xml` writes a
+        // `%` so, with the bars' notes behind the sign; until session 1406 only the notes were
+        // read, and a `%` came back written out — with the marks the page prints once.
+        if (Local(Local(el, "measure-style"), "measure-repeat") is { } repeat)
+        {
+            percent = (string?)repeat.Attribute("type") == "start"
+                ? (int.TryParse(repeat.Value.Trim(), out int n) && n is > 0 and <= Syntax.PercentMarkSyntax.MaxBars ? n : 1, 0)
+                : (0, 0);
+        }
 
         // A key at a bar's head is the bar's. One inside the bar stands before the note at its
         // moment, on the staff it names (a key in the music is its part's alone): until

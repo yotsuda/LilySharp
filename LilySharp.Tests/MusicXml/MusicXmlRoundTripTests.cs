@@ -1325,19 +1325,22 @@ public class MusicXmlRoundTripTests
     /// <summary>
     /// A percent repetition is exported as the bars it repeats, a measure a bar. Until
     /// 2026-09-30 each pass of the old <c>repeat percent 2 { r2. | r2. }</c> ran on into the
-    /// next: it exported as <c>r | r r | r c</c>.
+    /// next: it exported as <c>r | r r | r c</c>. The mark itself reads back since session 1406
+    /// (MusicXmlPercentImportTests); until then the bars came back written out.
     /// </summary>
     [Theory]
-    [InlineData("r2. | r2. | %2 | c'2. |", "r2. | r2. | r2. | r2. | c'2. |")]
-    [InlineData("c'2. | d'2. | %2 | e'2. |", "c'2. | d'2. | c'2. | d'2. | e'2. |")]
-    [InlineData("c'2. | % | e'2. |", "c'2. | c'2. | e'2. |")]
-    public void RepeatPassEndingOnAFullBar_ClosesIt(string music, string expected)
+    [InlineData("r2. | r2. | %2 | c'2. |", "r | r | r | r | C")]
+    [InlineData("c'2. | d'2. | %2 | e'2. |", "C | D | C | D | E")]
+    [InlineData("c'2. | % | e'2. |", "C | C | E")]
+    public void RepeatPassEndingOnAFullBar_ClosesIt(string music, string measures)
     {
         string source = $"octave absolute\ntime 3/4\npart m {{ clef treble }}\n"
                         + $"section A {{ m {{ {music} }} }}\nform {{ ~A }}\nscore {{ staff m }}\n";
-        string xml = new MusicXmlExporter().Export(SyntaxTree.Parse(source)).ToXml().ToString();
-        var (lys, _) = new MusicXmlImporter().Import(xml);
-        Assert.Contains(expected, OneLine(lys));
+        var doc = new MusicXmlExporter().Export(SyntaxTree.Parse(source)).ToXml();
+        Assert.Equal(measures, string.Join(" | ", doc.Descendants("measure").Select(m =>
+            string.Join(" ", m.Elements("note").Select(n => n.Element("pitch")?.Element("step")?.Value ?? "r")))));
+        var (lys, _) = new MusicXmlImporter().Import(doc.ToString());
+        Assert.Contains(music, OneLine(lys).Replace("@mark(\"A\")", ""));
     }
 
     /// <summary>The imported source with its line breaks read as spaces: the importer writes

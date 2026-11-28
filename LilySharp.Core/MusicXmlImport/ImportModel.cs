@@ -188,6 +188,13 @@ internal sealed class ImportMeasure
     /// <summary><c>&lt;measure-style&gt;&lt;multiple-rest&gt;N</c>: this measure opens an
     /// N-bar multi-measure rest (each of the N holds a whole-measure rest); null otherwise.</summary>
     public int? MultipleRest { get; set; }
+    /// <summary>This measure opens one repetition under a <c>&lt;measure-repeat&gt;</c> sign: the
+    /// N bars before it again, N the sign's count — <c>%</c> for 1, <c>%N</c> — and 0 for a
+    /// measure that opens none. The measure's own notes are the bars written out, as the
+    /// exporter writes them behind the sign.</summary>
+    public int PercentBars { get; set; }
+    /// <summary>A later measure of a repetition of several bars (the second of a <c>%2</c>).</summary>
+    public bool PercentInside { get; set; }
 
     /// <summary>Ordered contents per MusicXML voice number (ascending, so voice 1 —
     /// the upper voice, stems up — comes first).</summary>
