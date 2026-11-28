@@ -295,6 +295,18 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 
 ⚠️ 見つけて残したもの: `set` に**ファイルに無い mix の名前**を渡すと、サーバーは断らずに score 自身の mix へ書く（`run2.js` の 6）。ページは無い名前を送らない（`takeMixInfo` が試聴を解く）ので今は道が無いが、`MixEditor.Set`／`BlockFor` は断るべき。
 
+### 4.11 mix の volume・pan の上でステップキー（オーナー要望 2026-11-28・第1424）
+
+オーナー「lys のエディタ上で、volume と pan の数字の上で ctrl+shift+up/down で数字を増減できるようにして」。`NoteStepper.Mix.cs`（`Step` の頭で `PaperLengthStep` の次に見る＝mix の語は 1 つのノードの中のトークンなので `TargetAt` には乗らない）。読みは `MixPlanReader.WordsOf`＝再生・検証と同じ 1 つの読み。
+
+- **volume**: Ctrl+Shift+↑↓ で **1 dB**、Ctrl+Shift+PgUp/PgDn で **6 dB**（半分・2 倍。tempo の 1 と 10 と同じく、小さいキーに小さい段）。小数は保つ（`-3.5dB` → `-2.5dB`）。`-60dB`（無音）と `+6dB` で止まる＝大きい段は端の上で止まり、その次はステータスバーが言う。綴りは `SpellVolume`（`0dB`・正は `+`）。
+- **pan**: 1 と 10。**ミキサーのスライダーと同じ向き**＝↑ は右のスピーカーへ、↓ は左へ、`C` を通る（`2L` → `1L` → `C` → `1R`）。「数字が増える」だと `C` で向きが決まらず折り返すので採らなかった（Claude の判断・LILYSHARP-OWN）。
+- **場所**: 値の上（末尾に触れる所も・ダブルクリックの選択も）と、その `volume`／`pan` の語の上。名前つきの mix でも、score の中の上書きの行でも。行の名前の上・語のあいだ・`mix`／名前の上ではこのステップは起きない（今までどおり）。
+- **読めない値**（`-3db`・`120R`）と値の無いキーは、何も変えずにステータスバーが書き方を言う。
+- 音は鳴らさない（`StepResult` に音高なし）。書き換えは §4.9 の道でミキサーと再生に届く。
+
+**確かめ**: C# `StepRequestTests`（値の形・端・読めない値・score の中・外れた所）・毒 12 本赤（Lab `p1424/poisons-cs.ps1`）。実物の VS Code（Lab `p1424/vscode-e2e/run3.js`）で、キーに結ばれたコマンド（`stepSemitoneUp`／`Down`・`stepUp`／`Down`）を値の上で呼ぶ → テキストとステータスバーがそのとおり・Undo は 1 押しずつ。キーボードは誰も押していない（`MANUAL-CHECKS`）。README と site のキーの表には未記載（release のときに mix の節と一緒に）。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**

@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 492 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **625** | |
+| `OWN` | 493 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **626** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（492 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（493 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -282,6 +282,8 @@
 - **`NoteStepper.NoProgram`** LILYSHARP-OWN: the editor's audition has no LilyPond counterpart (the performer
 ### `LilySharp.Core/Editing/NoteStepper.Length.cs`
 - **`NoteStepper.LengthSteps`** LILYSHARP-OWN: the physical units — a millimetre and five, and about as much in the
+### `LilySharp.Core/Editing/NoteStepper.Mix.cs`
+- **`NoteStepper.MixStep`** left, through C: 2L → 1L → C → 1R. LILYSHARP-OWN: "the
 ### `LilySharp.Core/Editing/NoteStepper.PaperLength.cs`
 - **`NoteStepper.StaffSpaceStepFraction`** LILYSHARP-OWN: a millimetre a press would double the staff.
 - **`NoteStepper.PaperTrouble`** LILYSHARP-OWN: the second — no diagnostic refuses margins wider than their paper, and the

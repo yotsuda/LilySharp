@@ -3109,6 +3109,129 @@ public class StepRequestTests
         Assert.True(Step(inSection, +1, semitone: true).Response.Fallback);
     }
 
+    // ---------------------------------------------------------------- a mix row's volume and pan
+
+    /// <summary>A piece whose score sounds with a mix of these rows.</summary>
+    private static string Mixed(string rows)
+        => $"mix stage {{ {rows} }}\npart melody {{ clef treble }}\npart bass {{ clef bass }}\n"
+            + "section A { melody { c'1 | } bass { c1 | } }\nscore { mix stage  staff melody  staff bass }\n";
+
+    /// <summary>Owner's request 2026-11-28: "volume と pan の数字の上で ctrl+shift+up/down で数字を
+    /// 増減" — the semitone pair a decibel, or one of the pan's 100; the octave pair 6 dB, or 10.</summary>
+    [Theory]
+    [InlineData("melody volume -3‸dB", +1, true, "melody volume -2dB")]
+    [InlineData("melody volume ‸-3dB", -1, true, "melody volume -4dB")]
+    [InlineData("melody volume -3dB‸", +1, false, "melody volume +3dB")]              // touching its end; PageUp
+    [InlineData("melody volume -3d‸B", -1, false, "melody volume -9dB")]
+    // Through 0, spelled as a row spells it: 0dB with no sign, + above it.
+    [InlineData("melody volume -1‸dB", +1, true, "melody volume 0dB")]
+    [InlineData("melody volume 0‸dB", +1, true, "melody volume +1dB")]
+    [InlineData("melody volume 0‸dB", -1, true, "melody volume -1dB")]
+    [InlineData("melody volume 2‸dB", +1, true, "melody volume +3dB")]                // (written with no +)
+    // What stands after the point stays.
+    [InlineData("melody volume -3.5‸dB", +1, true, "melody volume -2.5dB")]
+    [InlineData("melody volume +2.5‸dB", -1, false, "melody volume -3.5dB")]
+    // The large step stops ON the fader's end.
+    [InlineData("melody volume +3‸dB", +1, false, "melody volume +6dB")]
+    [InlineData("melody volume -58‸dB", -1, false, "melody volume -60dB")]
+    // A pan moves as the mixer's slider: Up to the right, Down to the left, through C.
+    [InlineData("melody pan 20‸L", +1, true, "melody pan 19L")]
+    [InlineData("melody pan 20‸L", -1, true, "melody pan 21L")]
+    [InlineData("melody pan 20‸R", +1, true, "melody pan 21R")]
+    [InlineData("melody pan ‸20R", -1, false, "melody pan 10R")]
+    [InlineData("melody pan 1L‸", +1, true, "melody pan C")]
+    [InlineData("melody pan C‸", +1, true, "melody pan 1R")]
+    [InlineData("melody pan ‸C", -1, false, "melody pan 10L")]
+    [InlineData("melody pan 5‸L", +1, false, "melody pan 5R")]
+    [InlineData("melody pan 95‸R", +1, false, "melody pan 100R")]
+    // A selection within the one value (a double-clicked number).
+    [InlineData("melody volume «-3»dB", +1, true, "melody volume -2dB")]
+    [InlineData("melody pan «20L»", -1, true, "melody pan 21L")]
+    // On the key its value steps, as the word `tempo` steps its number.
+    [InlineData("melody vol‸ume -3dB pan 20L", +1, true, "melody volume -2dB pan 20L")]
+    [InlineData("melody volume -3dB pa‸n 20L", +1, true, "melody volume -3dB pan 19L")]
+    // Each row's own, whichever line it is of.
+    [InlineData("melody volume -3dB  bass volume -6‸dB pan 10R", +1, true, "melody volume -3dB  bass volume -5dB pan 10R")]
+    [InlineData("voice melody volume +2‸dB  master pan 3L", -1, true, "voice melody volume +1dB  master pan 3L")]
+    [InlineData("recording volume -4dB  master pan 3‸L", -1, true, "recording volume -4dB  master pan 4L")]
+    public void OnAMixRowsVolumeOrPan_TheKeysStepIt(string marked, int direction, bool semitone, string after)
+    {
+        var (response, stepped) = Step(Mixed(marked), direction, semitone: semitone);
+        Assert.False(response.Fallback, response.Error);
+        Assert.Equal(Mixed(after), stepped);
+        // One edit, and of the value's word alone.
+        var edit = Assert.Single(response.Edits);
+        string source = Mixed(marked).Replace("‸", "").Replace("«", "").Replace("»", "");
+        Assert.Matches(@"^([+-]?[\d.]+dB|\d+[LR]|C)$", source[edit.Start..edit.End]);
+        Assert.Matches(@"^([+-]?[\d.]+dB|\d+[LR]|C)$", edit.NewText);
+        // What stepped is still a mix the validators take.
+        Assert.Empty(SaidOf(stepped));
+    }
+
+    [Fact]
+    public void AMixRowsValue_SaysWhatItDid_StopsAtTheEnds_AndStepsInAScoresOwnRows()
+    {
+        Assert.Equal("melody volume -3dB -> -2dB", Step(Mixed("melody volume -3‸dB"), +1, semitone: true).Response.Message);
+        Assert.Equal("voice melody pan 20L -> 10L", Step(Mixed("voice melody pan 20‸L"), +1, semitone: false).Response.Message);
+        Assert.Equal("master volume -59dB -> -60dB (silent)", Step(Mixed("master volume -59‸dB"), -1, semitone: true).Response.Message);
+
+        // At an end the keys say so and change nothing.
+        foreach (var (marked, direction, says) in new[]
+                 {
+                     ("melody volume +6‸dB", +1, "melody volume +6dB: already the top of the fader"),
+                     ("melody volume -60‸dB", -1, "melody volume -60dB: already the bottom of the fader (silent)"),
+                     ("melody pan 100‸R", +1, "melody pan 100R: already all the way to the right"),
+                     ("melody pan 100‸L", -1, "melody pan 100L: already all the way to the left"),
+                 })
+        {
+            var (ended, kept) = Step(Mixed(marked), direction, semitone: true);
+            Assert.False(ended.Fallback);
+            Assert.Empty(ended.Edits);
+            Assert.Equal(Mixed(marked.Replace("‸", "")), kept);
+            Assert.Equal(says, ended.Message);
+        }
+
+        // A value that cannot be read, and a key with none: on the key, nothing stepped, and why.
+        var (bad, same) = Step(Mixed("melody volume -3‸db"), +1, semitone: true);
+        Assert.False(bad.Fallback);
+        Assert.Equal(Mixed("melody volume -3db"), same);
+        Assert.Equal("melody volume -3db: not a level - a number of dB glued to its unit (volume -3dB)", bad.Message);
+        Assert.Equal("melody pan 120R: not a place - 1-100 glued to L or R, or C (pan 20L)", Step(Mixed("melody pan 120‸R"), +1, semitone: true).Response.Message);
+        Assert.Equal("melody volume: write a level first (volume -3dB)", Step(Mixed("melody vol‸ume"), +1, semitone: true).Response.Message);
+        Assert.Equal("melody pan: write a place first (pan 20L)", Step(Mixed("melody volume -3dB pa‸n"), +1, semitone: true).Response.Message);
+
+        // A score's own rows (mix NAME { … } among its items).
+        string InScore(string rows) => "mix stage { melody volume -3dB }\npart melody { clef treble }\nsection A { melody { c'1 | } }\n"
+            + $"score {{ mix stage {{ {rows} }}  staff melody }}\n";
+        Assert.Equal(InScore("melody volume +1dB pan 5L"), Step(InScore("melody volume 0‸dB pan 5L"), +1, semitone: true).After);
+        Assert.Equal(InScore("melody volume 0dB pan 15L"), Step(InScore("melody volume 0dB pan 5‸L"), -1, semitone: false).After);
+        Assert.Empty(SaidOf(InScore("melody volume +1dB pan 5L")));
+    }
+
+    [Fact]
+    public void OffAMixRowsVolumeAndPan_TheKeysAreAsBefore()
+    {
+        // On a line's name, on the block's own words, between two words: no mix value is stepped.
+        foreach (string marked in new[]
+                 {
+                     Mixed("mel‸ody volume -3dB"),
+                     Mixed("melody volume -3dB ‸ pan 20L"),
+                     Mixed("melody volume -3dB").Replace("mix stage", "mi‸x stage"),
+                     Mixed("melody volume -3dB").Replace("mix stage", "mix sta‸ge"),
+                 })
+        {
+            var (response, after) = Step(marked, +1, semitone: true);
+            Assert.True(response.Fallback, marked + ": " + response.Message);
+            Assert.Empty(response.Edits);
+            Assert.Equal(marked.Replace("‸", ""), after);
+        }
+        // A part named volume is a part: its notes step as notes (no mix block here).
+        string part = "part volume { clef treble }\nsection A { volume { c‸'1 | } }\nscore { staff volume }\n";
+        Assert.Contains("d'1", Step(part, +1, semitone: true).After);
+        // Two carets: not this step's (each caret is stepped as before, here on nothing).
+        Assert.Equal(Mixed("melody volume -3dB pan 20L"), Step(Mixed("melody volume -3‸dB pan 20‸L"), +1, semitone: true).After);
+    }
+
     // ---------------------------------------------------------------- a paper block's lengths
 
     /// <summary>A piece under a <c>paper { }</c> block of one entry.</summary>

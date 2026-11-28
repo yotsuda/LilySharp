@@ -328,6 +328,11 @@ public static partial class NoteStepper
         if (selections is [var (paperFrom, paperTo)]
             && PaperLengthStep(text, tree, Math.Min(paperFrom, paperTo), Math.Max(paperFrom, paperTo), dir, semitone) is { } paperLength)
             return paperLength;
+        // On a mix row's `volume` or `pan`, the value or its key: that level, that place (owner's
+        // request 2026-11-28). A mix's words are tokens of one node, so no target names them.
+        if (selections is [var (mixFrom, mixTo)]
+            && MixStep(tree, Math.Min(mixFrom, mixTo), Math.Max(mixFrom, mixTo), dir, semitone) is { } mixed)
+            return mixed;
         var targets = new List<Target>();
         // A selected chord symbol's span, by its node (TargetKind.ChordQuality).
         var selectedSymbols = new Dictionary<int, (int Start, int End)>();
