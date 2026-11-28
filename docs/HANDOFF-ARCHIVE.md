@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1413セッションの経緯
+
+### 1.1 第1413セッション（2026-11-28・YT-DELL2）
+
+base `7fb09d2ea`。開始時 full 18657 / 1 / skip 2 / 18660・終了時も同じ数（赤はどちらも揺れる `ScoreVideoShapeTests` の別の 1 本ずつ＝単独では 4/4 緑）。
+- 段 1（`docs/mix-engine-design.md` §6）: `editors/vscode/src/mixCore.ts`（線・ストリップ・`mixBlock`）。`renderNotes` は線を出すシンセ（`processSplit`）を mixCore で混ぜる（`ChannelMix`・無ければ全部 unity）。ステムは今のまま。網 `test/mixCore.test.ts`・毒 3 本赤。本物のシンセで前後の差 −124.1 dB（Lab `p1413/null`）。実物の VS Code では未実行。C# は変えていない。
+- `mix <name> { }` の文法と画面の案を設計メモ §4 に（オーナーの指示）。
+- 次: オーナーの答え（設計メモ §7・§4.3）→ 段 2。
+
 ## 以下は第1412セッションの経緯
 
 ### 1.1 第1412セッション（2026-11-28・YT-DELL2）
