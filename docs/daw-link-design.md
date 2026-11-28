@@ -135,7 +135,12 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
    ＝**未決**。Claude の案: **Leggio**（譜面台＝DAW の楽器が Lily# の楽譜を譜面台に立てて演奏する・推し）／Concertante（協奏して）／
    Partitura（総譜）。副題「— Lily# for your DAW」。調べた結果（2026-11-29・ウェブ検索・商標の登録簿は未確認）: Leggio は同じ分野に同名あり（Linux の
    譜面台アプリ Leggio・iOS の Smartleggio）＝外す。Partitura は「楽譜」の一般語で、Python の楽譜処理ライブラリ partitura もある＝外す。
-   Concertante は同名の音楽ソフトが見つからない（近いのは Concertino・Concerto Pro）＝**推しを Concertante に変更**。Ripieno（合奏の総奏部）も同名なし。（この文書の「Link」は仮の呼び名。）
+   Concertante は同名の音楽ソフトが見つからない（近いのは Concertino・Concerto Pro）＝**推しを Concertante に変更**。Ripieno（合奏の総奏部）も同名なし。
+   ⇒ **決定（オーナー、同日）: 名前は Suonatore（スオナトーレ＝奏者）・アイコンはセーニョ（`scripts.segno`・すみれ色 295 `#b7a0fb`）**。
+   経緯: 記号から選び直してセーニョ＋「Dal Segno」が出たが、一族の名前は人・場所・道具・動きで記号の名前ではない（オーナー）＝名前は役、記号は
+   別の層の意味（記号＝楽譜を読んで弾く奏者）。Concertante は検索のノイズが多い（オーナー）。Suonatore も同名の音楽ソフトはウェブ検索で見つからない
+   （商標は未確認）。各トラックのプラグインが自分のパートを読んで弾く姿＝名前どおり。repo `Suonatore`（private）・拡張 `yotsuda.suonatore`・
+   副題「Suonatore — Lily# for your DAW」。（この文書の「Link」は Suonatore のこと。）（この文書の「Link」は仮の呼び名。）
 2. **C++ の開発環境を入れてよい**（Visual Studio の C++ と CMake・L2 から）。
 3. **DAW のミキサーが主・`mix { }` と練習のフェーダーは Link に渡さない**。⇒ オーナーの問い「score の定義に関係なく全パートが送られるのか」
    への答え: **いいえ**。渡さないのは聴き方（音量・パン・ミュート・`mix` の `on`／`off`）だけ。どのパートを送るか・構成（セクションの順と反復＝
