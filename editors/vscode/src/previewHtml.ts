@@ -5038,7 +5038,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 if (!slot) return;
                 const hasGain = typeof slot.gain === 'number', hasPan = typeof slot.pan === 'number';
                 if (!hasGain && !hasPan) return;
-                out.push({ kind: kind, track: track, volume: hasGain ? dbOfPercent(percentOfGain(slot.gain)) : null, pan: hasPan ? slot.pan : null });
+                out.push({ kind: kind, track: track, volume: hasGain ? dbOfGain(slot.gain) : null, pan: hasPan ? slot.pan : null });
             };
             for (const t of Object.keys(tempMix.parts || {})) add('part', t, tempMix.parts[t]);
             for (const t of Object.keys(tempMix.voices || {})) add('voice', t, tempMix.voices[t]);
@@ -5066,9 +5066,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var mixInfo = { name: null, own: null, names: [] };
         /** A fader's place (0 to 200 %, as ever) as the level it writes: 100 is 0dB, the top +6dB,
          *  the bottom -60dB (silence); to a tenth, as a row spells it. */
-        function dbOfPercent(p) {
-            if (!(p > 0)) return MIX_MIN_DB;
-            const db = Math.round(200 * Math.log10(p / 100)) / 10;
+        function dbOfPercent(p) { return dbOfGain(p / 100); }
+        /** A gain as the level a row writes, to a tenth — read from the gain itself, not from the
+         *  fader's place: the place is a whole percent, and at the bottom one percent spans many dB
+         *  (1 % is -40dB, -39dB 1.12 %: the text's -39dB read through the place said -40dB —
+         *  owner's report 2026-11-28). */
+        function dbOfGain(g) {
+            if (!(g > 0)) return MIX_MIN_DB;
+            const db = Math.round(200 * Math.log10(g)) / 10;
             return Math.max(MIX_MIN_DB, Math.min(MIX_MAX_DB, db));
         }
         function gainOfDb(db) { return db <= MIX_MIN_DB ? 0 : Math.pow(10, db / 20); }
@@ -5135,12 +5140,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             pan.className = 'pan';
             const panNum = document.createElement('span');
             panNum.className = 'plevel';
+            // The level the number says: the mix's own (dbOfGain) after a refresh, the fader's place
+            // once a hand moves it (null). The place is a whole percent: at the bottom several levels
+            // share one (-40dB and -39dB are both 1 %), and the number must still say the text's.
+            let shownDb = null;
             const say = () => {
-                const db = dbOfPercent(Number(fader.value)), place = sayPan(Number(pan.value) / 100);
+                const db = shownDb !== null ? shownDb : dbOfPercent(Number(fader.value)), place = sayPan(Number(pan.value) / 100);
                 const kept = mixless() ? 'not kept until Save' : 'written in the mix';
                 fader.title = 'Volume ' + sayDb(db) + ' — ' + kept + ' (double-click: 0dB)';
                 fader.setAttribute('aria-label', label + ' volume ' + sayDb(db));
-                num.textContent = fader.value === '100' ? '' : sayDb(db);
+                num.textContent = db === 0 ? '' : sayDb(db);
                 pan.title = 'Pan ' + place + ' — ' + kept + ' (double-click: C, the middle)';
                 pan.setAttribute('aria-label', label + ' pan ' + place);
                 panNum.textContent = place === 'C' ? '' : place;
@@ -5148,17 +5157,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const refresh = () => {
                 const slot = mixSlot(kind, track, false);
                 fader.value = String(percentOfGain(mixGainOf(slot)));
+                shownDb = dbOfGain(mixGainOf(slot));
                 pan.value = String(Math.round(mixPanOf(slot) * 100));
                 say();
             };
             // While it is dragged the line sounds so already (setMixLive); let go, it is written.
             fader.addEventListener('input', () => {
+                shownDb = null;
                 const db = dbOfPercent(Number(fader.value));
                 setMixLive(kind, track, gainOfDb(db), null);
                 say();
                 writeMixLive(kind, track, db, null);
             });
             fader.addEventListener('change', () => {
+                shownDb = null;
                 const db = dbOfPercent(Number(fader.value));
                 setMixLive(kind, track, gainOfDb(db), null);
                 say();

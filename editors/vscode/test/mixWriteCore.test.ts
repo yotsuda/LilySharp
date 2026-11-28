@@ -81,7 +81,7 @@ describe('the mixer\'s writes while a fader is dragged (owner\'s request 2026-11
         const page = read('previewHtml.ts'), extension = read('extension.ts');
         // The page: every step of a fader and of a pan, live; the same number is not sent twice;
         // with no mix heard nothing is written.
-        assert.match(page, /fader\.addEventListener\('input', \(\) => \{\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);\s*writeMixLive\(kind, track, db, null\);/);
+        assert.match(page, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);\s*writeMixLive\(kind, track, db, null\);/);
         assert.match(page, /pan\.addEventListener\('input', \(\) => \{\s*const place = Number\(pan\.value\) \/ 100;\s*setMixLive\(kind, track, null, place\);\s*say\(\);\s*writeMixLive\(kind, track, null, place\);/);
         assert.match(page, /function writeMixLive\(kind, track, db, pan\) \{\s*mixHeld = true;\s*if \(mixless\(\)\) return;\s*const sent = \[kind, track, db, pan, mixChoice\]\.join\('\|'\);\s*if \(sent === mixLiveSent\) return;\s*mixLiveSent = sent;\s*vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', live: true, kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);/);
         // Let go: the hand is off (the text's word is taken again), also where no 'change' comes.

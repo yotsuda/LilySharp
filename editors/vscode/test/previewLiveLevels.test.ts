@@ -151,11 +151,15 @@ describe('a fader dragged while the preview plays', () => {
     it('is what the faders call: the level while dragged, the plan\'s question when let go', () => {
         // (a line's fader is the mix's since session 1418: heard through setMixLive -> liveLevels
         // while dragged, and let go it is written and the plan asked — writeMix -> levelsChanged)
-        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
+        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
         assert.match(extension, /if \(audioCtx && \(kind === 'master' \|\| kind === 'recording'\)\) tellMix\(\);\s*liveLevels\(\);/);
         assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);\s*levelsChanged\(\);/);
         assert.match(extension, /scoreLevel = Math\.min\(FADER_MAX, Math\.max\(0, Number\(scoreLevelSlider\.value\) \/ 100\)\);\s*liveLevels\(\);/);
         assert.match(extension, /mixControls\('recording', '', 'Recording', recLevelSlider, document\.getElementById\('recLevelValue'\)\)/);
+        // The number says the mix's own level after the text changed, not the fader's whole percent
+        // (owner's report 2026-11-28: -39dB in the text showed as -40dB, both 1 %).
+        assert.match(extension, /fader\.value = String\(percentOfGain\(mixGainOf\(slot\)\)\);\s*shownDb = dbOfGain\(mixGainOf\(slot\)\);/);
+        assert.match(extension, /const db = shownDb !== null \? shownDb : dbOfPercent\(Number\(fader\.value\)\)/);
         // A playback is told the menu's levels as it starts (a list planned before a fader was let go).
         assert.match(extension, /sfPlayer = sf\.play\(played, offset, t0\);[\s\S]{0,300}applyLevels\(\);/);
         assert.match(extension, /plannedSilent = silentLines\(eff\(\)\);/);
@@ -292,7 +296,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
             document: { getElementById: () => null },
         });
         new vm.Script([
-            cut('function dbOfPercent(p)'), cut('function gainOfDb(db)'), cut('function percentOfGain(g)'), cut('function sayDb(db)'),
+            cut('function dbOfPercent(p)'), cut('function dbOfGain(g)'), cut('function gainOfDb(db)'), cut('function percentOfGain(g)'), cut('function sayDb(db)'),
             cut('function sayPan(p)'), cut('function voiceTrack(key)'), cut('function mixSlot(kind, track, make)'),
             cut('function setMixLive(kind, track, gain, pan)'), cut('function writeMix(kind, track, db, pan)'), cut('function takeMixInfo(info)'),
             cut('function mixless()'), cut('function settleMix()'), cut('function tempStrips()'), cut('function tempMixMoved()'),
@@ -310,6 +314,12 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.deepEqual(run('[-60, -6, 0, 6].map(gainOfDb).map(g => Math.round(g * 1000) / 1000)'), [0, 0.501, 1, 1.995]);
         // What the text says comes back to the same place, and reads the same level again.
         assert.deepEqual(run('[-60, -12, -7.5, -3, 0, 2.5, 6].map(db => dbOfPercent(percentOfGain(gainOfDb(db))))'), [-60, -12, -7.5, -3, 0, 2.5, 6]);
+        // …but the place is a whole percent, and at the bottom several levels share one (-40dB and
+        // -39dB are both 1 %): the level the text wrote is read from its gain, every tenth of the
+        // fader exactly (owner's report 2026-11-28: the text's -39dB showed as -40dB).
+        assert.deepEqual(run('[-40, -39, -35].map(db => dbOfPercent(percentOfGain(gainOfDb(db))))'), [-40, -40, -34]);
+        assert.equal(run('(() => { for (let t = -599; t <= 60; t++) { const db = t / 10; if (dbOfGain(gainOfDb(db)) !== db) return db; } return null; })()'), null);
+        assert.equal(run('dbOfGain(0)'), -60);
         assert.deepEqual(run('[sayDb(-60), sayDb(-3.5), sayDb(0), sayDb(2)]'), ['silent', '-3.5dB', '0dB', '+2dB']);
         assert.deepEqual(run('[sayPan(0), sayPan(-0.2), sayPan(1), sayPan(0.004)]'), ['C', '20L', '100R', 'C']);
         assert.deepEqual(run('[voiceTrack("melody"), voiceTrack("melody#2")]'), ['melody', 'melody']);

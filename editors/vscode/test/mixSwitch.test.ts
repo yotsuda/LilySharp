@@ -113,7 +113,7 @@ describe('a mix line\'s on and off', () => {
         });
         new vm.Script([
             cut('function mixless()'), cut('function voiceTrack(key)'), cut('function mixSlot(kind, track, make)'),
-            cut('function dbOfPercent(p)'), cut('function percentOfGain(g)'),
+            cut('function dbOfPercent(p)'), cut('function dbOfGain(g)'), cut('function percentOfGain(g)'),
             cut('function mixSaysSwitch(mix)'), cut('function switchLines()'), cut('function settleSwitches()'), cut('function writeSwitches()'),
             cut('function tempStrips()'),
         ].join('\n')).runInContext(context);
