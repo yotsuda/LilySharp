@@ -99,7 +99,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
 - **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で m4a を鳴らす）＝`f0293ac2c`**（AudioToolbox・Mac で未実行＝CI の `macos-recording` と MANUAL-CHECKS）。
-- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 は済み（第1413・第1414）＝実物の VS Code の耳は `MANUAL-CHECKS`「フェーダーは音量」。`mix <name> { }` の案は同 §4。段 3 の 1・2 は済み（文法と答えの `Mix`＝第1415／エディタが鳴らす＝第1416・同 §4.4。耳は `MANUAL-CHECKS`「`mix { }` が聞こえる」）。3（画面）はサーバーの書き戻し `lilysharp/mixEdit` まで（第1417）。⚠️ 画面はまだ mix を言わない。**次**: オーナーに同 §7 の 5〜8 を訊いてから、同 §6 の 3 の「残り」（ページと拡張）。
+- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 は済み（第1413・第1414）＝実物の VS Code の耳は `MANUAL-CHECKS`「フェーダーは音量」。`mix <name> { }` の案は同 §4。段 3 の 1・2 は済み（文法と答えの `Mix`＝第1415／エディタが鳴らす＝第1416・同 §4.4。耳は `MANUAL-CHECKS`「`mix { }` が聞こえる」）。3（画面: フェーダーとパンが mix を書く・選択欄・Use in This Score・New…）は第1417〜第1418＝同 §4.5。画面は `MANUAL-CHECKS`「ミキサーが mix を書く」。**次**: 同 §6 の内訳の 4（エディタの言葉と文書・CHANGELOG）。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
@@ -154,21 +154,22 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1418セッション（2026-11-28・YT-DELL2）
+
+base `087924ae8`。開始時 full 18739 / 0 / skip 2 / 18741。終了時 18750 / 0 / 2 / 18752（網 +11）。拡張の `npm test` 1437 本。
+- オーナー決定: 設計メモ §7 の 5〜8 は推しのとおり＋指摘「名前つきの mix が活かされていない」（同 9）。
+- 段 3 の 3（設計メモ §4.5）: フェーダーとパンが mix を書く。選択欄で試聴、**Use in This Score**、**New…**。
+- 確かめ: 毒 18 本赤（Lab `p1418/poisons.ps1`）・実物の VS Code で 16 項目（`p1418/vscode-e2e`＝ボタンは押していない）。
+- 次: 段 3 の内訳の 4（エディタの言葉・文書・両 CHANGELOG・site）。
+
+## 以下は第1417セッションの経緯
+
 ### 1.1 第1417セッション（2026-11-28・YT-DELL2）
 
 base `3ad086571`。開始時 full 18723 / 1 / skip 2 / 18726（赤は不安定な `ScoreVideoShapeTests`）。終了時 18739 / 0 / 2 / 18741（網 +15）。
 - 段 3 の 3 のサーバーの半分: フェーダーとパンを `mix` のテキストへ書き戻す編集を作る要求 `lilysharp/mixEdit`（Core `Editing.MixEditor`）。規則は設計メモ §6 の 3。**ページと拡張はまだ呼ばない＝画面は変わらない。**
 - 網 `MixEditorTests` 15 本・毒 16 本赤（Lab `p1417/poisons.ps1`）。
 - 次: オーナーに設計メモ §7 の 5〜8（Score のフェーダー・Reset All・パンの形・目盛り。推しつき）を訊いてから、ページと拡張（設計メモ §6 の 3 の「残り」）。
-
-## 以下は第1416セッションの経緯
-
-### 1.1 第1416セッション（2026-11-28・YT-DELL2）
-
-base `576287479`。開始時 full 18723 / 0 / skip 2 / 18725。終了時 18724 / 0 / 2 / 18726（網 +1）。拡張の `npm test` 1433 本。
-- 段 3 の 2（`docs/mix-engine-design.md` §4.4＝Claude が決めた点もそこ）: エディタが `mix` を鳴らす。線は「フェーダー × mix の gain」、パンの法則は 1 つ（シンセのチャンネルの `pan`）。プレビューと書き出しの両方（`PlaybackExport.Mix`）。ページの音は 1 本のバス（`masterBus.ts`）を通る。**画面はまだ無い。**
-- 確かめ: 毒 21 本赤（Lab `p1416/poisons.ps1`）・本物のシンセ（`p1416/export`）・ヘッドレスの Edge（`p1416/browser`）。実物の VS Code は未実行。CHANGELOG などは内訳の 4 で。
-- 次: 段 3 の内訳の 3（画面）。入り口は設計メモ §6 の 3。
 
 ## 2. 開いている作業
 
