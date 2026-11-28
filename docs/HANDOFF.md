@@ -154,20 +154,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1424セッション（2026-11-28・YT-DELL2）
+
+base `6c5bd0608`。開始時 full 18840 / 0 / skip 2 / 18842。終了時も同じ。拡張の `npm test` 1483 本（±0＝既存の網に 2 行）。
+- オーナー要望「Score の展開・省略でミキサーのレイアウトと大きさが変わる。固定して」＝畳んだ `.mbody` を `display: none` から高さ 0・見えない・幅は数える形へ（`previewHtml.ts` の CSS 1 行・`transport-mixer-design.md` §16）。幅と見出しは開閉で動かない。高さは中身に従うまま（Claude の読み）。
+- 実測は Edge（Lab `p1424/fold`）。毒は赤。実機は `MANUAL-CHECKS`。
+
+## 以下は第1423セッションの経緯
+
 ### 1.1 第1423セッション（2026-11-28・YT-DELL2）
 
 base `da81a9993`。開始時 full 18815 / 0 / skip 2 / 18817。拡張の `npm test` 1483 本（+24）。依頼の `open` は 0。
 - 6a＝プレビューのシンセを自前の Worklet に（`c0ac0a1c5`・`mix-engine-design.md` §8.6）。Edge で前後が同じ値（Lab `p1423/browser`）。実機は未。
 - 便の途中のオーナー決定＝mix には必ず名前（`e604078e7`・同 §4.8）。終了時 18840 / 0 / 2 / 18842（+25）。毒は C# 14 本・TS 29 本とも赤（Lab `p1423/poisons-*.ps1`）。
 - ⚠️ 名前なしの `mix {` が残る網（緑）: `completion-typing.json` の `Sites` ほか 4 本。
-
-## 以下は第1422セッションの経緯
-
-### 1.1 第1422セッション（2026-11-28・YT-DELL2）
-
-base `65ff7e290`。開始時 full 18815 / 0 / skip 2 / 18817・終了時も同じ（C# は変えていない）。拡張の `npm test` 1459 本（+17）。依頼の `open` は 0。
-- インサートとリバーブの設計＝`mix-engine-design.md` §8 と §7 の問い 10〜13（実測は Lab `p1422/reverb/`）。`mixEffects.ts`（トーン・コンプ・室）と網 17 本・毒 18 本赤（Lab `p1422/poisons.ps1`）＝まだ誰も呼んでいない。
-- ⚠️ 耳の WAV は commit していない（`ear/.gitignore`）＝`node room.mjs <soundfont> ear <tag>` で作り直す。RULES.md は通読していない（C# に触っていない）。
 
 ## 2. 開いている作業
 
