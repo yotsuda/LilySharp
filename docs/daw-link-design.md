@@ -68,6 +68,14 @@ interface LilySharpLinkApi {
 interface LinkNote { q: number; len: number; key: number; vel: number; ch: number; bend?: number }   // q・len は四分音符
 ```
 
+- **L0 で実装した形（2026-11-29）**: 上の案を簡単にした＝`linkVersion: 1`・`song(uri, { score?, extras? })`（パートの一覧・各パートの音符
+  `{ Q, Len, Key, Vel, Ch, Bend }`・ペダル・テンポ・拍子・マーカー・終わり・テンポの指紋 `TempoKey` を 1 回で）・`onDidChangeSong`（編集が 300 ms
+  落ち着いたら・保存でも）。パートごとに分けて訊く形はやめた（1 曲の音符は多くて数万＝まとめて返してよい）。`follow` は L3 へ（プレビューに
+  「外から来た位置で光らせる」仕組みが要る）。Core `Playback.LinkSong`・要求 `lilysharp/link/song`（開いている文書、または `path` のファイル）・
+  拡張 `link.ts`。テンポ・拍子・マーカーは `TempoMapForDaw`（REAPER のスクリプトと同じもの）。網 `LinkSongTests`（`.mid` と同じ音符・
+  チャンネル・音色、`midiChannel`、テンポの地図、指紋は音符を直しても同じでテンポを直すと変わる、score に無いパート、エラー、要求）・
+  `link.test.ts`。実物の VS Code で別の拡張の道（`getExtension('yotsuda.lilysharp').exports`）から確かめた（Lab `sessions/p1426/link-e2e`: 
+  閉じたファイル・四分音符・編集の約 0.37 秒後に知らせ・保存前の編集が入る・指紋は変わらない）。⚠️ テンポはマイクロ秒を通る（90 → 90.00009）＝比べるときは幅を持たせる。
 - 中身は言語サーバーの新しい要求で作る（再生の答えの `PlaybackNote` は秒＝練習のテンポや録音への合わせが入る。Link には要らない）。
   MIDI の書き出し（`MidiExporter`）の tick を `TicksPerQuarterNote` で割れば四分音符＝**`.mid` と同じ音符・同じチャンネル・同じ音色**。
 - 練習の Tempo・ミュート・ソロ・`mix { }` は Link に渡さない。DAW のミキサーとトランスポートが主（オーナーと確かめた方針の推し）。
@@ -112,7 +120,7 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 
 | 段 | 中身 | 確かめ |
 |---|---|---|
-| L0 | Lily# 本体: §4 の API（言語サーバーの要求・拡張の exports）と網 | 網・Lily# の `.mid` と同じ音符か |
+| L0 ✅ | Lily# 本体: §4 の API（言語サーバーの要求・拡張の exports）と網（2026-11-29） | 網・Lily# の `.mid` と同じ音符か・実物の VS Code |
 | L1 | Link 拡張の骨組み: §5 のサーバー・見つけ方のファイル・試験用のクライアント（プラグインの代わり）で写しと位置が往復する | 試験用クライアントで |
 | L2 | Link プラグイン（VST3・Windows）: つなぐ・写しを受ける・PPQ で MIDI を出す | REAPER（ReaScript で配線して、MIDI を受けた音源の出力か MIDI のログで） |
 | L3 | REAPER の準備のスクリプト・楽譜が付いて来る（§6）・テンポの照合（§7） | REAPER |

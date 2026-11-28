@@ -50,6 +50,7 @@ import { svgPostKey, pagesSummary, SvgPages, previewOnEditorShown, sourceGroupTo
 import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { stemsApi } from './stems';
+import { linkApi } from './link';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
 import { renderAudioFiles } from './audioRender';
@@ -1472,6 +1473,9 @@ export function activate(context: vscode.ExtensionContext) {
             context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
             outputChannel, decode: decodeRecordingOnServer,
         }),
+        // The song a DAW plays — every part in quarter notes, the tempo map — for the extension that
+        // links Lily# to a DAW (docs/daw-link-design.md §4; owner's goal 2026-11-28, DAW-led playback).
+        ...linkApi({ context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady }),
     };
 }
 

@@ -1,0 +1,44 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import { describe, it } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { extensionSource } from './extensionSource';
+
+// docs/daw-link-design.md §4, step L0: the song a DAW plays from Lily#, on the extension's exports
+// for the extension that links Lily# to a DAW (a promise kept by its version, as the stems' is).
+describe('the link on the exports', () => {
+    const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
+
+    it('is spread into what activate returns, beside the stems', () => {
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{ context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady \}\),/);
+    });
+
+    it('carries its version, the song and its change, and asks the server for the song', () => {
+        assert.match(link, /export const LINK_VERSION = 1;/);
+        assert.match(link, /linkVersion: LINK_VERSION,\s*song: \(lys, options\) => songOf\(deps, lys, options \?\? \{\}\),\s*onDidChangeSong: changed\.event,/);
+        assert.match(link, /client\.sendRequest<LinkSong>\('lilysharp\/link\/song', \{/);
+        // The open document as it stands, else the file on the disk; the score and the extras as asked.
+        assert.match(link, /\.\.\.\(open \? \{ textDocument: \{ uri: lys\.toString\(\) \} \} : \{ path: lys\.fsPath \}\),\s*renderName: options\.score \?\? null,\s*extras: !!options\.extras,/);
+    });
+
+    it('tells a change a moment after the edits rest, not with every keystroke', () => {
+        assert.match(link, /export const LINK_SETTLE_MS = 300;/);
+        assert.match(link, /setTimeout\(\(\) => \{ timers\.delete\(key\); changed\.fire\(uri\); \}, LINK_SETTLE_MS\)/);
+    });
+});

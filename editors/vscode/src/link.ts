@@ -1,0 +1,102 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+// The song a DAW plays from Lily#, for the extension that links them (docs/daw-link-design.md §4;
+// owner's goal 2026-11-28, DAW-led playback). The extension's exports carry linkVersion, song and
+// onDidChangeSong: every part of a score as its notes in quarter notes — the coordinate Lily# and a
+// DAW share — with the tempo map the DAW is made to run by, from the language server
+// (lilysharp/link/song, Core's LinkSong). The DAW side lives in an extension of its own.
+
+import * as vscode from 'vscode';
+import type { LanguageClient } from 'vscode-languageclient/node';
+
+/** The version of what the exports' link carries: a change a caller must know of counts it on. */
+export const LINK_VERSION = 1;
+
+/** How long after the last edit a song's change is told: long enough that a held key's repeats and
+ *  a word being typed are one change, short enough that the DAW plays the edit at once. */
+export const LINK_SETTLE_MS = 300;
+
+export interface LinkNote { Q: number; Len: number; Key: number; Vel: number; Ch: number; Bend: number }
+export interface LinkPart {
+    Name: string; Channel: number; Program: number | null; Sung: boolean; InScore: boolean;
+    Notes: LinkNote[]; Pedals: { Q: number; Down: boolean }[];
+}
+export interface LinkSong {
+    Parts: LinkPart[];
+    Tempo: { Q: number; Bpm: number }[];
+    Meters: { Q: number; Num: number; Den: number }[];
+    Markers: { Q: number; Name: string }[];
+    End: number;
+    TempoKey: string;
+    Error: string | null;
+}
+export interface LinkSongOptions {
+    /** Which score (`score NAME`); the first when absent, as the preview. */
+    score?: string;
+    /** The file's parts the score does not sound too (InScore false). */
+    extras?: boolean;
+}
+
+/** What the extension's exports carry for the link (docs/daw-link-design.md §4). */
+export interface LinkApi {
+    linkVersion: number;
+    song(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkSong>;
+    /** A .lys whose song may have changed: its text rested after an edit, or it was saved. */
+    onDidChangeSong: vscode.Event<vscode.Uri>;
+}
+
+export interface LinkDeps {
+    context: vscode.ExtensionContext;
+    getClient: () => LanguageClient | undefined;
+    /** Starts the language server if it is not, and resolves when it answers. */
+    whenReady: () => Promise<void>;
+}
+
+/** The exports' link, and what keeps onDidChangeSong told; the listeners go with the context. */
+export function linkApi(deps: LinkDeps): LinkApi {
+    const changed = new vscode.EventEmitter<vscode.Uri>();
+    deps.context.subscriptions.push(changed);
+    const timers = new Map<string, NodeJS.Timeout>();
+    const soon = (uri: vscode.Uri) => {
+        const key = uri.toString();
+        const t = timers.get(key);
+        if (t) { clearTimeout(t); }
+        timers.set(key, setTimeout(() => { timers.delete(key); changed.fire(uri); }, LINK_SETTLE_MS));
+    };
+    deps.context.subscriptions.push(
+        vscode.workspace.onDidChangeTextDocument(e => { if (e.document.languageId === 'lilysharp' && e.contentChanges.length > 0) { soon(e.document.uri); } }),
+        vscode.workspace.onDidSaveTextDocument(d => { if (d.languageId === 'lilysharp') { soon(d.uri); } }),
+        { dispose: () => { for (const t of timers.values()) { clearTimeout(t); } } });
+    return {
+        linkVersion: LINK_VERSION,
+        song: (lys, options) => songOf(deps, lys, options ?? {}),
+        onDidChangeSong: changed.event,
+    };
+}
+
+async function songOf(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions): Promise<LinkSong> {
+    await deps.whenReady();
+    const client = deps.getClient();
+    if (!client) { throw new Error('Lily# song: the language server is not running'); }
+    // The open document as it stands (unsaved edits play too), else the file on the disk.
+    const open = vscode.workspace.textDocuments.some(d => d.uri.toString() === lys.toString());
+    return client.sendRequest<LinkSong>('lilysharp/link/song', {
+        ...(open ? { textDocument: { uri: lys.toString() } } : { path: lys.fsPath }),
+        renderName: options.score ?? null,
+        extras: !!options.extras,
+    });
+}

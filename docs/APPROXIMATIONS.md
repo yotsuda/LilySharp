@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 496 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **629** | |
+| `OWN` | 497 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **630** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（496 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（497 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -420,6 +420,8 @@
 - **`Parser.ParseChordRepetition`** its '>': q' repeats the chord an octave up. LILYSHARP-OWN — LilyPond's q
 - **`Parser.ParseChord`** LILYSHARP-OWN: members' ties and the whole chord's say two things about the same notes; LilyPond takes both.
 - **`Parser.ParseShapeChord`** LILYSHARP-OWN: LilyPond writes such a chord out note by note.
+### `LilySharp.Core/Playback/LinkSong.cs`
+- **`LinkSong`** mixer and transport hold those (owner's decision 2026-11-29). LILYSHARP-OWN.
 ### `LilySharp.Core/Rendering/HarfBuzzOutline.cs`
 - **`HarfBuzzOutline`** LILYSHARP-OWN: LilyPond reads its text ink through FreeType as well (Pango over the
 ### `LilySharp.Core/Rendering/HeaderProse.cs`

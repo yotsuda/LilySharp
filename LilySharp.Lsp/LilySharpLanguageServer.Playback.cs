@@ -55,6 +55,26 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>
+    /// The song a DAW plays from Lily# (docs/daw-link-design.md §4 — DAW-led playback): every part of
+    /// the score as its notes in quarter notes, with the tempo map the DAW is made to run by
+    /// (<see cref="LinkSong"/>). The open document as it stands (its unsaved edits, its <c>using</c>s),
+    /// else the file on the disk — the export's own reading (<c>ExportTreeOf</c>).
+    /// </summary>
+    [JsonRpcMethod("lilysharp/link/song", UseSingleObjectParameterDeserialization = true)]
+    public Task<LinkSong> GetLinkSongAsync(LinkSongParams @params, CancellationToken token)
+        => OffDispatch(() => GetLinkSong(@params), token);
+
+    public LinkSong GetLinkSong(LinkSongParams @params)
+    {
+        if (ExportTreeOf(@params.TextDocument, @params.Path, out var tree, out _) is { } problem)
+            return new LinkSong { Error = problem };
+        RenderSpec? score;
+        try { score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName); }
+        catch (Exception ex) { return new LinkSong { Error = ex.Message }; }
+        return LinkSong.Of(tree, score, @params.Extras);
+    }
+
+    /// <summary>
     /// The mix a score is heard with, alone (owner's request 2026-11-28: a step key held on a
     /// mix row's value spins its number, and the mixer's fader must follow it): the same
     /// <see cref="ScorePlayback.MixOf"/> the playback's answer carries, without the export —

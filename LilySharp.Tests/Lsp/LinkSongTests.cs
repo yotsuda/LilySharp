@@ -1,0 +1,152 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System;
+using System.IO;
+using System.Linq;
+using LilySharp.Core.Midi;
+using LilySharp.Core.Playback;
+using LilySharp.Core.Svg.Collector;
+using LilySharp.Core.Syntax;
+using LilySharp.Lsp;
+using LilySharp.Lsp.Protocol;
+using Xunit;
+
+namespace LilySharp.Tests.Lsp;
+
+/// <summary>
+/// The song a DAW plays from Lily# (docs/daw-link-design.md §4, step L0): every part in quarter notes
+/// — the written .mid's notes, channels and sounds — with the tempo map the DAW is made to run by, and
+/// its key; <c>lilysharp/link/song</c> for the open document or a file on the disk.
+/// </summary>
+[Trait("Category", "Unit")]
+public class LinkSongTests
+{
+    private const string Song =
+        "octave absolute\ntempo 4 = 120\ntime 4/4\n"
+        + "part lead { instrument flute  midiChannel 5 }\npart bass { instrument bass }\npart spare { instrument violin }\n"
+        + "section A { lead { c''4 d'' e'' f''@fermata | g''1 | } bass { c,2 g,, | c,1 | } spare { c'1 | c'1 | } }\n"
+        + "section B { lead { tempo 4 = 90 e''2 d'' | c''1 | } bass { c,1 | c,1 | } spare { c'1 | c'1 | } }\n"
+        + "form { A B A }\nscore { staff lead  staff bass }\n";
+
+    private static (SyntaxTree Tree, RenderSpec? Spec) Parse(string source)
+    {
+        var tree = SyntaxTree.Parse(source);
+        Assert.False(tree.HasErrors, string.Join("\n", tree.Diagnostics));
+        return (tree, RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), null));
+    }
+
+    [Fact]
+    public void EachPart_IsTheMidsTrack_InQuarterNotes()
+    {
+        var (tree, spec) = Parse(Song);
+        var song = LinkSong.Of(tree, spec);
+        Assert.Null(song.Error);
+        var midi = new MidiExporter { Form = spec?.Form, Score = spec }.Export(tree);
+        int tpq = midi.TicksPerQuarterNote;
+        // The score's two parts, not the spare (not in the score), in the export's order.
+        Assert.Equal(["lead", "bass"], song.Parts.Select(p => p.Name));
+        foreach (var part in song.Parts)
+        {
+            var track = midi.Tracks.Single(t => t.Name == part.Name);
+            Assert.Equal(track.Channel, part.Channel);
+            Assert.Equal(track.Program, part.Program);
+            Assert.True(part.InScore);
+            Assert.Equal(track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch).Select(n => ((double)n.StartTick / tpq, (double)n.DurationTicks / tpq, n.Pitch, n.Velocity)),
+                part.Notes.Select(n => (n.Q, n.Len, n.Key, n.Vel)));
+        }
+        // The lead names channel 5: channel 4, 0-based; the bass takes the first free one.
+        Assert.Equal(4, song.Parts[0].Channel);
+        Assert.All(song.Parts[0].Notes, n => Assert.Equal(4, n.Ch));
+        Assert.Equal(0, song.Parts[1].Channel);
+        // A B A, the repeats played out: 6 bars of 4 quarters; the lead's first note of the second A at 16.
+        Assert.Equal(24, song.End);
+        Assert.Contains(song.Parts[0].Notes, n => n.Q == 16 && n.Key == 72);
+    }
+
+    [Fact]
+    public void TheTempoMap_IsTheDawsOwn_AndItsKeyFollowsTheTempoAlone()
+    {
+        var (tree, spec) = Parse(Song);
+        var song = LinkSong.Of(tree, spec);
+        var midi = new MidiExporter { Form = spec?.Form, Score = spec }.Export(tree);
+        var map = TempoMapForDaw.Of(midi, tree.GetRoot(), spec).Tracks[0];
+        Assert.Equal(map.TempoChanges.Count, song.Tempo.Length);
+        Assert.Equal(120, song.Tempo[0].Bpm);
+        // (a tempo goes through MIDI's microseconds a quarter: 90 is 666667 µs, 90.00009 back — as a DAW reads it too)
+        Assert.Contains(song.Tempo, t => t.Q == 8 && Math.Abs(t.Bpm - 90) < 0.001);   // B's written 90
+        Assert.Contains(song.Tempo, t => t.Q == 3 && Math.Abs(t.Bpm - 80) < 0.001);   // the fermata's hold (120 × 2/3)
+        Assert.Equal([(0.0, 4, 4)], song.Meters.Select(m => (m.Q, m.Num, m.Den)));
+        Assert.Equal(["A", "B", "A", TempoMapForDaw.EndMarker], song.Markers.Select(m => m.Name));
+        Assert.Matches("^[0-9a-f]{16}$", song.TempoKey);
+        // A note changed: the same key. A tempo changed: another.
+        var (t1, s1) = Parse(Song.Replace("g''1 |", "a''1 |"));
+        var other = LinkSong.Of(t1, s1);
+        Assert.NotEqual(song.Parts[0].Notes.Select(n => n.Key), other.Parts[0].Notes.Select(n => n.Key));
+        Assert.Equal(song.TempoKey, other.TempoKey);
+        var (t2, s2) = Parse(Song.Replace("tempo 4 = 90", "tempo 4 = 100"));
+        Assert.NotEqual(song.TempoKey, LinkSong.Of(t2, s2).TempoKey);
+    }
+
+    [Fact]
+    public void ThePartsTheScoreDoesNotSound_GoWhenAskedFor()
+    {
+        var (tree, spec) = Parse(Song);
+        var song = LinkSong.Of(tree, spec, extras: true);
+        Assert.Equal(["lead", "bass", "spare"], song.Parts.Select(p => p.Name));
+        Assert.False(song.Parts[2].InScore);
+        Assert.NotEmpty(song.Parts[2].Notes);
+    }
+
+    [Fact]
+    public void AScoreWithErrors_IsAnError_NotAnException()
+    {
+        var song = LinkSong.Of(SyntaxTree.Parse("part p { }\nsection A { p { c'4 d' | } \n"), null);
+        Assert.NotNull(song.Error);
+        Assert.Empty(song.Parts);
+    }
+
+    private static readonly Uri DocUri = new("file:///link.lys");
+
+    /// <summary>The request: the open document as it stands; a file on the disk when none is open.</summary>
+    [Fact]
+    public void TheRequest_ReadsTheOpenDocument_OrTheFile()
+    {
+        var server = new LilySharpLanguageServer(Stream.Null, Stream.Null);
+        server.DidOpen(new DidOpenTextDocumentParams
+        {
+            TextDocument = new TextDocumentItem { Uri = DocUri, Text = Song, LanguageId = "lilysharp", Version = 1 },
+        });
+        var open = server.GetLinkSong(new LinkSongParams { TextDocument = new TextDocumentIdentifier { Uri = DocUri } });
+        Assert.Null(open.Error);
+        Assert.Equal(["lead", "bass"], open.Parts.Select(p => p.Name));
+
+        string path = Path.Combine(Path.GetTempPath(), $"lys-link-{Guid.NewGuid():N}.lys");
+        try
+        {
+            File.WriteAllText(path, Song);
+            var onDisk = server.GetLinkSong(new LinkSongParams { Path = path, Extras = true });
+            Assert.Null(onDisk.Error);
+            Assert.Equal(3, onDisk.Parts.Length);
+            Assert.Equal(open.TempoKey, onDisk.TempoKey);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+        Assert.NotNull(server.GetLinkSong(new LinkSongParams { Path = @"C:\nowhere\none.lys" }).Error);
+    }
+}
