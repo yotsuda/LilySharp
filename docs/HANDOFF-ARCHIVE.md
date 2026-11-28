@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1406セッションの経緯
+
+### 1.1 第1406セッション（2026-11-28・YT-DELL2）
+
+base `3d2fb95de`。開始時 full 18582 / 0 / skip 2 / 18584。終了時 18603 / 0 / 2 / 18605。
+- `af57b8ee9`: leftovers の未測定（第1264: `%` の小節の印）を測って出た欠陥。`lysc import` は `<measure-repeat>` を読まず、`%` の小節を書き下して戻した＝ページが 1 回だけ刷る印が繰り返しごとに付いた → `%`／`%N` として読む（`ImportMeasure.PercentBars`・`LysWriter.PercentSpan`）。書けない形（複数声部・section の境・小節頭の変更・弱起）は書き下す。網 `MusicXmlPercentImportTests`。探りと残りは Lab `p1406/pc`・leftovers の第1406 の節。
+- 測って欠陥なし: 2 声部目の線の終わりの往復（第1259 の残り・Lab `p1406/v`）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1405セッションの経緯
 
 ### 1.1 第1405セッション（2026-11-28・YT-DELL2）
