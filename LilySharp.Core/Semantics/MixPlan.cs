@@ -185,7 +185,19 @@ public static class MixPlanReader
     internal readonly record struct Problem(TextSpan Span, string Code, string Message, bool IsError);
 
     /// <summary>One row as read: the line, where its name stands, and what the row sets.</summary>
-    internal readonly record struct Row(MixLine Line, TextSpan Span, MixStrip Strip);
+    internal readonly record struct Row(MixLine Line, TextSpan Span, MixStrip Strip)
+    {
+        /// <summary>Where the row's <c>volume</c> VALUE stands (the last, when it writes two) — a
+        /// value that could not be read too; an empty span after the key when the key has none.
+        /// Null when the row writes no volume. What an editor rewrites (<c>Editing.MixEditor</c>).</summary>
+        public TextSpan? VolumeValue { get; init; }
+
+        /// <summary>Where the row's <c>pan</c> value stands, as <see cref="VolumeValue"/>.</summary>
+        public TextSpan? PanValue { get; init; }
+
+        /// <summary>Where the row's last word ends: a setting added to the row goes here.</summary>
+        public int End { get; init; }
+    }
 
     private static readonly Regex VolumeValue = new(@"^([+-]?)(\d+(?:\.\d+)?)dB$", RegexOptions.CultureInvariant);
     private static readonly Regex PanValue = new(@"^(\d+)([LR])$", RegexOptions.CultureInvariant);
@@ -271,13 +283,18 @@ public static class MixPlanReader
 
             var strip = new MixStrip();
             bool any = false;
+            TextSpan? volumeAt = null, panAt = null;
+            int rowEnd = words[i - 1].Span.End;
             while (i < words.Count && IsSetting(words[i].Text))
             {
                 var key = words[i];
                 i++;
                 any = true;
+                rowEnd = key.Span.End;
                 if (i >= words.Count || IsSetting(words[i].Text))
                 {
+                    // (no value: where one would stand)
+                    if (key.Text == VolumeKey) volumeAt = new TextSpan(key.Span.End, 0); else panAt = new TextSpan(key.Span.End, 0);
                     found.Add(new Problem(key.Span, DiagnosticCodes.MixSettingBadValue,
                         key.Text == VolumeKey
                             ? "'volume' takes a level in dB, glued to its unit: volume -3dB, volume +2dB, volume 0dB."
@@ -287,6 +304,8 @@ public static class MixPlanReader
                 }
                 var value = words[i];
                 i++;
+                rowEnd = value.Span.End;
+                if (key.Text == VolumeKey) volumeAt = value.Span; else panAt = value.Span;
                 double? read = key.Text == VolumeKey ? ReadVolume(value, found) : ReadPan(value, found);
                 if (read is not { } v)
                     continue;
@@ -300,7 +319,7 @@ public static class MixPlanReader
                 found.Add(new Problem(span, DiagnosticCodes.MixRowBadWord,
                     $"The row '{line}' sets nothing. A row is a line and its settings: {line} volume -3dB pan 20L.",
                     IsError: false));
-            rows.Add(new Row(line, span, strip));
+            rows.Add(new Row(line, span, strip) { VolumeValue = volumeAt, PanValue = panAt, End = rowEnd });
         }
         return rows;
     }
@@ -441,7 +460,33 @@ public static class MixPlanReader
     public static string? TrackOf(MixLine line) => line.Kind switch
     {
         MixLineKind.Part or MixLineKind.Voice => line.Name,
-        MixLineKind.Chords => line.Name + " (chords)",
+        MixLineKind.Chords => line.Name + ChordsTrackTail,
         _ => null,
     };
+
+    private const string ChordsTrackTail = " (chords)";
+
+    /// <summary><see cref="TrackOf"/> read backwards — the line a mixer's strip is: a
+    /// <paramref name="kind"/> (<c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c>,
+    /// <c>master</c>, as a playback's answer spells them) and, for the first three, the track's
+    /// name (a part's strip whose track ends in <c> (chords)</c> is that chord track's; none is
+    /// the unnamed one's). Null for a kind no mix has.</summary>
+    public static MixLine? LineOf(string? kind, string? track)
+    {
+        bool none = string.IsNullOrEmpty(track);
+        return kind switch
+        {
+            "master" => MixLine.Master,
+            "recording" => MixLine.Recording,
+            "voice" => new MixLine(MixLineKind.Voice, none ? SyntaxFacts.UnnamedPartName : track!),
+            "chords" when none => new MixLine(MixLineKind.Chords, SyntaxFacts.UnnamedChordsName),
+            "chords" => new MixLine(MixLineKind.Chords,
+                track!.EndsWith(ChordsTrackTail, StringComparison.Ordinal) ? track[..^ChordsTrackTail.Length] : track),
+            "part" when none => new MixLine(MixLineKind.Part, SyntaxFacts.UnnamedPartName),
+            "part" when track!.EndsWith(ChordsTrackTail, StringComparison.Ordinal)
+                => new MixLine(MixLineKind.Chords, track[..^ChordsTrackTail.Length]),
+            "part" => new MixLine(MixLineKind.Part, track!),
+            _ => null,
+        };
+    }
 }

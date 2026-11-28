@@ -1216,6 +1216,32 @@ public sealed class MixDeclarationSyntax : SyntaxNode
         }
     }
 
+    /// <summary>The block's <c>{</c>, or null for the blockless form.</summary>
+    public SyntaxTokenNode? OpenBraceToken =>
+        IsBlock ? (SyntaxTokenNode)GetChild(NameToken != null ? 2 : 1)! : null;
+
+    /// <summary>The <c>}</c> that closes the block, or null: the blockless form, or a block the
+    /// writer has not closed yet.</summary>
+    public SyntaxTokenNode? CloseBraceToken
+    {
+        get
+        {
+            if (!IsBlock)
+                return null;
+            int depth = 0;
+            for (int i = (NameToken != null ? 2 : 1) + 1; i < SlotCount; i++)
+            {
+                if (GetChild(i) is not SyntaxTokenNode token)
+                    continue;
+                if (token.Kind == SyntaxKind.OpenBrace)
+                    depth++;
+                else if (token.Kind == SyntaxKind.CloseBrace && depth-- == 0)
+                    return token.Text.Length > 0 ? token : null;    // (a missing one the parser put in has no text)
+            }
+            return null;
+        }
+    }
+
     /// <summary>One word of the block as written: a run of tokens with nothing between them.</summary>
     /// <param name="Text">The run's text (<c>melody</c>, <c>-3dB</c>, <c>20L</c>).</param>
     /// <param name="Span">Where it stands.</param>

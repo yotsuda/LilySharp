@@ -658,6 +658,44 @@ public class PlaybackMix
     public PlaybackMixLine[] Lines { get; set; } = [];
 }
 
+/// <summary>lilysharp/mixEdit: a line's volume and place to write into the file's <c>mix</c>
+/// (docs/mix-engine-design.md §4.2). A setting left null is not written.</summary>
+public class MixEditParams
+{
+    public TextDocumentIdentifier TextDocument { get; set; } = null!;
+    /// <summary>The score the preview shows (<see cref="PlaybackParams.RenderName"/>): its mix is the one written.</summary>
+    public string? RenderName { get; set; }
+    /// <summary>The named mix heard in place of the score's own (<see cref="PlaybackParams.MixName"/>): then that one is written.</summary>
+    public string? MixName { get; set; }
+    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
+    public string Kind { get; set; } = "";
+    /// <summary>A part's line by its name among <see cref="PlaybackResponse.Parts"/> (a chord
+    /// track's ends in <c> (chords)</c>), a voice's by the part it sings; none for the recording
+    /// and the master.</summary>
+    public string? Track { get; set; }
+    /// <summary>The fader, in dB (<c>MixPlan.MinDb</c> to <c>MixPlan.MaxDb</c>; written to a tenth).</summary>
+    public double? Volume { get; set; }
+    /// <summary>The place: -1 left, 0 the middle, 1 right (written as 1-100 L or R, or C).</summary>
+    public double? Pan { get; set; }
+}
+
+/// <summary>One edit of lilysharp/mixEdit: <see cref="NewText"/> in place of <c>[Start, End)</c>.</summary>
+public class MixEditEdit
+{
+    public int Start { get; set; }
+    public int End { get; set; }
+    public string NewText { get; set; } = "";
+}
+
+/// <summary>The edits of lilysharp/mixEdit (<see cref="LilySharp.Core.Editing.MixEditor"/>) for
+/// the document at <see cref="Version"/>, or why there are none.</summary>
+public class MixEditResponse
+{
+    public MixEditEdit[] Edits { get; set; } = [];
+    public string? Error { get; set; }
+    public int Version { get; set; }
+}
+
 /// <summary>Response for the lilysharp/playback request.</summary>
 public class PlaybackResponse
 {

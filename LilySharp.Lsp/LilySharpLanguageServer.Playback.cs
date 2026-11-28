@@ -372,6 +372,46 @@ public sealed partial class LilySharpLanguageServer
         };
     }
 
+    /// <summary>
+    /// A line's volume and place written into the file's <c>mix</c> — the preview's fader and pan
+    /// are the text's (docs/mix-engine-design.md §4.2). The edits are
+    /// <see cref="LilySharp.Core.Editing.MixEditor"/>'s, in the document's own offsets.
+    /// </summary>
+    [JsonRpcMethod("lilysharp/mixEdit", UseSingleObjectParameterDeserialization = true)]
+    public Task<MixEditResponse> MixEditAsync(MixEditParams @params, CancellationToken token)
+        => OffDispatch(() => MixEdit(@params), token);
+
+    public MixEditResponse MixEdit(MixEditParams @params)
+    {
+        var doc = _documentManager.GetDocument(@params.TextDocument.Uri);
+        if (doc == null)
+            return new MixEditResponse { Error = DocumentNotFound };
+        try
+        {
+            if (LilySharp.Core.Semantics.MixPlanReader.LineOf(@params.Kind, @params.Track) is not { } line)
+                return new MixEditResponse { Error = $"'{@params.Kind}' is no line of a mix", Version = doc.Version };
+            // The tree the piece is played from (its `using`s read): the mix a score names may be
+            // written in a file this one includes. The document's text is that tree's prefix, so
+            // an edit inside it is the document's own — one past it is another file's.
+            var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
+            var score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName);
+            var result = LilySharp.Core.Editing.MixEditor.Set(tree, score, @params.MixName, line, @params.Volume, @params.Pan);
+            if (result.Error != null)
+                return new MixEditResponse { Error = result.Error, Version = doc.Version };
+            if (result.Edits.Any(e => e.End > doc.Text.Length))
+                return new MixEditResponse { Error = "The mix is written in a file this one includes: change it there.", Version = doc.Version };
+            return new MixEditResponse
+            {
+                Edits = [.. result.Edits.Select(e => new MixEditEdit { Start = e.Start, End = e.End, NewText = e.NewText })],
+                Version = doc.Version,
+            };
+        }
+        catch (Exception ex)
+        {
+            return new MixEditResponse { Error = ex.Message, Version = doc.Version };
+        }
+    }
+
     /// <summary>The note events of one score (null: a file with no <c>score</c> block — its
     /// primary form, every part), as <see cref="PlaybackOf(SyntaxTree, string?)"/> gives them
     /// for the score it chooses. The WAV the editor renders asks for each score it writes
