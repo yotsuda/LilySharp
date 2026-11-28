@@ -99,7 +99,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
 - **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で m4a を鳴らす）＝`f0293ac2c`**（AudioToolbox・Mac で未実行＝CI の `macos-recording` と MANUAL-CHECKS）。
-- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の項目）。**第1423: mix には必ず名前・`(Default)` は保存しない・New… は Save／Duplicate（オーナー決定 2026-11-28・同 §4.8）＝実装済み。名前つきを選んでいるときの Duplicate は Claude の案＝オーナーの返事待ち（違えばそこだけ差し替える）。** **次**: 同 §6 の 6＝インサートとリバーブ。設計は同 §8（段取り §8.6）: 6a（自前の Worklet）は第1423 で済み・6b は DSP まで入った・訊かずに進められるのは 6d（歌声と録音を Worklet の入力へ）。**オーナー待ち＝同 §7 の 10〜13**（文法・既定の音＝Lab `p1422/reverb/ear/` の WAV を聴いて）＝6c と 6b の後半はその後。小さい残りは同 §4.7 の「未」。
+- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の項目）。**第1423: mix には必ず名前・Save／Duplicate（同 §4.8）＝実装済み・Duplicate の形はオーナーの返事待ち。** **次**: 同 §6 の 6（設計 §8）: 6a は済み・6b は DSP まで・訊かずに進められるのは 6d。**オーナー待ち＝同 §7 の 10〜13**（文法・既定の音＝Lab `p1422/reverb/ear/` の WAV を聴いて）＝6c と 6b の後半はその後。小さい残りは同 §4.7 の「未」。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
@@ -156,11 +156,10 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1423セッション（2026-11-28・YT-DELL2）
 
-base `da81a9993`。開始時 full 18815 / 0 / skip 2 / 18817。拡張の `npm test` 1479 本（+20）。依頼の `open` は 0。
-- 6a＝プレビューのシンセを自前の Worklet に（`c0ac0a1c5`・`mix-engine-design.md` §8.6「入ったもの（第1423）」）。spessasynth_lib は外した。ヘッドレスの Edge で前後が同じ値（Lab `p1423/browser`）。実物の VS Code は未。
-- 便の途中のオーナー決定＝mix には必ず名前（同 §4.8）: 名前なしの `mix { }` は LYS9211・ファイルの既定の mix は無い・`(Default)` のフェーダーはページが持つ一時の値・Save（`mix1`…を書いて score に名指させる）と Duplicate（`stage2`…の写しを試聴にする）。終了時 full 18840 / 0 / skip 2 / 18842（網 +25）・`npm test` 1483 本。毒は C# 14 本・TS 29 本とも赤（Lab `p1423/poisons-cs.ps1`・`poisons-ts.ps1`）。補助 2 本（C# の網・公開文書）を使った。
-- ⚠️ 毒の台本の罠をまた踏んだ: `,@('a', 'b' + $nl + 'c', 'd')` は `,` が先に結ぶ＝2 行の毒が別の置換になり緑に見えた（式は `( )` で包む。CLAUDE-OPERATIONS §1 の既知の項）。⚠️ 補助のコンソールが `LilySharp.Tests\bin` の Core.dll を掴んだまま残り、次のビルドが MSB3027 で落ちた（ビルドの出力に pid が出る＝その pwsh を止める）。
-- ⚠️ `completion-typing.json` の `Sites` と、`CollectDefinitionsFoldTests`・`NamedBlockReferenceTests`・`OctaveModeTests`・`TopLevelMusicRejectedTests` には名前なしの `mix {` が残っている（緑。ブロックは読まれるので補完は答える）。site の `*.html`（生成物・git 管理外）は作り直しで直る。RULES.md は §5.1 だけ読んだ。
+base `da81a9993`。開始時 full 18815 / 0 / skip 2 / 18817。拡張の `npm test` 1483 本（+24）。依頼の `open` は 0。
+- 6a＝プレビューのシンセを自前の Worklet に（`c0ac0a1c5`・`mix-engine-design.md` §8.6）。ヘッドレスの Edge で前後が同じ値（Lab `p1423/browser`）。実物の VS Code は未。
+- 便の途中のオーナー決定＝mix には必ず名前（`e604078e7`・同 §4.8）。終了時 full 18840 / 0 / skip 2 / 18842（網 +25）。毒は C# 14 本・TS 29 本とも赤（Lab `p1423/poisons-*.ps1`）。
+- ⚠️ 名前なしの `mix {` が残る網（緑）: `completion-typing.json` の `Sites` ほか 4 本。
 
 ## 以下は第1422セッションの経緯
 
