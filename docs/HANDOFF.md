@@ -99,7 +99,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
 - **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で m4a を鳴らす）＝`f0293ac2c`**（AudioToolbox・Mac で未実行＝CI の `macos-recording` と MANUAL-CHECKS）。
-- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: 設計メモだけで実装は 0。VST を作らない決定は覆った（同 §0・§5）。**次**: 同 §7 の問いにオーナーが答えてから、§6 の段 1。
+- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: §6 の段 1（mixCore・書き出しがそれを通る・音は同じ）は第1413 で済み。`mix <name> { }` の文法と画面の案は同 §4（オーナーの指示 2026-11-28）。VST を作らない決定は覆った（同 §0・§5）。**次**: 同 §7・§4.3 の問いにオーナーが答えてから段 2（プレビューを自前の Worklet に・フェーダーを音量に）。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
@@ -154,21 +154,21 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1413セッション（2026-11-28・YT-DELL2）
+
+base `7fb09d2ea`。開始時 full 18657 / 1 / skip 2 / 18660・終了時も同じ数（赤はどちらも揺れる `ScoreVideoShapeTests` の別の 1 本ずつ＝単独では 4/4 緑）。
+- 段 1（`docs/mix-engine-design.md` §6）: `editors/vscode/src/mixCore.ts`（線・ストリップ・`mixBlock`）。`renderNotes` は線を出すシンセ（`processSplit`）を mixCore で混ぜる（`ChannelMix`・無ければ全部 unity）。ステムは今のまま。網 `test/mixCore.test.ts`・毒 3 本赤。本物のシンセで前後の差 −124.1 dB（Lab `p1413/null`）。実物の VS Code では未実行。C# は変えていない。
+- `mix <name> { }` の文法と画面の案を設計メモ §4 に（オーナーの指示）。
+- 次: オーナーの答え（設計メモ §7・§4.3）→ 段 2。
+
+## 以下は第1412セッションの経緯
+
 ### 1.1 第1412セッション（2026-11-28・YT-DELL2）
 
 base `8afaa1cbf`。開始時 full 18658 / 0 / skip 2 / 18660。終了時 18657 / 1 / 2 / 18660（赤は字数の網 `TheHandoffStaysReadable`＝語りを縮め、その網だけ回し直して緑）。コードは変えていない（調査と設計メモだけ）。
 - オーナー決定（2026-11-28）: DAW の機能を足していく・最終の狙いは音楽ソフトウェアを 1 つにまとめるプラットフォーム・**VST を作らない決定（2026-10-18）は覆す**。全部 `docs/mix-engine-design.md`（§0 決定・§1 今の音の経路・§2 実験・§3 設計・§5 プラグイン・§6 段取り・§7 訊くこと）。`playback-design.md` §6 に 1 行。
 - 調べた事実と実験（Lab `p1412/split/split.mjs`）は同 §1・§2: シンセはもう 1 つで、散らばっているのは混ぜる側。spessasynth_core は 24 パートを 1 本ずつ出せ、和は元の音と一致する。
 - 次: オーナーの答え（設計メモ §7 の 1〜4）。段 1（mixCore と書き出しの差し替え・音は変えない）から。
-
-## 以下は第1411セッションの経緯
-
-### 1.1 第1411セッション（2026-11-28・YT-DELL2）
-
-base `5a7dd8361`。開始時 full 18654 / 1 / skip 2 / 18657（赤 1 は下の揺れ）。終了時 18658 / 0 / 2 / 18660。
-- `95efefc67`: 開始時の赤＝`KeystrokeSideWorkTests` の include への書き込みが共有違反（今日の full 5 回のうち 2 回）。原因は製品: `IncludeFiles.Read` の `File.ReadAllText` は `FileShare.Read`＝サーバが include を読む間、その保存が落ちる。→ `FileShare.ReadWrite | Delete` で読む（`ReadSharing`）。網 `IncludeFilesTests.AFileOpenForWriting_…`・毒 1 本赤。両 CHANGELOG に `[editor]` の 1 項。
-- 第1410 の残りを測った（Lab `p1411/cs`）: condensedStaff が相手の届かない小節・空の小節・`R1` の隣の `%` を書き下すのは欠陥ではない（何も隠さない側）。combinedStaff は同じ規則で正しい＝網 2 行（`VoiceSpanPercentTests.OnACombinedStaff_…`）。
-- 次: leftovers の「見つけて残したもの」の未測定の形から。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
 
 ## 2. 開いている作業
 

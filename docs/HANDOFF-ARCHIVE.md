@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1411セッションの経緯
+
+### 1.1 第1411セッション（2026-11-28・YT-DELL2）
+
+base `5a7dd8361`。開始時 full 18654 / 1 / skip 2 / 18657（赤 1 は下の揺れ）。終了時 18658 / 0 / 2 / 18660。
+- `95efefc67`: 開始時の赤＝`KeystrokeSideWorkTests` の include への書き込みが共有違反（今日の full 5 回のうち 2 回）。原因は製品: `IncludeFiles.Read` の `File.ReadAllText` は `FileShare.Read`＝サーバが include を読む間、その保存が落ちる。→ `FileShare.ReadWrite | Delete` で読む（`ReadSharing`）。網 `IncludeFilesTests.AFileOpenForWriting_…`・毒 1 本赤。両 CHANGELOG に `[editor]` の 1 項。
+- 第1410 の残りを測った（Lab `p1411/cs`）: condensedStaff が相手の届かない小節・空の小節・`R1` の隣の `%` を書き下すのは欠陥ではない（何も隠さない側）。combinedStaff は同じ規則で正しい＝網 2 行（`VoiceSpanPercentTests.OnACombinedStaff_…`）。
+- 次: leftovers の「見つけて残したもの」の未測定の形から。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
+
 ## 以下は第1410セッションの経緯
 
 ### 1.1 第1410セッション（2026-11-28・YT-DELL2）
