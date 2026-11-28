@@ -175,9 +175,9 @@ $refPages = [ordered]@{
                               Desc = 'The Lily# language: parts, phrases, sections, lyrics, chord rows, forms and repeats, and using other files.'
                               Lead = 'How a piece is put together: who plays, in which sections, in what order.' }
     'ref-output.html'    = @{ Title = 'Lily# reference — output'
-                              Sub = 'Reference — output: scores, tablature, paper, fonts and layout'
-                              Desc = 'The Lily# language: scores and staves, tablature, paper and fonts, layout switches, and overrides.'
-                              Lead = 'What is printed: scores and their staves, the page, the faces, the switches.' }
+                              Sub = 'Reference — output: scores, tablature, paper, fonts, layout and mix'
+                              Desc = 'The Lily# language: scores and staves, tablature, paper and fonts, layout switches, the mix, and overrides.'
+                              Lead = 'What is printed, and how it sounds: scores and their staves, the page, the faces, the switches, the mix.' }
     'ref-lookup.html'    = @{ Title = 'Lily# reference — look-up'
                               Sub = 'Reference — look-up: reserved words, diagnostics, LilyPond'
                               Desc = 'Lily# look-up tables: reserved words, diagnostics, coming from LilyPond, and the rough edges.'

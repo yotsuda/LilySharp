@@ -110,6 +110,13 @@ public class CompletionTypingAuditTests
         ("layout", "#layout { ▮ }\n" + Plain, null),
         ("paper", "#paper { ▮ }\n" + Plain, null),
         ("fonts", "#fonts { ▮ }\n" + Plain, null),
+        ("mix", "#mix { ▮ }\n" + Plain, null),
+        ("mix-top", "#mix ▮\n" + Plain, " "),
+        ("mix-volume", "#mix { p volume ▮ }\n" + Plain, " "),
+        ("mix-pan", "#mix stage { b pan ▮ }\n" + Plain, " "),
+        ("mix-voice", "#mix { voice ▮ }\n" + Plain, " "),
+        ("score-mix-rows", "#mix stage { p volume 0dB }\n" + At("score { staff p  staff b }", "score { mix stage { ▮ } }"), null),
+        ("score-mix", "#mix stage { p volume 0dB }\n" + At("score { staff p  staff b }", "score { mix ▮ }"), " "),
         ("chords-body", "#" + At("chords prog { section A { C1 | } }", "chords prog { section A { C1 | ▮ } }"), " "),
         ("chords-for", "#" + At("chords prog {", "chords prog for ▮ {"), " "),
         ("lyrics-sings", "#" + At("score { staff p  staff b }", "score { staff p  lyrics words sings ▮ }"), " "),
@@ -120,7 +127,7 @@ public class CompletionTypingAuditTests
     /// <summary>The places whose words take a value or an argument after them: each word, and a
     /// space (or for an annotation a '('), is another place.</summary>
     private static readonly HashSet<string> Deepened =
-        ["music", "music-at", "top", "part-body", "layout", "paper", "fonts", "section-head", "score-body"];
+        ["music", "music-at", "top", "part-body", "layout", "paper", "fonts", "mix", "section-head", "score-body"];
 
     // VS Code's default word definition.
     private static readonly Regex DefaultWord = new(@"(-?\d*\.\d\w*)|([^`~!@#$%^&*()\-=+\[{\]}\\|;:'"",.<>/?\s]+)");

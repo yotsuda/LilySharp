@@ -14,6 +14,7 @@
         { "include": "#fonts-block" },
         { "include": "#paper-block" },
         { "include": "#layout-block" },
+        { "include": "#mix-block" },
         { "include": "#capo-directive" },
         { "include": "#language-directive" },
         { "include": "#singer-line-part-first" },
@@ -511,6 +512,47 @@
                     "comment": "`every`'s count, and voltaBracket's.",
                     "name": "constant.numeric.lilysharp",
                     "match": "\\b\\d+\\b"
+                }
+            ]
+        },
+        "mix-block": {
+            "comment": "`mix { melody volume -3dB pan 20L }`, `mix stage { … }`, and in a score `mix stage { bass volume +6dB }` (Semantics.MixPlanReader; docs/mix-engine-design.md §4). A begin/end region, as #chord-shapes-block is: nothing outside knows its words, and nothing of the music's may paint inside it — a level is not a number and a word (`-3dB`), a place is not a duration (`20L`), `C` is no pitch. `mix` is not a reserved word (a part may be named mix, a singer's setting is `mix.NAME`), so the rule needs the brace and refuses a part's header (`part mix {`); a part of that name in a section (`mix { c4 d }`) is taken for a mix here and repainted by the language server's semantic tokens, which know the place. The settings and their values are read together, the #layout-block device; EditorColouringTests holds the words to MixPlanReader's. A row's part and track names stay plain here: the semantic tokens paint the ones that resolve.",
+            "begin": "(?<!part )(?<!part\\t)\\b(mix)(?:[ \\t]+([A-Za-z_][A-Za-z0-9_-]*))?\\s*(\\{)",
+            "beginCaptures": {
+                "1": { "name": "keyword.other.lilysharp" },
+                "2": { "name": "entity.name.section.lilysharp" },
+                "3": { "name": "punctuation.definition.block.lilysharp" }
+            },
+            "end": "\\}",
+            "endCaptures": {
+                "0": { "name": "punctuation.definition.block.lilysharp" }
+            },
+            "patterns": [
+                { "include": "#comments" },
+                { "include": "#strings" },
+                {
+                    "match": "(?<![^\\s{}])(volume)[ \\t]+([+-]?\\d+(?:\\.\\d+)?dB)(?![^\\s{}])",
+                    "captures": {
+                        "1": { "name": "keyword.other.layout-key.lilysharp" },
+                        "2": { "name": "constant.numeric.lilysharp" }
+                    }
+                },
+                {
+                    "match": "(?<![^\\s{}])(pan)[ \\t]+(\\d+[LR]|C)(?![^\\s{}])",
+                    "captures": {
+                        "1": { "name": "keyword.other.layout-key.lilysharp" },
+                        "2": { "name": "constant.numeric.lilysharp" }
+                    }
+                },
+                {
+                    "comment": "A setting still gets its colour while the writer has typed it and not yet its value.",
+                    "name": "keyword.other.layout-key.lilysharp",
+                    "match": "(?<![^\\s{}])(volume|pan)(?![^\\s{}])"
+                },
+                {
+                    "comment": "The lines that are words of the language; a part's name is the writer's.",
+                    "name": "keyword.other.lilysharp",
+                    "match": "(?<![^\\s{}])(voice|chords|recording|master)(?![^\\s{}])"
                 }
             ]
         },

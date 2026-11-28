@@ -64,6 +64,18 @@ public sealed partial class LilySharpLanguageServer
             };
         }
 
+        // A word of a mix: the block, a row's line, a setting, a level.
+        if (MixWordHover(node, offset) is { } mixWord)
+        {
+            var (wordLine, wordCol) = GetLineAndColumn(doc.Text, mixWord.Start);
+            var (wordEndLine, wordEndCol) = GetLineAndColumn(doc.Text, mixWord.End);
+            return new Hover
+            {
+                Contents = new MarkupContent { Kind = MarkupKind.Markdown, Value = mixWord.Content },
+                Range = new LspRange { Start = new Position(wordLine, wordCol), End = new Position(wordEndLine, wordEndCol) },
+            };
+        }
+
         // An @chord hovers as its diagrams, or with no shape written as the line that says how to
         // add one — checked first, because the mark sits INSIDE a chord (`<c e g>@chord(C)`),
         // which would otherwise answer.

@@ -598,7 +598,9 @@ public class CompletionAuditTests
     public void ScoreBody_ReadsTheCompilersItemList()
     {
         var items = LilySharpLanguageServer.GetScoreBlockCompletions().Items;
-        Assert.Equal(LanguageVocabulary.ScoreItemKeywords, items.Select(i => i.Label));
+        // The compiler's keywords, in its order — then `mix`, the one item whose word is not
+        // reserved (MixEditorWordsTests holds it to the parser).
+        Assert.Equal([.. LanguageVocabulary.ScoreItemKeywords, MixPlanReader.Keyword], items.Select(i => i.Label));
         Assert.True(items.Length >= 15, $"only {items.Length} score items");
         foreach (var item in items)
         {

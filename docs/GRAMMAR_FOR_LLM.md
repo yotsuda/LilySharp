@@ -100,6 +100,10 @@ layout {                 // optional; the score-wide display switches (see the l
   barNumbers lines      // arranged, which bars carry a number, and which notes carry a
   accidentals default   // printed accidental. All three shown at their defaults.
 }
+mix {                    // optional; how loud each line SOUNDS and where it stands (the preview
+  rightHand volume 0dB  // and the exported sound; the page does not read it — see the mix
+  leftHand  volume 0dB  // section below). 0dB is the written level: these rows change nothing.
+}
 
 part rightHand { instrument piano-right }  // declare each part: an instrument preset brings its
 part leftHand  { instrument piano-left }   // clef, sound and range (see "Rules": name the
@@ -261,6 +265,10 @@ score  { staff melody }                         // chart layout
 score parts { layout lp  staff melody }              // this score keeps LilyPond's stacking
 score study { layout lp { barNumbers none }  staff melody }
 ```
+
+**A score's own mix** — the same shape: `mix NAME` references a named top-level
+`mix NAME { … }`, `mix NAME { … }` changes part of it for that score, and `mix { … }` lays rows
+over the file's unnamed mix (see the mix section below).
 
 A staff's display name is a quoted string (`staff flute "Piccolo"`) — a bare word after
 `staff NAME` is always another score item (`staff flute click` is flute's staff plus the
@@ -2256,6 +2264,57 @@ Rules worth knowing before emitting one:
   `paper wide { topMargin 12mm }` inside the score to override part of it. The
   reference replaces the file's unnamed default; a spacing block's unwritten lines
   keep the named block's values.
+
+## Mix (`mix { … }`)
+
+How loud each line SOUNDS and where it stands between the speakers: the preview's sound and
+the exported WAV / MP3 / MP4's. The printed page, a `.mid` file and `lysc wav` do not read it.
+Write one only when asked for a balance (a louder bass, a quieter click, a voice to one side) —
+a file with no mix sounds as written.
+
+```
+part melody { clef treble }
+part bass   { clef bass }
+chords harmony { section A { C | } }
+section A { melody { c'1 | }  bass { c1 | } }
+form { ~A }
+
+mix {                              // the file's mix (unnamed: one a file)
+  melody          volume -3dB  pan 20L     // a ROW: a line, then its settings
+  bass            volume +2dB
+  chords harmony  volume -6dB              // a chord track's sound ('chords' alone: the unnamed track)
+  voice melody    volume +1.5dB            // the voice that SINGS the part melody
+  recording       volume -4dB              // the recording beside the file
+  master          pan C                    // everything together
+}
+mix stage { melody volume 0dB  bass volume -4dB }   // a named mix, for a score to reference
+
+score        { staff melody  staff bass }                    // sounds with the file's mix
+score live   { mix stage  staff melody  staff bass }         // sounds with stage
+score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass louder here
+score loud   { mix { melody volume +3dB }  staff melody }    // the file's mix, its melody louder here
+```
+
+- A line is a PART's name (its instrument; the unnamed part is `part`), `chords NAME`,
+  `voice PART`, `recording` or `master`. It must be a line the file has (LYS9201); a row whose
+  part one score does not play is simply nothing in that score.
+- `volume` is a level in dB **glued to its unit, spelled `dB`**: `0dB` the written level, `-6dB`
+  half, `+6dB` twice (the top of the fader), `-60dB` silence (the bottom). `-3 dB`, `-3db` and a
+  bare `-3` are errors (LYS9203); tenths are kept (`-2.5dB`).
+- `pan` is `1L`–`100L` toward the left, `1R`–`100R` toward the right, or `C` (the middle);
+  glued, capital letter.
+- Rows are cut by their WORDS, not by lines: a word that is no setting opens the next row
+  (`mix { melody volume -3dB  bass pan 20R }` is two rows). So a part named `volume` or `pan`
+  cannot be a row.
+- A named mix stands by itself — a reference to it does not pass through the unnamed one — and
+  a block after a reference changes only the settings it writes. A top-level `mix NAME` needs
+  its block (LYS9208); a score's `mix` needs a name or a block (LYS9209); a reference to no
+  declared mix is LYS9206.
+- `master volume` is the preview's alone (an exported file is set to its own level);
+  `master pan` is heard in both.
+- ⚠️ `mix` is NOT a reserved word (a part may be named `mix`; a singer's setting is `mix.NAME`),
+  and the block's own words — `volume`, `pan`, `recording`, `master` — mean this only inside it.
+  No brace opens inside the block (LYS9202).
 
 ## Layout (`layout { … }`)
 

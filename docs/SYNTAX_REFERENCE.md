@@ -1663,6 +1663,79 @@ replaces the file's unnamed default for that score; a spacing block's unwritten 
 keep the named block's values. One file can then carry a wide conductor page and
 default part pages.
 
+## Mix
+
+How loud each line sounds and where it stands between the speakers — the preview's sound and
+the exported WAV, MP3 and MP4's, written in the file. The printed page does not read it.
+
+```
+part melody { clef treble }
+part bass   { clef bass }
+chords harmony { section A { C | } }
+section A { melody { c'1 | }  bass { c1 | } }
+form { ~A }
+
+mix {
+  melody          volume -3dB  pan 20L
+  bass            volume +2dB
+  chords harmony  volume -6dB
+  voice melody    volume +1.5dB
+  recording       volume -4dB
+  master          pan C
+}
+
+score { chords harmony  staff melody  staff bass }
+```
+
+A **row** is a line and its settings.
+
+| Line | What sounds on it |
+|------|-------------------|
+| `melody` | The part's instrument (the unnamed part is `part`) |
+| `chords harmony` | The chord track's sound (`chords` alone: the unnamed track) |
+| `voice melody` | The voice that sings the part (`voice` alone: the unnamed part's) |
+| `recording` | The recording beside the file |
+| `master` | Everything together |
+
+| Setting | Value |
+|---------|-------|
+| `volume` | The fader, in dB over the written level: `0dB` changes nothing, `-6dB` is half, `+6dB` (the top) twice, `-60dB` (the bottom) is silence. Tenths are kept (`-2.5dB`). |
+| `pan` | The place between the speakers: `1L`–`100L` toward the left, `1R`–`100R` toward the right (`100` is that speaker alone), `C` the middle. |
+
+The unit is glued to its number, as a paper length's is (`-3dB`, `20L`). A setting not written
+leaves the line as it is. Rows are cut by their words, not by lines — a word that is no setting
+opens the next row — so the whole mix may stand on one line: `mix { melody volume -3dB  bass pan 20R }`.
+
+**A named mix is per-score**, the shape of a named `paper` or `layout`:
+
+```
+part melody { clef treble }
+part bass   { clef bass }
+section A { melody { c'1 | }  bass { c1 | } }
+form { ~A }
+
+mix          { melody volume -3dB }               // the file's mix
+mix stage    { melody volume 0dB  bass volume -4dB }
+
+score        { staff melody  staff bass }                    // sounds with the file's mix
+score live   { mix stage  staff melody  staff bass }         // sounds with stage
+score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass louder here
+score loud   { mix { melody volume +3dB }  staff melody }    // the file's mix, its melody louder here
+```
+
+A named mix stands by itself (a reference to it does not pass through the file's unnamed one),
+and a block after a reference changes the settings it writes and leaves the others. A mix is
+shared by the file's scores: a row whose part a score does not play is nothing there, and a
+row naming no line of the file is an error.
+
+The preview's mixer writes these rows — a fader is its line's `volume`, the slider beside it
+its `pan` — and its list tries any of the file's mixes on the score shown. `master volume` is
+the preview's alone (an exported file is set to its own level); `master pan` is heard in both.
+A `.mid` file and `lysc wav` do not read the mix.
+
+`mix` is not a reserved word: a part may be named `mix` (`staff mix` renders it), and a
+singer's setting is still spelled `mix.NAME`.
+
 ## Grace Notes
 
 ```
@@ -2675,7 +2748,8 @@ as if its entries were written at the end of the named block.
 
 The display switches work the same way — `layout { barNumbers every 4 }` in a score, or
 `layout chart` naming a top-level `layout chart { markTempo beside  barNumbers every 4 }`
-block (see *Display switches* under Music Marks).
+block (see *Display switches* under Music Marks). So does the sound: `mix { bass volume +3dB }`
+in a score, or `mix stage` naming a top-level `mix stage { … }` (see *Mix*).
 
 ### Which form a score plays (excerpts)
 

@@ -1,7 +1,7 @@
 # 音のエンジンを 1 つにする・ミキサー・プラグイン（設計メモ）
 
 2026-11-28・第1412。オーナーの目標「音楽ソフトウェアをひとつに統合するプラットフォーム」への最初の土台。
-調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 2 までと、段 3 の 2 つ目まで（`mix` の文法と再生の答え・第1415／エディタが mix を鳴らす・第1416＝§4.4）と、画面の手前の書き戻しの要求（第1417＝§6 の 3）＝その先は案で、§7 がオーナーに訊くこと。
+調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 2 までと、段 3 の 2 つ目まで（`mix` の文法と再生の答え・第1415／エディタが mix を鳴らす・第1416＝§4.4）と、画面（第1417〜第1418＝§4.5）、エディタの言葉と文書（第1419＝§4.6）＝段 3 の 4 まで。その先は案で、§7 がオーナーに訊くこと。
 
 ## 0. オーナー決定（2026-11-28）
 
@@ -186,6 +186,24 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - **未**: 「stage（2 つの score が使用）」の表示。Mix／Listen の見出し（グループの名前は Tempo・Mix・Score・Recording のまま）。mix の削除と名前の変更（テキストで）。
 - **確かめ**: 網（`MixEditorTests`・`ExportRequestTests`・`previewLiveLevels.test.ts`）、毒 18 本赤（Lab `p1418/poisons.ps1`。緑の 1 本は効かない上限の保険）、**実物の VS Code で 16 項目**（Lab `p1418/vscode-e2e`: ページのスクリプトにエラーなし・答えの mix と一覧・フェーダー・選んだ mix への書き込み・Use in This Score・New… と 1 回の元に戻す・断りの文）。⚠️ その試験はページのボタンを押していない（ページの頼みを拡張へ直に渡している）＝見た目と手触りは `MANUAL-CHECKS`「ミキサーが mix を書く」。
 
+### 4.6 エディタの言葉（第1419・段 3 の 4）
+
+補完・ホバー・色は 1 つの読み（`MixPlanReader.WordsOf`＝`Rows` と同じ歩き）の上に立つ。Lsp の家は `LilySharpLanguageServer.Mix.cs`、網は `MixEditorWordsTests`。細部は Claude が決めた（違えば直す）。
+
+- **補完**:
+  - トップレベルの `mix ▮`: 形の一覧＝`{ }`・全パートとコード行を `0dB` で並べた `{ … }`（受け入れても音は変わらない）・`NAME { }`。
+  - score の中の `mix ▮`: 名前つきの mix と `{ }`（ファイルの mix の上に重ねる行）。
+  - ブロックの中: 開いている行がまだ書いていない設定（先頭）→ まだ行の無い線（パート・`chords`・`voice`・`recording`・`master`）。`chords` はコード行があるとき、`voice` は歌詞か `singer` があるときだけ出す。
+  - `volume ▮`: dB の一覧（各行に「書いた音量の何 %」）。値は符号で始まるので、項目は打ちかけの語まるごとを置き換える（`-3` が `--3dB` にならない）。`pan ▮`: `C`・`20L`・`20R`…。
+  - `voice ▮`／`chords ▮`: パート／名前つきのコード行。名前の無いパート・コード行のファイルでは設定が続く。
+  - `mix` という語はトップレベルの一覧と score の項目の一覧（コンパイラの予約語の列の後ろ）に出る。予約語ではないので、`part mix {`・section の `mix { }`・`staff mix` はブロックと読まない（パーサーと同じ）。
+- **ホバー**: `mix` と名前＝どの mix か（score の中では鳴る行の一覧、名前つきの宣言では使っている score）。行の語＝何の線か。設定と値＝取る値、値が何 % に当たるか。
+- **色**:
+  - semantic tokens: ブロックは読み手の語で塗り、字句は歩かない（`-3dB` は字句では 3 つ）。`mix`・線の語・設定＝キーワード、読めた値＝数、パートとコード行の名前＝ファイルにあるものだけパートの色、mix の名前＝宣言と、宣言のある名前への参照（section と同じ型＝文法の layout の名前と同じ色）。
+  - TextMate: `mix-block`（begin/end の区画）。サーバーが答える前でも、中が音符の色にならない。`part mix {` は開かない。section の中の `mix { … }`（mix という名前のパート）は区画に取られるが、semantic tokens が塗り直す。
+- **スマート入力**: mix の中の打鍵は今のままで書き換わらない（Lab `p1419/type-mix.js`＝`-3dB`・`20L`・`C`・1 文字のパート名）。
+- **未**: mix の名前の定義へ移動・名前の変更（layout・paper・fonts にも無い）。`recording` はいつも出す（隣に録音があるかは見ていない）。打っている途中で一覧が閉じるかは実物の VS Code の動き＝`MANUAL-CHECKS`「`mix { }` の補完・ホバー・色」。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**
@@ -232,7 +250,7 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
        - 値の綴りは `SpellVolume`／`SpellPan`（小数 1 桁・`C`）。読めなかった値（`volume loud`）は置き換え、値の無いキーには値を足す。閉じていないブロックと、`using` で読んだファイルにある mix は断る（文を返す）。改行はファイルのもの。
      - 残り（ページと拡張・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`recHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、フェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。拡張はページの頼みを `lilysharp/mixEdit` に渡して `WorkspaceEdit` を当てる（型は `editCommands.ts` の `spreadRepeatSigns`。`Version` が今の文書と違えば当てない）。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。**Use in This Score**（score に `mix NAME` を書く編集）はまだ無い。
      - ✅ **ページと拡張（第1418）＝§4.5**。上の「残り」は選択欄の使用数の表示を除いて済み。`lilysharp/mixEdit` には `action`（`set`／`use`／`new`）が付いた。
-  4. エディタの言葉: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site はここで（音が変わる段で書く）。
+  4. ✅ エディタの言葉（第1419・形は §4.6）: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site（`manual-body.html` の Mix の節・`editor-body.html` のパネルの表）もここで書いた。
   5. CLI の `--mix NAME`（`lysc wav`・`midi` の扱いは下の行と一緒に決める）。
   6. インサート（EQ・コンプ）とセンドのリバーブ（`reverb`）。自前の Worklet が要る（§2）。
 - `lysc wav`（MeltySynth）は段 3 の後に決める: そのまま「簡易の音」で残すか、CLI から Node の描画を呼ぶか。

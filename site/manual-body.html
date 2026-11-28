@@ -41,6 +41,7 @@
     <li><a href="#tab">Tablature</a></li>
     <li><a href="#paper">Paper and fonts</a></li>
     <li><a href="#layout">Layout switches</a></li>
+    <li><a href="#mix">Mix</a></li>
     <li><a href="#override">Override / revert</a></li>
   </ol>
   <p class="grp">Reference</p>
@@ -102,6 +103,7 @@ pitch    written             // optional; concert = the letters are what SOUNDS 
 fonts { serif "Georgia" }    // optional, a face per kind of text
 paper { size a4 }            // optional, page geometry
 layout { barNumbers every 4 }  // optional, score-wide display switches — see Layout
+mix { leftHand volume -3dB }   // optional, how loud each line sounds — see Mix
 
 part rightHand { clef treble }
 part leftHand  { clef bass octave 3 }
@@ -1432,6 +1434,42 @@ score parts { layout chart  staff melody }   // this score's own</pre>
   'barNumbers'”), an unknown key is an error, and a key set twice warns. None of them is a
   reserved word. <code>markTempo</code> was called <code>marks</code> before; the old key is
   refused.</p>
+</section>
+
+<section id="mix">
+  <h2>Mix — how loud each line sounds</h2>
+  <p><code>mix { }</code> holds the balance of the piece: how loud each line sounds and where it
+  stands between the speakers, in the preview and in the WAV, MP3 and MP4 exported from it. The
+  printed page does not read it. Like <code>layout</code>, one unnamed block is the file's and
+  a named one is referenced by a score.</p>
+<pre>mix {
+  melody          volume -3dB  pan 20L    // a row: a line, then its settings
+  bass            volume +2dB
+  chords harmony  volume -6dB             // a chord track's sound
+  voice melody    volume +1.5dB           // the voice that sings the part melody
+  recording       volume -4dB             // the recording beside the file
+  master          pan C                   // everything together
+}
+mix stage { melody volume 0dB  bass volume -4dB }
+
+score        { staff melody  tab bass }                    // the file's mix
+score live   { mix stage  staff melody  tab bass }         // sounds with stage
+score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass louder here</pre>
+  <table class="g">
+    <tr><th>Setting</th><th>Values</th><th>Sets</th></tr>
+    <tr><td><code>volume</code></td><td><code>-60dB</code> … <code>+6dB</code></td><td>the line's fader, in dB over the written level: <code>0dB</code> changes nothing, <code>-6dB</code> is half, <code>+6dB</code> twice, <code>-60dB</code> silence. Tenths are kept (<code>-2.5dB</code>)</td></tr>
+    <tr><td><code>pan</code></td><td><code>1L</code>–<code>100L</code> · <code>1R</code>–<code>100R</code> · <code>C</code></td><td>the line's place between the speakers: toward the left or the right (<code>100</code> is that speaker alone), or the middle</td></tr>
+  </table>
+  <p>A line is a part's name (the unnamed part is <code>part</code>), <code>chords NAME</code>,
+  <code>voice PART</code>, <code>recording</code> or <code>master</code>. The unit is glued to its
+  number, as a paper length's is. Rows are cut by their words, not by lines, so a mix may stand
+  on one line; a setting not written leaves the line as it is. A row naming no line of the file
+  is an error, while a row whose part one score does not play is simply nothing in that score.</p>
+  <p>The <a href="editor.html#practice">preview's mixer</a> writes these rows: a fader is its
+  line's <code>volume</code>, the slider beside it its <code>pan</code>. <code>master volume</code>
+  is the preview's alone — an exported file is set to its own level — and a <code>.mid</code>
+  file and <code>lysc wav</code> do not read the mix. <code>mix</code> is not a reserved word: a
+  part may be named <code>mix</code>.</p>
 </section>
 
 <section id="override">

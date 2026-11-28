@@ -951,6 +951,20 @@ public sealed partial class LilySharpLanguageServer
         AfterLayoutChordTuning,
         /// <summary>The top-level <c>capo |</c> — the frets, ranked (CapoAdvisor).</summary>
         AfterCapo,
+        /// <summary>The top-level <c>mix |</c> — the block forms (Semantics.MixPlanReader).</summary>
+        AfterMixKeyword,
+        /// <summary><c>score { mix |</c> — the file's named mixes, and a block of rows.</summary>
+        AfterMixBlockRef,
+        /// <summary>Inside <c>mix { | }</c> — a row's next word: its settings, or the next line.</summary>
+        MixBlock,
+        /// <summary><c>mix { melody volume |</c> — levels in dB.</summary>
+        AfterMixVolume,
+        /// <summary><c>mix { melody pan |</c> — places between the speakers.</summary>
+        AfterMixPan,
+        /// <summary><c>mix { voice |</c> — the parts.</summary>
+        AfterMixVoice,
+        /// <summary><c>mix { chords |</c> — the chord tracks.</summary>
+        AfterMixChords,
         /// <summary><c>language |</c> — the language names (<c>Music.LyricLanguage</c>).</summary>
         AfterLanguage,
         /// <summary><c>singer "|"</c> — nothing from here: the extension lists the installed voices.</summary>
@@ -1333,6 +1347,11 @@ public sealed partial class LilySharpLanguageServer
             return tableLevel == 1 && prevWord == "section"
                 ? CompletionContext.ChordDiagramTableSection
                 : CompletionContext.ChordDiagramTable;
+
+        // A mix's rows, and the forms after its word (`mix |`): lines, settings and levels —
+        // ahead of the word arms for the reason the shape table is (a part may be named `key`).
+        if (MixContextAt(text, offset, scan.Stack, prevWord) is { } mixContext)
+            return mixContext;
 
         if (prevWord == "clef")
             return CompletionContext.AfterClef;

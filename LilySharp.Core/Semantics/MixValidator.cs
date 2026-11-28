@@ -23,7 +23,7 @@ namespace LilySharp.Core.Semantics;
 /// <summary>
 /// Reports what is wrong with a file's mixes: inside a block, a word that is no line or
 /// setting, a value a setting does not take, a setting written twice (all
-/// <see cref="MixPlanReader.Rows"/>'s) and a row whose line the FILE does not have; and in the
+/// <c>MixPlanReader.Rows</c>'s) and a row whose line the FILE does not have; and in the
 /// name layer, mirroring <see cref="LayoutValidator"/>, an unknown reference, a duplicate name,
 /// a score naming a mix twice.
 /// </summary>
@@ -116,13 +116,7 @@ internal sealed class MixValidator : ISemanticValidator
 
     /// <summary>The parts the file declares, by header or by a section's block.</summary>
     private static HashSet<string> DeclaredParts(SyntaxNode root)
-    {
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var node in root.DescendantNodesOfKinds(PartReferenceFinder.DeclaringKinds))
-            if (PartReferenceFinder.DeclaredName(node) is { Text.Length: > 0 } name)
-                names.Add(name.Text);
-        return names;
-    }
+        => new(MixPlanReader.DeclaredParts(root), StringComparer.Ordinal);
 
     /// <summary>The unnamed part is the file's one part: there when declared so, and when no
     /// part is declared at all (the sections' own music).</summary>
@@ -130,13 +124,7 @@ internal sealed class MixValidator : ISemanticValidator
         parts.Contains(name) || (name == SyntaxFacts.UnnamedPartName && parts.Count == 0);
 
     private static HashSet<string> DeclaredChordTracks(SyntaxNode root)
-    {
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var c in root.DescendantNodes<ChordPartBlockSyntax>())
-            if (c.Parent is not ChordPartBlockSyntax)
-                names.Add(c.NameToken?.Text ?? SyntaxFacts.UnnamedChordsName);
-        return names;
-    }
+        => new(MixPlanReader.DeclaredChordTracks(root), StringComparer.Ordinal);
 
     private static string NoSuchPart(MixLine line, HashSet<string> parts)
     {

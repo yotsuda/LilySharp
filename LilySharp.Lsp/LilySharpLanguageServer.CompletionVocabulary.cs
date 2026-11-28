@@ -2170,23 +2170,29 @@ public sealed partial class LilySharpLanguageServer
     {
         return new CompletionList
         {
-            Items = LanguageVocabulary.ScoreItemKeywords.Select((keyword, i) =>
-            {
-                (string Insert, string Detail, bool Retrigger) d = ScoreItemDetails.TryGetValue(keyword, out var found)
-                    ? found : (keyword + " $0", "Render item", false);
-                return new CompletionItem
+            Items =
+            [
+                .. LanguageVocabulary.ScoreItemKeywords.Select((keyword, i) =>
                 {
-                    Label = keyword,
-                    Kind = CompletionItemKind.Keyword,
-                    InsertTextFormat = InsertTextFormat.Snippet,
-                    InsertText = d.Insert,
-                    Detail = d.Detail,
-                    SortText = i.ToString("D2"),
-                    Command = d.Retrigger
-                        ? new Command { Title = "Suggest part name", CommandIdentifier = "editor.action.triggerSuggest" }
-                        : null,
-                };
-            }).ToArray()
+                    (string Insert, string Detail, bool Retrigger) d = ScoreItemDetails.TryGetValue(keyword, out var found)
+                        ? found : (keyword + " $0", "Render item", false);
+                    return new CompletionItem
+                    {
+                        Label = keyword,
+                        Kind = CompletionItemKind.Keyword,
+                        InsertTextFormat = InsertTextFormat.Snippet,
+                        InsertText = d.Insert,
+                        Detail = d.Detail,
+                        SortText = i.ToString("D2"),
+                        Command = d.Retrigger
+                            ? new Command { Title = "Suggest part name", CommandIdentifier = "editor.action.triggerSuggest" }
+                            : null,
+                    };
+                }),
+                // …and the one item whose word is not reserved (the compiler's list is its
+                // keywords): `mix`, last, beside the other references.
+                ScoreMixItem(LanguageVocabulary.ScoreItemKeywords.Count.ToString("D2")),
+            ]
         };
     }
 
@@ -4294,6 +4300,8 @@ public sealed partial class LilySharpLanguageServer
                 // ⚠️ Pre-filled with the DEFAULTS (stacked, lines), the paper snippet's rule:
                 // accepting the completion and changing nothing does not move the page.
                 new CompletionItem { Label = "layout", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "layout {" + LayoutSnippetLines("\t") + "$0\n}", Detail = "Display switches (marks, barNumbers, accidentals, sectionLabels, partCombineText, chordQualities, minorChords, chordDiagrams, chordTuning, chordNames, chordList, voltaBracket) and the line thicknesses and stem length, pre-filled with LilyPond's defaults" },
+                // The file's mix (docs/mix-engine-design.md §4): the word, then its forms.
+                TopLevelMixItem(),
                 // The piece's chord data (owner's grammar 2026-10-31): the capo every pressed shape
                 // is relative to (the frets open after the space, ranked), and the shape table.
                 new CompletionItem { Label = LilySharp.Core.Semantics.CapoDirective.Keyword, Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "capo $0", Detail = "A capo on fret N (1-11): every shape is the pressed shape, the names the pressed chords' (chordNames), \"Capo N\" at the head — the list ranks the frets by barre chords", Command = new Command { Title = "Suggest capo fret", CommandIdentifier = "editor.action.triggerSuggest" } },

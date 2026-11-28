@@ -16,6 +16,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
+using LilySharp.Core.Editing;
 using LilySharp.Core.Svg.Collector;
 using LilySharp.Core.Syntax;
 
@@ -76,6 +77,35 @@ public readonly record struct MixStrip(double? VolumeDb = null, double? Pan = nu
     /// <summary>True when nothing is set.</summary>
     public bool IsEmpty => VolumeDb == null && Pan == null;
 }
+
+/// <summary>What a word of a <c>mix { }</c> block is (<see cref="MixPlanReader.WordsOf"/>).</summary>
+public enum MixWordRole
+{
+    /// <summary>A line's own word of the language: <c>voice</c>, <c>chords</c>,
+    /// <c>recording</c>, <c>master</c>, and <c>part</c> for the unnamed part.</summary>
+    LineWord,
+    /// <summary>The name a line is known by: a part's (<c>melody</c>, and after <c>voice</c>),
+    /// a chord track's (after <c>chords</c>).</summary>
+    LineName,
+    /// <summary>A setting's key: <c>volume</c>, <c>pan</c>.</summary>
+    Setting,
+    /// <summary>A setting's value, read or not (<see cref="MixWord.Value"/>).</summary>
+    Value,
+    /// <summary>A word the block has no place for.</summary>
+    Other,
+}
+
+/// <summary>One word of a <c>mix { }</c> block as the reader took it.</summary>
+/// <param name="Text">The word as written (<c>melody</c>, <c>-3dB</c>).</param>
+/// <param name="Span">Where it stands.</param>
+/// <param name="Role">What it is.</param>
+/// <param name="Line">The line of the row it belongs to; null for a word outside any row.</param>
+/// <param name="Key">The setting a key or a value is of (<see cref="MixPlanReader.VolumeKey"/>,
+/// <see cref="MixPlanReader.PanKey"/>); null for a line's words.</param>
+/// <param name="Value">A value as read — dB for a volume, -1 to 1 for a pan — or null: not a
+/// value, or one the reader refused.</param>
+public readonly record struct MixWord(string Text, TextSpan Span, MixWordRole Role,
+    MixLine? Line = null, string? Key = null, double? Value = null);
 
 /// <summary>
 /// The mix a score sounds with (docs/mix-engine-design.md §4): each line's strip, in the order
@@ -175,6 +205,10 @@ public static class MixPlanReader
     /// <summary>The line words that are not part names.</summary>
     public const string VoiceWord = "voice", ChordsWord = "chords", RecordingWord = "recording", MasterWord = "master";
 
+    /// <summary>The name of the unnamed part's line (its keyword, <c>part</c>), and of the
+    /// unnamed chord track's (<c>chords</c>).</summary>
+    public const string UnnamedPart = SyntaxFacts.UnnamedPartName, UnnamedChords = SyntaxFacts.UnnamedChordsName;
+
     /// <summary>A pan's middle.</summary>
     public const string PanCenter = "C";
 
@@ -225,6 +259,44 @@ public static class MixPlanReader
     {
         var found = new List<Problem>();
         problems = found;
+        return Rows(mix, found, null);
+    }
+
+    /// <summary>What each word of the block is — the reading <c>Rows</c> makes, word by word,
+    /// for an editor to colour and explain (the same walk: the two cannot part).</summary>
+    public static IReadOnlyList<MixWord> WordsOf(MixDeclarationSyntax mix)
+    {
+        var read = new List<MixWord>();
+        Rows(mix, [], read);
+        return read;
+    }
+
+    /// <summary>The parts the file declares, by header or by a section's block, each once in
+    /// the order first written — the names a row may start with, and <c>voice</c> take.</summary>
+    public static IReadOnlyList<string> DeclaredParts(SyntaxNode root)
+    {
+        var names = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var node in root.DescendantNodesOfKinds(PartReferenceFinder.DeclaringKinds))
+            if (PartReferenceFinder.DeclaredName(node) is { Text.Length: > 0 } name && seen.Add(name.Text))
+                names.Add(name.Text);
+        return names;
+    }
+
+    /// <summary>The file's chord tracks, each once in the order first written — the names
+    /// <c>chords</c> takes; the unnamed track is <see cref="SyntaxFacts.UnnamedChordsName"/>.</summary>
+    public static IReadOnlyList<string> DeclaredChordTracks(SyntaxNode root)
+    {
+        var names = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var c in root.DescendantNodes<ChordPartBlockSyntax>())
+            if (c.Parent is not ChordPartBlockSyntax && seen.Add(c.NameToken?.Text ?? SyntaxFacts.UnnamedChordsName))
+                names.Add(c.NameToken?.Text ?? SyntaxFacts.UnnamedChordsName);
+        return names;
+    }
+
+    private static IReadOnlyList<Row> Rows(MixDeclarationSyntax mix, List<Problem> found, List<MixWord>? read)
+    {
         var rows = new List<Row>();
         var words = mix.Words;
         var set = new HashSet<(MixLine, string)>();
@@ -243,9 +315,13 @@ public static class MixPlanReader
                 found.Add(new Problem(head.Span, DiagnosticCodes.MixRowBadWord,
                     $"'{head.Text}' is a setting with no line before it. A row names its line first: "
                     + $"melody {head.Text} {(head.Text == VolumeKey ? "-3dB" : "20L")}.", IsError: true));
+                read?.Add(new MixWord(head.Text, head.Span, MixWordRole.Setting, Key: head.Text));
                 i++;
                 if (i < words.Count && !IsSetting(words[i].Text) && !IsName(words[i].Text))
+                {
+                    read?.Add(new MixWord(words[i].Text, words[i].Span, MixWordRole.Value, Key: head.Text));
                     i++;    // its value goes with it
+                }
                 continue;
             }
             if (!IsName(head.Text))
@@ -253,6 +329,7 @@ public static class MixPlanReader
                 found.Add(new Problem(head.Span, DiagnosticCodes.MixRowBadWord,
                     $"'{head.Text}' is neither a line nor a setting here. A row is a line and its settings: "
                     + "melody volume -3dB pan 20L.", IsError: true));
+                read?.Add(new MixWord(head.Text, head.Span, MixWordRole.Other));
                 i++;
                 continue;
             }
@@ -261,23 +338,32 @@ public static class MixPlanReader
             {
                 case MasterWord:
                     line = MixLine.Master;
+                    read?.Add(new MixWord(head.Text, head.Span, MixWordRole.LineWord, line));
                     break;
                 case RecordingWord:
                     line = MixLine.Recording;
+                    read?.Add(new MixWord(head.Text, head.Span, MixWordRole.LineWord, line));
                     break;
                 case VoiceWord or ChordsWord:
                     bool voice = head.Text == VoiceWord;
                     string name = voice ? SyntaxFacts.UnnamedPartName : SyntaxFacts.UnnamedChordsName;
-                    if (i < words.Count && IsName(words[i].Text) && !IsSetting(words[i].Text))
-                    {
+                    bool named = i < words.Count && IsName(words[i].Text) && !IsSetting(words[i].Text);
+                    if (named)
                         name = words[i].Text;
+                    line = new MixLine(voice ? MixLineKind.Voice : MixLineKind.Chords, name);
+                    read?.Add(new MixWord(head.Text, head.Span, MixWordRole.LineWord, line));
+                    if (named)
+                    {
+                        read?.Add(new MixWord(name, words[i].Span, MixWordRole.LineName, line));
                         span = words[i].Span;
                         i++;
                     }
-                    line = new MixLine(voice ? MixLineKind.Voice : MixLineKind.Chords, name);
                     break;
                 default:
                     line = new MixLine(MixLineKind.Part, head.Text);
+                    // The unnamed part's row is its keyword, a word of the language.
+                    read?.Add(new MixWord(head.Text, head.Span,
+                        head.Text == SyntaxFacts.UnnamedPartName ? MixWordRole.LineWord : MixWordRole.LineName, line));
                     break;
             }
 
@@ -291,6 +377,7 @@ public static class MixPlanReader
                 i++;
                 any = true;
                 rowEnd = key.Span.End;
+                read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Setting, line, key.Text));
                 if (i >= words.Count || IsSetting(words[i].Text))
                 {
                     // (no value: where one would stand)
@@ -306,8 +393,9 @@ public static class MixPlanReader
                 i++;
                 rowEnd = value.Span.End;
                 if (key.Text == VolumeKey) volumeAt = value.Span; else panAt = value.Span;
-                double? read = key.Text == VolumeKey ? ReadVolume(value, found) : ReadPan(value, found);
-                if (read is not { } v)
+                double? level = key.Text == VolumeKey ? ReadVolume(value, found) : ReadPan(value, found);
+                read?.Add(new MixWord(value.Text, value.Span, MixWordRole.Value, line, key.Text, level));
+                if (level is not { } v)
                     continue;
                 if (!set.Add((line, key.Text)))
                     found.Add(new Problem(key.Span, DiagnosticCodes.DuplicateMixSetting,

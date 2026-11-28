@@ -589,6 +589,14 @@ public sealed partial class LilySharpLanguageServer
             CompletionContext.AfterLayoutChordTuning => GetChordTuningCompletions(),
             // The ranked capo frets after the top-level `capo` (on the file's chordTuning, else the guitar).
             CompletionContext.AfterCapo => GetChordDiagramCapoCompletions(doc.Text),
+            // `mix |` / `score { mix |` / inside `mix { … }` (LilySharpLanguageServer.Mix.cs).
+            CompletionContext.AfterMixKeyword => GetMixDeclarationCompletions(doc.Text, offset),
+            CompletionContext.AfterMixBlockRef => GetMixReferenceCompletions(doc.Text, offset),
+            CompletionContext.MixBlock => GetMixBlockCompletions(doc.Text, offset),
+            CompletionContext.AfterMixVolume => GetMixVolumeCompletions(doc.Text, offset),
+            CompletionContext.AfterMixPan => GetMixPanCompletions(doc.Text, offset),
+            CompletionContext.AfterMixVoice => GetMixVoiceCompletions(doc.Text, offset),
+            CompletionContext.AfterMixChords => GetMixChordsCompletions(doc.Text, offset),
             // Inside the shape table: chord names (and `section`); after `section` the sections.
             CompletionContext.ChordDiagramTable => GetChordDiagramTableCompletions(doc.Text, offset),
             CompletionContext.ChordDiagramTableSection => GetChordDiagramTableSectionCompletions(doc.Text, offset),

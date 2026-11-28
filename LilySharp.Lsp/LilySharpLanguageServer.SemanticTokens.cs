@@ -166,6 +166,23 @@ public sealed partial class LilySharpLanguageServer
         // and the reason PartReferenceFinder.SingsTargetToken carries the warning it does.
         Resolve(names.SingsTargets, [.. names.Parts, .. names.Voices], TokenTypePart);
 
+        // A mix: its name where it is declared, and where a score names a declared one (the
+        // colour a layout's name has in the grammar); a row's part or chord track when the file
+        // has it (LYS9201 squiggles the others).
+        if (names.MixNames.Count > 0)
+        {
+            var declared = names.MixNames.Where(m => m.Declares).Select(m => m.Name.Text).ToHashSet(StringComparer.Ordinal);
+            foreach (var (name, _) in names.MixNames)
+                if (declared.Contains(name.Text))
+                    tokens.Add(new RawToken(name.Span.Start, name.Width, TokenTypeSection));
+        }
+        foreach (var part in names.MixParts)
+            if (names.Parts.Contains(part.Text))
+                tokens.Add(new RawToken(part.Span.Start, part.Span.Length, TokenTypePart));
+        foreach (var track in names.MixChordTracks)
+            if (names.ChordTracks.Contains(track.Text))
+                tokens.Add(new RawToken(track.Span.Start, track.Span.Length, TokenTypePart));
+
         // The walk goes in the order of the text, but for the references just resolved (added
         // last) and a property's value (added before its own words): sorted only when a token
         // does start before the one ahead of it.
@@ -214,6 +231,12 @@ public sealed partial class LilySharpLanguageServer
         // The singers the file's lines name (`singer carol …`): a score's `staff carol` and
         // `lyrics carol` may name one.
         public readonly HashSet<string> Singers = new(StringComparer.Ordinal);
+
+        // A mix's names (CollectMixTokens): the block's own — a declaration at the top level,
+        // a reference in a score — and its rows' parts and chord tracks.
+        public readonly List<(SyntaxTokenNode Name, bool Declares)> MixNames = [];
+        public readonly List<MixWord> MixParts = [];
+        public readonly List<MixWord> MixChordTracks = [];
     }
 
     private static void CollectTokensRecursive(
@@ -221,6 +244,13 @@ public sealed partial class LilySharpLanguageServer
     {
         // Token types: 0=keyword, 1=variable, 2=number, 3=string, 4=comment, 5=operator,
         // 6=pitch, 7=articulation, 8=dynamic, 9=part, 10=section, 11=phrase
+
+        // A mix is painted whole from its reader's words; its tokens are not walked.
+        if (node is MixDeclarationSyntax mix)
+        {
+            CollectMixTokens(mix, tokens, names);
+            return;
+        }
 
         // ⚠️ Every question here goes through the SAME predicate SymbolReferenceValidator
         // asks — SectionSymbols for a section, PartReferenceFinder for a part — so a name
