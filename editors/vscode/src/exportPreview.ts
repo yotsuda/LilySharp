@@ -30,7 +30,7 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
-import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixPan, practiceSummary, soundStart, voiceMix } from './webview/playbackCore';
+import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
@@ -283,8 +283,11 @@ export async function exportPreview(
                 // (a mix the preview is trying in place of the score's own: the file sounds as it does)
                 mixName: practice?.mixName ?? null,
             });
-            const jobs = answer.Success && answer.Playbacks
-                ? await recordJobs(await singJobs(practisedJobs(answer.Playbacks, practice), { textDocument: { uri } }, practice), uri) : null;
+            // (no mix heard in the preview: its faders, kept nowhere but the page, are the file's too)
+            const played = answer.Playbacks && practice?.mixNow
+                ? answer.Playbacks.map(p => ({ ...p, Mix: mixOfLevels(practice.mixNow) })) : answer.Playbacks;
+            const jobs = answer.Success && played
+                ? await recordJobs(await singJobs(practisedJobs(played, practice), { textDocument: { uri } }, practice), uri) : null;
             if (jobs && audio && soundFont) {
                 await renderAudioFiles(jobs, soundFont, audio);
             } else if (jobs && video && soundFont && ffmpeg) {

@@ -103,7 +103,7 @@ pitch    written             // optional; concert = the letters are what SOUNDS 
 fonts { serif "Georgia" }    // optional, a face per kind of text
 paper { size a4 }            // optional, page geometry
 layout { barNumbers every 4 }  // optional, score-wide display switches — see Layout
-mix { leftHand volume -3dB }   // optional, how loud each line sounds — see Mix
+mix stage { leftHand volume -3dB }  // optional, how loud each line sounds — see Mix
 
 part rightHand { clef treble }
 part leftHand  { clef bass octave 3 }
@@ -118,6 +118,7 @@ section Main {
 form { ~Main }          // the playing order; ~ keeps the name off the page
 
 score {               // one or more render blocks
+  mix stage           // optional, the mix this score sounds with
   grandStaff { staff rightHand  staff leftHand }
 }</pre>
   <p>The declaration order above is the conventional one. Parts must be declared before the
@@ -1438,11 +1439,11 @@ score parts { layout chart  staff melody }   // this score's own</pre>
 
 <section id="mix">
   <h2>Mix — how loud each line sounds</h2>
-  <p><code>mix { }</code> holds the balance of the piece: how loud each line sounds and where it
+  <p><code>mix NAME { }</code> holds a balance of the piece: how loud each line sounds and where it
   stands between the speakers, in the preview and in the WAV, MP3 and MP4 exported from it. The
-  printed page does not read it. Like <code>layout</code>, one unnamed block is the file's and
-  a named one is referenced by a score.</p>
-<pre>mix {
+  printed page does not read it. Every mix has a name, and a score sounds with the one it
+  names among its items; a score that names none sounds as written.</p>
+<pre>mix stage {
   melody          volume -3dB  pan 20L    // a row: a line, then its settings
   bass            volume +2dB
   chords harmony  volume -6dB             // a chord track's sound
@@ -1450,9 +1451,8 @@ score parts { layout chart  staff melody }   // this score's own</pre>
   recording       volume -4dB             // the recording beside the file
   master          pan C                   // everything together
 }
-mix stage { melody volume 0dB  bass volume -4dB }
 
-score        { staff melody  tab bass }                    // the file's mix
+score        { staff melody  tab bass }                    // names no mix: as written
 score live   { mix stage  staff melody  tab bass }         // sounds with stage
 score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass louder here</pre>
   <table class="g">
@@ -1465,10 +1465,17 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
   number, as a paper length's is. Rows are cut by their words, not by lines, so a mix may stand
   on one line; a setting not written leaves the line as it is. A row naming no line of the file
   is an error, while a row whose part one score does not play is simply nothing in that score.</p>
-  <p>The <a href="editor.html#practice">preview's mixer</a> writes these rows: a fader is its
-  line's <code>volume</code>, the slider beside it its <code>pan</code>. <code>master volume</code>
+  <p>A score that names no mix sounds as written: every line at <code>0dB</code>, in the middle.
+  <code>mix stage { … }</code> in a score lays its rows over <code>stage</code> for that score
+  alone. A block with no name — <code>mix { … }</code> at the top level or in a score — is an
+  error. A mix no score names is fine: the preview's list and <code>lysc wav --mix NAME</code>
+  can choose it.</p>
+  <p>The <a href="editor.html#practice">preview's mixer</a> writes these rows while the score
+  sounds with a mix: a fader is its line's <code>volume</code>, the slider beside it its
+  <code>pan</code>. With no mix its faders are the listener's own, until <b>Save</b> writes
+  them as a mix of a new name and names it in the score. <code>master volume</code>
   is the preview's alone — an exported file is set to its own level — and a <code>.mid</code>
-  file does not read the mix; <code>lysc wav</code> applies it where a Node.js is found (<code>--mix NAME</code> hears a named one). <code>mix</code> is not a reserved word: a
+  file does not read the mix; <code>lysc wav</code> applies it where a Node.js is found (<code>--mix NAME</code> hears the mix of that name). <code>mix</code> is not a reserved word: a
   part may be named <code>mix</code>.</p>
 </section>
 

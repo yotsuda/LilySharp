@@ -32,9 +32,10 @@ namespace LilySharp.Core.Editing;
 /// <para>WHICH BLOCK. The mix heard is the one asked for by name (the preview's choice), else the
 /// score's own. Of the score's own, a setting the score's item writes ITSELF
 /// (<c>score x { mix stage { bass volume +6dB } }</c>) is rewritten there — the value comes from
-/// that row; any other goes to the mix the item names, or, with no name, to the file's unnamed
-/// mix (to the item's own block when the file has none). A file with no mix at all gets an
-/// unnamed <c>mix { }</c>, above its first score.</para>
+/// that row; any other goes to the mix the item names. With NO mix heard — the preview's
+/// <c>(Default)</c>, a score that names none — nothing is written: the faders are the
+/// listener's then, until <see cref="Save"/> writes them as a mix of a name of its own (owner's
+/// decision 2026-11-28: every mix has a name, and the default is not kept in the file).</para>
 /// <para>WHERE IN THE BLOCK. The line's row that writes the setting has its value replaced (the
 /// LAST such row: the one that takes effect); else the line's last row gets the setting after
 /// its last word; else a row is added before the closing brace — on a line of its own in a
@@ -45,8 +46,13 @@ public static class MixEditor
     /// <summary>One edit: <paramref name="NewText"/> in place of <c>[Start, End)</c>.</summary>
     public readonly record struct Edit(int Start, int End, string NewText);
 
-    /// <summary>The edits, in source order and apart from one another — or why there are none.</summary>
-    public sealed record Result(IReadOnlyList<Edit> Edits, string? Error = null);
+    /// <summary>The edits, in source order and apart from one another — or why there are none.
+    /// <paramref name="Name"/> is the mix <see cref="Save"/> wrote, <paramref name="Used"/> whether
+    /// the score was made to name it.</summary>
+    public sealed record Result(IReadOnlyList<Edit> Edits, string? Error = null, string? Name = null, bool Used = false);
+
+    /// <summary>What is said when a fader is to be written with no mix heard.</summary>
+    public const string NothingToWriteIn = "No mix is chosen: the faders are not kept until Save writes them as a mix.";
 
     /// <summary>
     /// The edits that make <paramref name="line"/> sound at <paramref name="volumeDb"/> and stand
@@ -81,10 +87,7 @@ public static class MixEditor
         foreach (var (block, wanted) in byBlock)
         {
             if (block == null)
-            {
-                edits.Add(NewBlock(root, text, Row(line, wanted)));
-                continue;
-            }
+                return new Result([], NothingToWriteIn);
             if (block.CloseBraceToken is not { } close)
                 return new Result([], "The mix block is not closed yet: close it with } first.");
             var rows = MixPlanReader.Rows(block, out _).Where(r => r.Line == line).ToList();
@@ -115,8 +118,8 @@ public static class MixEditor
     /// The edits that make a score sound with the mix <paramref name="name"/> — the preview's
     /// "Use in This Score": its <c>mix</c> item names that mix (<c>mix stage</c>), written first
     /// in the score when it has none. <see cref="MixPlanReader.DefaultChoice"/> (or no name)
-    /// takes the name away: the score sounds with the file's unnamed mix again, the rows its
-    /// item writes kept over it. A file with no <c>score</c> block has nowhere to write it.
+    /// takes the item away, the rows it writes with it (they were laid over the mix it named):
+    /// the score sounds as written again. A file with no <c>score</c> block has nowhere to write it.
     /// </summary>
     public static Result Use(SyntaxTree tree, RenderDeclarationSyntax? score, RenderSpec? spec, string? name)
     {
@@ -125,23 +128,27 @@ public static class MixEditor
         bool toDefault = string.IsNullOrEmpty(name) || name == MixPlanReader.DefaultChoice;
         if (!toDefault && MixPlanReader.Named(root, name!) == null)
             return new Result([], $"No mix is named '{name}'.");
+        return UseEdit(text, score, spec, toDefault ? null : name);
+    }
+
+    /// <summary><see cref="Use"/>'s edit, for a name not looked up (<see cref="Save"/> names a
+    /// mix it is writing); null takes the item away.</summary>
+    private static Result UseEdit(string text, RenderDeclarationSyntax? score, RenderSpec? spec, string? name)
+    {
+        bool toDefault = name == null;
         if (score == null)
             return new Result([], "This file has no score block to write the mix in: add one (score { … }) first.");
         if (spec?.MixRef is { } item)
         {
-            if (item.NameToken is { } named)
-            {
-                if (!toDefault)
-                    return new Result(named.Text == name ? [] : [new Edit(named.Span.Start, named.Span.End, name!)]);
-                // The name goes; an item that was the name alone goes whole, with the blanks after it.
-                if (item.IsBlock)
-                    return new Result([new Edit(item.KeywordToken.Span.End, named.Span.End, "")]);
-                int end = named.Span.End;
-                while (end < text.Length && (text[end] == ' ' || text[end] == '\t'))
-                    end++;
-                return new Result([new Edit(item.KeywordToken.Span.Start, end, "")]);
-            }
-            return new Result(toDefault ? [] : [new Edit(item.KeywordToken.Span.End, item.KeywordToken.Span.End, " " + name)]);
+            if (!toDefault)
+                return item.NameToken is { } named
+                    ? new Result(named.Text == name ? [] : [new Edit(named.Span.Start, named.Span.End, name!)])
+                    : new Result([new Edit(item.KeywordToken.Span.End, item.KeywordToken.Span.End, " " + name)]);
+            // The item goes whole — its block too — with the blanks after it.
+            int end = item.Span.End;
+            while (end < text.Length && (text[end] == ' ' || text[end] == '\t'))
+                end++;
+            return new Result([new Edit(item.KeywordToken.Span.Start, end, "")]);
         }
         if (toDefault)
             return new Result([]);
@@ -164,39 +171,56 @@ public static class MixEditor
     }
 
     /// <summary>
-    /// The edit that writes a new named mix, <c>mix NAME { … }</c>, holding what is heard now
-    /// (the score's own mix, or the one chosen): the preview's "New…" — a mix to change without
-    /// touching the one it was made from. It goes after the file's last top-level mix, else above
-    /// its first score.
+    /// The edits of the mixer's one button that writes a mix (owner's design 2026-11-28), under a
+    /// name of its own no mix of the file has (<see cref="MixPlanReader.FreeName"/>;
+    /// <see cref="Result.Name"/> says which):
+    /// <list type="bullet">
+    /// <item><b>Save</b> — no mix is heard (the preview's <c>(Default)</c>, or a score that names
+    /// none): <paramref name="strips"/>, the faders as the listener left them, are written as
+    /// <c>mix mix1 { … }</c>, and the score is made to name it (<see cref="Use"/>;
+    /// <see cref="Result.Used"/>) — where the file has a <c>score</c> block to write that in.</item>
+    /// <item><b>Duplicate</b> — a named mix is heard: its rows are written again as
+    /// <c>mix stage2 { … }</c>, a mix to change without touching the one it was made from (which
+    /// other scores may name). The score's text is not changed.</item>
+    /// </list>
+    /// The block goes after the file's last top-level mix, else above its first score.
     /// </summary>
-    public static Result New(SyntaxTree tree, RenderSpec? score, string? heard, string name)
+    public static Result Save(SyntaxTree tree, RenderDeclarationSyntax? score, RenderSpec? spec, string? heard,
+        IReadOnlyList<KeyValuePair<MixLine, MixStrip>>? strips = null)
     {
         var root = tree.GetRoot();
         string text = root.ToFullString();
-        if (!IsName(name))
-            return new Result([], $"'{name}' is not a name: letters, digits and _ , a letter first.");
-        if (name is MixPlanReader.VolumeKey or MixPlanReader.PanKey)
-            return new Result([], $"'{name}' is a setting's word: choose another name.");
-        if (MixPlanReader.Names(root).Contains(name))
-            return new Result([], $"A mix is named '{name}' already.");
         string nl = NewLineOf(text);
-        var rows = MixPlanReader.Heard(root, score, heard).Rows
+        var from = MixPlanReader.Heard(root, spec, heard);
+        bool copy = from.Name != null;
+        string name = MixPlanReader.FreeName(root, from.Name ?? MixPlanReader.Keyword);
+        var rows = (copy ? from.Rows : strips ?? [])
             .Where(r => !r.Value.IsEmpty)
             .Select(r => "  " + Row(r.Key, SettingsOf(r.Value)) + nl);
         string block = "mix " + name + " {" + nl + string.Concat(rows) + "}" + nl;
+        Edit written;
         var last = TopLevelNodes.OfRoot<MixDeclarationSyntax>(root).LastOrDefault(m => m.IsBlock);
         if (last?.CloseBraceToken is { } close)
         {
             int eol = text.IndexOf('\n', close.Span.End);
-            return eol < 0
-                ? new Result([new Edit(text.Length, text.Length, nl + block)])
-                : new Result([new Edit(eol + 1, eol + 1, block)]);
+            written = eol < 0 ? new Edit(text.Length, text.Length, nl + block) : new Edit(eol + 1, eol + 1, block);
         }
-        return new Result([Above(root, text, block)]);
+        else
+            written = Above(root, text, block);
+        if (copy || score == null)
+            return new Result([written], Name: name);
+        // The score names it: Use's edit for a mix the tree does not hold yet. An item that lays
+        // rows of its own over the mix it named is replaced whole: what was heard is the faders
+        // alone, and they are all in the new mix.
+        var use = spec?.MixRef is { IsBlock: true } item
+            ? new Result([new Edit(item.KeywordToken.Span.Start, item.Span.End, MixPlanReader.Keyword + " " + name)])
+            : UseEdit(text, score, spec, name);
+        if (use.Error != null)
+            return new Result([written], Name: name);
+        var edits = new List<Edit>(use.Edits) { written };
+        edits.Sort((a, b) => a.Start.CompareTo(b.Start));
+        return new Result(edits, Name: name, Used: true);
     }
-
-    private static bool IsName(string name) =>
-        name.Length > 0 && (char.IsAsciiLetter(name[0]) || name[0] == '_') && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
     private static IEnumerable<(string Key, string Value)> SettingsOf(MixStrip strip)
     {
@@ -216,29 +240,25 @@ public static class MixEditor
     /// has no mix to write it in (one is made).</summary>
     private static MixDeclarationSyntax? BlockFor(SyntaxNode root, RenderSpec? score, string? mixName, MixLine line, string key)
     {
-        // (the file's unnamed mix chosen over the score's own: that one, made when there is none)
+        // (no mix chosen over the score's own: nothing to write in)
         if (mixName == MixPlanReader.DefaultChoice)
-            return MixPlanReader.FileDefault(root);
+            return null;
         if (!string.IsNullOrEmpty(mixName)
             && MixPlanReader.NamedDeclarations(root).FirstOrDefault(d => d.NameToken!.Text == mixName) is { } chosen)
             return chosen;
         if (score?.MixRef is { } reference)
         {
+            // (a name no mix has, and an item with no name: no mix is heard — rows the item
+            // writes itself are laid over nothing, and are not a place to write in)
+            if (reference.NameToken == null || !MixPlanReader.TryResolve(root, reference, out var named, out _))
+                return null;
             // What the score's item writes itself is rewritten there.
             if (reference.IsBlock && MixPlanReader.Rows(reference, out _).Any(r => r.Line == line
                     && (key == MixPlanReader.VolumeKey ? r.VolumeValue : r.PanValue) != null))
                 return reference;
-            if (reference.NameToken != null)
-            {
-                if (MixPlanReader.TryResolve(root, reference, out var named, out _))
-                    return named;
-                // (a name no mix has: the item's own block, if it has one, is all there is)
-                return reference.IsBlock ? reference : MixPlanReader.FileDefault(root);
-            }
-            if (reference.IsBlock)
-                return MixPlanReader.FileDefault(root) ?? reference;
+            return named;
         }
-        return MixPlanReader.FileDefault(root);
+        return null;
     }
 
     private static string NewLineOf(string text) => text.Contains("\r\n") ? "\r\n" : "\n";
@@ -282,13 +302,6 @@ public static class MixEditor
         bool blankBefore = shut > 0 && char.IsWhiteSpace(text[shut - 1]);
         string lead = words.Count > 0 ? (blankBefore ? "  " : "   ") : (blankBefore ? "" : " ");
         return new Edit(shut, shut, lead + row + " ");
-    }
-
-    /// <summary>An unnamed <c>mix { }</c> for a file that has none: above its first score, else at its end.</summary>
-    private static Edit NewBlock(SyntaxNode root, string text, string row)
-    {
-        string nl = NewLineOf(text);
-        return Above(root, text, "mix {" + nl + "  " + row + nl + "}" + nl);
     }
 
     /// <summary>A block written above the file's first score — or, with none, at its end.</summary>

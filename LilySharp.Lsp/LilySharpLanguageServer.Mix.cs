@@ -299,9 +299,10 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>
-    /// At the top level's <c>mix ▮</c>: the block forms — an empty block (the popup opens on its
-    /// rows), a block with every part and chord track at <c>0dB</c> (★ the written level, so
-    /// accepting it changes nothing that sounds), and a named mix for a score to reference.
+    /// At the top level's <c>mix ▮</c>: the block forms, each with its name to type first (every
+    /// mix has one: owner's decision 2026-11-28) — an empty block, and a block with every part
+    /// and chord track at <c>0dB</c> (★ the written level, so accepting it changes nothing that
+    /// sounds).
     /// </summary>
     internal static CompletionList GetMixDeclarationCompletions(string text, int offset)
     {
@@ -311,7 +312,9 @@ public sealed partial class LilySharpLanguageServer
             return new CompletionList { Items = [] };
         var root = Document.TreeOf(text).GetRoot();
         var rows = new System.Text.StringBuilder();
-        int stop = 1;
+        // (the first stop is the name: a name no mix of the file has, to keep or type over)
+        string name = "${1:" + MixPlanReader.FreeName(root) + "}";
+        int stop = 2;
         foreach (string part in MixPlanReader.DeclaredParts(root))
             rows.Append("\n  ").Append(part).Append(" volume ${").Append(stop++).Append(":0dB}");
         foreach (string track in MixPlanReader.DeclaredChordTracks(root))
@@ -320,43 +323,31 @@ public sealed partial class LilySharpLanguageServer
         {
             new()
             {
-                Label = "{ }",
+                Label = "NAME { }",
                 FilterText = MixPlanReader.Keyword,
                 Kind = CompletionItemKind.Snippet,
                 InsertTextFormat = InsertTextFormat.Snippet,
-                InsertText = "{\n  $0\n}",
+                InsertText = name + " {\n  $0\n}",
                 Preselect = true,
                 SortText = "0",
-                Detail = "The file's mix, row by row: a line and its settings (melody volume -3dB pan 20L)",
-                Command = SuggestAgain("Suggest line"),
+                Detail = "A mix, row by row: a line and its settings (melody volume -3dB pan 20L). A score sounds with it by `mix NAME`",
             },
         };
-        if (stop > 1)
+        if (stop > 2)
             items.Add(new CompletionItem
             {
-                Label = "{ … }",
+                Label = "NAME { … }",
                 FilterText = MixPlanReader.Keyword,
                 Kind = CompletionItemKind.Snippet,
                 InsertTextFormat = InsertTextFormat.Snippet,
-                InsertText = "{" + rows + "$0\n}",
+                InsertText = name + " {" + rows + "$0\n}",
                 SortText = "1",
-                Detail = "The file's mix, a row for every part at 0dB (as written)",
+                Detail = "A mix with a row for every part at 0dB (as written)",
             });
-        items.Add(new CompletionItem
-        {
-            Label = "NAME { }",
-            FilterText = MixPlanReader.Keyword,
-            Kind = CompletionItemKind.Snippet,
-            InsertTextFormat = InsertTextFormat.Snippet,
-            InsertText = "${1:name} {\n  $0\n}",
-            SortText = "2",
-            Detail = "A named mix: a score sounds with it by `mix NAME`, and the preview's mixer can try it",
-        });
         return new CompletionList { Items = [.. items] };
     }
 
-    /// <summary>In a score, after <c>mix</c>: the file's named mixes, and a block of rows laid
-    /// over the file's own.</summary>
+    /// <summary>In a score, after <c>mix</c>: the file's mixes, by name.</summary>
     internal static CompletionList GetMixReferenceCompletions(string text, int offset)
     {
         var names = MixPlanReader.Names(Document.TreeOf(text).GetRoot());
@@ -367,19 +358,6 @@ public sealed partial class LilySharpLanguageServer
             Detail = "Mix — this score sounds with it",
             SortText = i.ToString("D2", CultureInfo.InvariantCulture),
         }).ToList();
-        // (`mix ▮ { bass volume +3dB }`: the rows are written — a name goes before them.)
-        if (!BraceFollows(text, offset))
-            items.Add(new CompletionItem
-        {
-            Label = "{ }",
-            FilterText = MixPlanReader.Keyword,
-            Kind = CompletionItemKind.Snippet,
-            InsertTextFormat = InsertTextFormat.Snippet,
-            InsertText = "{ $0 }",
-            SortText = "99",
-            Detail = "Rows laid over the file's mix, for this score alone (mix { bass volume +3dB })",
-            Command = SuggestAgain("Suggest line"),
-        });
         return new CompletionList { Items = [.. items] };
     }
 
@@ -399,7 +377,7 @@ public sealed partial class LilySharpLanguageServer
         Kind = CompletionItemKind.Keyword,
         InsertTextFormat = InsertTextFormat.Snippet,
         InsertText = MixPlanReader.Keyword + " $0",
-        Detail = "How loud each line sounds and where it stands (volume, pan), in the preview and the exported sound — the file's mix, or a named one a score references",
+        Detail = "How loud each line sounds and where it stands (volume, pan), in the preview and the exported sound — a named mix a score sounds with by `mix NAME`",
         Command = SuggestAgain("Suggest mix"),
     };
 
@@ -410,7 +388,7 @@ public sealed partial class LilySharpLanguageServer
         Kind = CompletionItemKind.Keyword,
         InsertTextFormat = InsertTextFormat.Snippet,
         InsertText = MixPlanReader.Keyword + " $0",
-        Detail = "The mix this score sounds with: a named top-level mix, or rows laid over the file's",
+        Detail = "The mix this score sounds with, by its name (a score that names none sounds as written)",
         SortText = sortText,
         Command = SuggestAgain("Suggest mix"),
     };
@@ -468,8 +446,10 @@ public sealed partial class LilySharpLanguageServer
             string head = mix.NameToken is { } reference
                 ? $"**Mix** — this score sounds with the mix `{reference.Text}`"
                   + (mix.IsBlock ? ", the rows written here laid over it." : ".")
-                : "**Mix** — this score sounds with the file's mix, the rows written here laid over it.";
+                : NamelessMix;
             // (the last of a score's mix items is the one it sounds with)
+            if (mix.NameToken is null)
+                return head;
             return spec is null
                 ? head + "\n\nA later `mix` in this score replaces it."
                 : head + MixRowsText(MixPlanReader.ResolveFor(root, spec));
@@ -484,9 +464,14 @@ public sealed partial class LilySharpLanguageServer
                 + "(or `mix " + name.Text + " { … }` to change part of it there); the list at the head of the mixer tries it."
                 + (users.Count > 0 ? "\n\nUsed by " + string.Join(", ", users) + "." : "\n\nNo score names it yet.");
         }
-        return "**Mix** — the file's mix: " + MixWhat
-            + "\n\nEvery score sounds with it unless it names a mix of its own (`mix NAME`, declared as `mix NAME { … }`).";
+        return NamelessMix;
     }
+
+    /// <summary>What is said of a block with no name (refused, LYS9211).</summary>
+    private const string NamelessMix =
+        "**Mix** — a mix has a name: `mix stage { melody volume -3dB }`, and a score sounds with it by "
+        + "writing `mix stage` among its items. This block has none, so no score sounds with it; a score "
+        + "that names no mix sounds as written.";
 
     /// <summary>The rows a score sounds with, one line each; empty when the mix sets nothing.</summary>
     private static string MixRowsText(MixPlan plan)

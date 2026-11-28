@@ -134,6 +134,22 @@ export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null
     return out.parts || out.voices || out.recording || out.master ? out : null;
 }
 
+/** `mixLevels` read backwards: a mix by line as the server would answer it — the mixer's faders
+ *  while no mix is heard (PracticeState.mixNow), for an export that sounds as the preview does. */
+export function mixOfLevels(levels: MixLevels | null | undefined): PlaybackMix {
+    const lines: { Kind: string; Track?: string | null; Gain?: number | null; Pan?: number | null }[] = [];
+    const add = (kind: string, track: string | null, line: MixLine | undefined) => {
+        if (line && (typeof line.gain === 'number' || typeof line.pan === 'number')) {
+            lines.push({ Kind: kind, Track: track, Gain: line.gain ?? null, Pan: line.pan ?? null });
+        }
+    };
+    for (const [track, line] of Object.entries(levels?.parts ?? {})) { add('part', track, line); }
+    for (const [track, line] of Object.entries(levels?.voices ?? {})) { add('voice', track, line); }
+    add('recording', null, levels?.recording);
+    add('master', null, levels?.master);
+    return { Name: null, Lines: lines };
+}
+
 /** A mix line's gain: 1 where the mix sets none. */
 export function mixGain(line: MixLine | null | undefined): number {
     const g = line?.gain;
@@ -759,9 +775,14 @@ export function countIn(notes: readonly PlaybackNote[], start: number, origin: n
 export interface PracticeState extends Practice {
     countIn: boolean;
     /** The mix the page hears in place of the score's own (its list's choice — a named mix, or
-     *  `(Default)` for the file's unnamed one); null or absent, the score's own. The exports ask
-     *  the server for the notes under it. */
+     *  `(Default)` for none); null or absent, the score's own. The exports ask the server for
+     *  the notes under it. */
     mixName?: string | null;
+    /** The mixer's faders and pans while NO mix is heard (`(Default)`, or a score that names
+     *  none): the listener's own, kept by the page and written nowhere until Save (owner's
+     *  decision 2026-11-28). An export of the score shown sounds with them (mixOfLevels). Null or
+     *  absent while a named mix is heard — its rows are the text's. */
+    mixNow?: MixLevels | null;
     /** The recording beside the chart, while it sounds with the score (on and loaded; the
      *  practice menu's Recording line, docs/recording-design.md §1 7): the bars placed in it, how
      *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the

@@ -178,6 +178,12 @@ describe('the engine renders a block', () => {
         engine.render(new Float32Array(128), new Float32Array(128));
         assert.deepEqual(synth.blocks, [128, 64, 128]);
         assert.deepEqual(Array.from(left), new Array(64).fill(1.5));
+        // A longer block after a shorter first one: the lines are made again at its length.
+        const grown = new SynthEngine(new FakeSynth(1), noBanks);
+        grown.render(new Float32Array(64), new Float32Array(64));
+        const long = new Float32Array(128);
+        grown.render(long, new Float32Array(128));
+        assert.deepEqual(Array.from(long), new Array(128).fill(1.5));
     });
 });
 

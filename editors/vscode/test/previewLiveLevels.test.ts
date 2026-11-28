@@ -56,6 +56,7 @@ describe('a fader dragged while the preview plays', () => {
             sfPlayer: { lined, setLevel: (track: number, level: number) => { told.push(track + ' ' + level); return lined; },
                 setPlace: (track: number, pan: number) => { placed.push(track + ' ' + pan); return lined; } },
             rawMix: mix, isFinite,
+            serverMix: mix, tempMix: {}, mixChoice: null, mixInfo: { name: 'stage', own: 'stage', names: ['stage'] }, MIX_DEFAULT: '(Default)',
             voicePlaces: new Map([['melody', [voicePlace]]]),
             recPlayer: rec, recLevel: () => 0.5,
             window: { LysSynth: { masterBus: () => ({ set: (gain: number, pan: number) => { master.push([gain, pan]); } }) } },
@@ -71,7 +72,7 @@ describe('a fader dragged while the preview plays', () => {
             cut('function liveLevels()'), cut('function applyLevels()'), cut('function silentLines(e)'), cut('function levelsChanged()'),
             cut('function mixGainOf(line)'), cut('function mixPanOf(line)'), cut('function partMix(name)'), cut('function voiceMixOf(key)'),
             cut('function partLevel(e, name)'), cut('function voiceLevel(e, key)'), cut('function recHeard(fader)'),
-            cut('function tellMix()'), cut('function takeMix(mix)'),
+            cut('function tellMix()'), cut('function takeMix(mix)'), cut('function mixless()'), cut('function settleMix()'),
         ].join('\n')).runInContext(context);
         const run = (code: string) => new vm.Script(code).runInContext(context);
         return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, frames, run, context };
@@ -189,6 +190,8 @@ describe('the file\'s mix under the preview\'s faders', () => {
         const practice = { speed: 1, levels: {} as Record<string, number>, voiceLevels: {} as Record<string, number> };
         const context = vm.createContext({
             Math, Object, Set, isFinite, practice, rawMix: m,
+            // (a named mix is heard — the score's own: the strips are the answer's)
+            serverMix: m, tempMix: {}, mixChoice: null, mixInfo: { name: 'stage', own: 'stage', names: ['stage'] }, MIX_DEFAULT: '(Default)',
             rawParts: ['melody', 'bass', 'drums'],
             audioCtx: { currentTime: 5 },
             voiceGains: new Map([['melody', [voiceGain]]]), voicePlaces: new Map([['melody', [voicePlace]]]),
@@ -203,7 +206,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
             cut('function applyLevels()'), cut('function silentLines(e)'), cut('function levelsChanged()'),
             cut('function mixGainOf(line)'), cut('function mixPanOf(line)'), cut('function partMix(name)'), cut('function voiceMixOf(key)'),
             cut('function partLevel(e, name)'), cut('function voiceLevel(e, key)'), cut('function recHeard(fader)'),
-            cut('function tellMix()'), cut('function takeMix(mix)'),
+            cut('function tellMix()'), cut('function takeMix(mix)'), cut('function mixless()'), cut('function settleMix()'),
         ].join('\n')).runInContext(context);
         const run = (code: string) => new vm.Script(code).runInContext(context);
         return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, run, context };
@@ -277,17 +280,21 @@ describe('the file\'s mix under the preview\'s faders', () => {
         const posted: Record<string, unknown>[] = [];
         const calls: string[] = [];
         const context = vm.createContext({
-            Math, Object, isFinite, rawMix: mix, mixChoice: choice, audioCtx: { currentTime: 0 },
+            Math, Object, isFinite, rawMix: mix, serverMix: mix, tempMix: {}, mixChoice: choice, audioCtx: { currentTime: 0 },
             MIX_DEFAULT: '(Default)', MIX_MIN_DB: -60, MIX_MAX_DB: 6,
             mixInfo: { name: null, own: null, names: [] as string[] },
             vscode: { postMessage: (m: Record<string, unknown>) => { posted.push(m); } },
             tellMix: () => { calls.push('tellMix'); }, liveLevels: () => { calls.push('liveLevels'); },
             levelsChanged: () => { calls.push('levelsChanged'); }, showMix: () => { calls.push('showMix'); },
+            applyLevels: () => { calls.push('applyLevels'); }, postPracticeState: () => { calls.push('postPracticeState'); },
+            document: { getElementById: () => null },
         });
         new vm.Script([
             cut('function dbOfPercent(p)'), cut('function gainOfDb(db)'), cut('function percentOfGain(g)'), cut('function sayDb(db)'),
             cut('function sayPan(p)'), cut('function voiceTrack(key)'), cut('function mixSlot(kind, track, make)'),
             cut('function setMixLive(kind, track, gain, pan)'), cut('function writeMix(kind, track, db, pan)'), cut('function takeMixInfo(info)'),
+            cut('function mixless()'), cut('function settleMix()'), cut('function tempStrips()'), cut('function tempMixMoved()'),
+            cut('function showMixButton()'), cut('function takeMix(mix)'),
         ].join('\n')).runInContext(context);
         // (what the page's script made is of its own realm: read as plain data)
         const run = (code: string) => { const v = new vm.Script(code).runInContext(context); return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
@@ -323,10 +330,52 @@ describe('the file\'s mix under the preview\'s faders', () => {
             { type: 'mixEdit', action: 'set', kind: 'master', track: '', volume: null, pan: 0.1, mixName: 'stage' },
         ]);
         assert.equal(calls.filter(c => c === 'levelsChanged').length, 2, 'the plan is asked: a line at silence is planned without');
-        // Before any answer came (no mix known): the first move makes one.
-        const fresh = hand(null);
+        // Before any answer came (no mix known), with a named mix chosen: the first move makes one.
+        const fresh = hand(null, 'stage');
         fresh.run('setMixLive("part", "bass", 0.5, null)');
         assert.deepEqual(JSON.parse(JSON.stringify(fresh.context.rawMix)), { parts: { bass: { gain: 0.5 } } });
+        assert.deepEqual(JSON.parse(JSON.stringify(fresh.context.tempMix)), {}, 'a named mix\'s strips are not the listener\'s own');
+    });
+
+    // Owner's decision 2026-11-28: every mix has a name, and "(Default)" — no mix — is not kept in
+    // the file. Its strips are the page's (tempMix) until Save writes them as a mix.
+    it('with no mix heard a line moved sounds at once, is written nowhere, and stays through the answers', () => {
+        const { posted, calls, run, context } = hand(null);      // (no choice, and the score names none)
+        assert.equal(run('mixless()'), true);
+        run('setMixLive("part", "bass", 0.5, null); writeMix("part", "bass", -6, null)');
+        run('setMixLive("master", "", null, 0.1); writeMix("master", "", null, 0.1)');
+        assert.deepEqual(posted, [], 'nothing is asked of the server');
+        assert.equal(calls.filter(c => c === 'postPracticeState').length, 2, 'the exports are told the strips (mixNow)');
+        assert.equal(calls.filter(c => c === 'levelsChanged').length, 2);
+        assert.deepEqual(JSON.parse(JSON.stringify(context.tempMix)), { parts: { bass: { gain: 0.5 } }, master: { pan: 0.1 } });
+        // The server's answer for no mix is empty: the strips stay the listener's.
+        run('takeMix({})');
+        assert.deepEqual(JSON.parse(JSON.stringify(context.rawMix)), { parts: { bass: { gain: 0.5 } }, master: { pan: 0.1 } });
+        // What Save sends: each line moved, its level as a row spells it.
+        assert.deepEqual(run('tempStrips()'), [
+            { kind: 'part', track: 'bass', volume: -6, pan: null },
+            { kind: 'master', track: null, volume: null, pan: 0.1 },
+        ]);
+        assert.equal(run('tempMixMoved()'), true);
+        // A named mix chosen: its rows are the answer's, and the listener's strips wait untouched.
+        context.mixChoice = 'stage';
+        run('takeMix({ parts: { bass: { gain: 2 } } })');
+        assert.deepEqual(JSON.parse(JSON.stringify(context.rawMix)), { parts: { bass: { gain: 2 } } });
+        run('writeMix("part", "bass", 6, null)');
+        assert.equal(posted.length, 1, 'a named mix is written');
+        context.mixChoice = null;
+        run('settleMix()');
+        assert.deepEqual(JSON.parse(JSON.stringify(context.rawMix)), { parts: { bass: { gain: 0.5 } }, master: { pan: 0.1 } });
+    });
+
+    it('"(Default)" chosen over a score\'s own mix is no mix too, and the score\'s own named mix is not', () => {
+        const { run, context } = hand({ parts: { bass: { gain: 2 } } });
+        context.mixInfo = { name: 'stage', own: 'stage', names: ['stage'] };
+        assert.equal(run('mixless()'), false);
+        context.mixChoice = '(Default)';
+        assert.equal(run('mixless()'), true);
+        run('settleMix()');
+        assert.deepEqual(JSON.parse(JSON.stringify(context.rawMix)), {}, 'as written: the mix\'s rows are not heard');
     });
 
     it('a choice that is the score\'s own, or names a mix that is no more, is let go', () => {
@@ -340,7 +389,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.equal(context.mixChoice, null, 'the mix was deleted');
         context.mixChoice = '(Default)';
         run('takeMixInfo({ name: null, own: "stage", names: ["stage"] })');
-        assert.equal(context.mixChoice, '(Default)', 'the file\'s unnamed mix tried over the score\'s stage');
+        assert.equal(context.mixChoice, '(Default)', 'no mix tried over the score\'s stage');
         run('takeMixInfo({ name: null, own: null, names: ["stage"] })');
         assert.equal(context.mixChoice, null, '…and it is the score\'s own once the score names none');
     });
@@ -351,18 +400,30 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.match(extension, /vscode\.postMessage\(\{ type: 'requestParts', mixName: mixChoice \}\);/);
         assert.match(extension, /mixChoice = chosen === \(mixInfo\.own \|\| MIX_DEFAULT\) \? null : chosen;\s*mixChosen\(\);/);
         assert.match(extension, /if \(mixChoice\) vscode\.postMessage\(\{ type: 'mixEdit', action: 'use', mixName: mixChoice \}\);/);
-        assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'new', mixName: mixChoice \}\);/);
-        assert.match(extension, /if \(message\.action === 'new' && message\.name\) mixChoice = message\.name;\s*if \(message\.action === 'use'\) mixChoice = null;\s*if \(message\.action !== 'set'\) mixChosen\(\);/);
+        // Save (no mix heard: the strips go with it) and Duplicate (a named mix: the server copies it).
+        assert.match(extension, /const none = mixless\(\);\s*vscode\.postMessage\(\{ type: 'mixEdit', action: 'save', mixName: none \? MIX_DEFAULT : mixChoice, strips: none \? tempStrips\(\) : null \}\);/);
+        assert.match(extension, /btn\.textContent = none \? 'Save' : 'Duplicate';/);
+        // A mix saved is the score's own where the score was made to name it, else a trial; the strips saved are let go.
+        assert.match(extension, /if \(message\.action === 'save' && message\.name\) \{[\s\S]{0,300}if \(mixless\(\)\) \{ for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\]; \}\s*mixChoice = message\.used \? null : message\.name;/);
+        assert.match(extension, /if \(message\.action === 'use'\) mixChoice = null;\s*if \(message\.action !== 'set'\) mixChosen\(\);/);
         assert.match(extension, /case 'mixEditFailed':\s*flashInfo\('Mix: ' \+ \(message\.error \|\| 'not written'\), 6000\);\s*requestParts\(\);/);
-        assert.match(extension, /if \(lastScoreKey !== message\.scoreKey && mixChoice\) \{ mixChoice = null; postPracticeState\(\); \}/);
+        // Another score or file: its own mix, and the listener's strips are not carried over.
+        assert.match(extension, /if \(lastScoreKey !== message\.scoreKey && lastScoreKey !== null && \(mixChoice \|\| tempMixMoved\(\)\)\) \{[\s\S]{0,200}mixChoice = null;\s*for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\];\s*settleMix\(\);\s*postPracticeState\(\);/);
         assert.match(extension, /mixName: mixChoice,/);
+        // The exports hear the strips of no mix (PracticeState.mixNow), and Reset All puts them back.
+        assert.match(extension, /mixNow: mixless\(\) && tempMixMoved\(\) \? JSON\.parse\(JSON\.stringify\(tempMix\)\) : null,/);
+        assert.match(extension, /for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\];\s*if \(mixless\(\)\) \{ settleMix\(\); showMix\(\); \}/);
+        assert.match(extension, /if \(mixless\(\)\) \{ showMixButton\(\); postPracticeState\(\); \}\s*else vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', /);
         // The extension: the page's choice rides with each request, and a hand on the mix is the server's edit.
         assert.match(extension, /mixName: typeof message\.mixName === 'string' \? message\.mixName : null \}\);/);
         assert.match(extension, /if \(message\.type === 'mixEdit'\) \{[\s\S]{0,300}void writeMix\(panel, uri, message\);/);
         assert.match(extension, /'lilysharp\/mixEdit', \{/);
         assert.match(extension, /answer\.Version !== doc\.version\) \{ fail\(/);
-        assert.match(extension, /panel\.webview\.postMessage\(\{ type: 'mixEdited', action, name: newName \?\? null \}\);/);
+        assert.match(extension, /panel\.webview\.postMessage\(\{ type: 'mixEdited', action, name: answer\.Name \?\? null, used: answer\.Used === true \}\);/);
+        assert.match(extension, /strips: action === 'save' && Array\.isArray\(message\.strips\) \? message\.strips : null,/);
+        assert.doesNotMatch(extension, /showInputBox\(\{\s*title: 'Lily#: New Mix'/, 'the name is the server\'s to choose');
         assert.match(extension, /mixName: practice\?\.mixName \?\? null,/);
+        assert.match(extension, /answer\.Playbacks\.map\(p => \(\{ \.\.\.p, Mix: mixOfLevels\(practice\.mixNow\) \}\)\)/);
     });
 
     it('is wired: the answer\'s mix is taken, the list is planned under it, and everything goes through the master', () => {

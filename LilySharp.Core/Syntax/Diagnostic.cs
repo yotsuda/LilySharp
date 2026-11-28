@@ -2511,8 +2511,8 @@ public static class DiagnosticCodes
     /// twice; the LAST one takes effect.</summary>
     public const string DuplicateMixSetting = "LYS9204";
 
-    /// <summary>Mix error: <c>mix</c> written without a block. Mirrors
-    /// <see cref="LayoutNeedsABlock"/>.</summary>
+    /// <summary>Mix error: <c>mix</c> written alone at the top level — it takes a name and a
+    /// block. Mirrors <see cref="LayoutNeedsABlock"/>.</summary>
     public const string MixNeedsABlock = "LYS9205";
 
     /// <summary>Mix error: a score references a mix no top-level <c>mix NAME { }</c> declares.
@@ -2527,11 +2527,16 @@ public static class DiagnosticCodes
     /// <see cref="NamedLayoutNeedsABlock"/>.</summary>
     public const string NamedMixNeedsABlock = "LYS9208";
 
-    /// <summary>Mix error: a score's <c>mix</c> with neither a name nor a block. Mirrors
+    /// <summary>Mix error: a score's <c>mix</c> written alone — it names its mix. Mirrors
     /// <see cref="ScoreLayoutNeedsAName"/>.</summary>
     public const string ScoreMixNeedsAName = "LYS9209";
 
     /// <summary>Mix warning: one score names a mix twice; the LAST one wins. Mirrors
     /// <see cref="DuplicateLayoutReference"/>.</summary>
     public const string DuplicateMixReference = "LYS9210";
+
+    /// <summary>Mix error: a <c>mix { }</c> block with no name, at the top level or in a score.
+    /// Every mix has a name (owner's decision 2026-11-28): a score sounds with the one it names,
+    /// and with none as written — there is no mix of the file's own for an unnamed block to be.</summary>
+    public const string MixNeedsAName = "LYS9211";
 }

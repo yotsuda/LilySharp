@@ -529,11 +529,14 @@ public class MixEditParams
     public string? MixName { get; set; }
     /// <summary>What is written: nothing or <c>set</c>, a line's settings (<see cref="Kind"/>,
     /// <see cref="Track"/>, <see cref="Volume"/>, <see cref="Pan"/>); <c>use</c>, the score's
-    /// <c>mix</c> item naming <see cref="MixName"/> (the preview's "Use in This Score");
-    /// <c>new</c>, a mix named <see cref="NewName"/> holding what is heard now.</summary>
+    /// <c>mix</c> item naming <see cref="MixName"/> (the preview's "Use in This Score"; for
+    /// <c>(Default)</c> the item is taken away);
+    /// <c>save</c>, a mix of a name the server chooses holding what is heard now — a named mix
+    /// copied (the mixer's "Duplicate"), or, with none heard, <see cref="Strips"/> written and
+    /// the score made to name it (its "Save").</summary>
     public string? Action { get; set; }
-    /// <summary>The name of the mix <c>new</c> writes.</summary>
-    public string? NewName { get; set; }
+    /// <summary>The faders as the listener left them, for a <c>save</c> with no mix heard.</summary>
+    public MixEditStrip[]? Strips { get; set; }
     /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
     public string Kind { get; set; } = "";
     /// <summary>A part's line by its name among <see cref="PlaybackResponse.Parts"/> (a chord
@@ -561,6 +564,20 @@ public class MixEditResponse
     public MixEditEdit[] Edits { get; set; } = [];
     public string? Error { get; set; }
     public int Version { get; set; }
+    /// <summary>The mix a <c>save</c> wrote.</summary>
+    public string? Name { get; set; }
+    /// <summary>Whether that <c>save</c> made the score name it (the mixer's "Save"; a copy does not).</summary>
+    public bool Used { get; set; }
+}
+
+/// <summary>One line's fader and place as the mixer holds them (<see cref="MixEditParams.Strips"/>):
+/// the line as <see cref="MixEditParams.Kind"/> and <see cref="MixEditParams.Track"/> name it.</summary>
+public class MixEditStrip
+{
+    public string Kind { get; set; } = "";
+    public string? Track { get; set; }
+    public double? Volume { get; set; }
+    public double? Pan { get; set; }
 }
 
 /// <summary>Parameters for the lilysharp/ranges request: the document and the score shown, as

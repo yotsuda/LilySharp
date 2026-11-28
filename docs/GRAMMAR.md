@@ -1425,7 +1425,7 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
 
 ### 2.7 Mix
 
-MixDecl        = 'mix' , [ Identifier ] , MixBlock ;
+MixDecl        = 'mix' , Identifier , MixBlock ;    (* every mix has a name *)
 MixBlock       = '{' , { MixRow } , '}' ;
 MixRow         = MixLine , MixSetting , { MixSetting } ;
 MixLine        = PartRef                            (* a part's instrument *)
@@ -1442,19 +1442,20 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
 
 (* HOW LOUD EACH LINE SOUNDS, AND WHERE IT STANDS (owner's decisions 2026-11-28,
    docs/mix-engine-design.md §4) - the preview's and the exports' sound, written in the file. The
-   printed page does not read it. The fifth block of the 'fonts' / 'paper' / 'layout' shape, by the same
-   rules:
+   printed page does not read it. A block of the 'fonts' / 'paper' / 'layout' kind with one
+   difference - EVERY MIX HAS A NAME, and there is no unnamed block for a file's default:
 
-     mix { melody volume -3dB pan 20L   bass volume +2dB }     the file's default
-     mix stage { melody volume 0dB   drums volume -4dB }       a named mix
-     score        { staff melody  tab bass }                   sounds with the file's default
+     mix stage { melody volume -3dB pan 20L   bass volume +2dB } a mix, by its name
+     score        { staff melody  tab bass }                   names no mix: sounds as written
      score live   { mix stage  staff melody  tab bass }        sounds with 'stage'
      score lesson { mix stage { bass volume +6dB }  tab bass } 'stage', its bass louder here
-     score loud   { mix { melody volume +3dB }  staff melody } the default, its melody louder here
 
-   - The unnamed block is the file's default: one a file (a second is LYS4005, the last wins). A
-     named mix stands by itself - a reference to it does not pass through the unnamed one - and
-     a block after a reference changes the settings it writes and leaves the others.
+   - A score sounds with the mix it NAMES among its items. A block after the name lays its rows
+     over that mix for this score alone: it changes the settings it writes and leaves the
+     others. A score that names no mix sounds as written - every line at 0dB, in the middle.
+   - A block with no name is an error, at the top level and as a score's item alike (LYS9211,
+     "a mix has a name"). A named mix no score names is fine: the preview's list and
+     'lysc wav --mix NAME' can choose it.
    - A ROW is a line and its settings. Rows are cut by their WORDS, not by lines: a word that is
      no setting opens the next row - so a part named 'volume' or 'pan' cannot be a row. The
      unnamed part is 'part', the unnamed chord track 'chords' alone.
@@ -1469,8 +1470,9 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
      the word's own line.
    - Errors: a word that is neither a line nor a setting where it stands, or a brace inside the
      block (LYS9202; a row that sets nothing is its warning), a value the setting does not take
-     or a level off the fader (LYS9203), 'mix' without a block (LYS9205; a named one LYS9208; in
-     a score, with neither a name nor a block, LYS9209), a reference to no declared mix
+     or a level off the fader (LYS9203), a bare 'mix' at the top level (LYS9205: it takes a name
+     and a block; a named one without its block LYS9208), a score's bare 'mix' (LYS9209: it
+     names its mix), a block with no name (LYS9211), a reference to no declared mix
      (LYS9206), a name declared twice (LYS9207). Warnings: a line's setting written twice in one
      block (LYS9204), two mix items in one score (LYS9210) - the last takes effect.
 *)
@@ -2531,9 +2533,10 @@ ScoreItem      = StaffRender                        (* staff partName — BARE, 
                                                         (§2.6), same shape: the reference
                                                         replaces the file's unnamed default
                                                         for this score alone *)
-               | 'mix' , ( Identifier , [ MixBlock ] | MixBlock )
+               | 'mix' , Identifier , [ MixBlock ]
                                                      (* the mix THIS score sounds with (§2.7),
-                                                        same shape *)
+                                                        by its name - a block with no name is
+                                                        LYS9211, and with no mix item the score sounds as written *)
                | PartRef                            (* a bare part name: MIDI only — see below *)
                ;
 

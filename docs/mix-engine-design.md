@@ -92,6 +92,8 @@ spessasynth_core 4.3.22・MuseScore_General.sf3・44.1 kHz・128 標本ずつ。
 
 ### 4.1 文法＝`fonts`・`paper`・`layout` と同じ形（5 つ目の項目）
 
+> ⚠️ **第1423（2026-11-28）で変わった＝§4.8**: 名前なしの `mix { }` は禁止（エラー）・ファイルの既定の mix は無い。下の例と表のうち「名前なし」の行は古い。
+
 ```
 mix {                       // 名前なし＝ファイルの既定
   melody  volume -3dB  pan 20L
@@ -130,6 +132,8 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 - 再生の答え（`lilysharp/playback`）に `Mix`＝`{ Name, Own, Names, Lines[{ Kind, Name, Track, Volume, Gain, Pan }] }`。`Track` は答えの `Parts` の名前（コード行は `NAME (chords)`）。頼み側の `MixName` は試聴（その名前の mix だけ）。エディタが読む形は §4.4（第1416）。
 
 ### 4.2 プレビュー＝保存されるものと、聴くための道具を分ける
+
+> ⚠️ **第1423 で変わった＝§4.8**: `(Default)` のフェーダーは保存しない（Listen 側）・「最初に動かしたとき名前なしの `mix { }` を作る」は無くなった。
 
 今のパネルには性質の違う 2 種類が混ざっている。見出しで分ける。
 
@@ -171,6 +175,8 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - **確かめ**: 網（`playbackCore.test.ts`「the file's mix under the practice menu」・`previewLiveLevels.test.ts`・`audioRenderCore.test.ts`・`ExportRequestTests`）。毒 21 本赤（Lab `p1416/poisons.ps1` の 20 本と C# の 1 本）。本物のシンセの書き出し（`p1416/export/pan.mjs`: `-6dB` が −6.00 dB・`100L` が +3.00／−21 dB・`+6dB` × 50% が −0.02 dB）。ヘッドレスの Edge（`p1416/browser`: Worklet の線の pan・再生中の `setPlace`・`panStage`・バス）。実物の VS Code は未実行（`MANUAL-CHECKS`「`mix { }` が聞こえる」）。
 
 ### 4.5 ミキサーが mix を書く・mix を選ぶ（第1418・段 3 の 3）
+
+> ⚠️ **第1423 で変わった＝§4.8**: `(Default)` は「mix なし」で保存しない・New… は Save／Duplicate になった・mix の無いファイルに名前なしの `mix { }` を作らない。
 
 §4.2 の案を実装した形。細部は Claude が決めた（違えば直す）。
 
@@ -238,6 +244,28 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 5. **確かめ**: C# の網（job の JSON の形・`--mix`）・TS の網（スクリプト）・通しの 1 本（Node のある脚で `lysc wav` → 左右の比）。配布は `release.yml` の 2 か所（lysc の zip・拡張の `server/`）と `Deploy-Lsp.ps1`。
 
 **訊くこと（急がない）**: 端末から lysc を打つ人には Node が要る（無ければ簡易の音）＝`lysc wav --help` と CHANGELOG にそう書いた（第1421）。それだけでよいか。拡張の中から呼ぶ道具は VS Code 自身を Node として使える。
+
+### 4.8 mix には必ず名前・Default は保存しない（オーナー決定 2026-11-28・第1423）
+
+**オーナーの指示**: 名前なしの `mix { }` を書くことは禁止。ミキサーの Default の mix は lys に保存せず、一時的なものとして扱う。New… は、Default を選んでいるときは **Save**＝まだ使っていない一意の名前を自動で付けて lys に保存し、今の score にも mix の行を足す。名前つきを選んでいるときの動作は Claude が検討（下の「Duplicate」＝案を見せて実装した・違えばそこだけ差し替える）。
+
+**言語**
+- トップレベルでも score の中でも、名前の無い `mix { … }` はエラー **LYS9211**（パーサーが `mix` の語に出す。ブロックは今までどおり読む＝行の色・検査は効く）。どの score もそれでは鳴らない。
+- ファイルの既定の mix は無い。score は自分の項目が名指す mix（`mix NAME`・`mix NAME { 上書き }`）で鳴り、項目が無ければ**書いたとおりの音**（`MixPlan.Empty`）。`MixPlanReader.FileDefault`／`FilePlan` は消した。
+- `(Default)`（`MixPlanReader.DefaultChoice`）は「mix なし」を選ぶ綴りのまま残る（プレビューの選択欄・`mixName`）。
+- 補完は `NAME { }` と `NAME { … }`（最初のタブストップが空いている名前 `mix1`）。score の中は名前だけ。
+
+**ミキサー**
+- **mix なしで聴いているとき**（`(Default)` を選んだ・score が mix を名指していない）: フェーダーとパンはページが持つ一時の値（`previewHtml.ts` の `tempMix`＝`rawMix` と同じ形）。その場で鳴り、どこにも書かない。score かファイルを切り替えると消える。**Reset All で戻る**（Listen 側になった。名前つきの mix には今までどおり触らない）。プレビューからの書き出しはこの値で鳴る（`PracticeState.mixNow`→`mixOfLevels`）。
+- **Save**（mix なしのとき）: `lilysharp/mixEdit` の `action: "save"` に動かした行（`strips`）を付ける → サーバーが `mix mix1 { … }`（`MixPlanReader.FreeName`＝`mix1`・`mix2`…の最初の空き）を最後の mix の後ろ（無ければ最初の score の上）に書き、表示中の score に `mix mix1` を書く（上書きの行つきの項目は丸ごと置き換える＝聴いていたのはフェーダーだけ）。`score` ブロックの無いファイルでは mix だけ書いて試聴にする。
+- **Duplicate**（名前つきのとき）: 同じ `save`。聴いている mix（score 自身のものなら上書きの行も載せた結果）を、名前に番号を付けて写す（`stage`→`stage2`→`stage3`）。写しを選択状態（試聴）にし、**score の行は変えない**（向け直すのは Use in This Score の 1 押し）。
+  - 理由: 名前つきはフェーダーを離すたびに保存済みなので Save の仕事が無い。残る用事は「ほかの score も使っている元に触らずに変種を作る」だけ。score を写しへ向けるかは場合によるので、既にあるボタンに任せた。
+  - 比べた形: ボタンを消す（変種を作る道がテキストだけ）／Save As…（Default 側は自動命名なので同じボタンが訊いたり訊かなかったりする）／Duplicate が score も向け直す（試聴中の別の mix を写したときに score が黙って変わる）。
+- **Use in This Score** で `(Default)` を選んだとき: score の `mix` の項目を丸ごと消す（上書きの行も。残すと名前なしのブロックになる）。
+- mix なしのときのフェーダーの書き込み（`set`）はサーバーも断る（`MixEditor.NothingToWriteIn`）＝ページは頼まない。
+- 名前は自動（訊かない）。名前の変更はテキストで（mix の名前の改名の道具はまだ無い＝§4.6 の「未」）。
+
+**確かめ**: C# `MixEditorTests`（Save・Duplicate・名前の数え方・mix なしでは書かない）・`MixBlockTests`、TS `previewLiveLevels.test.ts`・`mixOfLevels.test.ts`。実物の VS Code は未（`MANUAL-CHECKS`「mix には名前・Save と Duplicate」）。
 
 ## 5. プラグイン（VST3・CLAP）
 
@@ -370,7 +398,7 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 ### 8.4 文法の案（オーナーに見せる）
 
 ```
-mix {
+mix stage {
   room    time 1.8s
   melody  volume -3dB  pan 20L  reverb 30  low -2dB  high +3dB
   bass    reverb 10  comp 40

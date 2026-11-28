@@ -48,12 +48,12 @@ public sealed class NodeRenderTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
     }
 
-    // Two parts and a mix that sends one hard left and silences the other.
+    // Two parts, and the score's mix sends one hard left and silences the other.
     private const string Book =
         "octave absolute\ntempo 4 = 120\ntime 4/4\npart p { instrument flute }\npart q { instrument violin }\n" +
         "section S { p { c''4 e''4 g''4 c'''4 | } q { c'1 | } }\nform { S }\n" +
-        "mix { p pan 100L  q volume -60dB }\nmix right { p pan 100R }\n" +
-        "score { staff p  staff q }\n";
+        "mix main { p pan 100L  q volume -60dB }\nmix right { p pan 100R }\n" +
+        "score { mix main  staff p  staff q }\n";
 
     private static (SyntaxTree Tree, (RenderDeclarationSyntax Declaration, RenderSpec Spec) Score) Parsed(string book)
     {
@@ -231,8 +231,8 @@ public sealed class NodeRenderTests : IDisposable
         var result = ScoreExport.Write(tree, "wav", own, score, new ExportOptions { SoundFont = font, Renderer = renderer });
         Assert.Equal([own], result.Files);
         Assert.Contains(result.Notes, n => n.StartsWith("Length: 0:0", StringComparison.Ordinal));
-        Assert.Contains("Mix: the file's (2 lines)", result.Notes);
-        // The file's mix: p hard left (q silent) — the right channel has the reverb's tail alone.
+        Assert.Contains("Mix: main (2 lines)", result.Notes);
+        // The score's own mix: p hard left (q silent) — the right channel has the reverb's tail alone.
         var (l, r) = Levels(own);
         Assert.True(l - r > 12, $"left {l:0.0} dB, right {r:0.0} dB");
 
@@ -320,7 +320,7 @@ public sealed class NodeRenderTests : IDisposable
         Assert.True(r > l, $"left {l:0.0} dB, right {r:0.0} dB");
         var unknown = Lysc(renderer.Script, "wav", "--soundfont", font, "--mix", "left", book);
         Assert.Equal(1, unknown.Exit);
-        Assert.Contains("no mix is named 'left' (the file's: right)", unknown.Stderr);
+        Assert.Contains("no mix is named 'left' (the file's: main, right)", unknown.Stderr);
     }
 
     // One bar of 4/4 at 120, a syllable on each note (WavExportTests' book): the score sings the
@@ -388,7 +388,7 @@ public sealed class NodeRenderTests : IDisposable
         if (NodeRender.NodeAt(null, out _) is not { } node)
             return;
         var singer = new FakeSinger { Seconds = 0.5, SampleRate = 48000, Amplitude = 0.5f };
-        var (job, result) = Asked(node, SungBook(more: "mix { voice melody volume -60dB }\n"), singer);
+        var (job, result) = Asked(node, SungBook("mix m  staff melody  lyrics verse on melody", more: "mix m { voice melody volume -60dB }\n"), singer);
         Assert.Empty(job.GetProperty("Voices").EnumerateArray());
         Assert.Equal(4, Onsets(job).Length);
         Assert.Null(singer.ScoreJson);

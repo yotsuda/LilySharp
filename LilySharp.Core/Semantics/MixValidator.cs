@@ -104,14 +104,6 @@ internal sealed class MixValidator : ISemanticValidator
                 _diagnostics.Warning(inOrder[i].KeywordToken.Span, DiagnosticCodes.DuplicateMixReference,
                     "This mix is overwritten by a later one in the same score; only the last one takes effect.");
         }
-
-        // Two unnamed top-level blocks: the LAST is the file's default (MixPlanReader.FileDefault).
-        var defaults = TopLevelNodes.OfRoot<MixDeclarationSyntax>(root)
-            .Where(m => m.NameToken == null && m.IsBlock).ToList();
-        for (int i = 0; i < defaults.Count - 1; i++)
-            _diagnostics.Warning(defaults[i].KeywordToken.Span, DiagnosticCodes.DuplicateGlobalSetting,
-                "This 'mix' is overwritten by a later unnamed 'mix'; only the last one takes effect. "
-                + "Name the others (mix stage { ... }) for a score to reference them.");
     }
 
     /// <summary>The parts the file declares, by header or by a section's block.</summary>

@@ -279,18 +279,20 @@
   <table class="g">
     <tr><th>In the panel</th><th>Does</th></tr>
     <tr><td><b>Tempo</b></td><td>a slider for the speed against the written tempo (a double-click puts it back to 100%), with <b>Metronome</b> — a wood block on every beat, the first of the bar louder — and <b>Count-in</b>: one bar of clicks before the music comes in, and before each round when Repeat is on</td></tr>
-    <tr><td><b>Mix</b></td><td>the <a href="ref-output.html#mix"><code>mix</code></a> the score sounds with, and the Master line. The list names the file's mixes: choosing another one <em>tries</em> it on the score shown — the score's text does not change — <b>Use in This Score</b> writes <code>mix NAME</code> into the score, and <b>New…</b> writes what is heard as a mix of a new name</td></tr>
-    <tr><td><b>Score</b></td><td>a line for each part of the file and each voice that sings: press its name to silence it, <b>S</b> to hear only the lines soloed, and <kbd>Shift</kbd>+click a name to keep that line alone. Its fader is the line's <code>volume</code> in the mix, shown in dB (<code>0dB</code> as written, <code>+6dB</code> at the top), and the short slider beside it its <code>pan</code>: moved and let go, each is written into the file's <code>mix { }</code> — made at the first move if the file has none — and one Undo takes it back. A double-click writes <code>0dB</code>, or <code>C</code>. <b>Play</b> turns the whole group off and on, <b>All</b> sounds every part whatever you chose, and <b>As scored</b> goes back to the parts the score plays. The lines stand in one order whichever score is shown: what is sung first, then guitars, keyboards, the other parts (chords rows first), bass and drums — the order of a separated recording</td></tr>
+    <tr><td><b>Mix</b></td><td>the <a href="ref-output.html#mix"><code>mix</code></a> the score sounds with, and the Master line. The list holds <b>(Default)</b> — no mix: the score as written — and the file's mixes, the score's own marked “— this score”. Choosing another entry <em>tries</em> it on the score shown — the score's text does not change — and <b>Use in This Score</b> writes <code>mix NAME</code> into the score, or for <b>(Default)</b> takes the score's <code>mix</code> item away. While no mix is heard, <b>Save</b> writes the faders as a mix under the first free name (<code>mix1</code>, <code>mix2</code>…) and writes <code>mix mix1</code> into the score shown, so the score sounds with it. While a mix is heard the button is <b>Duplicate</b>: it writes a copy of that mix under its name counted on (<code>stage</code> → <code>stage2</code>) and tries the copy, leaving the score's text as it is. Neither asks for a name: rename it in the text</td></tr>
+    <tr><td><b>Score</b></td><td>a line for each part of the file and each voice that sings: press its name to silence it, <b>S</b> to hear only the lines soloed, and <kbd>Shift</kbd>+click a name to keep that line alone. Its fader is the line's <code>volume</code> in the mix, shown in dB (<code>0dB</code> as written, <code>+6dB</code> at the top), and the short slider beside it its <code>pan</code>: moved and let go while a mix is heard, each is written into that mix's block at once, and one Undo takes it back. While none is heard (<b>(Default)</b>) they are the listener's own: heard at once, written nowhere until <b>Save</b>, and kept until the score or the file is switched. A double-click puts back <code>0dB</code>, or <code>C</code>. <b>Play</b> turns the whole group off and on, <b>All</b> sounds every part whatever you chose, and <b>As scored</b> goes back to the parts the score plays. The lines stand in one order whichever score is shown: what is sung first, then guitars, keyboards, the other parts (chords rows first), bass and drums — the order of a separated recording</td></tr>
     <tr><td><b>Recording</b></td><td>with a <a href="recording.html">recording</a> beside the score: its button turns it on and off, with its fader and the faders of its separated parts (vocals, guitar, piano, other, bass, drums), and <b>Octave</b> to shift it</td></tr>
   </table>
   <p>What the panel holds is of two kinds. The <b>mix</b> — each line's volume and pan, the
-  Master's — is part of the piece and is written in the file. The rest is the listener's own
+  Master's — is part of the piece and is written in the file, once the score sounds with a mix
+  (until then <b>Save</b> writes it). The rest is the listener's own
   and is not saved: the tempo, Metronome and Count-in, the lines silenced or soloed, the Score
   group's own fader (over the whole group, on top of the mix) and the faders of a recording's
   separated parts.</p>
   <p><b>Reset All</b> puts the listener's side back as it starts — the tempo, Metronome and
   Count-in, the parts as scored, no solo, the group's fader at 100%, the recording off, its
-  parts and octave — and leaves the mix alone.
+  parts and octave, and the faders and pans moved while no mix is heard — and leaves a mix
+  written in the file alone.
   The mixer button stays pressed in while
   anything differs from the score as written, and a change made while it plays goes on from
   the same place.</p>
@@ -486,8 +488,10 @@
     <li><b>Completion (<kbd>Ctrl+Space</kbd>) offers what can come next</b> — after <code>lyrics NAME</code> it offers
     <code>on</code>, then the part names in the file; inside <code>layout { }</code>,
     <code>fonts { }</code> and <code>paper { }</code> the keys and their values; inside
-    <code>mix { }</code> the file's lines, then a line's settings, then levels in dB, each with
-    what it comes to (<code>-6dB</code>: 50% of the written level). In a section's
+    a mix's block the file's lines, then a line's settings, then levels in dB, each with
+    what it comes to (<code>-6dB</code>: 50% of the written level); after <code>mix</code> at
+    the top level a block that starts with a free name (<code>mix1</code>) to keep or type
+    over, and among a score's items the file's mixes by name. In a section's
     music it offers the key's chords, and accepting one writes its notes (<code>IIm7</code> in C
     writes <code>&lt;d f a c&gt;</code>); in a <code>chords</code> row or an
     <code>@chord(…)</code> it offers the key's chord names.</li>

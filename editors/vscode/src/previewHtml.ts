@@ -731,7 +731,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
              file's mix the score shown sounds with, or another of the file's chosen to be heard
              (a trial: the score's text stands until Use in This Score). Never folded. -->
         <div class="mgroup" id="mixGroup">
-            <div class="mhead"><span class="mtitle mlabel">Mix</span><select id="mixSelect" aria-label="The mix heard" title="The file's mixes. The faders and the pans write the one chosen; another than the score's own is a trial"></select><button type="button" id="mixUseBtn" class="mixbtn" hidden title="Write the mix chosen into the score shown: mix NAME">Use in This Score</button><button type="button" id="mixNewBtn" class="mixbtn" title="A new named mix holding what is heard now — to change without touching this one">New…</button></div>
+            <div class="mhead"><span class="mtitle mlabel">Mix</span><select id="mixSelect" aria-label="The mix heard" title="The file's mixes. The faders and the pans write the one chosen; another than the score's own is a trial. (Default) is no mix: the faders are then not kept until Save"></select><button type="button" id="mixUseBtn" class="mixbtn" hidden title="Write the mix chosen into the score shown: mix NAME">Use in This Score</button><button type="button" id="mixNewBtn" class="mixbtn" title="Write what is heard as a mix of a new name">Save</button></div>
             <div id="mixNote" class="mnote" hidden></div>
             <div class="mhead" style="margin-bottom: 0"><span class="mtitle mlabel">Master</span><span id="masterStrip" class="mstrip"></span></div>
         </div>
@@ -4911,6 +4911,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // either at 0 is silence; the faders themselves still show their own 100 %. null until an
         // answer came; {} for a file whose mix sets nothing (every line in the middle, and said so).
         var rawMix = null;
+        // With NO mix heard — "(Default)", or a score that names none — the strips are the
+        // listener's own (owner's decision 2026-11-28: every mix has a name, and the default is not
+        // kept in the file): tempMix holds them, in rawMix's shape, until Save writes them as a mix
+        // or Reset All clears them. serverMix is the last answer's, what a named mix's strips show.
+        var serverMix = null, tempMix = {};
         function mixGainOf(line) { const g = line && line.gain; return typeof g === 'number' && isFinite(g) ? Math.max(0, g) : 1; }
         function mixPanOf(line) { const p = line && line.pan; return typeof p === 'number' && isFinite(p) ? Math.max(-1, Math.min(1, p)) : 0; }
         function partMix(name) { return (rawMix && rawMix.parts && rawMix.parts[name]) || null; }
@@ -4929,14 +4934,38 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function recHeard(fader) { return fader * mixGainOf(rawMix && rawMix.recording); }
         /** A new answer's mix: kept, and told to what sounds now. */
         function takeMix(mix) {
-            rawMix = mix || {};
+            serverMix = mix || {};
+            settleMix();
+        }
+        /** Whether no mix is heard: the list's "(Default)", chosen or the score's own. */
+        function mixless() { return (mixChoice || mixInfo.own || MIX_DEFAULT) === MIX_DEFAULT; }
+        /** What the strips are of: the listener's own with no mix heard, else the answer's. */
+        function settleMix() {
+            rawMix = mixless() ? tempMix : (serverMix || {});
             if (audioCtx) applyLevels();
         }
+        /** tempMix as the rows Save writes: each line a fader or a pan was moved on. */
+        function tempStrips() {
+            const out = [];
+            const add = (kind, track, slot) => {
+                if (!slot) return;
+                const hasGain = typeof slot.gain === 'number', hasPan = typeof slot.pan === 'number';
+                if (!hasGain && !hasPan) return;
+                out.push({ kind: kind, track: track, volume: hasGain ? dbOfPercent(percentOfGain(slot.gain)) : null, pan: hasPan ? slot.pan : null });
+            };
+            for (const t of Object.keys(tempMix.parts || {})) add('part', t, tempMix.parts[t]);
+            for (const t of Object.keys(tempMix.voices || {})) add('voice', t, tempMix.voices[t]);
+            add('recording', null, tempMix.recording);
+            add('master', null, tempMix.master);
+            return out;
+        }
+        function tempMixMoved() { return tempStrips().length > 0; }
         // ---- The mixer's faders and pans ARE the mix (owner's design 2026-11-28, §4.2): moved, a
         // line sounds so at once (the value goes into rawMix here, ahead of the text), and let go it
         // is written into the file's mix block (mixEdit: the extension asks the server for the edit).
-        // mixChoice: the mix heard in place of the score's own — null (its own), MIX_DEFAULT (the
-        // file's unnamed one) or a name; a trial, the score's text untouched until Use in This Score.
+        // mixChoice: the mix heard in place of the score's own — null (its own), MIX_DEFAULT (none:
+        // every line as written, the strips the listener's own) or a name; a trial, the score's
+        // text untouched until Use in This Score.
         // mixInfo: the last answer's — the mix read (name), the score's own (own), the file's names.
         const MIX_DEFAULT = '(Default)', MIX_MIN_DB = -60, MIX_MAX_DB = 6;
         var mixChoice = null;
@@ -4956,7 +4985,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function voiceTrack(key) { const hash = key.indexOf('#'); return hash > 0 ? key.slice(0, hash) : key; }
         /** rawMix's entry for a line (kind: part, voice, recording, master), made when asked. */
         function mixSlot(kind, track, make) {
-            if (!rawMix) { if (!make) return null; rawMix = {}; }
+            if (!rawMix) { if (!make) return null; rawMix = mixless() ? tempMix : {}; }
             if (kind === 'recording' || kind === 'master') {
                 if (!rawMix[kind] && make) rawMix[kind] = {};
                 return rawMix[kind] || null;
@@ -4976,7 +5005,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         /** …and let go: written into the mix heard (the text follows the hand, not each step of a drag). */
         function writeMix(kind, track, db, pan) {
-            vscode.postMessage({ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice });
+            // (no mix heard: nothing to write in — the strips stay the page's, and the exports' through the practice state)
+            if (mixless()) { showMixButton(); postPracticeState(); }
+            else vscode.postMessage({ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice });
             levelsChanged();
         }
         // The strips outside the parts' list (the master's, the recording's): redrawn with the mix.
@@ -4996,10 +5027,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             panNum.className = 'plevel';
             const say = () => {
                 const db = dbOfPercent(Number(fader.value)), place = sayPan(Number(pan.value) / 100);
-                fader.title = 'Volume ' + sayDb(db) + ' — written in the mix (double-click: 0dB)';
+                const kept = mixless() ? 'not kept until Save' : 'written in the mix';
+                fader.title = 'Volume ' + sayDb(db) + ' — ' + kept + ' (double-click: 0dB)';
                 fader.setAttribute('aria-label', label + ' volume ' + sayDb(db));
                 num.textContent = fader.value === '100' ? '' : sayDb(db);
-                pan.title = 'Pan ' + place + ' — written in the mix (double-click: C, the middle)';
+                pan.title = 'Pan ' + place + ' — ' + kept + ' (double-click: C, the middle)';
                 pan.setAttribute('aria-label', label + ' pan ' + place);
                 panNum.textContent = place === 'C' ? '' : place;
             };
@@ -5034,7 +5066,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             mixInfo = { name: (info && info.name) || null, own: (info && info.own) || null, names: (info && info.names) || [] };
             const own = mixInfo.own || MIX_DEFAULT;
             if (mixChoice === own || (mixChoice && mixChoice !== MIX_DEFAULT && !mixInfo.names.includes(mixChoice))) mixChoice = null;
+            settleMix();    // (the score's own may be none now, or no longer)
             showMix();
+        }
+        /** The mix group's one button that writes a mix: Save with none heard (the strips, under a
+         *  name of its own, and the score made to name it), Duplicate with one (a copy to change
+         *  without touching it; the score's text is left alone). */
+        function showMixButton() {
+            const btn = document.getElementById('mixNewBtn');
+            if (!btn) return;
+            const none = mixless();
+            btn.textContent = none ? 'Save' : 'Duplicate';
+            btn.title = none
+                ? 'Write the faders and pans as a mix of a new name (mix1, mix2, …), and make the score shown sound with it'
+                : 'Write a copy of this mix under a new name and choose it — to change without touching this one; the score still sounds with its own';
         }
         /** The mix group: the list (the score's own marked), the trial's note and its button, and
          *  every strip at the mix's values. */
@@ -5054,13 +5099,18 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             document.getElementById('mixUseBtn').hidden = !trial;
             const note = document.getElementById('mixNote');
             note.hidden = !trial;
-            note.textContent = trial ? 'Trying ' + heard + ' — the score shown still sounds with ' + own + '. The faders write ' + heard + '.' : '';
+            const ownSays = own === MIX_DEFAULT ? 'no mix' : own;
+            note.textContent = !trial ? ''
+                : heard === MIX_DEFAULT ? 'Trying no mix — the score shown still sounds with ' + ownSays + '. The faders are not kept until Save.'
+                : 'Trying ' + heard + ' — the score shown still sounds with ' + ownSays + '. The faders write ' + heard + '.';
+            showMixButton();
             for (const refresh of mixRefreshers) refresh();
             for (const refresh of partRefreshers) refresh();
         }
         /** Another mix chosen, or the file's mixes changed: asked of the server again — the list's
          *  answer brings the mix and the names — and, playing, heard from here on. */
         function mixChosen() {
+            settleMix();
             showMix();
             postPracticeState();
             requestParts();
@@ -5165,6 +5215,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 instrumentsOn: e.instrumentsOn.slice(),
                 levels: Object.assign({}, e.levels), voiceLevels: Object.assign({}, e.voiceLevels),
                 mixName: mixChoice,     // (the mix heard in place of the score's own: the exports sound it too)
+                mixNow: mixless() && tempMixMoved() ? JSON.parse(JSON.stringify(tempMix)) : null,   // (…and, with none heard, the strips as they stand)
                 recording: along || timesOnly ? { bars: recording.bars.map(b => ({ start: b.start, end: b.end })), sound: recSound(), level: along ? recLevel() : 0,
                     ...(timesOnly ? { silent: true } : {}) } : null } });
         }
@@ -6070,9 +6121,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         document.getElementById('mixUseBtn').addEventListener('click', () => {
             if (mixChoice) vscode.postMessage({ type: 'mixEdit', action: 'use', mixName: mixChoice });
         });
-        // New…: what is heard now as a mix of its own; the extension asks its name.
+        // Save / Duplicate (showMixButton): what is heard now as a mix of a name the server chooses.
         document.getElementById('mixNewBtn').addEventListener('click', () => {
-            vscode.postMessage({ type: 'mixEdit', action: 'new', mixName: mixChoice });
+            const none = mixless();
+            vscode.postMessage({ type: 'mixEdit', action: 'save', mixName: none ? MIX_DEFAULT : mixChoice, strips: none ? tempStrips() : null });
         });
         document.getElementById('recOctDown').addEventListener('click', () => { recSettings.octave = Math.max(-2, recSettings.octave - 1); recChanged(); });
         document.getElementById('recOctUp').addEventListener('click', () => { recSettings.octave = Math.min(2, recSettings.octave + 1); recChanged(); });
@@ -6122,6 +6174,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             solo.clear();
             for (const k of Object.keys(practice.levels)) delete practice.levels[k];
             for (const k of Object.keys(practice.voiceLevels)) delete practice.voiceLevels[k];
+            // (the strips moved with no mix heard are the listener's too: back to as written. A
+            // named mix's rows are the text's, and stay.)
+            for (const k of Object.keys(tempMix)) delete tempMix[k];
+            if (mixless()) { settleMix(); showMix(); }
             delete recLevels.Recording;     // (the recording's fader: §1 7)
             for (const k of Object.keys(recPartLevels)) delete recPartLevels[k];   // (its parts': §8)
             scoreLevel = 1;                 // (the score group's: §5)
@@ -6391,7 +6447,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (message.scoreKey) {
                         // Another score, or another file: it sounds with its own mix (a trial is
                         // the score's it was made on).
-                        if (lastScoreKey !== message.scoreKey && mixChoice) { mixChoice = null; postPracticeState(); }
+                        if (lastScoreKey !== message.scoreKey && lastScoreKey !== null && (mixChoice || tempMixMoved())) {
+                            // (…and the strips moved with no mix heard were that score's lines: not carried over)
+                            mixChoice = null;
+                            for (const k of Object.keys(tempMix)) delete tempMix[k];
+                            settleMix();
+                            postPracticeState();
+                        }
                         lastScoreKey = message.scoreKey;
                         if (!practicePanel.hidden && partsKey !== lastScoreKey) requestParts();
                     }
@@ -6558,10 +6620,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (n !== chartShift) { chartShift = n; recApply(); }
                     break;
                 }
-                // The extension's word on a mix written (mixEdit): a new mix is then the one heard,
-                // one put in the score is its own now; the list is asked again for what the text says.
+                // The extension's word on a mix written (mixEdit): a mix saved is then the one heard —
+                // the score's own where the score was made to name it (Save), else a trial
+                // (Duplicate; Save in a file with no score block); one put in the score is its own
+                // now. The list is asked again for what the text says.
                 case 'mixEdited':
-                    if (message.action === 'new' && message.name) mixChoice = message.name;
+                    if (message.action === 'save' && message.name) {
+                        // (the strips saved are the new mix's rows now: no mix is as written again)
+                        if (mixless()) { for (const k of Object.keys(tempMix)) delete tempMix[k]; }
+                        mixChoice = message.used ? null : message.name;
+                        // (until the list's answer says so, the score's own is the one just written)
+                        if (message.used) mixInfo.own = message.name;
+                        flashInfo(message.used ? 'Mix: saved as ' + message.name + ', and the score sounds with it'
+                            : 'Mix: written as ' + message.name + (mixInfo.own === message.name ? '' : ' — chosen, the score still sounds with its own'), 5000);
+                    }
                     if (message.action === 'use') mixChoice = null;
                     if (message.action !== 'set') mixChosen();
                     break;

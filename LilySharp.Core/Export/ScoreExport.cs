@@ -372,7 +372,7 @@ public static class ScoreExport
         notes.Insert(0, $"Length: {Audio.NodeRender.LengthOf(outputPath):m\\:ss}");
         notes.Insert(1, $"Sound font: {Path.GetFileName(options.SoundFont)}");
         if (played.Mix is { Lines.Length: > 0 } heard)
-            notes.Insert(2, $"Mix: {heard.Name ?? "the file's"} ({heard.Lines.Length} {(heard.Lines.Length == 1 ? "line" : "lines")})");
+            notes.Insert(2, $"Mix: {heard.Name ?? "unnamed"} ({heard.Lines.Length} {(heard.Lines.Length == 1 ? "line" : "lines")})");
         if (preroll > 0)
             notes.Add($"Voice lead: {preroll:0.00} s (the first consonant before the beat; the instruments start after it)");
         return new ExportResult([outputPath], notes, warnings);

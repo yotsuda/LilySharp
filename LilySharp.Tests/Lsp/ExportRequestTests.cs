@@ -261,20 +261,21 @@ public sealed class ExportRequestTests : IDisposable
             $"{p.OutputPath}: bar end {p.BarEnd}"));
     }
 
-    // The file's mix rides with each score's notes (docs/mix-engine-design.md §4): the editor
-    // renders the file at each line's volume and place — the mix THAT score sounds with, a
-    // preview open or not.
+    // A score's mix rides with its notes (docs/mix-engine-design.md §4): the editor renders the
+    // file at each line's volume and place — the mix THAT score names, a preview open or not.
     [Fact]
     public void Wav_PlaybackOnly_GivesEachScoreItsMix()
     {
         var book = Book("mixed.lys", TwoScores.ReplaceLineEndings("\n").Replace(
-            "score sub { form sub staff melody }",
-            "score sub { mix stage form sub staff melody }\nmix { melody volume -6dB }\nmix stage { melody pan 30L  master volume -3dB }"));
+            "score { staff melody }\nscore sub { form sub staff melody }",
+            "score { mix room staff melody }\nscore sub { mix stage form sub staff melody }\nmix room { melody volume -6dB }\nmix stage { melody pan 30L  master volume -3dB }"));
+        Assert.Contains("mix room staff melody", File.ReadAllText(book));
 
         var all = Server().Export(new ExportParams { Path = book, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
 
         Assert.True(all.Success, all.Error);
-        var main = Assert.Single(all.Playbacks![0].Mix!.Lines);
+        Assert.Equal("room", all.Playbacks![0].Mix!.Name);
+        var main = Assert.Single(all.Playbacks[0].Mix!.Lines);
         Assert.Equal(("part", "melody", "melody", -6.0), (main.Kind, main.Name, main.Track, main.Volume));
         Assert.Equal(0.501, main.Gain!.Value, 3);
         Assert.Null(main.Pan);
@@ -289,14 +290,25 @@ public sealed class ExportRequestTests : IDisposable
         // keep their own.
         var tried = Server().Export(new ExportParams { Path = book, Format = "wav", OutputPath = Path.Combine(_dir, "tried.wav"), PlaybackOnly = true, MixName = "stage" });
         Assert.Equal("stage", Assert.Single(tried.Playbacks!).Mix!.Name);
+        // (Default) tried: no mix at all — every line as written, whatever the score names.
         var unnamed = Server().Export(new ExportParams { Path = book, Format = "wav", OutputPath = Path.Combine(_dir, "sub.wav"), RenderName = "sub", PlaybackOnly = true, MixName = LilySharp.Core.Semantics.MixPlanReader.DefaultChoice });
         Assert.Null(Assert.Single(unnamed.Playbacks!).Mix!.Name);
-        Assert.Equal(-6.0, Assert.Single(unnamed.Playbacks![0].Mix!.Lines).Volume);
+        Assert.Empty(unnamed.Playbacks![0].Mix!.Lines);
         var everyOwn = Server().Export(new ExportParams { Path = book, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true, MixName = "stage" });
-        Assert.Equal(new string?[] { null, "stage" }, everyOwn.Playbacks!.Select(p => p.Mix!.Name));
+        Assert.Equal(new string?[] { "room", "stage" }, everyOwn.Playbacks!.Select(p => p.Mix!.Name));
         // A file with no mix: the answer is there and sets nothing.
         var plain = Server().Export(new ExportParams { Path = Book("two.lys", TwoScores), Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
         Assert.All(plain.Playbacks!, p => Assert.Empty(p.Mix!.Lines));
+        // A score that names no mix sounds as written, whatever mixes the file declares: there is
+        // no mix of the file's own.
+        var none = Book("named.lys", TwoScores.ReplaceLineEndings("\n").Replace(
+            "score sub { form sub staff melody }",
+            "score sub { mix stage form sub staff melody }\nmix room { melody volume -6dB }\nmix stage { melody pan 30L }"));
+        var written = Server().Export(new ExportParams { Path = none, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
+        Assert.True(written.Success, written.Error);
+        Assert.Null(written.Playbacks![0].Mix!.Name);
+        Assert.Empty(written.Playbacks[0].Mix!.Lines);
+        Assert.Equal("stage", written.Playbacks[1].Mix!.Name);
     }
 
     // An MP3 is the editor's alone (it encodes what it renders): asked with PlaybackOnly, each

@@ -130,8 +130,7 @@ public sealed class MixPlan
         _rows = rows;
     }
 
-    /// <summary>The named mix the plan was read from (<c>mix stage</c>), or null: the file's
-    /// unnamed one, or none.</summary>
+    /// <summary>The named mix the plan was read from (<c>mix stage</c>), or null: none.</summary>
     public string? Name { get; }
 
     /// <summary>The lines the mix sets, each once, in the order first written.</summary>
@@ -171,7 +170,7 @@ public sealed class MixPlan
 /// <remarks>
 /// <para>A block is rows; a row is a LINE and its SETTINGS:</para>
 /// <code>
-/// mix {
+/// mix stage {
 ///   melody          volume -3dB  pan 20L
 ///   chords harmony  volume -6dB
 ///   voice melody    volume +2dB
@@ -465,10 +464,23 @@ public static class MixPlanReader
     public static IReadOnlyList<string> Names(SyntaxNode root) =>
         [.. NamedDeclarations(root).Select(m => m.NameToken!.Text).Distinct(StringComparer.Ordinal)];
 
-    /// <summary>The file's UNNAMED top-level mix, or null — the LAST when there are several
-    /// (the repeat is warned about).</summary>
-    internal static MixDeclarationSyntax? FileDefault(SyntaxNode root) =>
-        TopLevelNodes.OfRoot<MixDeclarationSyntax>(root).LastOrDefault(m => m.NameToken == null && m.IsBlock);
+    /// <summary>A name no mix of the file has, for one the mixer writes: <paramref name="like"/>
+    /// with its trailing digits counted on — <c>mix</c> gives <c>mix1</c>, then <c>mix2</c>;
+    /// <c>stage</c> (a mix copied) <c>stage2</c>, <c>stage2</c> <c>stage3</c>.</summary>
+    public static string FreeName(SyntaxNode root, string like = Keyword)
+    {
+        var taken = new HashSet<string>(Names(root), StringComparer.Ordinal);
+        string stem = like.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+        if (stem.Length == 0)
+            stem = Keyword;
+        // (a copy counts on from the number it was copied from; a first copy is the second of its name)
+        int from = stem.Length < like.Length && int.TryParse(like[stem.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int n)
+            ? n + 1
+            : stem == Keyword ? 1 : 2;
+        for (int i = from; ; i++)
+            if (!taken.Contains(stem + i.ToString(CultureInfo.InvariantCulture)))
+                return stem + i.ToString(CultureInfo.InvariantCulture);
+    }
 
     /// <summary>Resolves a score reference's name to its declaration, or says there is none.</summary>
     internal static bool TryResolve(SyntaxNode root, MixDeclarationSyntax reference,
@@ -500,52 +512,37 @@ public static class MixPlanReader
         return declaration != null ? Read(declaration, MixPlan.Empty, name) : null;
     }
 
-    /// <summary>The file's default: its unnamed top-level mix, else <see cref="MixPlan.Empty"/>.</summary>
-    public static MixPlan FilePlan(SyntaxNode root)
-    {
-        var file = FileDefault(root);
-        return file != null ? Read(file, MixPlan.Empty, null) : MixPlan.Empty;
-    }
-
     /// <summary>
     /// The plan a score's mix item asks for: <c>mix NAME</c> the named mix; <c>mix NAME { … }</c>
-    /// that with the item's rows laid over it; <c>mix { … }</c> the file's default with the
-    /// rows laid over it. A name that resolves to nothing keeps <paramref name="fallback"/>.
+    /// that with the item's rows laid over it. A name that resolves to nothing, and an item with
+    /// no name (refused: every mix has a name), is no mix — <see cref="MixPlan.Empty"/>.
     /// </summary>
-    internal static MixPlan ReadReference(SyntaxNode root, MixDeclarationSyntax reference, MixPlan fallback)
+    internal static MixPlan ReadReference(SyntaxNode root, MixDeclarationSyntax reference)
     {
-        MixPlan plan;
-        if (reference.NameToken is { } nameToken)
-        {
-            if (!TryResolve(root, reference, out var declaration, out _))
-                return fallback;
-            plan = Read(declaration!, MixPlan.Empty, nameToken.Text);
-        }
-        else if (reference.IsBlock)
-            plan = FilePlan(root);
-        else
-            return fallback;    // the refused bare word
+        if (reference.NameToken is not { } nameToken || !TryResolve(root, reference, out var declaration, out _))
+            return MixPlan.Empty;
+        var plan = Read(declaration!, MixPlan.Empty, nameToken.Text);
         return reference.IsBlock ? Read(reference, plan, plan.Name) : plan;
     }
 
-    /// <summary>The mix a score sounds with: its own item when it writes one (the LAST, like
-    /// every repeated single-value setting), else the file's default.</summary>
+    /// <summary>The mix a score sounds with: the one its item names (the LAST, like every
+    /// repeated single-value setting); with no item, none — every line as written. There is no
+    /// mix of the file's own (owner's decision 2026-11-28: every mix has a name, and a score that
+    /// names none sounds as written).</summary>
     public static MixPlan ResolveFor(SyntaxNode root, RenderSpec? spec)
-    {
-        var plan = FilePlan(root);
-        return spec?.MixRef is { } reference ? ReadReference(root, reference, plan) : plan;
-    }
+        => spec?.MixRef is { } reference ? ReadReference(root, reference) : MixPlan.Empty;
 
     /// <summary>The mix a score is HEARD with when <paramref name="mixName"/> is chosen over its
-    /// own (the preview's choice, <c>lysc --mix</c>): that named mix alone; the score's own
-    /// (<see cref="ResolveFor"/>) when no name is given or no mix has it.</summary>
+    /// own (the preview's choice, <c>lysc --mix</c>): that named mix alone; no mix at all for
+    /// <see cref="DefaultChoice"/>; the score's own (<see cref="ResolveFor"/>) when no name is
+    /// given or no mix has it.</summary>
     public static MixPlan Heard(SyntaxNode root, RenderSpec? spec, string? mixName)
-        => mixName == DefaultChoice ? FilePlan(root)
+        => mixName == DefaultChoice ? MixPlan.Empty
             : (string.IsNullOrEmpty(mixName) ? null : Named(root, mixName)) ?? ResolveFor(root, spec);
 
-    /// <summary>The choice that is no name: the file's unnamed mix, heard in place of the
-    /// score's own — the first entry of the preview's list, as the unnamed score's is. No mix
-    /// can be named so (a name is an identifier).</summary>
+    /// <summary>The choice that is no mix: every line as written, heard in place of the score's
+    /// own — the first entry of the preview's list, as the unnamed score's is. No mix can be
+    /// named so (a name is an identifier).</summary>
     public const string DefaultChoice = "(Default)";
 
     /// <summary>The name among a playback's tracks of the line a row names: a part's own, a

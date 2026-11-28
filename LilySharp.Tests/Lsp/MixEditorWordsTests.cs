@@ -136,64 +136,64 @@ public class MixEditorWordsTests
     [Fact]
     public void AnEmptyBlock_OffersTheFilesLines()
     {
-        Assert.Equal(["melody", "bass", "chords", "voice", "recording", "master"], Offered("mix { ‸ }\n" + Body + Score));
+        Assert.Equal(["melody", "bass", "chords", "voice", "recording", "master"], Offered("mix m { ‸ }\n" + Body + Score));
         // No chord track, nothing sung: neither word.
         Assert.Equal(["m", "recording", "master"],
-            Offered("mix { ‸ }\npart m\nsection A { m { c'1 | } }\nform { A }\nscore { staff m }\n"));
+            Offered("mix x { ‸ }\npart m\nsection A { m { c'1 | } }\nform { A }\nscore { staff m }\n"));
         // The file's one part has no name: its row is `part`.
-        Assert.Equal(["part", "recording", "master"], Offered("mix { ‸ }\nsection A { c'1 | }\nform { A }\n"));
+        Assert.Equal(["part", "recording", "master"], Offered("mix m { ‸ }\nsection A { c'1 | }\nform { A }\n"));
     }
 
     [Fact]
     public void AfterALine_ItsSettingsComeFirst_ThenTheLinesNotWrittenYet()
     {
         Assert.Equal(["volume", "pan", "bass", "chords", "voice", "recording", "master"],
-            Offered("mix { melody ‸ }\n" + Body + Score));
+            Offered("mix m { melody ‸ }\n" + Body + Score));
         Assert.Equal(["pan", "bass", "chords", "voice", "recording", "master"],
-            Offered("mix { melody volume -3dB ‸ }\n" + Body + Score));
+            Offered("mix m { melody volume -3dB ‸ }\n" + Body + Score));
         Assert.Equal(["bass", "chords", "voice", "recording"],
-            Offered("mix { melody volume -3dB pan 20L  master volume 0dB pan C ‸ }\n" + Body + Score));
+            Offered("mix m { melody volume -3dB pan 20L  master volume 0dB pan C ‸ }\n" + Body + Score));
         // A row further down is the same row's: a mix is cut by its words, not by its lines.
         Assert.Equal(["pan", "bass", "chords", "voice", "recording", "master"],
-            Offered("mix {\n  melody volume -3dB\n  ‸\n}\n" + Body + Score));
+            Offered("mix m {\n  melody volume -3dB\n  ‸\n}\n" + Body + Score));
         // The named track and the part a voice sings are lines like a part.
-        Assert.Equal("volume", Offered("mix { chords harmony ‸ }\n" + Body + Score)[0]);
-        Assert.Equal("volume", Offered("mix { voice melody ‸ }\n" + Body + Score)[0]);
+        Assert.Equal("volume", Offered("mix m { chords harmony ‸ }\n" + Body + Score)[0]);
+        Assert.Equal("volume", Offered("mix m { voice melody ‸ }\n" + Body + Score)[0]);
     }
 
     [Fact]
     public void AfterVoiceAndChords_TheNamesTheyTake()
     {
-        Assert.Equal(["melody", "bass"], Offered("mix { voice ‸ }\n" + Body + Score));
-        Assert.Equal(["bass"], Offered("mix { voice melody volume 0dB  voice ‸ }\n" + Body + Score));
-        Assert.Equal(["harmony"], Offered("mix { chords ‸ }\n" + Body + Score));
+        Assert.Equal(["melody", "bass"], Offered("mix m { voice ‸ }\n" + Body + Score));
+        Assert.Equal(["bass"], Offered("mix m { voice melody volume 0dB  voice ‸ }\n" + Body + Score));
+        Assert.Equal(["harmony"], Offered("mix m { chords ‸ }\n" + Body + Score));
         // The unnamed track's row is `chords` alone: its settings follow the word.
         Assert.Equal(["volume", "pan"],
-            Offered("mix { chords ‸ }\nchords { section A { C | } }\nsection A { c'1 | }\nform { A }\n"));
+            Offered("mix m { chords ‸ }\nchords { section A { C | } }\nsection A { c'1 | }\nform { A }\n"));
         // …and the unnamed part's voice is `voice` alone.
         Assert.Equal(["volume", "pan"],
-            Offered("mix { voice ‸ }\nlyrics { section A { la } }\nsection A { c'1 | }\nform { A }\n"));
+            Offered("mix m { voice ‸ }\nlyrics { section A { la } }\nsection A { c'1 | }\nform { A }\n"));
     }
 
     [Fact]
     public void EveryWordOfferedInABlock_IsOneTheReaderTakes()
     {
         string doc = Body + Score;
-        foreach (string line in Offered("mix { ‸ }\n" + doc))
+        foreach (string line in Offered("mix m { ‸ }\n" + doc))
         {
             string row = line switch
             {
-                "voice" => "voice " + Offered("mix { voice ‸ }\n" + doc)[0],
-                "chords" => "chords " + Offered("mix { chords ‸ }\n" + doc)[0],
+                "voice" => "voice " + Offered("mix m { voice ‸ }\n" + doc)[0],
+                "chords" => "chords " + Offered("mix m { chords ‸ }\n" + doc)[0],
                 _ => line,
             };
-            foreach (string volume in Offered($"mix {{ {row} volume ‸ }}\n" + doc))
-                Clean($"mix {{ {row} volume {volume} }}\n" + doc);
-            foreach (string pan in Offered($"mix {{ {row} pan ‸ }}\n" + doc))
-                Clean($"mix {{ {row} pan {pan} }}\n" + doc);
+            foreach (string volume in Offered($"mix m {{ {row} volume ‸ }}\n" + doc))
+                Clean($"mix m {{ {row} volume {volume} }}\n" + doc);
+            foreach (string pan in Offered($"mix m {{ {row} pan ‸ }}\n" + doc))
+                Clean($"mix m {{ {row} pan {pan} }}\n" + doc);
         }
-        Assert.Contains("0dB", Offered("mix { melody volume ‸ }\n" + doc));
-        Assert.Contains("C", Offered("mix { melody pan ‸ }\n" + doc));
+        Assert.Contains("0dB", Offered("mix m { melody volume ‸ }\n" + doc));
+        Assert.Contains("C", Offered("mix m { melody pan ‸ }\n" + doc));
     }
 
     /// <summary>A level starts with a sign, which the editor's word does not hold: the item
@@ -201,7 +201,7 @@ public class MixEditorWordsTests
     [Fact]
     public void ALevel_ReplacesTheWholeRunBeingTyped()
     {
-        string marked = "mix { melody volume -3‸ }\n" + Body + Score;
+        string marked = "mix m { melody volume -3‸ }\n" + Body + Score;
         var item = Items(marked).Single(i => i.Label == "-3dB");
         Assert.Equal("-3dB", item.TextEdit!.NewText);
         Assert.Equal("-3dB", item.FilterText);
@@ -210,7 +210,7 @@ public class MixEditorWordsTests
         Assert.Equal((0, caret - 2), At(item.TextEdit.Range.Start));
         Assert.Equal((0, caret), At(item.TextEdit.Range.End));
         // With nothing typed the run is empty, at the caret.
-        var fresh = Items("mix { melody volume ‸ }\n" + Body + Score).First();
+        var fresh = Items("mix m { melody volume ‸ }\n" + Body + Score).First();
         Assert.Equal("0dB", fresh.Label);
         Assert.Equal((0, caret - 2), At(fresh.TextEdit!.Range.Start));
         Assert.Equal((0, caret - 2), At(fresh.TextEdit.Range.End));
@@ -221,36 +221,59 @@ public class MixEditorWordsTests
     [Fact]
     public void AfterTheTopLevelsWord_TheBlockForms_AndEachParses()
     {
+        // Every mix has a name (owner's decision 2026-11-28): no form writes a block without one.
         var items = Items("mix ‸\n" + Body + Score);
-        Assert.Equal(["{ }", "{ … }", "NAME { }"], items.Select(i => i.Label));
+        Assert.Equal(["NAME { }", "NAME { … }"], items.Select(i => i.Label));
+        Assert.All(items, i => Assert.Equal(InsertTextFormat.Snippet, i.InsertTextFormat));
+        // Each form's first stop is the name — one no mix of the file has, to keep or type over…
+        Assert.Equal("${1:mix1} {\n  $0\n}", items[0].InsertText);
+        Assert.StartsWith("${1:mix1} {\n", items[1].InsertText);
+        // …and the rows' stops count on from it.
+        Assert.Contains("\n  melody volume ${2:0dB}", items[1].InsertText);
+        Assert.Contains("\n  bass volume ${3:0dB}", items[1].InsertText);
+        Assert.Contains("\n  chords harmony volume ${4:0dB}", items[1].InsertText);
+        Assert.DoesNotContain("${5:", items[1].InsertText);
+        static string Accepted(string snippet, string rows = "")
+            => Regex.Replace(snippet, @"\$\{\d+:([^}]*)\}", "$1").Replace("$0", rows);
         // The filled form writes every part and chord track at the written level.
-        string filled = Regex.Replace(items[1].InsertText!, @"\$\{\d+:([^}]*)\}", "$1").Replace("$0", "");
+        string filled = Accepted(items[1].InsertText!);
+        Assert.StartsWith("mix1 {", filled);
         Assert.Contains("melody volume 0dB", filled);
         Assert.Contains("bass volume 0dB", filled);
         Assert.Contains("chords harmony volume 0dB", filled);
         Clean("mix " + filled + "\n" + Body + Score);
-        var plan = MixPlanReader.FilePlan(SyntaxTree.Parse("mix " + filled + "\n" + Body + Score).GetRoot());
+        var plan = MixPlanReader.Named(SyntaxTree.Parse("mix " + filled + "\n" + Body + Score).GetRoot(), "mix1")!;
+        Assert.Equal(3, plan.Rows.Count);
         Assert.All(plan.Rows, r => Assert.Equal(1.0, r.Value.Gain));
-        Clean("mix " + items[0].InsertText!.Replace("$0", "melody volume 0dB") + "\n" + Body + Score);
-        Clean("mix " + Regex.Replace(items[2].InsertText!, @"\$\{\d+:([^}]*)\}", "$1").Replace("$0", "melody volume 0dB") + "\n" + Body + Score);
+        Clean("mix " + Accepted(items[0].InsertText!, "melody volume 0dB") + "\n" + Body + Score);
+        // …and a score sounds with what was accepted by the name it was given.
+        Clean("mix " + filled + "\n" + Body + "score { mix mix1  chords harmony  staff melody  staff bass }\n");
+        // The name offered is the next one free.
+        Assert.All(Items("mix ‸\nmix mix1 { melody volume 0dB }\n" + Body + Score),
+            i => Assert.StartsWith("${1:mix2} {", i.InsertText));
         // A file with no part to fill in offers no filled form.
-        Assert.Equal(["{ }", "NAME { }"], Offered("mix ‸\n"));
+        Assert.Equal(["NAME { }"], Offered("mix ‸\n"));
         // Before a block already written the word typed is its name: no form writes a second one.
         Assert.Empty(Offered("mix ‸ { melody volume 0dB }\n" + Body + Score));
     }
 
     [Fact]
-    public void InAScore_AfterTheWord_TheFilesNamedMixes_AndABlock()
+    public void InAScore_AfterTheWord_TheFilesNamedMixes_AndNoBlock()
     {
-        string mixes = "mix { melody volume -1dB }\nmix stage { melody volume 0dB }\nmix quiet { bass volume -6dB }\n";
-        Assert.Equal(["stage", "quiet", "{ }"],
+        string mixes = "mix stage { melody volume 0dB }\nmix quiet { bass volume -6dB }\n";
+        // (no `{ }` form: a score's item with no name is refused as a top-level block is)
+        Assert.Equal(["stage", "quiet"],
             Offered(mixes + Body + "score { mix ‸  staff melody }\n"));
         foreach (string name in new[] { "stage", "quiet" })
             Clean(mixes + Body + $"score {{ mix {name}  staff melody }}\n");
-        Clean(mixes + Body + "score { mix { bass volume +3dB }  staff melody }\n");
-        // Before rows already written, the names alone.
+        Clean(mixes + Body + "score { mix stage { bass volume +3dB }  staff melody }\n");
+        // Before rows already written, the names all the same: the name is what the item lacks.
         Assert.Equal(["stage", "quiet"],
             Offered(mixes + Body + "score { mix ‸ { bass volume +3dB }  staff melody }\n"));
+        // A top-level block with no name is none of the file's mixes: there is nothing to call it by.
+        Assert.Equal(["stage", "quiet"],
+            Offered("mix { melody volume -1dB }\n" + mixes + Body + "score { mix ‸  staff melody }\n"));
+        Assert.Empty(Offered("mix { melody volume -1dB }\n" + Body + "score { mix ‸  staff melody }\n"));
     }
 
     [Fact]
@@ -285,10 +308,10 @@ public class MixEditorWordsTests
     }
 
     private const string Mixed =
-        "mix { melody volume -6dB pan 20L  master volume 0dB }\n"
+        "mix room { melody volume -6dB pan 20L  master volume 0dB }\n"
         + "mix stage { melody volume -60dB  chords harmony pan C  voice melody volume +6dB  recording pan 100R }\n"
         + Body
-        + "score { chords harmony  staff melody  staff bass }\n"
+        + "score { mix room  chords harmony  staff melody  staff bass }\n"
         + "score live { mix stage  staff melody }\n"
         + "score lesson { mix stage { bass volume +3dB }  staff bass }\n";
 
@@ -296,9 +319,10 @@ public class MixEditorWordsTests
     public void Hover_TheBlocksWord_SaysWhichMixItIs()
     {
         Clean(Mixed);
-        string? file = HoverAt(Mixed, "mix {", 1);
-        Assert.StartsWith("**Mix** — the file's mix", file);
-        Assert.Contains("`volume`", file);
+        string? room = HoverAt(Mixed, "mix room {", 1);
+        Assert.StartsWith("**Mix** `room` — a named mix", room);
+        Assert.Contains("`volume`", room);
+        Assert.Contains("Used by the unnamed score.", room);
 
         string? named = HoverAt(Mixed, "mix stage {", 1);
         Assert.StartsWith("**Mix** `stage` — a named mix", named);
@@ -317,6 +341,26 @@ public class MixEditorWordsTests
         Assert.Contains("the rows written here laid over it", lesson);
         Assert.Contains("`bass volume +3dB`", lesson);
         Assert.Contains("`melody volume -60dB`", lesson);
+    }
+
+    /// <summary>A block with no name (refused, LYS9211) says so under the pointer, at the top
+    /// level and in a score alike — and says of no score that it sounds with it.</summary>
+    [Fact]
+    public void Hover_TheWordOfABlockWithNoName_SaysItHasNone()
+    {
+        string top = "mix { melody volume -6dB pan 20L }\n" + Body + Score;
+        string? file = HoverAt(top, "mix {", 1);
+        Assert.StartsWith("**Mix** — a mix has a name", file);
+        Assert.Contains("This block has none, so no score sounds with it", file);
+        Assert.Contains("a score that names no mix sounds as written", file);
+        Assert.DoesNotContain("the file's mix", file);
+        Assert.DoesNotContain("It sounds with", file);
+
+        string item = "mix stage { melody volume 0dB }\n" + Body + "score loud { mix { bass volume +3dB }  staff melody  staff bass }\n";
+        Assert.Equal(file, HoverAt(item, "mix { bass", 1));
+        // Its rows answer as any block's do.
+        Assert.Contains("**Line** `melody`", HoverAt(top, "melody volume -6dB"));
+        Assert.StartsWith("**volume** `+3dB`", HoverAt(item, "+3dB", 1));
     }
 
     [Fact]
@@ -343,7 +387,7 @@ public class MixEditorWordsTests
         Assert.Equal("**pan** `C` — the middle.", HoverAt(Mixed, "pan C", 4));
         // A value the reader refuses says what the setting takes.
         Assert.StartsWith("**volume** — the line's fader",
-            HoverAt("mix { melody volume loud }\n" + Body + Score, "loud", 1));
+            HoverAt("mix m { melody volume loud }\n" + Body + Score, "loud", 1));
     }
 
     // ================================================================================
@@ -386,22 +430,46 @@ public class MixEditorWordsTests
     [Fact]
     public void Tokens_WhatTheFileDoesNotHave_StaysPlain()
     {
-        string block = "mix { nobody volume -3dB  melody volume loud pan 300L  chords nothing pan C }";
+        string block = "mix m { nobody volume -3dB  melody volume loud pan 300L  chords nothing pan C }";
         string source = block + "\n" + Body + "score { mix absent  staff melody }\n";
         Assert.Equal(
         [
-            ("mix", Keyword),
+            ("mix", Keyword), ("m", Section),
             ("volume", Keyword), ("-3dB", Number),
             ("melody", Part), ("volume", Keyword), ("pan", Keyword),
             ("chords", Keyword), ("pan", Keyword), ("C", Number),
         ], Tokens(source, block));
         Assert.Equal([("mix", Keyword)], Tokens(source, "mix absent"));
 
-        string pitched = "mix { c volume -3dB  d pan C }";
+        string pitched = "mix m { c volume -3dB  d pan C }";
         string named = pitched + "\npart c\npart d\nsection A { c { c'1 | } d { d'1 | } }\nform { A }\nscore { staff c  staff d }\n";
         Clean(named);
         Assert.DoesNotContain(Tokens(named, pitched), t => t.Type == Pitch);
         Assert.Equal(["c", "d"], Tokens(named, pitched).Where(t => t.Type == Part).Select(t => t.Text));
+    }
+
+    /// <summary>A block with no name is refused (LYS9211) and painted all the same, at the top
+    /// level and as a score's item: its rows are read as any block's.</summary>
+    [Fact]
+    public void Tokens_ABlockWithNoName_IsStillPaintedByItsWords()
+    {
+        string top = "mix { melody volume -3.5dB pan 20L  chords harmony pan C  nobody volume 0dB  master pan 100R }";
+        string item = "mix { bass volume +6dB  voice melody pan loud }";
+        string source = top + "\n" + Body + "score { " + item + "  staff melody  staff bass }\n";
+        Assert.Equal(
+        [
+            ("mix", Keyword),
+            ("melody", Part), ("volume", Keyword), ("-3.5dB", Number), ("pan", Keyword), ("20L", Number),
+            ("chords", Keyword), ("harmony", Part), ("pan", Keyword), ("C", Number),
+            ("volume", Keyword), ("0dB", Number),
+            ("master", Keyword), ("pan", Keyword), ("100R", Number),
+        ], Tokens(source, top));
+        Assert.Equal(
+        [
+            ("mix", Keyword),
+            ("bass", Part), ("volume", Keyword), ("+6dB", Number),
+            ("voice", Keyword), ("melody", Part), ("pan", Keyword),
+        ], Tokens(source, item));
     }
 
     [Fact]
@@ -461,10 +529,10 @@ public class MixEditorWordsTests
         string pan = Assert.Single(rules, r => r.Contains("(pan)", StringComparison.Ordinal));
         string file = Body + Score;
         foreach (string value in new[] { "0dB", "-3dB", "+2.5dB", "-60dB", "6dB", "-3db", "-3", "3dBs", "loud", "-.5dB", "1e1dB" })
-            Assert.Equal(Codes($"mix {{ melody volume {value} }}\n" + file).Length == 0 || value is "-61dB",
+            Assert.Equal(Codes($"mix m {{ melody volume {value} }}\n" + file).Length == 0 || value is "-61dB",
                 Regex.Match($"volume {value}", volume) is { Success: true } m && m.Groups[2].Value == value);
         foreach (string value in new[] { "C", "20L", "100R", "1L", "c", "L20", "20", "20l", "center" })
-            Assert.Equal(Codes($"mix {{ melody pan {value} }}\n" + file).Length == 0,
+            Assert.Equal(Codes($"mix m {{ melody pan {value} }}\n" + file).Length == 0,
                 Regex.Match($"pan {value}", pan) is { Success: true } m && m.Groups[2].Value == value);
         // None of these words is reserved: only a rule that knows it is inside the block may paint them.
         foreach (string word in MixPlanReader.Settings.Append(MixPlanReader.RecordingWord).Append(MixPlanReader.MasterWord)

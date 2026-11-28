@@ -357,10 +357,15 @@ public sealed partial class LilySharpLanguageServer
                     var declared = RenderSpecParser.ChooseDeclared(tree, @params.RenderName);
                     result = LilySharp.Core.Editing.MixEditor.Use(tree, declared?.Declaration, declared?.Spec, @params.MixName);
                     break;
-                case "new":
-                    // "New…": what is heard now, written as a mix of its own.
-                    result = LilySharp.Core.Editing.MixEditor.New(tree,
-                        RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, @params.NewName ?? "");
+                case "save":
+                    // "Save" / "Duplicate": what is heard now, written as a mix of a name of its own.
+                    var shown = RenderSpecParser.ChooseDeclared(tree, @params.RenderName);
+                    var strips = new List<KeyValuePair<LilySharp.Core.Semantics.MixLine, LilySharp.Core.Semantics.MixStrip>>();
+                    foreach (var s in @params.Strips ?? [])
+                        if (LilySharp.Core.Semantics.MixPlanReader.LineOf(s.Kind, s.Track) is { } of)
+                            strips.Add(new(of, new LilySharp.Core.Semantics.MixStrip(s.Volume, s.Pan)));
+                    result = LilySharp.Core.Editing.MixEditor.Save(tree, shown?.Declaration,
+                        shown?.Spec ?? RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, strips);
                     break;
                 default:
                     if (LilySharp.Core.Semantics.MixPlanReader.LineOf(@params.Kind, @params.Track) is not { } line)
@@ -377,6 +382,8 @@ public sealed partial class LilySharpLanguageServer
             {
                 Edits = [.. result.Edits.Select(e => new MixEditEdit { Start = e.Start, End = e.End, NewText = e.NewText })],
                 Version = doc.Version,
+                Name = result.Name,
+                Used = result.Used,
             };
         }
         catch (Exception ex)

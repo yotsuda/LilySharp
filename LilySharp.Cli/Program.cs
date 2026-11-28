@@ -621,7 +621,7 @@ static int RunWav(string[] args)
         if (LilySharp.Core.Audio.WavRenderer.SoundFontProblem(font) is { } problem)
             return OptionError(LilySharp.Core.Audio.NodeRender.SoundFontProblem(font) == null
                 ? $"{problem}; the editor's renderer reads it, but {why}" : problem, "wav");
-        Console.Error.WriteLine($"lysc wav: {why}; playing through the built-in synth (a simpler sound, and the file's mix is not applied)");
+        Console.Error.WriteLine($"lysc wav: {why}; playing through the built-in synth (a simpler sound, and the score's mix is not applied)");
     }
     else if (LilySharp.Core.Audio.NodeRender.SoundFontProblem(font) is { } problem)
         return OptionError(problem, "wav");

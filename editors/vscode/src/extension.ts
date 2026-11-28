@@ -90,8 +90,8 @@ const previewPanels = new Map<string, vscode.WebviewPanel>();
 // the WAV, MP3 and MP4 exports of the file a page shows play under it (owner's request
 // 2026-11-07). A page's, not a file's — the follower keeps its menu as it turns to another file.
 const previewPractice = new WeakMap<vscode.WebviewPanel, PracticeState>();
-/** What the mixer's list shows of an answer's mix: the mix read (null: the file's unnamed one),
- *  the one the score itself names, and the file's named mixes. */
+/** What the mixer's list shows of an answer's mix: the mix read (null: none), the one the score
+ *  itself names, and the file's mixes. */
 function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; own: string | null; names: string[] } {
     return { name: mix?.Name ?? null, own: mix?.Own ?? null, names: [...(mix?.Names ?? [])] };
 }
@@ -99,31 +99,25 @@ function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; 
 /**
  * The mixer's hand on the file's mix, written into the text (docs/mix-engine-design.md §4.2):
  * the server makes the edits (lilysharp/mixEdit — a line's volume and place, the score's `mix
- * NAME`, a new named mix) and they are applied to the document as one undo step. New… asks the
- * name here (a webview has no prompt). The page is told what happened: `mixEdited`, or
- * `mixEditFailed` with the server's words — it then draws its strips from the text again.
+ * NAME`, a mix saved under a name the server chooses) and they are applied to the document as
+ * one undo step. The page is told what happened: `mixEdited` — for a `save`, with the mix's name
+ * and whether the score was made to name it — or `mixEditFailed` with the server's words; it
+ * then draws its strips from the text again.
  */
 async function writeMix(panel: vscode.WebviewPanel, uri: string,
-    message: { action?: string; kind?: string; track?: string; volume?: number | null; pan?: number | null; mixName?: string | null }): Promise<void> {
+    message: { action?: string; kind?: string; track?: string; volume?: number | null; pan?: number | null; mixName?: string | null; strips?: unknown }): Promise<void> {
     const fail = (error: string) => { void panel.webview.postMessage({ type: 'mixEditFailed', error }); };
     const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
     if (!client || !clientReady || !doc) { fail('the language server is not running'); return; }
-    const action = message.action === 'use' || message.action === 'new' ? message.action : 'set';
-    let newName: string | undefined;
-    if (action === 'new') {
-        newName = (await vscode.window.showInputBox({
-            title: 'Lily#: New Mix',
-            prompt: 'A name for the new mix (letters, digits and _). It holds what is heard now, and is the one the faders write from here on.',
-            validateInput: v => /^[A-Za-z_][A-Za-z0-9_]*$/.test(v.trim()) ? undefined : 'Letters, digits and _ , a letter first',
-        }))?.trim();
-        if (!newName) { return; }
-    }
+    const action = message.action === 'use' || message.action === 'save' ? message.action : 'set';
     try {
-        const answer = await client.sendRequest<{ Edits?: { Start: number; End: number; NewText: string }[] | null; Error?: string | null; Version?: number }>(
+        const answer = await client.sendRequest<{ Edits?: { Start: number; End: number; NewText: string }[] | null; Error?: string | null; Version?: number; Name?: string | null; Used?: boolean }>(
             'lilysharp/mixEdit', {
                 textDocument: { uri }, renderName: selectedRenders.get(uri) || null,
                 mixName: typeof message.mixName === 'string' ? message.mixName : null,
-                action, newName: newName ?? null,
+                action,
+                // (Save, with no mix heard: the faders as the page holds them)
+                strips: action === 'save' && Array.isArray(message.strips) ? message.strips : null,
                 kind: message.kind ?? '', track: message.track || null,
                 volume: typeof message.volume === 'number' ? message.volume : null,
                 pan: typeof message.pan === 'number' ? message.pan : null,
@@ -137,7 +131,7 @@ async function writeMix(panel: vscode.WebviewPanel, uri: string,
             for (const e of edits) { edit.replace(doc.uri, new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End)), e.NewText); }
             if (!await vscode.workspace.applyEdit(edit)) { fail('the file could not be written'); return; }
         }
-        void panel.webview.postMessage({ type: 'mixEdited', action, name: newName ?? null });
+        void panel.webview.postMessage({ type: 'mixEdited', action, name: answer.Name ?? null, used: answer.Used === true });
     } catch (e) {
         fail(String(e));
     }
@@ -1794,7 +1788,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             }
             if (message.type === 'mixEdit') {
                 // The mixer's hand on the file's mix (docs/mix-engine-design.md §4.2): a line's
-                // fader or pan let go, Use in This Score, New… — written into the text.
+                // fader or pan let go, Use in This Score, Save / Duplicate — written into the text.
                 void writeMix(panel, uri, message);
                 return;
             }

@@ -1109,10 +1109,10 @@ internal sealed partial class Parser
 
     /// <summary>
     /// <c>mix [NAME] { LINE SETTING VALUE… }</c> — the fifth block of the <c>fonts</c> /
-    /// <c>paper</c> / <c>layout</c> shape (docs/mix-engine-design.md §4): the unnamed block is
-    /// the file's default, <c>mix NAME { … }</c> declares one a score references as
-    /// <c>mix NAME</c>, with an optional block of rows laid over it (<c>mix NAME { … }</c>, or
-    /// <c>mix { … }</c> over the file's default).
+    /// <c>paper</c> / <c>layout</c> shape (docs/mix-engine-design.md §4), but always NAMED
+    /// (owner's decision 2026-11-28): <c>mix NAME { … }</c> declares one a score references as
+    /// <c>mix NAME</c>, with an optional block of rows laid over it (<c>mix NAME { … }</c>). A
+    /// block with no name is refused (LYS9211) and read all the same.
     /// </summary>
     /// <remarks>
     /// <c>mix</c> is a word, not a reserved one (it is a singer's setting too, <c>mix.Sweet</c>):
@@ -1138,6 +1138,15 @@ internal sealed partial class Parser
             var tokens = new List<GreenNode?>();
             if (name != null)
                 tokens.Add(name);
+            else
+                // Refused, and still read as a block: its rows are coloured and checked, and it
+                // is no score's mix (MixPlanReader.ReadReference).
+                _diagnostics.Error(new TextSpan(keywordStart, Math.Max(1, keyword.Text.Length)), DiagnosticCodes.MixNeedsAName,
+                    inScore
+                        ? "A score's mix item names its mix: mix NAME for a top-level 'mix NAME { ... }', "
+                          + "or mix NAME { bass volume +3dB } to change part of it here."
+                        : "A mix has a name: mix stage { melody volume -3dB pan 20L } - a score sounds with it "
+                          + "by writing 'mix stage' among its items. A score that names no mix sounds as written.");
             tokens.Add(Advance()); // {
             while (!Check(SyntaxKind.EndOfFile))
             {
@@ -1189,12 +1198,12 @@ internal sealed partial class Parser
             // Anchored where the name or the block is missing, as the layout item's is.
             _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, Math.Max(1, Current.Text.Length)),
                 DiagnosticCodes.ScoreMixNeedsAName,
-                "A score's mix item takes a block or a name: mix { bass volume +3dB } over the file's default, "
-                + "mix NAME for a named top-level mix, or mix NAME { ... } to change part of it here.");
+                "A score's mix item names its mix: mix NAME for a top-level 'mix NAME { ... }', "
+                + "or mix NAME { ... } to change part of it here.");
         else
             _diagnostics.Error(span, DiagnosticCodes.MixNeedsABlock,
-                "'mix' sets how loud each line sounds and where it stands, so it takes a block: "
-                + "mix { melody volume -3dB pan 20L  bass volume +2dB }.");
+                "'mix' sets how loud each line sounds and where it stands, so it takes a name and a block: "
+                + "mix stage { melody volume -3dB pan 20L  bass volume +2dB }.");
         return new MixDeclarationGreen(keyword, []);
     }
 

@@ -1675,7 +1675,7 @@ chords harmony { section A { C | } }
 section A { melody { c'1 | }  bass { c1 | } }
 form { ~A }
 
-mix {
+mix stage {
   melody          volume -3dB  pan 20L
   bass            volume +2dB
   chords harmony  volume -6dB
@@ -1684,8 +1684,10 @@ mix {
   master          pan C
 }
 
-score { chords harmony  staff melody  staff bass }
+score { mix stage  chords harmony  staff melody  staff bass }
 ```
+
+Every mix has a name, and a score sounds with the one it names among its items (`mix stage`).
 
 A **row** is a line and its settings.
 
@@ -1704,9 +1706,9 @@ A **row** is a line and its settings.
 
 The unit is glued to its number, as a paper length's is (`-3dB`, `20L`). A setting not written
 leaves the line as it is. Rows are cut by their words, not by lines — a word that is no setting
-opens the next row — so the whole mix may stand on one line: `mix { melody volume -3dB  bass pan 20R }`.
+opens the next row — so the whole mix may stand on one line: `mix stage { melody volume -3dB  bass pan 20R }`.
 
-**A named mix is per-score**, the shape of a named `paper` or `layout`:
+**A mix is per-score: each score names its own**, as it names a `paper` or a `layout`:
 
 ```
 part melody { clef treble }
@@ -1714,24 +1716,28 @@ part bass   { clef bass }
 section A { melody { c'1 | }  bass { c1 | } }
 form { ~A }
 
-mix          { melody volume -3dB }               // the file's mix
-mix stage    { melody volume 0dB  bass volume -4dB }
+mix stage    { melody volume -3dB  bass volume -4dB }
+mix quiet    { melody volume -6dB }               // no score names it: fine
 
-score        { staff melody  staff bass }                    // sounds with the file's mix
+score        { staff melody  staff bass }                    // names no mix: sounds as written
 score live   { mix stage  staff melody  staff bass }         // sounds with stage
 score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass louder here
-score loud   { mix { melody volume +3dB }  staff melody }    // the file's mix, its melody louder here
 ```
 
-A named mix stands by itself (a reference to it does not pass through the file's unnamed one),
-and a block after a reference changes the settings it writes and leaves the others. A mix is
+A score that names no mix sounds as written — every line at `0dB`, in the middle. A block
+after the name lays its rows over that mix for the score alone: it changes the settings it
+writes and leaves the others. A block with no name — `mix { … }` at the top level or in a
+score — is an error (LYS9211): there is no mix of the file's own. A mix no score names is
+fine; the preview's list and `lysc wav --mix NAME` can choose it. A mix is
 shared by the file's scores: a row whose part a score does not play is nothing there, and a
 row naming no line of the file is an error.
 
-The preview's mixer writes these rows — a fader is its line's `volume`, the slider beside it
-its `pan` — and its list tries any of the file's mixes on the score shown. `master volume` is
+While a score sounds with a mix, the preview's mixer writes these rows — a fader is its
+line's `volume`, the slider beside it its `pan` — and its list tries any other of the file's
+mixes on the score shown. While it sounds with none, the faders are the listener's own until
+**Save** writes them as a mix of a new name (`mix1`) and names it in the score. `master volume` is
 the preview's alone (an exported file is set to its own level); `master pan` is heard in both.
-A `.mid` file does not read the mix; `lysc wav` applies it where a Node.js is found (it then plays through the editor's renderer), and `lysc wav --mix NAME` hears a named mix in place of the score's own.
+A `.mid` file does not read the mix; `lysc wav` applies it where a Node.js is found (it then plays through the editor's renderer), and `lysc wav --mix NAME` hears the mix of that name in place of the score's own.
 
 `mix` is not a reserved word: a part may be named `mix` (`staff mix` renders it), and a
 singer's setting is still spelled `mix.NAME`.
@@ -2748,8 +2754,9 @@ as if its entries were written at the end of the named block.
 
 The display switches work the same way — `layout { barNumbers every 4 }` in a score, or
 `layout chart` naming a top-level `layout chart { markTempo beside  barNumbers every 4 }`
-block (see *Display switches* under Music Marks). So does the sound: `mix { bass volume +3dB }`
-in a score, or `mix stage` naming a top-level `mix stage { … }` (see *Mix*).
+block (see *Display switches* under Music Marks). The sound is named too, and only named:
+`mix stage` in a score names a top-level `mix stage { … }`, and `mix stage { bass volume +3dB }`
+changes part of it there — a mix has no unnamed default (see *Mix*).
 
 ### Which form a score plays (excerpts)
 
