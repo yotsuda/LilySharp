@@ -207,7 +207,9 @@ internal static class MusicXmlReader
         var staffLines = new Dictionary<int, int>();      // staff number -> its <staff-lines>
         int staffCount = 1;                               // the part's <staves>
         ImportKey? keyInForce = null;                     // the last <key> read (a restatement inside a bar is `key!`)
-        (int Bars, int Written) percent = (0, 0);         // the measure-repeat sign running, and its measures so far
+        // The measure-repeat sign running and its measures so far, by the staff its measure-style
+        // numbers — 0 for the unnumbered sign, every staff's that has none of its own.
+        var percent = new Dictionary<int, (int Bars, int Written)>();
         var voiceStaff = new Dictionary<int, int>();       // voice number -> its staff
         var staffCounts = new Dictionary<(int Voice, int Staff), int>();   // the notes it has on each
         var noteStaff = new Dictionary<ImportNote, int>();  // the staff each head is written on
@@ -377,7 +379,7 @@ internal static class MusicXmlReader
                                                    pendingDynamics.Add(new(mark, position, s));
                                            else
                                                pendingDynamics.Add(new(mark, position, staves > 1 ? staff : null));
-                                       }, ref keyInForce, ref percent);
+                                       }, ref keyInForce, percent);
                         ReadStaffDetails(el, staffStrings, staffLines);
                         break;
 
@@ -613,13 +615,25 @@ internal static class MusicXmlReader
             ReadArpeggioBrackets(bracketed);
 
             // Under a measure-repeat sign (ReadAttributes): every Nth measure opens a repetition.
-            if (percent.Bars > 0)
+            // A staff's own sign — or its own stop under the part's — is kept beside the part's
+            // (ImportMeasure.PercentOn reads it).
+            bool partsRuns = percent.TryGetValue(0, out var partsSign) && partsSign.Bars > 0;
+            foreach (int staff in percent.Keys.ToList())
             {
-                if (percent.Written % percent.Bars == 0)
-                    measure.PercentBars = percent.Bars;
+                var (repeated, written) = percent[staff];
+                // A stop has nothing more to say, but for a staff's under the part's running sign.
+                if (repeated == 0 && (staff == 0 || !partsRuns))
+                {
+                    percent.Remove(staff);
+                    continue;
+                }
+                bool opens = repeated > 0 && written % repeated == 0;
+                if (staff == 0)
+                    (measure.PercentBars, measure.PercentInside) = (opens ? repeated : 0, repeated > 0 && !opens);
                 else
-                    measure.PercentInside = true;
-                percent.Written++;
+                    (measure.StaffPercent ??= new())[staff] = (opens ? repeated : 0, repeated > 0 && !opens);
+                if (repeated > 0)
+                    percent[staff] = (repeated, written + 1);
             }
 
             part.Measures.Add(measure);
@@ -674,6 +688,9 @@ internal static class MusicXmlReader
         }
         if (staves.Count <= 1)
         {
+            // The one staff's sign may be written under its number (beside a TAB staff, say).
+            foreach (var measure in part.Measures)
+                (measure.PercentBars, measure.PercentInside) = measure.PercentOn(staves.Count == 1 ? staves[0] : 1);
             EndWedges(wedgeStops, noteAt, voiceStaff, wedgeNumbers);
             EndOttavasInTheirVoice(ottavaStops, noteAt, voiceStaff, report);
             KeepUnclosedTextSpansAsWords(noteAt);
@@ -1209,9 +1226,8 @@ internal static class MusicXmlReader
                     BarlineRight = measure.BarlineRight,
                     // The fermata over the bar line, on the upper staff's line once.
                     BarFermata = staff == staves[0] ? measure.BarFermata : null,
-                    PercentBars = measure.PercentBars,
-                    PercentInside = measure.PercentInside,
                 };
+                (m.PercentBars, m.PercentInside) = measure.PercentOn(staff);
                 foreach (var (voice, items) in measure.VoiceItems)
                     if (voiceStaff.GetValueOrDefault(voice, 1) == staff)
                         m.Voice(voice).AddRange(items);
@@ -1238,7 +1254,7 @@ internal static class MusicXmlReader
         ref int? transposeSet,
         Dictionary<int, string> staffClefs, ImportReport report, int measureNo,
         bool midBar, Dictionary<int, string> clefsInForce, ref int staffCount, Action<string, int?> clefAtItsNote,
-        Action<ImportKey, int?, bool> keyAtItsNote, ref ImportKey? keyInForce, ref (int Bars, int Written) percent)
+        Action<ImportKey, int?, bool> keyAtItsNote, ref ImportKey? keyInForce, Dictionary<int, (int Bars, int Written)> percent)
     {
         if (int.TryParse(Local(el, "divisions")?.Value, out int d) && d > 0)
             divisions = d;
@@ -1254,11 +1270,23 @@ internal static class MusicXmlReader
         // them again (the count is the element's content; 1 with none). `lysc xml` writes a
         // `%` so, with the bars' notes behind the sign; until session 1406 only the notes were
         // read, and a `%` came back written out — with the marks the page prints once.
-        if (Local(Local(el, "measure-style"), "measure-repeat") is { } repeat)
+        // A measure-style with a number is that staff's alone, and one with none is every
+        // staff's: it ends what each staff had of its own. (Until session 1407 the number was
+        // not read, so the sign over one hand of a grand staff repeated the other hand's bar too.)
+        foreach (var style in Els(el, "measure-style"))
         {
-            percent = (string?)repeat.Attribute("type") == "start"
+            if (Local(style, "measure-repeat") is not { } repeat)
+                continue;
+            var sign = (string?)repeat.Attribute("type") == "start"
                 ? (int.TryParse(repeat.Value.Trim(), out int n) && n is > 0 and <= Syntax.PercentMarkSyntax.MaxBars ? n : 1, 0)
                 : (0, 0);
+            if (int.TryParse((string?)style.Attribute("number"), out int staff) && staff > 0)
+                percent[staff] = sign;
+            else
+            {
+                percent.Clear();
+                percent[0] = sign;
+            }
         }
 
         // A key at a bar's head is the bar's. One inside the bar stands before the note at its

@@ -196,6 +196,16 @@ internal sealed class ImportMeasure
     /// <summary>A later measure of a repetition of several bars (the second of a <c>%2</c>).</summary>
     public bool PercentInside { get; set; }
 
+    /// <summary>What a staff's OWN measure-repeat sign (a <c>&lt;measure-style number&gt;</c>)
+    /// makes of this measure on that staff, in place of the part's <see cref="PercentBars"/>
+    /// and <see cref="PercentInside"/>; null when no staff has a sign of its own.</summary>
+    public Dictionary<int, (int Bars, bool Inside)>? StaffPercent { get; set; }
+
+    /// <summary>The measure under the sign of <paramref name="staff"/>: its own where it has
+    /// one, else the part's.</summary>
+    public (int Bars, bool Inside) PercentOn(int staff)
+        => StaffPercent != null && StaffPercent.TryGetValue(staff, out var own) ? own : (PercentBars, PercentInside);
+
     /// <summary>Ordered contents per MusicXML voice number (ascending, so voice 1 —
     /// the upper voice, stems up — comes first).</summary>
     public SortedDictionary<int, List<ImportItem>> VoiceItems { get; } = new();

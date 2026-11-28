@@ -567,6 +567,17 @@ internal sealed class MusicXmlAttributes
     /// <summary>How many measures one repetition is — 1 for <c>%</c>, 2 for <c>%%</c> — written
     /// as the content of a <c>start</c>.</summary>
     public int MeasureRepeatBars { get; set; } = 1;
+
+    /// <summary>The staff <see cref="MeasureRepeat"/> is on in a multi-staff part (the
+    /// measure-style's <c>number</c>), or null for a sign that is every staff's — a one-staff
+    /// part's, or a grand staff's two hands starting or stopping the same sign together.</summary>
+    public int? MeasureRepeatNumber { get; set; }
+
+    /// <summary>A grand staff's lower hand starting or stopping a sign of its own
+    /// (<c>&lt;measure-style number="2"&gt;</c>) — the type and, for a start, the bars of one
+    /// repetition — or null. An unnumbered measure-style is every staff's, so a sign one hand
+    /// writes alone names its staff (MusicXmlExporter.MergeGrandStaves).</summary>
+    public (string Type, int Bars)? Staff2MeasureRepeat { get; set; }
     /// <summary>&lt;measure-style&gt;&lt;multiple-rest&gt;: the number of bars a multi-measure
     /// rest (<c>R1*N</c>) spans, written on the FIRST of them; each of the N measures then
     /// holds a whole-measure rest (<see cref="MusicXmlNote.IsMeasureRest"/>). Null when none
@@ -703,18 +714,23 @@ internal sealed class MusicXmlAttributes
         if (TransposeSemitones is { } semis && semis != 0)
             attrs.Add(TransposeElement(semis));
 
-        if (MeasureRepeat != null)
+        // The start names how many measures each repetition is — 1 for %, 2 for %2 — as
+        // the element's content (MusicXML 4.0 measure-repeat); the stop has none.
+        static XElement RepeatStyle(string type, int repeatedBars, int? staff)
         {
-            // The start names how many measures each repetition is — 1 for %, 2 for %% — as
-            // the element's content (MusicXML 4.0 measure-repeat); the stop has none.
-            var mr = new XElement("measure-repeat", new XAttribute("type", MeasureRepeat));
-            if (MeasureRepeat == "start")
+            var mr = new XElement("measure-repeat", new XAttribute("type", type));
+            if (type == "start")
             {
                 mr.Add(new XAttribute("slashes", 1));
-                mr.Add(MeasureRepeatBars);
+                mr.Add(repeatedBars);
             }
-            attrs.Add(new XElement("measure-style", mr));
+            return new XElement("measure-style",
+                staff is { } number ? new XAttribute("number", number) : null, mr);
         }
+        if (MeasureRepeat != null)
+            attrs.Add(RepeatStyle(MeasureRepeat, MeasureRepeatBars, MeasureRepeatNumber));
+        if (Staff2MeasureRepeat is { } lowerRepeat)
+            attrs.Add(RepeatStyle(lowerRepeat.Type, lowerRepeat.Bars, 2));
 
         // One <measure-style> holds ONE of multiple-rest / measure-repeat / beat-repeat / slash
         // (the schema's choice), so a multi-measure rest gets a measure-style of its own.

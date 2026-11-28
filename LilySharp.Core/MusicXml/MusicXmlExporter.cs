@@ -734,6 +734,24 @@ public sealed class MusicXmlExporter
                         u.Attributes.Staff2Clef = (sign, l.Attributes.ClefLine, l.Attributes.ClefOctaveChange);
                 }
 
+                // A `%` is its hand's: a measure-style with no number is every staff's, so the
+                // sign one hand writes alone names its staff. Until session 1407 the upper
+                // hand's sign went out unnumbered — a reader repeated the lower hand's bar too,
+                // over the notes it really plays — and the lower hand's did not go out at all.
+                // Two hands starting (the same count) or stopping together stay one sign.
+                var upperRepeat = u.Attributes?.MeasureRepeat is { } upperType
+                    ? (Type: upperType, Bars: u.Attributes.MeasureRepeatBars) : ((string Type, int Bars)?)null;
+                var lowerRepeat = l.Attributes?.MeasureRepeat is { } lowerType
+                    ? (Type: lowerType, Bars: l.Attributes.MeasureRepeatBars) : ((string Type, int Bars)?)null;
+                bool together = upperRepeat is { } both && lowerRepeat is { } other && both.Type == other.Type
+                    && (both.Type != "start" || both.Bars == other.Bars);
+                if (!together && (upperRepeat != null || lowerRepeat != null))
+                {
+                    u.Attributes ??= new MusicXmlAttributes { Divisions = null };
+                    u.Attributes.MeasureRepeatNumber = upperRepeat != null ? 1 : null;
+                    u.Attributes.Staff2MeasureRepeat = lowerRepeat;
+                }
+
                 // The upper hand's directions name their staff too: a stop that stands at the
                 // bar's end (an @!ottava includes its note, owner's decision 2026-10-28) is no
                 // note's neighbour, and only <staff> tells the reader whose line it ends.
@@ -3987,6 +4005,12 @@ public sealed class MusicXmlExporter
         FlushCurrentMeasure(); // voice blocks are bar-aligned; settle voice 1
         int endMeasure = _currentPart.Measures.Count;
 
+        // The first voice's `%` signs, and whether its last waits for its stop: a later voice's
+        // scratch stream neither takes that stop nor leaves one of its own behind.
+        var leadSigns = RepeatSigns(_currentPart.Measures, startMeasure, endMeasure);
+        int? leadStop = _currentPartName != null && _pendingRepeatStop.Remove(_currentPartName, out int waiting) ? waiting : null;
+        var laterSigns = new List<(List<(int At, string Type, int Bars)> Signs, bool Waits)>(voices.Count - 1);
+
         var temps = new List<MusicXmlPart>(voices.Count - 1);
         for (int v = 1; v < voices.Count; v++)
         {
@@ -4044,7 +4068,10 @@ public sealed class MusicXmlExporter
             _tieOpen.Clear();
             _tieOpen.AddRange(savedTieOpen);
             temps.Add(temp);
+            laterSigns.Add((RepeatSigns(temp.Measures, 0, temp.Measures.Count),
+                _currentPartName != null && _pendingRepeatStop.Remove(_currentPartName)));
         }
+        KeepTheSignsEveryVoiceWrites(startMeasure, leadSigns, leadStop, laterSigns);
 
         // A later voice that runs past the first: voice 1 rests through its extra bars, as the
         // page pads it with empty ones (ProcessParallelSpan; owner's decision 2026-10-30) — until
@@ -4105,6 +4132,66 @@ public sealed class MusicXmlExporter
         _currentOctave = spanOctave;
         _currentStep = spanStep;
         _defaultDuration = spanDefault;
+    }
+
+    /// <summary>The measure-repeat starts and stops on <paramref name="measures"/>
+    /// [<paramref name="from"/>, <paramref name="to"/>), each at its bar counted from
+    /// <paramref name="from"/>.</summary>
+    private static List<(int At, string Type, int Bars)> RepeatSigns(List<MusicXmlMeasure> measures, int from, int to)
+    {
+        var signs = new List<(int At, string Type, int Bars)>();
+        for (int i = from; i < to && i < measures.Count; i++)
+            if (measures[i].Attributes is { MeasureRepeat: { } type } attributes)
+                signs.Add((i - from, type, type == "start" ? attributes.MeasureRepeatBars : 0));
+        return signs;
+    }
+
+    /// <summary>
+    /// A <c>voice { } { }</c> span's measure-repeat signs: a sign is its STAFF's in MusicXML —
+    /// every voice of the measure is the bars before again — so the first voice's sign stays
+    /// only where every other voice writes the same one, from the same bar to the same bar.
+    /// </summary>
+    /// <remarks>
+    /// Until session 1407 the first voice's <c>%</c> went out alone, over whatever the other
+    /// voices play (<c>voice { c''1 | % | } { c'2 d'2 | e'1 | }</c>: a reader that honours the
+    /// sign plays the second voice's first bar twice), its stop was taken by the next voice's
+    /// scratch stream, and a later voice's stop was left for the part's next bar. A sign that
+    /// goes leaves its notes, which are written behind it either way.
+    /// </remarks>
+    private void KeepTheSignsEveryVoiceWrites(
+        int startMeasure, List<(int At, string Type, int Bars)> lead, int? leadStop,
+        List<(List<(int At, string Type, int Bars)> Signs, bool Waits)> later)
+    {
+        // Each sign as the run it is: from its start to its stop, or open (-1) when the stop
+        // waits for the bar after the span.
+        static List<(int From, int Bars, int To)> Runs(List<(int At, string Type, int Bars)> signs, bool waits)
+        {
+            var runs = new List<(int From, int Bars, int To)>();
+            (int From, int Bars)? open = null;
+            foreach (var (at, type, repeated) in signs)
+            {
+                if (open is { } running)
+                    runs.Add((running.From, running.Bars, at));
+                open = type == "start" ? (at, repeated) : null;
+            }
+            if (open is { } last)
+                runs.Add((last.From, last.Bars, waits ? -1 : int.MaxValue));
+            return runs;
+        }
+        var others = later.Select(voice => Runs(voice.Signs, voice.Waits)).ToList();
+        foreach (var run in Runs(lead, leadStop != null))
+        {
+            if (others.All(runs => runs.Contains(run)))
+                continue;
+            var measures = _currentPart!.Measures;
+            measures[startMeasure + run.From].Attributes!.MeasureRepeat = null;
+            if (run.To == -1)
+                leadStop = null;
+            else if (run.To != int.MaxValue && measures[startMeasure + run.To].Attributes is { MeasureRepeat: "stop" } stop)
+                stop.MeasureRepeat = null;
+        }
+        if (leadStop is { } stopBars && _currentPartName != null)
+            _pendingRepeatStop[_currentPartName] = stopBars;
     }
 
     private void ProcessTimeSignature(TimeSignatureSyntax timeSig)
