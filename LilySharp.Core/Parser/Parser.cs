@@ -574,6 +574,7 @@ internal sealed partial class Parser
         SyntaxKind.Identifier when Current.Text == Semantics.CheckPragma.Keyword => false,
         SyntaxKind.Identifier when Current.Text == Semantics.CapoDirective.Keyword => false,
         SyntaxKind.Identifier when Current.Text == Semantics.ChordShapesDirective.Keyword => false,
+        SyntaxKind.Identifier when Current.Text == Semantics.MixPlanReader.Keyword => false,
         SyntaxKind.Identifier when IsLanguageDeclaration() => false,
         SyntaxKind.Identifier when IsSingerDeclaration() || IsLoneSingerHead() => false,
         // A bare clef or dynamic word is a phrase reference INSIDE a music stream
@@ -645,6 +646,8 @@ internal sealed partial class Parser
             // piece's data (owner's decision 2026-10-31; Semantics.CapoDirective, ChordShapesDirective).
             SyntaxKind.Identifier when Current.Text == Semantics.CapoDirective.Keyword => ParseCapoDirective(),
             SyntaxKind.Identifier when Current.Text == Semantics.ChordShapesDirective.Keyword => ParseChordShapesDeclaration(),
+            // `mix [NAME] { melody volume -3dB }` — how loud each line sounds (Semantics.MixPlanReader).
+            SyntaxKind.Identifier when Current.Text == Semantics.MixPlanReader.Keyword => ParseMixDeclaration(),
             // `language japanese` — what the file's lyrics are written in (Music.LyricLanguage).
             SyntaxKind.Identifier when IsLanguageDeclaration() => new LanguageDeclarationGreen(Advance(), ParseLanguageName()),
             // `singer female sings words on sop` — who sings what (Music.LyricSinger).

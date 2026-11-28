@@ -363,6 +363,10 @@ public sealed record RenderSpec(
     // (Semantics.LayoutPlanReader), null when the score references none and the file's
     // unnamed default applies.
     LayoutDeclarationSyntax? LayoutRef = null,
+    // `mix NAME [{ … }]` / `mix { … }`: the mix this score sounds with (Semantics.MixPlanReader
+    // .ResolveFor), null when the score writes none and the file's unnamed mix applies. The
+    // page does not read it.
+    MixDeclarationSyntax? MixRef = null,
     // The bare part names of the score body (GRAMMAR §7 `PartRef`): parts PLAYED and never
     // engraved — a click track, a cue part. Default (unset) reads as none.
     ImmutableArray<string> MidiOnlyParts = default,

@@ -1167,6 +1167,111 @@ public sealed class ChordShapesDeclarationSyntax : SyntaxNode
 }
 
 /// <summary>
+/// A mix — <c>mix [NAME] { melody volume -3dB pan 20L  bass volume +2dB }</c>: how loud each
+/// line sounds and where it stands between the speakers (docs/mix-engine-design.md §4). At the
+/// top level the unnamed block is the file's default and a named one a declaration; inside a
+/// score the node is a REFERENCE (<c>mix stage</c>), with an optional block of rows laid over
+/// what it names (<c>mix stage { bass volume +6dB }</c>, or <c>mix { … }</c> over the file's
+/// default) — the shape of <c>layout</c>. A node whose <see cref="IsBlock"/> is false and that
+/// has no name is the refused blockless form, kept so no source position slides.
+/// </summary>
+/// <remarks>
+/// The green node holds the block's tokens FLAT, like the layout block's. What a reader wants
+/// is <see cref="Words"/>: the block's text cut where whitespace cuts it, so <c>-3dB</c> (a
+/// minus, a number and a word to the lexer) and <c>20L</c> come back as the one word each a
+/// writer typed, and a part name is its text whatever it lexes as (<c>bass</c> is a clef word).
+/// </remarks>
+public sealed class MixDeclarationSyntax : SyntaxNode
+{
+    internal MixDeclarationSyntax(MixDeclarationGreen green, SyntaxNode? parent, int position)
+        : base(green, parent, position)
+    {
+    }
+
+    /// <summary>The <c>mix</c> word's token.</summary>
+    public SyntaxTokenNode KeywordToken => (SyntaxTokenNode)GetChild(0)!;
+
+    /// <summary>The block's name — <c>stage</c> in <c>mix stage { … }</c> — or null: a
+    /// declaration's name at the top level, a reference inside a score.</summary>
+    public SyntaxTokenNode? NameToken
+    {
+        get
+        {
+            if (SlotCount > 1 && GetChild(1) is SyntaxTokenNode t
+                && t.Kind != SyntaxKind.OpenBrace
+                && t.Kind != SyntaxKind.StringLiteral
+                && t.Text.Length > 0 && char.IsLetter(t.Text[0]))
+                return t;
+            return null;
+        }
+    }
+
+    /// <summary>True when the node carries a <c>{ … }</c> block (after its name, when it has one).</summary>
+    public bool IsBlock
+    {
+        get
+        {
+            int i = NameToken != null ? 2 : 1;
+            return SlotCount > i && GetChild(i) is SyntaxTokenNode { Kind: SyntaxKind.OpenBrace };
+        }
+    }
+
+    /// <summary>One word of the block as written: a run of tokens with nothing between them.</summary>
+    /// <param name="Text">The run's text (<c>melody</c>, <c>-3dB</c>, <c>20L</c>).</param>
+    /// <param name="Span">Where it stands.</param>
+    public readonly record struct Word(string Text, TextSpan Span);
+
+    /// <summary>The block's words between its braces, in source order; empty for the blockless
+    /// form. A brace the parser refused inside the block is not among them, nor what it held.</summary>
+    public IReadOnlyList<Word> Words
+    {
+        get
+        {
+            if (!IsBlock)
+                return [];
+            var words = new List<Word>();
+            string? text = null;
+            int start = 0, end = 0, depth = 0;
+
+            void Flush()
+            {
+                if (text != null)
+                    words.Add(new Word(text, new TextSpan(start, end - start)));
+                text = null;
+            }
+
+            for (int i = (NameToken != null ? 2 : 1) + 1; i < SlotCount; i++)
+            {
+                if (GetChild(i) is not SyntaxTokenNode token)
+                    continue;
+                if (token.Kind == SyntaxKind.OpenBrace) { Flush(); depth++; continue; }
+                if (token.Kind == SyntaxKind.CloseBrace)
+                {
+                    Flush();
+                    if (depth == 0)
+                        break;
+                    depth--;
+                    continue;
+                }
+                if (depth > 0 || token.Text.Length == 0)
+                    continue;
+                if (text != null && token.Span.Start == end)
+                    text += token.Text;
+                else
+                {
+                    Flush();
+                    text = token.Text;
+                    start = token.Span.Start;
+                }
+                end = token.Span.End;
+            }
+            Flush();
+            return words;
+        }
+    }
+}
+
+/// <summary>
 /// Variable declaration: name = expr
 /// </summary>
 public sealed class VariableDeclarationSyntax : SyntaxNode

@@ -50,7 +50,7 @@ public sealed partial class LilySharpLanguageServer
         if (doc == null)
             return new PlaybackResponse { Error = DocumentNotFound };
         var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
-        return PlaybackOf(tree, @params.RenderName, @params.SoundingOnly);
+        return PlaybackOf(tree, @params.RenderName, @params.SoundingOnly, @params.MixName);
     }
 
     /// <summary>
@@ -330,7 +330,7 @@ public sealed partial class LilySharpLanguageServer
 
     /// <summary>The note events a tree plays, in seconds — what <c>lilysharp/playback</c> and
     /// <c>lilysharp/playbackText</c> answer.</summary>
-    private static PlaybackResponse PlaybackOf(SyntaxTree tree, string? renderName, bool soundingOnly = false)
+    private static PlaybackResponse PlaybackOf(SyntaxTree tree, string? renderName, bool soundingOnly = false, string? mixName = null)
     {
         if (tree.HasErrors)
             return new PlaybackResponse { Error = "Score has errors" };
@@ -346,14 +346,37 @@ public sealed partial class LilySharpLanguageServer
         {
             return new PlaybackResponse { Error = ex.Message };
         }
-        return PlaybackOf(tree, score, soundingOnly);
+        return PlaybackOf(tree, score, soundingOnly, mixName);
+    }
+
+    /// <summary>The mix a score is heard with, as the playback's answer carries it
+    /// (<see cref="PlaybackResponse.Mix"/>).</summary>
+    internal static PlaybackMix MixOf(SyntaxTree tree, RenderSpec? score, string? mixName)
+    {
+        var root = tree.GetRoot();
+        var plan = LilySharp.Core.Semantics.MixPlanReader.Heard(root, score, mixName);
+        return new PlaybackMix
+        {
+            Name = plan.Name,
+            Own = LilySharp.Core.Semantics.MixPlanReader.ResolveFor(root, score).Name,
+            Names = [.. LilySharp.Core.Semantics.MixPlanReader.Names(root)],
+            Lines = [.. plan.Rows.Select(r => new PlaybackMixLine
+            {
+                Kind = r.Key.Kind.ToString().ToLowerInvariant(),
+                Name = r.Key.Name,
+                Track = LilySharp.Core.Semantics.MixPlanReader.TrackOf(r.Key),
+                Volume = r.Value.VolumeDb,
+                Gain = r.Value.VolumeDb is { } db ? LilySharp.Core.Semantics.MixPlan.GainOf(db) : null,
+                Pan = r.Value.Pan,
+            })],
+        };
     }
 
     /// <summary>The note events of one score (null: a file with no <c>score</c> block — its
     /// primary form, every part), as <see cref="PlaybackOf(SyntaxTree, string?)"/> gives them
     /// for the score it chooses. The WAV the editor renders asks for each score it writes
     /// (<see cref="ExportParams.PlaybackOnly"/>).</summary>
-    private static PlaybackResponse PlaybackOf(SyntaxTree tree, RenderSpec? score, bool soundingOnly = false)
+    private static PlaybackResponse PlaybackOf(SyntaxTree tree, RenderSpec? score, bool soundingOnly = false, string? mixName = null)
     {
         if (tree.HasErrors)
             return new PlaybackResponse { Error = "Score has errors" };
@@ -539,6 +562,7 @@ public sealed partial class LilySharpLanguageServer
                 Beats = beats,
                 BarEnd = SecondsAt(barEnd),
                 Rows = shown != null ? RowsOf(shown) : [],
+                Mix = MixOf(tree, score, mixName),
             };
         }
         catch (Exception ex)

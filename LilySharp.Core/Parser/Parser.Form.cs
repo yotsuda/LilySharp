@@ -951,6 +951,9 @@ internal sealed partial class Parser
             // `layout NAME` — the third reference of that shape: THIS score's display
             // switches (Semantics.LayoutPlanReader), replacing the file's unnamed default.
             SyntaxKind.LayoutKeyword => ParseLayoutDeclaration(inScore: true),
+            // `mix NAME` / `mix { … }` — the mix THIS score sounds with (Semantics.MixPlanReader).
+            // Before the bare-part-name arm: a part named `mix` is rendered by `staff mix`.
+            SyntaxKind.Identifier when Current.Text == Semantics.MixPlanReader.Keyword => ParseMixDeclaration(inScore: true),
             // `form Name` / `form { … }` — which form THIS score plays: a reference to a
             // named top-level form, or its own written in place.
             SyntaxKind.FormKeyword => ParseFormDeclaration(inScore: true),
@@ -969,7 +972,7 @@ internal sealed partial class Parser
                     + "'grandStaff { … }', 'staffGroup { … }', 'choirStaff { … }', "
                     + "'condensedStaff { … }', 'combinedStaff { … }', 'ossia NAME', "
                     + "'chords NAME', 'lyrics NAME' — its own 'title'/'subtitle'/'composer'/'poet'/'arranger'/'copyright', "
-                    + "'form NAME' or 'form { … }', a 'fonts' / 'paper' / 'layout' reference or "
+                    + "'form NAME' or 'form { … }', a 'fonts' / 'paper' / 'layout' / 'mix' reference or "
                     + "block, and a bare part name to render that part to MIDI only.")
         };
     }

@@ -400,6 +400,10 @@ public enum SyntaxKind : ushort
     /// <summary>The file's chord-shape table (<c>chordShapes { Cm7 x35343  section A { … } }</c>),
     /// a top-level block (owner's decision 2026-10-31).</summary>
     ChordShapesDeclaration,
+    /// <summary>A mix (<c>mix [NAME] { melody volume -3dB pan 20L }</c>): how loud each line
+    /// sounds and where it stands — a file default at the top level, a named declaration a
+    /// score references, like <c>layout</c> (docs/mix-engine-design.md §4).</summary>
+    MixDeclaration,
     /// <summary>The language of the file's lyrics (<c>language japanese</c>).</summary>
     LanguageDeclaration,
     /// <summary>Who sings what, at the top level of a file (<c>singer female sings words on sop</c>).</summary>

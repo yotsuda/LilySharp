@@ -1,7 +1,7 @@
 # 音のエンジンを 1 つにする・ミキサー・プラグイン（設計メモ）
 
 2026-11-28・第1412。オーナーの目標「音楽ソフトウェアをひとつに統合するプラットフォーム」への最初の土台。
-調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 1 まで（第1413）＝その先は案で、§7 がオーナーに訊くこと。
+調査と実験は Lab `sessions/p1412/`（`split/split.mjs`）。実装は §6 の段 2 までと、段 3 の 1 つ目（`mix` の文法と再生の答え・第1415）＝その先は案で、§7 がオーナーに訊くこと。
 
 ## 0. オーナー決定（2026-11-28）
 
@@ -121,6 +121,14 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 - mix は score をまたいで共有する＝その score が鳴らさないパートの行は黙って無視する。ファイルに無い名前はエラー。
 - CLI は score の mix を使い、`--mix NAME` で替える（`--score` と同じ形）。
 
+**実装した形（第1415・Core）**＝規則の全文は `GRAMMAR.md` §2.7、読み取りは `Semantics.MixPlanReader`、網は `MixBlockTests`。上の案から Claude が決めた点（違えば直す）:
+
+- `mix` は予約語にしない（歌い手の設定 `mix.Sweet` がある）。`capo`・`chordShapes` と同じく、トップレベルと score の項目の先頭の語として読む。名前は `mix` と同じ行に書く。
+- 行は語で切る（改行ではない）＝設定でない語が次の行を始める。コード行の音は `chords NAME`（名前なしは `chords` だけ）、名前のない part は `part`。
+- 設定は `volume`（−60dB〜+6dB・小数 1 桁・**−60dB はフェーダーの底＝無音**）と `pan`（`1L`〜`100L`・`1R`〜`100R`・真ん中は `C`）の 2 つだけ。`reverb` はセンドのリバーブ（段 3 の残り）と一緒に入れる。
+- 名前つきの mix をどの score も指していなくても警告しない（プレビューの選択欄と `--mix` が選べる）。
+- 再生の答え（`lilysharp/playback`）に `Mix`＝`{ Name, Own, Names, Lines[{ Kind, Name, Track, Volume, Gain, Pan }] }`。`Track` は答えの `Parts` の名前（コード行は `NAME (chords)`）。頼み側の `MixName` は試聴（その名前の mix だけ）。**エディタはまだ読んでいない＝音は変わらない。**
+
 ### 4.2 プレビュー＝保存されるものと、聴くための道具を分ける
 
 今のパネルには性質の違う 2 種類が混ざっている。見出しで分ける。
@@ -180,6 +188,13 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 | 6 | プラグインの段 B（リアルタイム・録音） | 別の設計 |
 
 - 段 1 は音を変えないリファクタ＝訊かずに着手できる形。段 2 から先は聴いて決めるものがある。
+- **段 3 の内訳**（上から順に）:
+  1. ✅ 文法・読み取り・検証（Core）と再生の答えの `Mix`（第1415）。
+  2. エディタが `Mix` を読む: 線の gain（`volume`）と pan をプレビュー（`PreviewSynth` のチャンネルの `gain`・`pan`）と書き出し（`mixCore` のストリップ）に掛ける。歌声・録音・`master` も。
+  3. 画面（§4.2）: Mix／Listen の見出し・選択欄・試聴と Use in This Score・フェーダーとパンの書き戻し（mix が無ければ名前なしの `mix { }` を作る）。フェーダーの表示は dB。
+  4. エディタの言葉: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site はここで（音が変わる段で書く）。
+  5. CLI の `--mix NAME`（`lysc wav`・`midi` の扱いは下の行と一緒に決める）。
+  6. インサート（EQ・コンプ）とセンドのリバーブ（`reverb`）。自前の Worklet が要る（§2）。
 - `lysc wav`（MeltySynth）は段 3 の後に決める: そのまま「簡易の音」で残すか、CLI から Node の描画を呼ぶか。
 
 ## 7. オーナーに訊くこと

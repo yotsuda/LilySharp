@@ -131,6 +131,7 @@ public static class RenderSpecParser
         FontDeclarationSyntax? fontsRef = null;
         PaperDeclarationSyntax? paperRef = null;
         LayoutDeclarationSyntax? layoutRef = null;
+        MixDeclarationSyntax? mixRef = null;
 
         // Header: `score [Name] [transpose …]`. The name is the score's own — also the output
         // suffix and the `--score <name>` selector (NameOf); the form it plays is a `form` item
@@ -238,6 +239,10 @@ public static class RenderSpecParser
                 case LayoutDeclarationSyntax layout:
                     layoutRef = layout;
                     break;
+
+                case MixDeclarationSyntax mix:
+                    mixRef = mix;   // the LAST one wins (MixValidator warns about the others)
+                    break;
             }
         }
 
@@ -301,6 +306,7 @@ public static class RenderSpecParser
             [.. headerOverrides], fontsRef, paperRef,
             ScoreConcert: LilySharp.Core.Semantics.ConcertPitch.ScoreMode(render),
             LayoutRef: layoutRef,
+            MixRef: mixRef,
             MidiOnlyParts: [.. midiOnlyParts],
             StaffPitch: LilySharp.Core.Semantics.ConcertPitch.StaffModes(render),
             HiddenStaves: HiddenStavesOf(render),

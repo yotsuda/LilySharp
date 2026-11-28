@@ -2488,4 +2488,50 @@ public static class DiagnosticCodes
     /// <summary>Layout warning: one score references layout twice; the LAST one wins.
     /// Mirrors <see cref="DuplicatePaperReference"/>.</summary>
     public const string DuplicateLayoutReference = "LYS9110";
+
+    // Mix diagnostics (LYS92xx) — the `mix { }` block (docs/mix-engine-design.md §4), the name
+    // layer mirroring the layout ones.
+
+    /// <summary>Mix error: a row of a <c>mix { }</c> block names a line the file does not have —
+    /// no part (or chord track) of that name. Refused rather than ignored: a row that reaches
+    /// nothing looks exactly like one that works.</summary>
+    public const string UnknownMixLine = "LYS9201";
+
+    /// <summary>Mix error: a word of a <c>mix { }</c> block that is neither a line nor a
+    /// setting where it stands — a value with no setting before it, a line with no name
+    /// (<c>voice</c> alone where the file's parts are named).</summary>
+    public const string MixRowBadWord = "LYS9202";
+
+    /// <summary>Mix error: a setting's value is not one it takes — <c>volume</c> without a
+    /// level in dB (<c>-3dB</c>) or out of the fader's range, <c>pan</c> without a place
+    /// (<c>20L</c>, <c>20R</c>, <c>C</c>).</summary>
+    public const string MixSettingBadValue = "LYS9203";
+
+    /// <summary>Mix warning: one <c>mix { }</c> block sets the same setting of the same line
+    /// twice; the LAST one takes effect.</summary>
+    public const string DuplicateMixSetting = "LYS9204";
+
+    /// <summary>Mix error: <c>mix</c> written without a block. Mirrors
+    /// <see cref="LayoutNeedsABlock"/>.</summary>
+    public const string MixNeedsABlock = "LYS9205";
+
+    /// <summary>Mix error: a score references a mix no top-level <c>mix NAME { }</c> declares.
+    /// Mirrors <see cref="UnknownLayoutBlockName"/>.</summary>
+    public const string UnknownMixName = "LYS9206";
+
+    /// <summary>Mix error: two top-level <c>mix NAME { }</c> declarations share a name. Mirrors
+    /// <see cref="DuplicateLayoutBlockName"/>.</summary>
+    public const string DuplicateMixName = "LYS9207";
+
+    /// <summary>Mix error: a top-level <c>mix NAME</c> without a block. Mirrors
+    /// <see cref="NamedLayoutNeedsABlock"/>.</summary>
+    public const string NamedMixNeedsABlock = "LYS9208";
+
+    /// <summary>Mix error: a score's <c>mix</c> with neither a name nor a block. Mirrors
+    /// <see cref="ScoreLayoutNeedsAName"/>.</summary>
+    public const string ScoreMixNeedsAName = "LYS9209";
+
+    /// <summary>Mix warning: one score names a mix twice; the LAST one wins. Mirrors
+    /// <see cref="DuplicateLayoutReference"/>.</summary>
+    public const string DuplicateMixReference = "LYS9210";
 }

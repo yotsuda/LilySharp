@@ -360,6 +360,10 @@ public class PlaybackParams
     /// score leaves out (<see cref="PlaybackResponse.Extra"/>) are not listed, which spares the
     /// second export that finds them. The score's notes are the same either way.</summary>
     public bool SoundingOnly { get; set; }
+    /// <summary>A named mix to hear in place of the score's own (the preview's choice,
+    /// docs/mix-engine-design.md §4.2): <see cref="PlaybackResponse.Mix"/> is then that mix
+    /// alone. Null or empty, or a name no mix has: the score's own.</summary>
+    public string? MixName { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/playbackText: a source to play that is no open document
@@ -611,9 +615,53 @@ public class PlaybackBeat
     public bool A { get; set; }
 }
 
+/// <summary>One row of the mix a score sounds with (<c>Semantics.MixStrip</c>): a line and what
+/// the file's <c>mix</c> sets of it. A setting not written is null and not sent.</summary>
+public class PlaybackMixLine
+{
+    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
+    public string Kind { get; set; } = "";
+    /// <summary>The part or chord track as the row names it; empty for the recording and the master.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>The line's name among <see cref="PlaybackResponse.Parts"/> — a part's own, a
+    /// chord track's with <c> (chords)</c> after it — or, of a voice, the part it sings; null for
+    /// the recording and the master.</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public string? Track { get; set; }
+    /// <summary>The fader in dB (<c>MixPlan.MinDb</c>, silence, to <c>MixPlan.MaxDb</c>).</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public double? Volume { get; set; }
+    /// <summary>The fader as a gain: 1 as written, 0 silent (<c>MixPlan.GainOf</c>).</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public double? Gain { get; set; }
+    /// <summary>The place between the speakers: -1 left, 0 the middle, 1 right.</summary>
+    [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+    public double? Pan { get; set; }
+}
+
+/// <summary>The mix a score sounds with, and the mixes the file names (docs/mix-engine-design.md §4).</summary>
+public class PlaybackMix
+{
+    /// <summary>The named mix <see cref="Lines"/> was read from; null for the file's unnamed
+    /// one (with the score's own rows over it), or none.</summary>
+    public string? Name { get; set; }
+    /// <summary>The named mix the SCORE asks for, whatever was asked to be heard
+    /// (<see cref="PlaybackParams.MixName"/>); null when it names none.</summary>
+    public string? Own { get; set; }
+    /// <summary>The file's named mixes, in document order.</summary>
+    public string[] Names { get; set; } = [];
+    /// <summary>The rows, each line once, in the order first written.</summary>
+    public PlaybackMixLine[] Lines { get; set; } = [];
+}
+
 /// <summary>Response for the lilysharp/playback request.</summary>
 public class PlaybackResponse
 {
+    /// <summary>The mix the score sounds with — the file's <c>mix</c> blocks as the score reads
+    /// them, or the named one asked for (<see cref="PlaybackParams.MixName"/>). Its lines are
+    /// the file's: a row of a part this score does not sound is among them, and names no track
+    /// of <see cref="Parts"/>.</summary>
+    public PlaybackMix? Mix { get; set; }
     public PlaybackNote[]? Notes { get; set; }
     /// <summary>What the editor's text lights while it plays besides the notes (owner's requests
     /// 2026-11-17): the rests, the form's section names and the syllables sung — each a light

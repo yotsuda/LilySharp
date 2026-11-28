@@ -1108,6 +1108,97 @@ internal sealed partial class Parser
     }
 
     /// <summary>
+    /// <c>mix [NAME] { LINE SETTING VALUE… }</c> — the fifth block of the <c>fonts</c> /
+    /// <c>paper</c> / <c>layout</c> shape (docs/mix-engine-design.md §4): the unnamed block is
+    /// the file's default, <c>mix NAME { … }</c> declares one a score references as
+    /// <c>mix NAME</c>, with an optional block of rows laid over it (<c>mix NAME { … }</c>, or
+    /// <c>mix { … }</c> over the file's default).
+    /// </summary>
+    /// <remarks>
+    /// <c>mix</c> is a word, not a reserved one (it is a singer's setting too, <c>mix.Sweet</c>):
+    /// matched by its text at the head of a top-level item and of a score's item, the way
+    /// <c>capo</c> and <c>chordShapes</c> are. The block's tokens are kept FLAT and read back as
+    /// words (<c>MixDeclarationSyntax.Words</c>) by <c>Semantics.MixPlanReader</c>: which word is
+    /// a line, a setting or a value is the reader's question. The parser's jobs are the block's
+    /// extent and refusing a brace inside it.
+    /// </remarks>
+    private MixDeclarationGreen ParseMixDeclaration(bool inScore = false)
+    {
+        var keyword = Advance(); // mix
+        int keywordStart = _textPosition - keyword.FullWidth + keyword.LeadingTriviaWidth;
+
+        // The name stands on the word's own line: `mix` alone on a line (being typed, or
+        // refused) does not take the next item's first word for its name.
+        SyntaxToken? name = null;
+        if (!Check(SyntaxKind.OpenBrace) && IsWordLikeToken(Current) && !LineBreakBetween(keyword, Current))
+            name = Advance();
+
+        if (Check(SyntaxKind.OpenBrace))
+        {
+            var tokens = new List<GreenNode?>();
+            if (name != null)
+                tokens.Add(name);
+            tokens.Add(Advance()); // {
+            while (!Check(SyntaxKind.EndOfFile))
+            {
+                if (Check(SyntaxKind.CloseBrace))
+                {
+                    tokens.Add(Advance());
+                    return new MixDeclarationGreen(keyword, [.. tokens]);
+                }
+                if (Check(SyntaxKind.OpenBrace))
+                {
+                    // No row opens a block: refused where it stands and skipped with what it
+                    // holds, its closer too, so the reader's words stay one level deep.
+                    _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, 1),
+                        DiagnosticCodes.MixRowBadWord,
+                        "A 'mix { }' row is a line and its settings (melody volume -3dB pan 20L) - "
+                        + "it does not open a block.");
+                    int depth = 0;
+                    do
+                    {
+                        if (Check(SyntaxKind.OpenBrace)) depth++;
+                        else if (Check(SyntaxKind.CloseBrace)) depth--;
+                        tokens.Add(Advance());
+                    }
+                    while (depth > 0 && !Check(SyntaxKind.EndOfFile));
+                    continue;
+                }
+                tokens.Add(Advance());
+            }
+            _diagnostics.Error(new TextSpan(_textPosition, 1), DiagnosticCodes.ExpectedToken,
+                "This 'mix {' has no closing '}'.");
+            return new MixDeclarationGreen(keyword, [.. tokens]);
+        }
+
+        if (name != null)
+        {
+            if (inScore)
+                return new MixDeclarationGreen(keyword, [name]); // a pure reference
+
+            var nameSpan = new TextSpan(_textPosition - name.FullWidth + name.LeadingTriviaWidth,
+                Math.Max(1, name.Text.Length));
+            _diagnostics.Error(nameSpan, DiagnosticCodes.NamedMixNeedsABlock,
+                $"A named mix is a declaration, so it takes a block: mix {name.Text} "
+                + $"{{ melody volume -3dB }} - a score then references it as 'mix {name.Text}'.");
+            return new MixDeclarationGreen(keyword, [name]);
+        }
+
+        var span = new TextSpan(keywordStart, Math.Max(1, keyword.Text.Length));
+        if (inScore)
+            // Anchored where the name or the block is missing, as the layout item's is.
+            _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, Math.Max(1, Current.Text.Length)),
+                DiagnosticCodes.ScoreMixNeedsAName,
+                "A score's mix item takes a block or a name: mix { bass volume +3dB } over the file's default, "
+                + "mix NAME for a named top-level mix, or mix NAME { ... } to change part of it here.");
+        else
+            _diagnostics.Error(span, DiagnosticCodes.MixNeedsABlock,
+                "'mix' sets how loud each line sounds and where it stands, so it takes a block: "
+                + "mix { melody volume -3dB pan 20L  bass volume +2dB }.");
+        return new MixDeclarationGreen(keyword, []);
+    }
+
+    /// <summary>
     /// The shape table's block — <c>{ Cm7 x35343  G  section Chorus { C x35553 } }</c> after the
     /// top-level <c>chordShapes</c> (2026-10-31), and after the old <c>chordDiagrams [words]</c>
     /// layout entry (2026-09-29, still bounded so the reader can name the new form). Only

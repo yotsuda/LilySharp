@@ -204,6 +204,7 @@ TopLevelItem   = MetadataDecl                     (* title, subtitle, composer, 
                | FontDecl                         (* text fonts, per role *)
                | PaperDecl                        (* page dimensions *)
                | LayoutDecl                       (* display switches *)
+               | MixDecl                          (* how loud each line sounds, and where it stands *)
                | GlobalSetting                    (* tempo, time, key *)
                | PartDecl                         (* part definitions *)
                | PhraseDecl                       (* reusable music fragments *)
@@ -1422,6 +1423,58 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    }
 *)
 
+### 2.7 Mix
+
+MixDecl        = 'mix' , [ Identifier ] , MixBlock ;
+MixBlock       = '{' , { MixRow } , '}' ;
+MixRow         = MixLine , MixSetting , { MixSetting } ;
+MixLine        = PartRef                            (* a part's instrument *)
+               | 'chords' , [ Identifier ]          (* a chord track's sound - alone, the unnamed track's *)
+               | 'voice' , [ PartRef ]              (* the voice that sings the part - alone, the unnamed part's *)
+               | 'recording'                        (* the recording beside the file *)
+               | 'master'                           (* everything together *)
+               ;
+MixSetting     = 'volume' , Level
+               | 'pan' , Place
+               ;
+Level          = [ '+' | '-' ] , Number , 'dB' ;    (* glued: -3dB, +2.5dB, 0dB *)
+Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, the middle *)
+
+(* HOW LOUD EACH LINE SOUNDS, AND WHERE IT STANDS (owner's decisions 2026-11-28,
+   docs/mix-engine-design.md §4) - the preview's and the exports' sound, written in the file. The
+   page does not read it. The fifth block of the 'fonts' / 'paper' / 'layout' shape, by the same
+   rules:
+
+     mix { melody volume -3dB pan 20L   bass volume +2dB }     the file's default
+     mix stage { melody volume 0dB   drums volume -4dB }       a named mix
+     score        { staff melody  tab bass }                   sounds with the file's default
+     score live   { mix stage  staff melody  tab bass }        sounds with 'stage'
+     score lesson { mix stage { bass volume +6dB }  tab bass } 'stage', its bass louder here
+     score loud   { mix { melody volume +3dB }  staff melody } the default, its melody louder here
+
+   - The unnamed block is the file's default: one a file (a second is LYS4005, the last wins). A
+     named mix stands by itself - a reference to it does not pass through the unnamed one - and
+     a block after a reference changes the settings it writes and leaves the others.
+   - A ROW is a line and its settings. Rows are cut by their WORDS, not by lines: a word that is
+     no setting opens the next row - so a part named 'volume' or 'pan' cannot be a row. The
+     unnamed part is 'part', the unnamed chord track 'chords' alone.
+   - 'volume' is the line's fader, in dB over the level it is written at: 0dB changes nothing,
+     -6dB is half, +6dB (the top) twice, and -60dB (the bottom) is SILENCE. The unit is glued to
+     its number and spelled 'dB'. 'pan' is the place between the speakers: 1-100 toward the left
+     (L) or the right (R), or C. A setting not written leaves the line as it is.
+   - A mix is shared by the file's scores: a row whose part a score does not sound is nothing
+     there. A row naming NO line of the file is an error (LYS9201).
+   - 'mix' is no keyword: a part may be named mix ('staff mix' renders it; a bare 'mix' in a
+     score is the mix item), and a singer's setting is still spelled 'mix.NAME'. A name stands on
+     the word's own line.
+   - Errors: a word that is neither a line nor a setting where it stands, or a brace inside the
+     block (LYS9202; a row that sets nothing is its warning), a value the setting does not take
+     or a level off the fader (LYS9203), 'mix' without a block (LYS9205; a named one LYS9208; in
+     a score, with neither a name nor a block, LYS9209), a reference to no declared mix
+     (LYS9206), a name declared twice (LYS9207). Warnings: a line's setting written twice in one
+     block (LYS9204), two mix items in one score (LYS9210) - the last takes effect.
+*)
+
 ================================================================================
 ## 3. Part Definition
 ================================================================================
@@ -2478,6 +2531,9 @@ ScoreItem      = StaffRender                        (* staff partName — BARE, 
                                                         (§2.6), same shape: the reference
                                                         replaces the file's unnamed default
                                                         for this score alone *)
+               | 'mix' , ( Identifier , [ MixBlock ] | MixBlock )
+                                                     (* the mix THIS score sounds with (§2.7),
+                                                        same shape *)
                | PartRef                            (* a bare part name: MIDI only — see below *)
                ;
 

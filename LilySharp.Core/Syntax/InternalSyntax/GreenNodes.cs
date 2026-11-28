@@ -510,6 +510,19 @@ internal sealed class ChordShapesDeclarationGreen : GreenSyntaxNode
     }
 }
 
+/// <summary>
+/// A mix: mix [NAME] { LINE SETTING VALUE… }, or a score's reference mix NAME [{ … }] —
+/// tokens kept flat like the layout block's; the reader (Semantics.MixPlanReader) re-joins a
+/// value's glued run (-3dB, 20L) by adjacency.
+/// </summary>
+internal sealed class MixDeclarationGreen : GreenSyntaxNode
+{
+    public MixDeclarationGreen(SyntaxToken keyword, GreenNode?[] tokens)
+        : base(SyntaxKind.MixDeclaration, [keyword, .. tokens])
+    {
+    }
+}
+
 /// <summary>Who sings what: singer [S] sings [NAME] [on PART] (Music.LyricSinger).</summary>
 internal sealed class SingerDeclarationGreen : GreenSyntaxNode
 {
