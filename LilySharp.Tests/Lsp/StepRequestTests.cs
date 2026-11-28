@@ -3133,7 +3133,18 @@ public class StepRequestTests
     [InlineData("melody volume +2.5‸dB", -1, false, "melody volume -3.5dB")]
     // The large step stops ON the fader's end.
     [InlineData("melody volume +3‸dB", +1, false, "melody volume +6dB")]
-    [InlineData("melody volume -58‸dB", -1, false, "melody volume -60dB")]
+    // Down stops on -40dB, the fader's 1 %, and goes from there to silence (its 0 %), as a level
+    // written below it does; up from silence comes back to -40dB (owner 2026-11-28: "下限の数字が
+    // 下に行き過ぎる").
+    [InlineData("melody volume -36‸dB", -1, false, "melody volume -40dB")]
+    [InlineData("melody volume -39.5‸dB", -1, true, "melody volume -40dB")]
+    [InlineData("melody volume -40‸dB", -1, true, "melody volume -60dB")]
+    [InlineData("melody volume -40‸dB", -1, false, "melody volume -60dB")]
+    [InlineData("melody volume -52‸dB", -1, true, "melody volume -60dB")]
+    [InlineData("melody volume -60‸dB", +1, true, "melody volume -40dB")]
+    [InlineData("melody volume -60‸dB", +1, false, "melody volume -40dB")]
+    [InlineData("melody volume -52‸dB", +1, true, "melody volume -51dB")]
+    [InlineData("melody volume -40‸dB", +1, true, "melody volume -39dB")]
     // A pan moves as the mixer's slider: Up to the right, Down to the left, through C.
     [InlineData("melody pan 20‸L", +1, true, "melody pan 19L")]
     [InlineData("melody pan 20‸L", -1, true, "melody pan 21L")]
@@ -3173,7 +3184,9 @@ public class StepRequestTests
     {
         Assert.Equal("melody volume -3dB -> -2dB", Step(Mixed("melody volume -3‸dB"), +1, semitone: true).Response.Message);
         Assert.Equal("voice melody pan 20L -> 10L", Step(Mixed("voice melody pan 20‸L"), +1, semitone: false).Response.Message);
-        Assert.Equal("master volume -59dB -> -60dB (silent)", Step(Mixed("master volume -59‸dB"), -1, semitone: true).Response.Message);
+        Assert.Equal("master volume -40dB -> -60dB (silent)", Step(Mixed("master volume -40‸dB"), -1, semitone: true).Response.Message);
+        Assert.Equal("master volume -39dB -> -40dB (the quietest; next is silent)", Step(Mixed("master volume -39‸dB"), -1, semitone: true).Response.Message);
+        Assert.Equal("master volume -60dB -> -40dB", Step(Mixed("master volume -60‸dB"), +1, semitone: true).Response.Message);
 
         // At an end the keys say so and change nothing.
         foreach (var (marked, direction, says) in new[]

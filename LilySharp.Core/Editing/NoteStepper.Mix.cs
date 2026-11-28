@@ -30,6 +30,12 @@ public static partial class NoteStepper
     /// (<see cref="MixPlan.MaxDb"/>).</summary>
     public const double MixVolumeBigStep = 6;
 
+    /// <summary>The quietest level the step keys stop on before silence: the mixer's fader at 1 %
+    /// (previewHtml.ts <c>dbOfPercent</c>; its next place down, 0 %, is <see cref="MixPlan.MinDb"/>).
+    /// Owner 2026-11-28: the keys went "too far down" — a decibel at a time through -41 … -59,
+    /// levels the fader never writes and no ear tells apart, sixty presses from the top.</summary>
+    public const double MixVolumeQuietest = -40;
+
     /// <summary>What the semitone pair moves a mix row's <c>pan</c> by, of the 100 toward a speaker.</summary>
     public const int MixPanSmallStep = 1;
 
@@ -49,7 +55,8 @@ public static partial class NoteStepper
     /// (<c>volume</c>, <c>pan</c>): a key has one value.</item>
     /// <item>A volume keeps what it has after the point (<c>-3.5dB</c> → <c>-2.5dB</c>) and stops at
     /// the fader's ends (<see cref="MixPlan.MinDb"/>, silent, and <see cref="MixPlan.MaxDb"/>): the
-    /// large step stops ON an end, and then the keys say so.</item>
+    /// large step stops ON an end, and then the keys say so. Below <see cref="MixVolumeQuietest"/>
+    /// the next step down is silence, as the fader's 1 % → 0 % (<see cref="MixVolumeStep"/>).</item>
     /// <item>A pan moves as the mixer's slider does — Up toward the RIGHT speaker, Down toward the
     /// left, through <c>C</c>: <c>2L</c> → <c>1L</c> → <c>C</c> → <c>1R</c>. LILYSHARP-OWN: "the
     /// number grows" has no reading at <c>C</c>, and would turn round there.</item>
@@ -106,7 +113,7 @@ public static partial class NoteStepper
         string next;
         if (volume)
         {
-            double to = Math.Clamp(now + dir * (small ? MixVolumeSmallStep : MixVolumeBigStep), MixPlan.MinDb, MixPlan.MaxDb);
+            double to = MixVolumeStep(now, dir, small ? MixVolumeSmallStep : MixVolumeBigStep);
             next = MixPlanReader.SpellVolume(to);
             if (next == MixPlanReader.SpellVolume(now))
                 return LengthSays($"{says} {word.Text}: already the {(dir > 0 ? "top of the fader" : "bottom of the fader (silent)")}");
@@ -122,6 +129,21 @@ public static partial class NoteStepper
         string said = $"{says} {word.Text} -> {next}";
         if (volume && next == MixPlanReader.SpellVolume(MixPlan.MinDb))
             said += " (silent)";
+        else if (volume && dir < 0 && next == MixPlanReader.SpellVolume(MixVolumeQuietest))
+            said += " (the quietest; next is silent)";
         return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, next)], said, [], 0);
+    }
+
+    /// <summary>A level <paramref name="step"/> dB up or down, as the mixer's fader has them: down
+    /// stops on <see cref="MixVolumeQuietest"/> and goes from there (or from a level written below it)
+    /// to silence; up from silence comes back to <see cref="MixVolumeQuietest"/>. A level written
+    /// between the two steps up as any other.</summary>
+    private static double MixVolumeStep(double now, int dir, double step)
+    {
+        if (dir < 0)
+            return now > MixVolumeQuietest ? Math.Max(now - step, MixVolumeQuietest) : MixPlan.MinDb;
+        if (now <= MixPlan.MinDb)
+            return MixVolumeQuietest;
+        return Math.Min(now + step, MixPlan.MaxDb);
     }
 }
