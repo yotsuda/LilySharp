@@ -133,7 +133,9 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 
 1. **repo は当面 private**。名前は「DAW との連携と分かる（DAW は副題でもよい）・Cantoria／Calamo／Orecchiante と統一感・製品の方針を表す」もの
    ＝**未決**。Claude の案: **Leggio**（譜面台＝DAW の楽器が Lily# の楽譜を譜面台に立てて演奏する・推し）／Concertante（協奏して）／
-   Partitura（総譜）。副題「— Lily# for your DAW」。商標・同名の製品は未調査。（この文書の「Link」は仮の呼び名。）
+   Partitura（総譜）。副題「— Lily# for your DAW」。調べた結果（2026-11-29・ウェブ検索・商標の登録簿は未確認）: Leggio は同じ分野に同名あり（Linux の
+   譜面台アプリ Leggio・iOS の Smartleggio）＝外す。Partitura は「楽譜」の一般語で、Python の楽譜処理ライブラリ partitura もある＝外す。
+   Concertante は同名の音楽ソフトが見つからない（近いのは Concertino・Concerto Pro）＝**推しを Concertante に変更**。Ripieno（合奏の総奏部）も同名なし。（この文書の「Link」は仮の呼び名。）
 2. **C++ の開発環境を入れてよい**（Visual Studio の C++ と CMake・L2 から）。
 3. **DAW のミキサーが主・`mix { }` と練習のフェーダーは Link に渡さない**。⇒ オーナーの問い「score の定義に関係なく全パートが送られるのか」
    への答え: **いいえ**。渡さないのは聴き方（音量・パン・ミュート・`mix` の `on`／`off`）だけ。どのパートを送るか・構成（セクションの順と反復＝
