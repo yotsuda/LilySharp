@@ -5006,12 +5006,28 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (audioCtx && (kind === 'master' || kind === 'recording')) tellMix();
             liveLevels();
         }
-        /** …and let go: written into the mix heard (the text follows the hand, not each step of a drag). */
+        /** …and let go: written into the mix heard. */
         function writeMix(kind, track, db, pan) {
+            mixHeld = false; mixLiveSent = '';
             // (no mix heard: nothing to write in — the strips stay the page's, and the exports' through the practice state)
             if (mixless()) { showMixButton(); postPracticeState(); }
             else vscode.postMessage({ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice });
             levelsChanged();
+        }
+        /** …and while it is dragged, each step of it (owner's request 2026-11-28: the numbers spin
+         *  in the text): live — the extension writes one at a time, of the steps that wait the last
+         *  alone, the whole drag one step of Undo (mixWriteCore.ts). A step that writes the number
+         *  the last one wrote is not sent (many places of a fader are one tenth of a dB).
+         *  mixHeld: a hand is on a strip — the text's word on the mix (mixChanged) waits for it
+         *  to let go, or the thumb would be pulled from under it to the number just written. */
+        var mixHeld = false, mixLiveSent = '';
+        function writeMixLive(kind, track, db, pan) {
+            mixHeld = true;
+            if (mixless()) return;
+            const sent = [kind, track, db, pan, mixChoice].join('|');
+            if (sent === mixLiveSent) return;
+            mixLiveSent = sent;
+            vscode.postMessage({ type: 'mixEdit', action: 'set', live: true, kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice });
         }
         // The strips outside the parts' list (the master's, the recording's): redrawn with the mix.
         var mixRefreshers = [];
@@ -5045,22 +5061,42 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 say();
             };
             // While it is dragged the line sounds so already (setMixLive); let go, it is written.
-            fader.addEventListener('input', () => { setMixLive(kind, track, gainOfDb(dbOfPercent(Number(fader.value))), null); say(); });
+            fader.addEventListener('input', () => {
+                const db = dbOfPercent(Number(fader.value));
+                setMixLive(kind, track, gainOfDb(db), null);
+                say();
+                writeMixLive(kind, track, db, null);
+            });
             fader.addEventListener('change', () => {
                 const db = dbOfPercent(Number(fader.value));
                 setMixLive(kind, track, gainOfDb(db), null);
                 say();
                 writeMix(kind, track, db, null);
             });
-            pan.addEventListener('input', () => { setMixLive(kind, track, null, Number(pan.value) / 100); say(); });
+            pan.addEventListener('input', () => {
+                const place = Number(pan.value) / 100;
+                setMixLive(kind, track, null, place);
+                say();
+                writeMixLive(kind, track, null, place);
+            });
             pan.addEventListener('change', () => {
                 const place = Number(pan.value) / 100;
                 setMixLive(kind, track, null, place);
                 say();
                 writeMix(kind, track, null, place);
             });
+            // Let go where it was taken up, a slider says no 'change': the drag's steps stand
+            // written all the same, and are closed as any other (after the 'change' there would be).
+            const letGo = (el, write) => {
+                const done = () => setTimeout(() => { if (mixHeld) write(); }, 0);
+                el.addEventListener('pointerup', done);
+                el.addEventListener('pointercancel', done);
+                el.addEventListener('blur', done);
+            };
+            letGo(fader, () => writeMix(kind, track, dbOfPercent(Number(fader.value)), null));
+            letGo(pan, () => writeMix(kind, track, null, Number(pan.value) / 100));
             resetOnDoubleClick(fader, () => { fader.value = '100'; fader.dispatchEvent(new Event('change')); });
-            resetOnDoubleClick(pan, () => { pan.value = '0'; pan.dispatchEvent(new Event('change')); });
+            resetOnDoubleClick(pan,() => { pan.value = '0'; pan.dispatchEvent(new Event('change')); });
             refresh();
             return { fader: fader, num: num, pan: pan, panNum: panNum, refresh: refresh };
         }
@@ -6653,6 +6689,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // What it says is the score's OWN mix: while another is tried, its rows are not in
                 // it — the list is then asked again (open; closed, opening it asks anyway).
                 case 'mixChanged':
+                    // (a hand on a strip: what it lets go at is written, and told then)
+                    if (mixHeld) break;
                     if (mixChoice && mixChoice !== MIX_DEFAULT) {
                         if (!practicePanel.hidden) requestParts();
                         break;

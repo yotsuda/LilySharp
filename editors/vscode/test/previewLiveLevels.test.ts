@@ -150,7 +150,7 @@ describe('a fader dragged while the preview plays', () => {
     it('is what the faders call: the level while dragged, the plan\'s question when let go', () => {
         // (a line's fader is the mix's since session 1418: heard through setMixLive -> liveLevels
         // while dragged, and let go it is written and the plan asked — writeMix -> levelsChanged)
-        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{ setMixLive\(kind, track, gainOfDb\(dbOfPercent\(Number\(fader\.value\)\)\), null\); say\(\); \}\);/);
+        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
         assert.match(extension, /if \(audioCtx && \(kind === 'master' \|\| kind === 'recording'\)\) tellMix\(\);\s*liveLevels\(\);/);
         assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);\s*levelsChanged\(\);/);
         assert.match(extension, /scoreLevel = Math\.min\(FADER_MAX, Math\.max\(0, Number\(scoreLevelSlider\.value\) \/ 100\)\);\s*liveLevels\(\);/);
@@ -416,7 +416,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.match(extension, /if \(mixless\(\)\) \{ showMixButton\(\); postPracticeState\(\); \}\s*else vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', /);
         // The extension: the page's choice rides with each request, and a hand on the mix is the server's edit.
         assert.match(extension, /mixName: typeof message\.mixName === 'string' \? message\.mixName : null \}\);/);
-        assert.match(extension, /if \(message\.type === 'mixEdit'\) \{[\s\S]{0,300}void writeMix\(panel, uri, message\);/);
+        assert.match(extension, /if \(message\.type === 'mixEdit'\) \{[\s\S]{0,300}queueWriteMix\(panel, uri, message\);/);
         assert.match(extension, /'lilysharp\/mixEdit', \{/);
         assert.match(extension, /answer\.Version !== doc\.version\) \{ fail\(/);
         assert.match(extension, /panel\.webview\.postMessage\(\{ type: 'mixEdited', action, name: answer\.Name \?\? null, used: answer\.Used === true \}\);/);

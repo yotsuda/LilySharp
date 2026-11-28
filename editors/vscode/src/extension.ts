@@ -67,6 +67,7 @@ import { registerMenuContexts } from './menuContext';
 import { resolveServerLaunch } from './serverLaunch';
 import { leftToTheInstrument, SungVoiceDto, sungKey, voiceMenuLabels, voiceMenuKey, voiceMenuTitleOf } from './singerCore';
 import { MixerVoice, mixerRanks } from './mixerOrderCore';
+import { MixWrite, mixUndoStops, queueMixWrite } from './mixWriteCore';
 
 /** Each preview's last mixer list (its tracks and voices) and the order last sent: the order is
  *  read again from the text at every refresh, with no server call, and sent only when it moved
@@ -103,13 +104,22 @@ function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; 
  * one undo step. The page is told what happened: `mixEdited` — for a `save`, with the mix's name
  * and whether the score was made to name it — or `mixEditFailed` with the server's words; it
  * then draws its strips from the text again.
+ *
+ * A fader or a pan writes its number WHILE it is dragged too (owner's request 2026-11-28: the
+ * numbers spin in the text) — `live` steps (mixWriteCore.ts): written only into an editor that
+ * shows the file, as one step of Undo with the value the hand lets go at (`state.dragOpen`), and
+ * saying nothing when one cannot be written (the text moved on, a block not closed: the value it
+ * is let go at is written, or refused aloud, as ever).
  */
-async function writeMix(panel: vscode.WebviewPanel, uri: string,
-    message: { action?: string; kind?: string; track?: string; volume?: number | null; pan?: number | null; mixName?: string | null; strips?: unknown }): Promise<void> {
-    const fail = (error: string) => { void panel.webview.postMessage({ type: 'mixEditFailed', error }); };
+async function writeMix(panel: vscode.WebviewPanel, uri: string, message: MixWrite, state: { dragOpen: boolean }): Promise<void> {
+    const action = message.action === 'use' || message.action === 'save' ? message.action : 'set';
+    const live = action === 'set' && message.live === true;
+    const fail = (error: string) => { if (!live) { void panel.webview.postMessage({ type: 'mixEditFailed', error }); } };
     const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
     if (!client || !clientReady || !doc) { fail('the language server is not running'); return; }
-    const action = message.action === 'use' || message.action === 'save' ? message.action : 'set';
+    // (the editor the numbers are seen in: a drag's steps are written there or not at all)
+    const editor = action === 'set' ? vscode.window.visibleTextEditors.find(e => e.document === doc) : undefined;
+    if (live && !editor) { return; }
     try {
         const answer = await client.sendRequest<{ Edits?: { Start: number; End: number; NewText: string }[] | null; Error?: string | null; Version?: number; Name?: string | null; Used?: boolean }>(
             'lilysharp/mixEdit', {
@@ -125,16 +135,45 @@ async function writeMix(panel: vscode.WebviewPanel, uri: string,
         if (answer.Error) { fail(answer.Error); return; }
         // (edits made for another version of the text would land elsewhere: not applied)
         if (typeof answer.Version === 'number' && answer.Version !== doc.version) { fail('the text changed meanwhile — once more'); return; }
-        const edits = answer.Edits ?? [];
-        if (edits.length > 0) {
+        // (what is written already is not written again: a step of a drag that changes no letter)
+        const edits = (answer.Edits ?? []).filter(e => doc.getText(new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End))) !== e.NewText);
+        if (edits.length > 0 && editor) {
+            // In the editor, with the undo stops that make a drag one step of Undo.
+            const stops = mixUndoStops(state.dragOpen, live);
+            const ranges = edits.map(e => ({ range: new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End)), text: e.NewText }));
+            if (!await editor.edit(b => { for (const r of ranges) { b.replace(r.range, r.text); } },
+                { undoStopBefore: stops.undoStopBefore, undoStopAfter: stops.undoStopAfter })) { fail('the file could not be written'); return; }
+            state.dragOpen = stops.dragOpen;
+        } else if (edits.length > 0) {
             const edit = new vscode.WorkspaceEdit();
             for (const e of edits) { edit.replace(doc.uri, new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End)), e.NewText); }
             if (!await vscode.workspace.applyEdit(edit)) { fail('the file could not be written'); return; }
+            state.dragOpen = false;
+        } else if (!live) {
+            // (let go where the last step wrote: the next write opens a step of Undo of its own)
+            state.dragOpen = false;
         }
-        void panel.webview.postMessage({ type: 'mixEdited', action, name: answer.Name ?? null, used: answer.Used === true });
+        if (!live) { void panel.webview.postMessage({ type: 'mixEdited', action, name: answer.Name ?? null, used: answer.Used === true }); }
     } catch (e) {
         fail(String(e));
     }
+}
+
+// Each panel's writes, one at a time and in order (mixWriteCore.ts: of a drag's steps that wait,
+// the last alone is written), and whether a drag's steps stand written with their undo step open.
+const mixWrites = new WeakMap<vscode.WebviewPanel, { waiting: MixWrite[]; busy: boolean; dragOpen: boolean }>();
+function queueWriteMix(panel: vscode.WebviewPanel, uri: string, message: MixWrite): void {
+    let w = mixWrites.get(panel);
+    if (!w) { mixWrites.set(panel, w = { waiting: [], busy: false, dragOpen: false }); }
+    const writes = w;
+    queueMixWrite(writes.waiting, message);
+    if (writes.busy) { return; }
+    writes.busy = true;
+    void (async () => {
+        try {
+            for (let next = writes.waiting.shift(); next; next = writes.waiting.shift()) { await writeMix(panel, uri, next, writes); }
+        } finally { writes.busy = false; }
+    })();
 }
 
 /** The practice menu of the preview showing `uri`; undefined when none shows it. */
@@ -1797,8 +1836,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             }
             if (message.type === 'mixEdit') {
                 // The mixer's hand on the file's mix (docs/mix-engine-design.md §4.2): a line's
-                // fader or pan let go, Use in This Score, Save / Duplicate — written into the text.
-                void writeMix(panel, uri, message);
+                // fader or pan dragged and let go, Use in This Score, Save / Duplicate — written
+                // into the text, one write at a time.
+                queueWriteMix(panel, uri, message);
                 return;
             }
             if (message.type === 'practiceState') {

@@ -198,7 +198,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(extension, /const mix = await soundingCache\?\.mix;\s*if \(mix !== undefined\) \{\s*const told = uri \+ '\\n' \+ \(selectedRenders\.get\(uri\) \?\? ''\) \+ '\\n' \+ JSON\.stringify\(mix\);\s*if \(told !== mixTold\) \{\s*mixTold = told;\s*panel\.webview\.postMessage\(\{ type: 'mixChanged', mix: mixLevels\(mix\) \?\? \{\}, mixInfo: mixInfoOf\(mix\) \}\);/);
         // The page: the score's own mix and the file's names taken as they come; while another mix
         // is tried its rows are not in that answer — the list is asked again, and only when open.
-        assert.match(html, /case 'mixChanged':\s*if \(mixChoice && mixChoice !== MIX_DEFAULT\) \{\s*if \(!practicePanel\.hidden\) requestParts\(\);\s*break;\s*\}\s*takeMix\(message\.mix\);\s*takeMixInfo\(message\.mixInfo\);\s*break;/);
+        assert.match(html, /case 'mixChanged':[\s\S]{0,120}if \(mixHeld\) break;\s*if \(mixChoice && mixChoice !== MIX_DEFAULT\) \{\s*if \(!practicePanel\.hidden\) requestParts\(\);\s*break;\s*\}\s*takeMix\(message\.mix\);\s*takeMixInfo\(message\.mixInfo\);\s*break;/);
         assert.match(html, /vscode\.postMessage\(\{ type: 'panelFolds', chart: foldsChart, folds: foldsKept \}\);/);
         assert.match(extension, /postIfChanged\(panel, \{ type: 'panelFolds', chart: uri, folds: panelFoldsFor\(uri\) \}\);/);
         assert.match(extension, /if \(message\.type === 'panelFolds'\) \{\s*if \(typeof message\.chart === 'string'\) \{ keepPanelFolds\(message\.chart, message\.folds\); \}/);
