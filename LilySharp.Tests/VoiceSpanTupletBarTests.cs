@@ -283,9 +283,11 @@ public sealed class VoiceSpanTupletBarTests
     [Fact]
     public void APercentRepeatInVoice2OfALaterBlockSignsItsOwnBar()
     {
-        var score = Collect(Book("c''1 | voice { d''1 | e''1 } { d'1 | % } |"));
-        var percent = Assert.Single(score.PercentRepeats);
-        Assert.Equal(2, percent.MeasureIndex);
+        // (Both voices mark the bar: one voice's mark beside the other's music is written out
+        // as notes and leaves no sign — VoiceSpanPercentTests, session 1408.)
+        var score = Collect(Book("c''1 | voice { d''1 | % } { d'1 | % } |"));
+        Assert.Equal(2, score.PercentRepeats.Length);
+        Assert.All(score.PercentRepeats, percent => Assert.Equal(2, percent.MeasureIndex));
     }
 
     /// <summary>ALREADY RIGHT before the fix, and pinned so it stays so: a mark written on a

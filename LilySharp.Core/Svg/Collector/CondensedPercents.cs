@@ -108,4 +108,82 @@ internal static class CondensedPercents
             }
         return writtenOut;
     }
+
+    /// <summary>
+    /// Adds the marks one voice of a <c>voice { } { }</c> span writes in a bar where another
+    /// of its voices writes music of its own: the same staff, shared the same way, so the same
+    /// rule — the mark is written out, and the sign is kept for the bars every voice marks.
+    /// </summary>
+    /// <remarks>
+    /// Until session 1408 the sign stood and the other voice's notes were left out with the
+    /// rest of the staff's bar (<c>voice { c''1 | % | } { c'2 d'2 | e'1 | }</c> drew no e'),
+    /// while the sound and the exports had them. LilyPond 2.26.0 draws the sign at the bar's
+    /// middle AND the other voice's notes, the one over the other (Lab sessions/p1408/pc/ly
+    /// v1, v2) — LILYSHARP-OWN, as on a condensed staff. A drum chart's lines are merged by
+    /// limb and are left alone: the chart already draws one line's mark as notes beside
+    /// another's music (pc/d1), so the test for it below has NO OBSERVER (session 1408's poison
+    /// V6). A mark inside a phrase body is not looked at, as above.
+    /// </remarks>
+    public static HashSet<int>? AddVoiceSpanMarks(SyntaxNode root, HashSet<int>? writtenOut)
+    {
+        HashSet<ParallelExpressionSyntax>? spans = null;
+        // (Asked on every keystroke: the green finder, which builds no index of the book —
+        // KeystrokeStaysRedFreeTests.)
+        foreach (var mark in root.KindSites(SyntaxKind.PercentMarkItem))
+            for (var up = mark.Parent; up != null; up = up.Parent)
+                if (up is ParallelExpressionSyntax { IsDrums: false } span)
+                    (spans ??= new()).Add(span);
+        if (spans == null)
+            return writtenOut;
+
+        var phrases = SectionBarCounts.PhraseBodies(root);
+        foreach (var span in spans)
+        {
+            // Each voice's bars, and the bars of the span each of its marks covers.
+            var voices = new List<(int Bars, List<(int Start, int First, int Last)> Marks, List<bool> Empty)>();
+            foreach (var voice in span.Voices)
+            {
+                var bars = MeasureModel.Split(voice, phrases);
+                var marks = new List<(int Start, int First, int Last)>();
+                foreach (var mark in voice.KindSites(SyntaxKind.PercentMarkItem))
+                {
+                    if (mark.Parent is BeatRepeatSyntax)
+                        continue;
+                    int first = bars.FindIndex(b => b.Span.Contains(mark.SourceStart));
+                    int last = bars.FindLastIndex(b => b.Span.Contains(mark.SourceStart));
+                    if (first >= 0)
+                        marks.Add((mark.SourceStart, first, last));
+                }
+                voices.Add((bars.Count, marks, bars.ConvertAll(b => b.IsEmpty)));
+            }
+            // To a fixed point: a mark written out is notes, music of its own, to the others
+            // (`%2` beside `f'1 | %`: the first bar writes the `%2` out, and its second bar
+            // then writes out the `%`).
+            for (bool grew = true; grew;)
+            {
+                grew = false;
+                for (int v = 0; v < voices.Count; v++)
+                    foreach (var (start, first, last) in voices[v].Marks)
+                    {
+                        if (writtenOut?.Contains(start) == true)
+                            continue;
+                        for (int w = 0; w < voices.Count && !grew; w++)
+                        {
+                            if (w == v)
+                                continue;
+                            // (A bar the other voice does not reach, or leaves empty, is no music of its own.)
+                            for (int bar = first; bar <= last && bar < voices[w].Bars; bar++)
+                                if (!voices[w].Empty[bar] && !voices[w].Marks.Any(t =>
+                                        bar >= t.First && bar <= t.Last && writtenOut?.Contains(t.Start) != true))
+                                {
+                                    (writtenOut ??= new()).Add(start);
+                                    grew = true;
+                                    break;
+                                }
+                        }
+                    }
+            }
+        }
+        return writtenOut;
+    }
 }

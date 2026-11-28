@@ -1082,6 +1082,7 @@ public sealed partial class MeasureCollector
 
         // Phase 1: Collect definitions
         CollectDefinitions(tree.GetRoot());
+        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), null);
         // An explicitly passed form overrides the primary-form default for this
         // collection (used by callers that render a specific form directly).
         if (localForm != null)
@@ -1878,6 +1879,7 @@ public sealed partial class MeasureCollector
         CollectDefinitions(tree.GetRoot());
         if (renderSpec.HasCondensedStaff || renderSpec.HasCombinedStaff)
             _writtenOutPercents = CondensedPercents.WrittenOut(tree.GetRoot(), renderSpec);
+        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), _writtenOutPercents);
         // This score renders its bound form (resolved by name in the RenderSpec).
         // Fall back to the primary form only when the reference is unresolved (a
         // validator error) so a typo still previews something.

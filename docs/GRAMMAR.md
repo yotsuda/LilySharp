@@ -3999,7 +3999,16 @@ PercentMark    = '%' , [ Integer ] ;                 (* no space: '%2' *)
                     How many slashes that last sign carries comes from the body's WRITTEN
                     durations (calc-repeat-slash-count): all equal gives a plain slash,
                     unequal gives the double slash. A body shorter than a bar — LilyPond's
-                    beat repeat — is a BeatRepeat, below. *)
+                    beat repeat — is a BeatRepeat, below.
+                    A SIGN IS ITS STAFF'S BAR: the page draws it at the bar's middle and
+                    nothing else of the staff there. So a mark beside music of the same
+                    staff's own in that bar is drawn WRITTEN OUT — the bars it repeats, as
+                    notes — and the sign is kept for the bars every one of them marks: one
+                    part of a 'condensedStaff' / 'combinedStaff' beside another's notes
+                    (2026-11-13), and one voice of 'voice { } { }' beside another's
+                    (2026-11-28: 'voice { c''1 | % | } { c'2 d'2 | e'1 | }' draws c'' again
+                    over the e'). The sound is the same either way; the MusicXML writes the
+                    sign under the same rule. *)
 BeatRepeat     = MusicBlock , PercentMark , { PercentMark } ;      (* each mark a plain '%' *)
                  (* A FIGURE SHORTER THAN A BAR, repeated inside the bar (owner's decision
                     2026-11-19; docs/percent-repeat-design.md §5): the figure in braces, then

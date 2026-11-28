@@ -13,9 +13,9 @@
 | 区分 | 件数 | 意味 |
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
-| `UNWATCHED` | 71 | 観測者がゼロだと自認しているもの |
-| `OWN` | 491 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **623** | |
+| `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
+| `OWN` | 492 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **625** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -138,7 +138,7 @@
 ### `LilySharp.Core/Svg/Model/BeamGroup.cs`
 - **`BeamRestStem`** ⚠️ One more LilyPond clamp is NOT ported: lily/beam.cc:1260-1262 (Beam::set_beaming)
 
-## UNWATCHED — 観測者がゼロだと自認しているもの（71 件）
+## UNWATCHED — 観測者がゼロだと自認しているもの（72 件）
 
 ### `LilySharp.Core/Midi/MidiExporter.cs`
 - **`MidiExporter.SwellInstruments`** (No observer for `Written`: no book yet has a level a lane or a repeat's turn reopens
@@ -164,6 +164,8 @@
 - **`CollectResumePlanner.t_baselineTokens`** itself is unobserved in this tree (HANDOFF §1.0 ⒮¹²).
 ### `LilySharp.Core/Svg/Collector/CombinedStaffAddressing.cs`
 - **`CombinedStaffReaddress.Inside`** (No observer for the spacer: none sounds through a moment in a book written so
+### `LilySharp.Core/Svg/Collector/CondensedPercents.cs`
+- **`CondensedPercents.AddVoiceSpanMarks`** another's music (pc/d1), so the test for it below has NO OBSERVER (session 1408's poison
 ### `LilySharp.Core/Svg/Collector/PartCombiner.cs`
 - **`PartCombiner.ChooseSilenceWithinPart`** this is unobserved rather than known-good; it closes when the labels travel with
 - **`PartCombiner.MergeIntoChord`** accidental, ledgers and fingering only. ⚠️ No point observes it: the corpus has no
@@ -259,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（491 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（492 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -550,6 +552,7 @@
 - **`CompressRests`** LILYSHARP-OWN: LilyPond has no switch for this. MEASURED (2.26.0, Lab sessions/p903/b5):
 ### `LilySharp.Core/Svg/Collector/CondensedPercents.cs`
 - **`CondensedPercents`** quartet's two violins). LILYSHARP-OWN: such a mark is written out — the bars it repeats,
+- **`CondensedPercents.AddVoiceSpanMarks`** v1, v2) — LILYSHARP-OWN, as on a condensed staff. A drum chart's lines are merged by
 ### `LilySharp.Core/Svg/Collector/CrossArpeggios.cs`
 - **`CrossArpeggios`** LILYSHARP-OWN: the pairing. LilyPond connects whatever arpeggios the staves WROTE at a
 ### `LilySharp.Core/Svg/Collector/ItemDiagramRuns.cs`
