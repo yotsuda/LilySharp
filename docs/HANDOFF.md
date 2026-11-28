@@ -158,7 +158,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 base `65ff7e290`。開始時 full 18815 / 0 / skip 2 / 18817・終了時も同じ（C# は変えていない）。拡張の `npm test` 1459 本（+17）。依頼の `open` は 0。
 - インサートとリバーブの設計＝`mix-engine-design.md` §8 と §7 の問い 10〜13（実測は Lab `p1422/reverb/`）。`mixEffects.ts`（トーン・コンプ・室）と網 17 本・毒 18 本赤（Lab `p1422/poisons.ps1`）＝まだ誰も呼んでいない。
-- ⚠️ 耳の WAV は Lab の gitignore が落とす＝`node room.mjs <soundfont> ear <tag>` で作り直す。RULES.md は通読していない（C# に触っていない）。
+- ⚠️ 耳の WAV は commit していない（`ear/.gitignore`）＝`node room.mjs <soundfont> ear <tag>` で作り直す。RULES.md は通読していない（C# に触っていない）。
 
 ## 以下は第1421セッションの経緯
 
