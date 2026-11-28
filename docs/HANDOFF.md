@@ -153,21 +153,21 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1409セッション（2026-11-28・YT-DELL2）
+
+base `49c9df249`。開始時 full 18634 / 0 / skip 2 / 18636。終了時 18652 / 0 / 2 / 18654。
+- `60db92d89`: 第1408 の残り「phrase の中の `%` は見ない」を測って出た欠陥。`phrase riff { c''1 | % | }` を `voice { riff } { c'2 d'2 | e'1 | }` で弾くと、記号が小節ごと隠して相手の声部の e' を描かなかった。condensedStaff の片方のパートが phrase を弾く形も同じ。→ phrase の mark も、弾かれた場所の小節でその声部・パートの mark（`MeasureModel.Split` の `marks`＝呼び出しの連なりと位置）。呼び出しごとに別の mark＝隣に音楽がある所だけ書き下し、ほかでは記号（`_writtenOutPhrasePercents`・`PhraseMarkIsWrittenOut`）。網 `VoiceSpanPercentTests`＋18 行・毒 12 本赤・絵の掃き 0 / 1289。GRAMMAR の PercentMark と両 CHANGELOG に 1 文。探り譜と残りは Lab `p1409/ph`・leftovers の第1409 の節。
+- 入れ子の span は文法に無い（LYS0010）＝第1408 の未測定を 1 つ消した。
+- 次: leftovers の「見つけて残したもの」の未測定の形から（第1409 の節の MusicXML の phrase の mark・condensedStaff の不動点が近い）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
+
+## 以下は第1408セッションの経緯
+
 ### 1.1 第1408セッション（2026-11-28・YT-DELL2）
 
 base `a3b969ced`。開始時 full 18622 / 0 / skip 2 / 18624。終了時 18634 / 0 / 2 / 18636。
 - `d98f23a40`: 第1407 が見つけたページの欠陥。`voice { } { }` の片方の声部だけが `%` を書くと、記号が譜表の小節ごと隠し、もう片方の声部の音符を描かなかった（音と書き出しは持つ）→ condensedStaff と同じ規則で書き下す（`CondensedPercents.AddVoiceSpanMarks`・LILYSHARP-OWN。LilyPond は記号と音符を重ねて描く＝Lab `p1408/pc/ly`）。全部の声部が書く小節は記号のまま。網 `VoiceSpanPercentTests`（プレビューの増分も）・毒 5 本赤＋観測者なし 1・絵の掃き 0 / 1289。GRAMMAR の PercentMark に規則。
 - 残り: `.ly` の双子は `\repeat percent` のまま（LilyPond の絵は記号＋音符）／phrase の中の `%` は見ない／span の後の `%` が span ごと繰り返す件はオーナーに訊く（leftovers 第1407）。
 - 次: leftovers の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1407セッションの経緯
-
-### 1.1 第1407セッション（2026-11-28・YT-DELL2）
-
-base `bfabd8367`。開始時 full 18603 / 0 / skip 2 / 18605。終了時 18622 / 0 / 2 / 18624。
-- `8aa650d07`: leftovers の未測定（第1406: 大譜表の下の手の `%`）を測って出た欠陥。MusicXML の measure-repeat の記号は譜表のもの。大譜表で上の手だけが `%` を書くと記号に番号が無く（＝全譜表）、読み手も番号を読まず、往復で下の手の音が変わった（`lh { c1 | d1 | }` の d1 が c1）。下の手だけの `%` は記号が出なかった → 片手だけの記号に `number`、読み手は譜表ごと（`MergeGrandStaves`・`ImportMeasure.PercentOn`）。`voice { } { }` の片方の声部だけの `%` には記号を書かない（`KeepTheSignsEveryVoiceWrites`）。網 `MusicXmlPercentStaffTests`・毒 14 本赤・往復の掃き 0 / 1289。探りと残りは Lab `p1407/pc`・leftovers の第1407 の節。
-- 見つけて残した（ページ）: `voice { }` の片方だけが `%` を書くと、ページはもう片方の声部の音符を描かない（音と xml は持つ）／span の後に小節線なしで続けた小節の `%` は span ごと繰り返す（3 小節の記号）＝後者はオーナーに訊く。
-- 次: leftovers の第1407 の節の「ページが音符を描かない」から（LilyPond の絵を測る）。そのあと「見つけて残したもの」の未測定の形。
 
 ## 2. 開いている作業
 
