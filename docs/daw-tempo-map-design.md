@@ -112,4 +112,11 @@ ReaScript（`import-tempo-map.lua`）で新しいプロジェクトに `.mid` �
 - **確かめ**（REAPER 7.86・Lab `sessions/p1426/reaper`）: 新しいプロジェクトのタブにユーザーのマーカー「mine」を置き、スクリプトを 2 回実行 →
   テンポと拍子の印 38 個が MIDI ファイルの取り込みと同じ・小節の頭 16 個が同じ・マーカー Intro・Verse・Turn・Verse・End が小節 1・4・8・10・14・
   「mine」は残り、Lily# のマーカーは積み重ならない。網 `TempoMapForDawTests`（四分音符の場所・行の数・Lua の文字列・BOM なし）。
-- 未: REAPER の画面での目視（テンポの線・マーカーの表示）・Undo を画面で押すこと（`MANUAL-CHECKS`）・Mac の REAPER。
+- 未: Undo を画面で押すこと（`MANUAL-CHECKS`）・Mac の REAPER。
+- **オーナーが実機で実行**（2026-11-29）: koyoi の書き出しを REAPER で Run → コンソールに「written into the unsaved project - 1 tempo / meter
+  marker(s), 15 section marker(s)」。⚠️ 最初は確認用に残っていた別のタブ（選択中）に書き込まれ「何も起きない」と見えた＝コンソールに書き込み先を
+  出すようにした（`141d312f4`）。その上に普通の `.mid` を置くと「それっぽい感じ」（オーナー）。
+- **音は出せなかった＝オーナー判断でスキップ**（2026-11-29「画面にボタンが多すぎて、操作がとても難しいね」）: MIDI のトラックに音源が無い。
+  音源を付ける（ReaSynth・VSTi）か MIDI の出力を GS Wavetable に向けるには、Preferences の MIDI Outputs・トラックの IO（ルーティング）・
+  FX と、画面の操作がいくつも要る。⇒ **Link の設計への入力**: 楽譜から来る利用者に DAW の配線を手でさせない。Lily# の側で DAW の準備まで
+  自動で行う（REAPER ならテンポの地図と同じくスクリプトで、パートごとのトラック・音源・MIDI の受け口・出力までまとめて作る）。
