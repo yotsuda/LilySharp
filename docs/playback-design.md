@@ -153,7 +153,7 @@ Now:
 - **Latency and polyphony are the worklet's**: a 128-sample quantum at the context's rate, and
   spessasynth's voice cap. Fine for playback and auditions; not a performance instrument.
 - **One wheel per channel** (§2).
-- **No VST, by design.** Hosting VST3 or CLAP in-process needs native code, an audio device,
+- **No VST, by design — REVERSED by the owner 2026-11-28 (session 1412): plugins are to sound inside Lily#, by a native host process of its own; the plan is `docs/mix-engine-design.md` §5. What follows is the 2026-10-18 reasoning, and MIDI out stays.** Hosting VST3 or CLAP in-process needs native code, an audio device,
   a window for the plugin's editor (the language server is headless and a VS Code extension
   cannot own a native window) and per-OS packaging — MuseScore 4's scale of work. The road to
   a user's own instruments is **MIDI out from the language server**, below. Web MIDI from the
