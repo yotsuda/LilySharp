@@ -168,6 +168,12 @@ public class VoiceSpanPercentTests
     [InlineData("riff", "low", 2, "1 0 / 2 0")]
     // The same phrase at two references: written out beside notes, a sign beside a mark.
     [InlineData("riff riff", "c'2 d'2 | e'1 | f'1 | % |", 2, "1 1 1 0 / 2 1 1 0")]
+    // A mark written out is music of its own to the other part: its `%` goes too (until
+    // session 1410 it stood, over the g'' of the second bar written out — Lab sessions/p1410/px k1).
+    [InlineData("c''4 d'' e'' f'' | g''1 | %2 |", "c'2 d'2 | e'1 | f'1 | % |", 0, "4 1 4 1 / 2 1 1 1")]
+    [InlineData("c'2 d'2 | e'1 | f'1 | % |", "c''4 d'' e'' f'' | g''1 | %2 |", 0, "2 1 1 1 / 4 1 4 1")]
+    // …and the bar both mark, after one written out, keeps its sign.
+    [InlineData("c''1 | % | % |", "c'2 d'2 | e'1 | % |", 2, "1 1 0 / 2 1 0")]
     // …and with a span's mark written out elsewhere in the book.
     [InlineData("riff", "c'2 d'2 | e'1 |", 0, "1 1 / 2 1", "voice { g'1 | % | } { e'1 | f'1 | }")]
     public void OnACondensedStaff_APhrasesMarkBesideTheOtherPartsNotes_IsWrittenOut(string a, string b, int signs, string notes,

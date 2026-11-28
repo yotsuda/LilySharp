@@ -87,27 +87,45 @@ internal static class CondensedPercents
             MeasureModel.Split(voice.Container, phrases, marks: marks);
         }
 
-        foreach (var staff in staves)
-            foreach (var ((section, part), marks) in marked)
-            {
-                if (!staff.Contains(part))
-                    continue;
-                foreach (string other in staff)
+        HashSet<(string Chain, int Start)>? phraseMarks = null;
+        bool IsOut((string Chain, int Start, int First, int Last) mark)
+            => mark.Chain.Length == 0
+                ? writtenOut.Contains(mark.Start)
+                : phraseMarks?.Contains((mark.Chain, mark.Start)) == true;
+        // To a fixed point, as a span's voices are (below): a mark written out is notes, music
+        // of its own, to the other parts — `%2` beside `f'1 | %` writes the `%2` out for the
+        // f', and its second bar then writes out the `%`, whose sign would hide it (until
+        // session 1410 the `%` stood, over the g'' of the bar written out: Lab sessions/p1410/px k1).
+        for (bool grew = true; grew;)
+        {
+            grew = false;
+            foreach (var staff in staves)
+                foreach (var ((section, part), marks) in marked)
                 {
-                    if (other == part || !marked.TryGetValue((section, other), out var theirs))
+                    if (!staff.Contains(part))
                         continue;
-                    foreach (var (chain, start, first, last) in marks)
-                        for (int bar = first; bar <= last; bar++)
-                            if (!theirs.Any(t => bar >= t.First && bar <= t.Last))
-                            {
-                                if (chain.Length == 0)
-                                    writtenOut.Add(start);
-                                else
-                                    (inPhrases ??= new()).Add((chain, start));
-                                break;
-                            }
+                    foreach (string other in staff)
+                    {
+                        if (other == part || !marked.TryGetValue((section, other), out var theirs))
+                            continue;
+                        foreach (var mark in marks)
+                        {
+                            if (IsOut(mark))
+                                continue;
+                            for (int bar = mark.First; bar <= mark.Last; bar++)
+                                if (!theirs.Any(t => bar >= t.First && bar <= t.Last && !IsOut(t)))
+                                {
+                                    // (Another turn only for a mark that is new to its set.)
+                                    grew |= mark.Chain.Length == 0
+                                        ? writtenOut.Add(mark.Start)
+                                        : (phraseMarks ??= new()).Add((mark.Chain, mark.Start));
+                                    break;
+                                }
+                        }
+                    }
                 }
-            }
+        }
+        inPhrases = phraseMarks;
         return writtenOut;
     }
 
