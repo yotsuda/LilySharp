@@ -153,20 +153,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1407セッション（2026-11-28・YT-DELL2）
+
+base `bfabd8367`。開始時 full 18603 / 0 / skip 2 / 18605。終了時 18622 / 0 / 2 / 18624。
+- `8aa650d07`: leftovers の未測定（第1406: 大譜表の下の手の `%`）を測って出た欠陥。MusicXML の measure-repeat の記号は譜表のもの。大譜表で上の手だけが `%` を書くと記号に番号が無く（＝全譜表）、読み手も番号を読まず、往復で下の手の音が変わった（`lh { c1 | d1 | }` の d1 が c1）。下の手だけの `%` は記号が出なかった → 片手だけの記号に `number`、読み手は譜表ごと（`MergeGrandStaves`・`ImportMeasure.PercentOn`）。`voice { } { }` の片方の声部だけの `%` には記号を書かない（`KeepTheSignsEveryVoiceWrites`）。網 `MusicXmlPercentStaffTests`・毒 14 本赤・往復の掃き 0 / 1289。探りと残りは Lab `p1407/pc`・leftovers の第1407 の節。
+- 見つけて残した（ページ）: `voice { }` の片方だけが `%` を書くと、ページはもう片方の声部の音符を描かない（音と xml は持つ）／span の後に小節線なしで続けた小節の `%` は span ごと繰り返す（3 小節の記号）＝後者はオーナーに訊く。
+- 次: leftovers の第1407 の節の「ページが音符を描かない」から（LilyPond の絵を測る）。そのあと「見つけて残したもの」の未測定の形。
+
+## 以下は第1406セッションの経緯
+
 ### 1.1 第1406セッション（2026-11-28・YT-DELL2）
 
 base `3d2fb95de`。開始時 full 18582 / 0 / skip 2 / 18584。終了時 18603 / 0 / 2 / 18605。
 - `af57b8ee9`: leftovers の未測定（第1264: `%` の小節の印）を測って出た欠陥。`lysc import` は `<measure-repeat>` を読まず、`%` の小節を書き下して戻した＝ページが 1 回だけ刷る印が繰り返しごとに付いた → `%`／`%N` として読む（`ImportMeasure.PercentBars`・`LysWriter.PercentSpan`）。書けない形（複数声部・section の境・小節頭の変更・弱起）は書き下す。網 `MusicXmlPercentImportTests`。探りと残りは Lab `p1406/pc`・leftovers の第1406 の節。
 - 測って欠陥なし: 2 声部目の線の終わりの往復（第1259 の残り・Lab `p1406/v`）。
-- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
-
-## 以下は第1405セッションの経緯
-
-### 1.1 第1405セッション（2026-11-28・YT-DELL2）
-
-base `44dd6b319`。開始時 full 18576 / 0 / skip 2 / 18578。終了時 18582 / 0 / 2 / 18584。
-- `a7a3ed75b`: leftovers の未測定（第1260・第1261: section の境をまたぐ線と向き）を測って出た欠陥。`.up` のヘアピンが次の section の強弱で終わるとき、ページはその強弱を上に描くのに MusicXML は `below`、`lysc import` は書かれていない `.down` を付けた。書き手が強弱の線の状態を part の block ごとに捨てていた → part ごとに持ち越す（`_linesByPart`・2 声部目も）。網 `DynamicSideRoundTripTests.ALine_RunsOnThroughASectionsEdge`（xml・ページ・往復）。探りは Lab `p1405/cut`。
-- 測って欠陥なし: `.ly`・MIDI の小節の途中の `key`（第1404 の残り）／section の境をまたぐ rit・palm mute・trill・8va・ペダルなどの往復（s1〜s9）。
 - 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
 
 ## 2. 開いている作業

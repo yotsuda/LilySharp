@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1405セッションの経緯
+
+### 1.1 第1405セッション（2026-11-28・YT-DELL2）
+
+base `44dd6b319`。開始時 full 18576 / 0 / skip 2 / 18578。終了時 18582 / 0 / 2 / 18584。
+- `a7a3ed75b`: leftovers の未測定（第1260・第1261: section の境をまたぐ線と向き）を測って出た欠陥。`.up` のヘアピンが次の section の強弱で終わるとき、ページはその強弱を上に描くのに MusicXML は `below`、`lysc import` は書かれていない `.down` を付けた。書き手が強弱の線の状態を part の block ごとに捨てていた → part ごとに持ち越す（`_linesByPart`・2 声部目も）。網 `DynamicSideRoundTripTests.ALine_RunsOnThroughASectionsEdge`（xml・ページ・往復）。探りは Lab `p1405/cut`。
+- 測って欠陥なし: `.ly`・MIDI の小節の途中の `key`（第1404 の残り）／section の境をまたぐ rit・palm mute・trill・8va・ペダルなどの往復（s1〜s9）。
+- 次: leftovers（Lab `sessions/p1242/leftovers.md`）の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1404セッションの経緯
 
 ### 1.1 第1404セッション（2026-11-28・YT-DELL2）
