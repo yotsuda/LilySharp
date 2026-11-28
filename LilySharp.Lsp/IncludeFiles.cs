@@ -77,7 +77,7 @@ internal static class IncludeFiles
         if (Texts.TryGetValue(path, out var kept) && kept.Length == length && kept.WrittenUtc == written)
             return kept.Text;
 
-        string text = File.ReadAllText(path);
+        string text = ReadSharing(path);
         TimeSpan age = DateTime.UtcNow - written;
         if (age >= Settles)
         {
@@ -90,5 +90,24 @@ internal static class IncludeFiles
             Texts.TryRemove(path, out _);
         }
         return text;
+    }
+
+    /// <summary>The file's text as <see cref="File.ReadAllText(string)"/> decodes it, read
+    /// without holding anyone off it.</summary>
+    /// <remarks>
+    /// <see cref="File.ReadAllText(string)"/> opens with <see cref="FileShare.Read"/>: while it
+    /// reads, a write to the file fails with a sharing violation. The server reads an include on
+    /// its own time (the Problems pass, behind an edit of the book), so that was the editor's
+    /// save of the include failing now and then — seen as
+    /// KeystrokeSideWorkTests' write of <c>intro.lys</c> failing in two full runs of five
+    /// (2026-11-28, session 1411). Read this way, the save goes through; what was read may be
+    /// the text of a moment before, which the stamp read above then does not keep.
+    /// </remarks>
+    private static string ReadSharing(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd();
     }
 }

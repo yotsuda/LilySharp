@@ -187,6 +187,24 @@ public class VoiceSpanPercentTests
         Assert.Equal(notes, Notes(page));
     }
 
+    /// <summary>A <c>combinedStaff</c> reads the same rule (Lab sessions/p1411/cs m-books): a
+    /// phrase's mark, and the mark beside one written out.</summary>
+    [Theory]
+    [InlineData("riff", "c'2 d'2 | e'1 |", 2)]
+    [InlineData("c''4 d'' e'' f'' | g''1 | %2 |", "c'2 d'2 | e'1 | f'1 | % |", 4)]
+    public void OnACombinedStaff_TheMarksAreWrittenOutTheSameWay(string a, string b, int bars)
+    {
+        var page = Page("octave absolute\ntime 4/4\nphrase riff { c''1 | % | }\n"
+            + "part a { clef treble }\npart b { clef treble }\nsection A { a { " + a + " } b { " + b + " } }\n"
+            + "form { A }\nscore { combinedStaff { a b } }\n");
+        Assert.Empty(page.PercentRepeats);
+        // (The two parts in one rhythm are drawn as chords of one voice: every bar holds music.)
+        var voices = page.EnumerateStaves().First().Staff.Voices;
+        Assert.Equal(bars, voices.Max(v => v.Measures.Length));
+        for (int bar = 0; bar < bars; bar++)
+            Assert.Contains(voices, v => bar < v.Measures.Length && v.Measures[bar].Items.Any(i => i is NoteItem or ChordItem));
+    }
+
     /// <summary>The one-staff walk and the preview read a phrase's mark the same way: typed in
     /// the other voice, or in the phrase, the preview draws what the full render draws.</summary>
     [Theory]

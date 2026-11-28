@@ -120,6 +120,22 @@ public class IncludeFilesTests : IDisposable
         Assert.Equal("part n\n", IncludeFiles.Read(path));
     }
 
+    /// <summary>The read holds no one off the file: an editor with the include open for writing
+    /// does not make the read fail, and — the other face of the same sharing — a save does not
+    /// fail while the server reads (KeystrokeSideWorkTests' write of its include failed that way
+    /// in two full runs of five, 2026-11-28).</summary>
+    [Fact]
+    public void AFileOpenForWriting_IsStillRead_AndTheReadHoldsNoWriterOff()
+    {
+        Write("held.lys", "part m\n", LongAgo);
+        string path = Path.Combine(_dir, "held.lys");
+        using (new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.Read))
+            Assert.Equal("part m\n", IncludeFiles.Read(path));
+        // A BOM is read as File.ReadAllText reads it.
+        File.WriteAllText(Path.Combine(_dir, "bom.lys"), "part b\n", new System.Text.UTF8Encoding(true));
+        Assert.Equal("part b\n", IncludeFiles.Read(Path.Combine(_dir, "bom.lys")));
+    }
+
     /// <summary>The document's requests ask through it: a book whose include stands is one piece
     /// across the requests, and an include saved again — long after, as from another editor —
     /// is the new piece at the next request.</summary>
