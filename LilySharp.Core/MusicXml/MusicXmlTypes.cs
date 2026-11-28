@@ -125,7 +125,7 @@ internal sealed class MusicXmlDocument
                 // requires). MusicXML counts channels and programs from 1. Channels follow the
                 // part order and step over 10, the GM drum channel, as the .mid's do.
                 string instrumentId = id + "-I1";
-                int channel = i < 9 ? i + 1 : Math.Min(16, i + 2);
+                int channel = part.MidiChannel is int named ? named + 1 : i < 9 ? i + 1 : Math.Min(16, i + 2);
                 scorePart.Add(new XElement("score-instrument",
                     new XAttribute("id", instrumentId),
                     new XElement("instrument-name", Midi.GeneralMidi.InstrumentNames[program])));
@@ -139,7 +139,7 @@ internal sealed class MusicXmlDocument
             // midi-instruments.
             if (part.ChangedInstruments.Count > 0)
             {
-                int channel = i < 9 ? i + 1 : Math.Min(16, i + 2);
+                int channel = part.MidiChannel is int named ? named + 1 : i < 9 ? i + 1 : Math.Min(16, i + 2);
                 var firstMidi = scorePart.Elements("midi-instrument").FirstOrDefault();
                 string Real(string changedId) => id + changedId[MusicXmlPart.InstrumentPlaceholder.Length..];
                 foreach (var (changedId, name, _) in part.ChangedInstruments)
@@ -208,6 +208,10 @@ internal sealed class MusicXmlPart
     /// <summary>The part's General MIDI program (0-based), written as its
     /// <c>&lt;midi-instrument&gt;</c>; null writes none.</summary>
     public int? MidiProgram { get; set; }
+
+    /// <summary>The MIDI channel the part names (<c>midiChannel N</c>), 0-based, or null: its
+    /// <c>&lt;midi-channel&gt;</c> follows the part order, stepping over 10.</summary>
+    public int? MidiChannel { get; set; }
 
     /// <summary>The instruments the part changes to in its music (<c>instrument piccolo</c>):
     /// each one's <c>&lt;score-instrument&gt;</c> id, name and program (0-based, or null).</summary>

@@ -126,6 +126,19 @@ public sealed class PartHeaderDefaults
     /// <summary>The part's written <c>midiInstrument</c> name (quotes removed), or null.</summary>
     public string? MidiInstrument { get; private init; }
 
+    /// <summary>The name of the <c>midiChannel</c> property (owner's decision 2026-11-28: a part
+    /// names its MIDI channel, so a DAW's track hears the part it was set up for).</summary>
+    public const string MidiChannelProperty = "midiChannel";
+
+    /// <summary>The channels <c>midiChannel</c> takes, as a DAW and General MIDI number them —
+    /// 1 to 16, 10 the drum kit's.</summary>
+    public const int FirstMidiChannel = 1, LastMidiChannel = 16;
+
+    /// <summary>The part's written <c>midiChannel</c>, 0-based as a MIDI message carries it (the
+    /// written 1–16 less one), or null: the channel is chosen for it
+    /// (<c>Midi.MidiExporter.PlanChannels</c>).</summary>
+    public int? MidiChannel { get; private init; }
+
     /// <summary>
     /// The tuning the part's strings are tuned to: its <c>tuning</c> word, else the one its
     /// <c>instrument</c> preset implies, else the guitar.
@@ -195,6 +208,7 @@ public sealed class PartHeaderDefaults
 
         int? explicitOctave = null;
         string? preset = null, clefText = null, transText = null, tuningText = null, midiName = null;
+        int? midiChannel = null;
         bool syllabic = false;
         (int Low, int High)? writtenRange = null;
 
@@ -250,6 +264,11 @@ public sealed class PartHeaderDefaults
                         ? StringLiteral.Value(written)
                         : written;
                     break;
+                case "midichannel":
+                    // (a number outside 1–16 is refused by SymbolCaseValidator, and chooses nothing)
+                    if (int.TryParse(Joined(), out int ch) && ch is >= FirstMidiChannel and <= LastMidiChannel)
+                        midiChannel = ch - 1;
+                    break;
             }
         }
 
@@ -287,6 +306,7 @@ public sealed class PartHeaderDefaults
             TranspositionSemitones = transposition,
             MidiProgram = midiProgram,
             MidiInstrument = midiName,
+            MidiChannel = midiChannel,
             Tuning = Tunings.Parse(tuningText ?? InstrumentDefaults.GetTuning(preset)),
             FrettedTuningWord = FrettedWord(tuningText, preset),
             BeamingSyllabic = syllabic,

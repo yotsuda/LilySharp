@@ -1548,6 +1548,17 @@ PartProperty   = 'clef'          , PartClefName
                                                        joins what it brackets. The notes are
                                                        read, not the lyrics. Without the
                                                        property the meter beams. *)
+               | 'midiChannel' , Integer           (* the MIDI channel the part plays on,
+                                                       1-16 as a DAW numbers them (owner's
+                                                       decision 2026-11-28): the .mid's track,
+                                                       the MIDI output and the MusicXML's
+                                                       midi-channel. The parts that name none
+                                                       share out the channels left, the kit's
+                                                       10 stepped over. Warned: two parts on
+                                                       one channel with two sounds, a pitched
+                                                       part on 10, a drum part naming another
+                                                       (its kit stays on 10). Not in the twin:
+                                                       LilyPond has no per-staff channel. *)
                | 'midiInstrument' , String         (* the General MIDI sound: one of
                                                        LilyPond's 128 names, e.g.
                                                        midiInstrument "acoustic guitar (nylon)";

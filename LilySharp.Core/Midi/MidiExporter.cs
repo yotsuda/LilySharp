@@ -1461,7 +1461,8 @@ public sealed class MidiExporter
                 : Header(part).MidiProgram);
             pitchedParts.Add((part is null ? unclaimed! : byPart[part]).Any(n => n.Channel != 9));
         }
-        var (channels, sounds) = PlanChannels(order.Select(p => p ?? mainTrack.Name).ToList(), programs, pitchedParts);
+        var (channels, sounds) = PlanChannels(order.Select(p => p ?? mainTrack.Name).ToList(), programs, pitchedParts,
+            order.Select(p => p is null ? null : Header(p).MidiChannel).ToList());
 
         bool first = true;
         for (int index = 0; index < order.Count; index++)
@@ -1521,18 +1522,62 @@ public sealed class MidiExporter
     /// as one, with no part knowing; sharing within the sixteen sounds the same everywhere.
     /// The preview plays these channels too (playbackCore.ts: one program a channel).
     /// </para>
+    /// <para>
+    /// A part that names its channel (<c>midiChannel N</c>, owner's decision 2026-11-28: a DAW's
+    /// track is set up for a channel) plays there, and the parts that name none share out the
+    /// channels left — the kit's and the named ones stepped over — by the rules above. Warned:
+    /// two parts naming one channel with two sounds (a channel holds one program: the later
+    /// track's is heard), a pitched part on channel 10 (a General MIDI synth plays it as drums),
+    /// a part of drums alone naming another channel (its kit stays on 10: the preview's synth
+    /// sounds a kit only there — LILYSHARP-OWN), and no channel left for the parts that name none.
+    /// </para>
     /// </remarks>
     private (int[] Channels, int[] Programs) PlanChannels(
-        IReadOnlyList<string> names, IReadOnlyList<int> programs, IReadOnlyList<bool> pitched)
+        IReadOnlyList<string> names, IReadOnlyList<int> programs, IReadOnlyList<bool> pitched,
+        IReadOnlyList<int?>? named = null)
     {
-        const int Kit = 9, Pitched = 15;
+        const int Kit = 9;
         int count = names.Count;
         var channels = new int[count];
         var sounds = programs.ToArray();
         Array.Fill(channels, Kit);
-        var parts = Enumerable.Range(0, count).Where(i => pitched[i]).ToList();
-
-        static int Nth(int n) => n < Kit ? n : n + 1;
+        // The parts that name their channel: there, and out of the share below.
+        var taken = new Dictionary<int, int>();   // channel -> the first part that named it
+        for (int i = 0; i < count; i++)
+        {
+            if (named?[i] is not { } ch)
+                continue;
+            if (!pitched[i])
+            {
+                if (ch != Kit)
+                    _channelWarnings.Add($"part '{names[i]}' plays drums alone, and a kit sounds on channel 10: "
+                        + $"its midiChannel {ch + 1} is not used");
+                continue;
+            }
+            channels[i] = ch;
+            if (ch == Kit)
+                _channelWarnings.Add($"part '{names[i]}' is on channel 10, the drum kit's: a General MIDI synth "
+                    + "(and the preview) plays its notes as drums");
+            if (taken.TryGetValue(ch, out int first) && sounds[first] != sounds[i])
+                _channelWarnings.Add($"parts '{names[first]}' and '{names[i]}' are both on channel {ch + 1} with two sounds "
+                    + $"(\"{GeneralMidi.InstrumentNames[sounds[first]]}\", \"{GeneralMidi.InstrumentNames[sounds[i]]}\"): "
+                    + "a channel holds one, and the later part's is heard");
+            taken.TryAdd(ch, i);
+        }
+        var free = Enumerable.Range(0, 16).Where(c => c != Kit && !taken.ContainsKey(c)).ToList();
+        var parts = Enumerable.Range(0, count).Where(i => pitched[i] && named?[i] is null).ToList();
+        if (parts.Count == 0)
+            return (channels, sounds);
+        if (free.Count == 0)
+        {
+            _channelWarnings.Add("every pitched channel is named by a part: "
+                + string.Join(", ", parts.Select(i => $"'{names[i]}'")) + " play on channel 1");
+            foreach (int i in parts)
+                channels[i] = 0;
+            return (channels, sounds);
+        }
+        int Pitched = free.Count;
+        int Nth(int n) => free[n];
         if (parts.Count <= Pitched)
         {
             for (int k = 0; k < parts.Count; k++)

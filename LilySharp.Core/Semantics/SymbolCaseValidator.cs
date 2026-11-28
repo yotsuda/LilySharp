@@ -50,6 +50,9 @@ internal sealed class SymbolCaseValidator : ISemanticValidator
         // `range LOW HIGH` (owner's decision 2026-11-15, grammar evaluation 4): the pitches the
         // part sounds between, for LYS1052 (PartHeaderDefaults.Range).
         PartHeaderDefaults.RangeProperty,
+        // `midiChannel N` (owner's decision 2026-11-28): the part's MIDI channel, 1–16, for the
+        // .mid and the MIDI output (PartHeaderDefaults.MidiChannel, MidiExporter.PlanChannels).
+        PartHeaderDefaults.MidiChannelProperty,
     };
 
     /// <summary>The two words a part header's <c>pitch</c> takes (how its notes are typed),
@@ -280,6 +283,13 @@ internal sealed class SymbolCaseValidator : ISemanticValidator
                     Error(valueTokens[0], misplaced);
                 else
                     CheckValue(valueTokens, PitchModes, "pitch", "modes");
+                break;
+            case PartHeaderDefaults.MidiChannelProperty:
+                CheckWholeNumber(valueTokens, PartHeaderDefaults.MidiChannelProperty,
+                    PartHeaderDefaults.FirstMidiChannel, PartHeaderDefaults.LastMidiChannel,
+                    "a MIDI channel",
+                    $"a channel from {PartHeaderDefaults.FirstMidiChannel} to {PartHeaderDefaults.LastMidiChannel}, "
+                    + "as a DAW numbers them (10 is the drum kit's), e.g. 'midiChannel 3'");
                 break;
             case "midiInstrument":
                 // One quoted name from LilyPond's General MIDI table, exactly as LilyPond

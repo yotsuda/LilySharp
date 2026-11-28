@@ -2255,8 +2255,10 @@ theme              // Insert the phrase's music here (bare name)
 
 Header attributes are written bare (no colon), the same as the top-level commands:
 `clef`, `key`, `octave`, `instrument`, `transpose`, `transposition`, `range`, `tuning`, `pitch`,
-`pedal`, `beaming syllabic` (a sung part's beams — see Beaming) and `midiInstrument "acoustic bass"` (a quoted General MIDI sound for playback,
-overriding the instrument preset's). `time` and `tempo` are not part attributes — every
+`pedal`, `beaming syllabic` (a sung part's beams — see Beaming), `midiInstrument "acoustic bass"` (a quoted General MIDI sound for playback,
+overriding the instrument preset's) and `midiChannel 3` (the MIDI channel the part plays on in the `.mid`, the MIDI output
+and the MusicXML, 1 to 16 as a DAW numbers them, 10 being the drum kit's; the parts that name none share out the channels
+left). `time` and `tempo` are not part attributes — every
 part shares them, so they go at the top level or in a section header:
 
 ```

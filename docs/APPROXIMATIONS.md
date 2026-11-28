@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 493 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **626** | |
+| `OWN` | 494 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **627** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -23,7 +23,7 @@
 |---|---:|
 | `LilySharp.Core/Svg/Layout/ArticulationEngraver.cs` | 24 |
 | `LilySharp.Core/Svg/Layout/MusicMarkEngraver.cs` | 23 |
-| `LilySharp.Core/Midi/MidiExporter.cs` | 20 |
+| `LilySharp.Core/Midi/MidiExporter.cs` | 21 |
 | `LilySharp.Core/Svg/Layout/ProseBand.cs` | 19 |
 | `LilySharp.Core/Svg/Layout/MultiStaffLayouter.cs` | 16 |
 | `LilySharp.Core/Svg/EngravingDefaults.cs` | 13 |
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（493 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（494 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -330,6 +330,7 @@
 - **`MidiExporter.AddPedals`** LILYSHARP-OWN: LilyPond's Piano_pedal_performer is consisted per Voice
 - **`MidiExporter.SplitIntoPartTracks`** LILYSHARP-OWN: LilyPond's performer gives each staff its own channel in the same way
 - **`MidiExporter.PlanChannels`** LILYSHARP-OWN: a second port (meta event 0x21, a port a track) would give sixteen more
+- **`MidiExporter.PlanChannels`** sounds a kit only there — LILYSHARP-OWN), and no channel left for the parts that name none.
 - **`MidiExporter.PlayUnderGuitarLines`** LILYSHARP-OWN: LilyPond plays neither (they are text spanners there). The half is the
 - **`MidiExporter.ProcessNodeCore`** LILYSHARP-OWN: LilyPond's \cueDuring quotes a voice into a CueVoice, which its
 - **`MidiExporter.PlayChordRow`** LILYSHARP-OWN (owner decision 2026-09-25, HANDOFF §1.1 第625): LilyPond engraves a

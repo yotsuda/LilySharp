@@ -4495,7 +4495,11 @@ public sealed class MusicXmlExporter
 
         // The part's General MIDI sound, the one the .mid gives it (HANDOFF §2 F-midi).
         if (_currentPart != null)
+        {
             _currentPart.MidiProgram = header.MidiProgram;
+            // …and the channel it names (`midiChannel N`, owner's decision 2026-11-28), else none.
+            _currentPart.MidiChannel = header.MidiChannel;
+        }
 
         // The whole written→sounding distance, which the chord shapes are fretted through…
         _partTransposeSemitones = header.SoundingShiftSemitones;

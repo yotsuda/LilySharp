@@ -1943,8 +1943,9 @@ with the `lilysharp_readGuide` tool, topic `composing` (`docs/COMPOSE_FOR_LLM.md
 - Part header attributes are written **bare, no `=`**, like the top-level commands:
   `clef` `key` `octave` `instrument` `transpose` `transposition` `range` `tuning` `pitch` `pedal`
   `beaming syllabic` (a sung part: see Ties, slurs, beams)
-  and `midiInstrument "acoustic bass"` (a quoted General MIDI sound — what playback sounds
-  like, overriding the preset's). ⚠️ `time` and `tempo` are NOT part attributes: every
+  , `midiInstrument "acoustic bass"` (a quoted General MIDI sound — what playback sounds
+  like, overriding the preset's) and `midiChannel 3` (the part's MIDI channel, 1–16, 10 the
+  kit's — only for a DAW set up by channel; leave it out otherwise). ⚠️ `time` and `tempo` are NOT part attributes: every
   part shares them, so `part m { time 3/4 }` is an error — write them at the top level or
   in a section header. Override/revert use `=`.
 - `staff NAME as removeEmpty true|all` in a SCORE hides that staff in systems where it only
