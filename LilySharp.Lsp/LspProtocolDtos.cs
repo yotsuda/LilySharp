@@ -1557,14 +1557,13 @@ public class StepResponse
     public bool Mix { get; set; }
 }
 
-/// <summary>Parameters for lilysharp/link/song: the open document, or a file on the disk; the score
-/// (null: the first, as the preview); and whether the file's parts the score does not sound go too.</summary>
+/// <summary>Parameters for lilysharp/link/song: the open document, or a file on the disk; and the
+/// score (null: the first, as the preview).</summary>
 public class LinkSongParams
 {
     public TextDocumentIdentifier? TextDocument { get; set; }
     public string? Path { get; set; }
     public string? RenderName { get; set; }
-    public bool Extras { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/mixHeard: the document, the score the preview shows and the

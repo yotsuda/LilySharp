@@ -71,7 +71,7 @@ public sealed partial class LilySharpLanguageServer
         RenderSpec? score;
         try { score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName); }
         catch (Exception ex) { return new LinkSong { Error = ex.Message }; }
-        return LinkSong.Of(tree, score, @params.Extras);
+        return LinkSong.Of(tree, score);
     }
 
     /// <summary>

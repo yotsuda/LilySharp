@@ -57,14 +57,15 @@ public class LinkSongTests
         Assert.Null(song.Error);
         var midi = new MidiExporter { Form = spec?.Form, Score = spec }.Export(tree);
         int tpq = midi.TicksPerQuarterNote;
-        // The score's two parts, not the spare (not in the score), in the export's order.
-        Assert.Equal(["lead", "bass"], song.Parts.Select(p => p.Name));
-        foreach (var part in song.Parts)
+        // The score's two parts in the export's order, then the spare (not in the score).
+        Assert.Equal(["lead", "bass", "spare"], song.Parts.Select(p => p.Name));
+        foreach (var part in song.Parts.Take(2))
         {
             var track = midi.Tracks.Single(t => t.Name == part.Name);
             Assert.Equal(track.Channel, part.Channel);
             Assert.Equal(track.Program, part.Program);
             Assert.True(part.InScore);
+            Assert.False(part.Muted);
             Assert.Equal(track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch).Select(n => ((double)n.StartTick / tpq, (double)n.DurationTicks / tpq, n.Pitch, n.Velocity)),
                 part.Notes.Select(n => (n.Q, n.Len, n.Key, n.Vel)));
         }
@@ -101,14 +102,26 @@ public class LinkSongTests
         Assert.NotEqual(song.TempoKey, LinkSong.Of(t2, s2).TempoKey);
     }
 
+    /// <summary>Owner 2026-11-29: every part goes, the DAW turns them on and off; they start muted as
+    /// the score hears them — a part not in the score muted, unless its mix turns it on; one its mix
+    /// turns off muted.</summary>
     [Fact]
-    public void ThePartsTheScoreDoesNotSound_GoWhenAskedFor()
+    public void EveryPartGoes_MutedAsTheScoreHearsIt()
     {
         var (tree, spec) = Parse(Song);
-        var song = LinkSong.Of(tree, spec, extras: true);
-        Assert.Equal(["lead", "bass", "spare"], song.Parts.Select(p => p.Name));
-        Assert.False(song.Parts[2].InScore);
-        Assert.NotEmpty(song.Parts[2].Notes);
+        var song = LinkSong.Of(tree, spec);
+        var spare = song.Parts.Single(p => p.Name == "spare");
+        Assert.False(spare.InScore);
+        Assert.True(spare.Muted);
+        Assert.NotEmpty(spare.Notes);
+
+        var (t2, s2) = Parse(Song.Replace("score { staff lead  staff bass }", "mix stage { spare on  bass off }\nscore { mix stage  staff lead  staff bass }"));
+        var mixed = LinkSong.Of(t2, s2).Parts.ToDictionary(p => p.Name);
+        Assert.False(mixed["spare"].Muted);
+        Assert.False(mixed["spare"].InScore);
+        Assert.True(mixed["bass"].Muted);
+        Assert.True(mixed["bass"].InScore);
+        Assert.False(mixed["lead"].Muted);
     }
 
     [Fact]
@@ -132,13 +145,13 @@ public class LinkSongTests
         });
         var open = server.GetLinkSong(new LinkSongParams { TextDocument = new TextDocumentIdentifier { Uri = DocUri } });
         Assert.Null(open.Error);
-        Assert.Equal(["lead", "bass"], open.Parts.Select(p => p.Name));
+        Assert.Equal(["lead", "bass", "spare"], open.Parts.Select(p => p.Name));
 
         string path = Path.Combine(Path.GetTempPath(), $"lys-link-{Guid.NewGuid():N}.lys");
         try
         {
             File.WriteAllText(path, Song);
-            var onDisk = server.GetLinkSong(new LinkSongParams { Path = path, Extras = true });
+            var onDisk = server.GetLinkSong(new LinkSongParams { Path = path });
             Assert.Null(onDisk.Error);
             Assert.Equal(3, onDisk.Parts.Length);
             Assert.Equal(open.TempoKey, onDisk.TempoKey);

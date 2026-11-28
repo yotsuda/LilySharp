@@ -32,7 +32,9 @@ export const LINK_SETTLE_MS = 300;
 
 export interface LinkNote { Q: number; Len: number; Key: number; Vel: number; Ch: number; Bend: number }
 export interface LinkPart {
-    Name: string; Channel: number; Program: number | null; Sung: boolean; InScore: boolean;
+    /** InScore: the score sounds it. Muted: its track starts muted — not in the score (unless its mix
+     *  turns it on), or its mix turns it off; every part goes, the DAW turns them on and off. */
+    Name: string; Channel: number; Program: number | null; Sung: boolean; InScore: boolean; Muted: boolean;
     Notes: LinkNote[]; Pedals: { Q: number; Down: boolean }[];
 }
 export interface LinkSong {
@@ -47,8 +49,6 @@ export interface LinkSong {
 export interface LinkSongOptions {
     /** Which score (`score NAME`); the first when absent, as the preview. */
     score?: string;
-    /** The file's parts the score does not sound too (InScore false). */
-    extras?: boolean;
 }
 
 /** What the extension's exports carry for the link (docs/daw-link-design.md §4). */
@@ -97,6 +97,5 @@ async function songOf(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions)
     return client.sendRequest<LinkSong>('lilysharp/link/song', {
         ...(open ? { textDocument: { uri: lys.toString() } } : { path: lys.fsPath }),
         renderName: options.score ?? null,
-        extras: !!options.extras,
     });
 }

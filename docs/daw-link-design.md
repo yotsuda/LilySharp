@@ -68,7 +68,7 @@ interface LilySharpLinkApi {
 interface LinkNote { q: number; len: number; key: number; vel: number; ch: number; bend?: number }   // q・len は四分音符
 ```
 
-- **L0 で実装した形（2026-11-29）**: 上の案を簡単にした＝`linkVersion: 1`・`song(uri, { score?, extras? })`（パートの一覧・各パートの音符
+- **L0 で実装した形（2026-11-29）**: 上の案を簡単にした＝`linkVersion: 1`・`song(uri, { score? })`（全パート＝score に無いものも・既定のミュート `Muted`・パートの一覧・各パートの音符
   `{ Q, Len, Key, Vel, Ch, Bend }`・ペダル・テンポ・拍子・マーカー・終わり・テンポの指紋 `TempoKey` を 1 回で）・`onDidChangeSong`（編集が 300 ms
   落ち着いたら・保存でも）。パートごとに分けて訊く形はやめた（1 曲の音符は多くて数万＝まとめて返してよい）。`follow` は L3 へ（プレビューに
   「外から来た位置で光らせる」仕組みが要る）。Core `Playback.LinkSong`・要求 `lilysharp/link/song`（開いている文書、または `path` のファイル）・
@@ -137,7 +137,8 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 2. **C++ の開発環境を入れてよい**（Visual Studio の C++ と CMake・L2 から）。
 3. **DAW のミキサーが主・`mix { }` と練習のフェーダーは Link に渡さない**。⇒ オーナーの問い「score の定義に関係なく全パートが送られるのか」
    への答え: **いいえ**。渡さないのは聴き方（音量・パン・ミュート・`mix` の `on`／`off`）だけ。どのパートを送るか・構成（セクションの順と反復＝
-   DAW のタイムライン）は選んだ score が決める。score に無いパートは、DAW の準備のときに「score に無いパートも送る」を選べる（プレビューの
-   Extra と同じ）。`mix` で `off` のパートもトラックとしては送り、DAW の側でミュートする。
+   DAW のタイムライン）は選んだ score が決める。~~score に無いパートは、DAW の準備のときに「score に無いパートも送る」を選べる~~
+   ⇒ **オーナーの決定（同日）: 全パートを送り、DAW の側でオンオフする。既定のミュートは score のとおり**＝score に無いパートは既定でミュート
+   （score の `mix` が `on` にしたものは鳴る）、`mix` で `off` のパートもミュート。プレビューが既定で鳴らすものと同じ。`LinkPart.Muted`。
 4. **大きさによる＝小さいなら写しで鳴る方が便利**。見積もり: 音符 1 つ約 20 バイト・1 パート数千音で 20〜100 KB・8 パートで数百 KB（圧縮で約半分）
    ＝DAW のプロジェクトの普通の大きさ（数 MB）に比べて小さい ⇒ **写しを DAW のプロジェクトに保存する**。L2 で実測する。

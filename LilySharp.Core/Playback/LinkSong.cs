@@ -34,8 +34,12 @@ public sealed class LinkPart
     public int? Program { get; set; }
     /// <summary>A part the score sings (a voice may stand in for its instrument).</summary>
     public bool Sung { get; set; }
-    /// <summary>False for a part the score does not sound, sent because the caller asked for them all.</summary>
+    /// <summary>False for a part the score does not sound (every part goes, as the preview can sound them all).</summary>
     public bool InScore { get; set; } = true;
+    /// <summary>The track starts muted in the DAW: a part the score does not sound, unless the score's
+    /// <c>mix</c> turns it <c>on</c>; a part its <c>mix</c> turns <c>off</c> (owner 2026-11-29: every part
+    /// goes, muted as the score has it — the preview's own default).</summary>
+    public bool Muted { get; set; }
     public LinkNote[] Notes { get; set; } = [];
     /// <summary>The sustain pedal: where it goes down (true) and up, in quarter notes.</summary>
     public LinkPedal[] Pedals { get; set; } = [];
@@ -71,9 +75,10 @@ public sealed class LinkSong
     public string TempoKey { get; set; } = "";
     public string? Error { get; set; }
 
-    /// <summary>The song of <paramref name="score"/> (null: a file with no score — its primary form);
-    /// <paramref name="extras"/>: the file's parts the score does not sound too (<see cref="LinkPart.InScore"/> false).</summary>
-    public static LinkSong Of(SyntaxTree tree, RenderSpec? score, bool extras = false)
+    /// <summary>The song of <paramref name="score"/> (null: a file with no score — its primary form):
+    /// the score's parts, then the file's others (<see cref="LinkPart.InScore"/> false), each muted or
+    /// not as the score hears it (<see cref="LinkPart.Muted"/>).</summary>
+    public static LinkSong Of(SyntaxTree tree, RenderSpec? score)
     {
         if (tree.HasErrors)
             return new LinkSong { Error = "Score has errors" };
@@ -89,12 +94,17 @@ public sealed class LinkSong
                 ? Svg.Collector.SungStaves.Of(tree.GetRoot(), shown).Sung.ToHashSet(StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);
             var tracks = midi.Tracks.Where(t => t.Notes.Count > 0).Select(t => (Track: t, InScore: true)).ToList();
-            if (extras && score != null)
+            if (score != null)
             {
                 var all = new MidiExporter { Form = score.Form, Score = score, AllParts = true }.Export(tree);
                 var names = tracks.Select(t => t.Track.Name).ToHashSet(StringComparer.Ordinal);
                 tracks.AddRange(all.Tracks.Where(t => t.Notes.Count > 0 && !names.Contains(t.Name)).Select(t => (t, false)));
             }
+            // The score's mix switches, by track name (a chord track's "NAME (chords)").
+            var switches = ScorePlayback.MixOf(tree, score, null).Lines
+                .Where(l => l.Track != null && l.On != null && l.Kind is "part" or "chords")
+                .GroupBy(l => l.Track!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Last().On!.Value, StringComparer.Ordinal);
 
             var parts = tracks.Select(x => new LinkPart
             {
@@ -103,6 +113,7 @@ public sealed class LinkSong
                 Program = x.Track.Program,
                 Sung = x.Track.Name != null && sung.Contains(x.Track.Name),
                 InScore = x.InScore,
+                Muted = !(x.Track.Name != null && switches.TryGetValue(x.Track.Name, out var on) ? on : x.InScore),
                 Notes = [.. x.Track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch)
                     .Select(n => new LinkNote(Q(n.StartTick), Q(n.DurationTicks), n.Pitch, n.Velocity, n.Channel, n.QuarterBend))],
                 Pedals = [.. x.Track.Pedals.Where(p => p.Controller == PedalChange.Sustain).OrderBy(p => p.Tick)

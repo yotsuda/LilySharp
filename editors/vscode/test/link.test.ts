@@ -33,8 +33,8 @@ describe('the link on the exports', () => {
         assert.match(link, /export const LINK_VERSION = 1;/);
         assert.match(link, /linkVersion: LINK_VERSION,\s*song: \(lys, options\) => songOf\(deps, lys, options \?\? \{\}\),\s*onDidChangeSong: changed\.event,/);
         assert.match(link, /client\.sendRequest<LinkSong>\('lilysharp\/link\/song', \{/);
-        // The open document as it stands, else the file on the disk; the score and the extras as asked.
-        assert.match(link, /\.\.\.\(open \? \{ textDocument: \{ uri: lys\.toString\(\) \} \} : \{ path: lys\.fsPath \}\),\s*renderName: options\.score \?\? null,\s*extras: !!options\.extras,/);
+        // The open document as it stands, else the file on the disk; the score as asked (every part goes).
+        assert.match(link, /\.\.\.\(open \? \{ textDocument: \{ uri: lys\.toString\(\) \} \} : \{ path: lys\.fsPath \}\),\s*renderName: options\.score \?\? null,\s*\}\);/);
     });
 
     it('tells a change a moment after the edits rest, not with every keystroke', () => {
