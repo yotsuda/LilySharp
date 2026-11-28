@@ -153,21 +153,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1410セッション（2026-11-28・YT-DELL2）
+
+base `2007c363f`。開始時 full 18652 / 0 / skip 2 / 18654。終了時 18655 / 0 / 2 / 18657。
+- `c96e3bf67`: 第1409 の残り 2 つを測った。⑴ condensedStaff の書き下しは不動点でなかった＝欠陥: `a { … | g''1 | %2 | }` と `b { … | f'1 | % | }` で、`%2` を書き下した 2 小節目に b の `%` が記号のまま立ち、g'' と f' を隠した → 書き下された mark は相手にとって音楽（span の声部と同じ・`CondensedPercents.WrittenOut`）。網 `VoiceSpanPercentTests`＋3 行・毒 2 本赤・絵の掃き 0 / 1289。⑵ MusicXML の書き手の phrase の mark は欠陥なし（展開後の小節で読む）。探り譜と残りは Lab `p1410/px`・leftovers の第1410 の節。両 CHANGELOG の同じ項に 1 文。
+- 次: leftovers の「見つけて残したもの」の未測定の形から（第1410 の節: condensedStaff が相手の届かない小節・空の小節を音楽と数える形）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
+
+## 以下は第1409セッションの経緯
+
 ### 1.1 第1409セッション（2026-11-28・YT-DELL2）
 
 base `49c9df249`。開始時 full 18634 / 0 / skip 2 / 18636。終了時 18652 / 0 / 2 / 18654。
 - `60db92d89`: 第1408 の残り「phrase の中の `%` は見ない」を測って出た欠陥。`phrase riff { c''1 | % | }` を `voice { riff } { c'2 d'2 | e'1 | }` で弾くと、記号が小節ごと隠して相手の声部の e' を描かなかった。condensedStaff の片方のパートが phrase を弾く形も同じ。→ phrase の mark も、弾かれた場所の小節でその声部・パートの mark（`MeasureModel.Split` の `marks`＝呼び出しの連なりと位置）。呼び出しごとに別の mark＝隣に音楽がある所だけ書き下し、ほかでは記号（`_writtenOutPhrasePercents`・`PhraseMarkIsWrittenOut`）。網 `VoiceSpanPercentTests`＋18 行・毒 12 本赤・絵の掃き 0 / 1289。GRAMMAR の PercentMark と両 CHANGELOG に 1 文。探り譜と残りは Lab `p1409/ph`・leftovers の第1409 の節。
 - 入れ子の span は文法に無い（LYS0010）＝第1408 の未測定を 1 つ消した。
 - 次: leftovers の「見つけて残したもの」の未測定の形から（第1409 の節の MusicXML の phrase の mark・condensedStaff の不動点が近い）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
-
-## 以下は第1408セッションの経緯
-
-### 1.1 第1408セッション（2026-11-28・YT-DELL2）
-
-base `a3b969ced`。開始時 full 18622 / 0 / skip 2 / 18624。終了時 18634 / 0 / 2 / 18636。
-- `d98f23a40`: 第1407 が見つけたページの欠陥。`voice { } { }` の片方の声部だけが `%` を書くと、記号が譜表の小節ごと隠し、もう片方の声部の音符を描かなかった（音と書き出しは持つ）→ condensedStaff と同じ規則で書き下す（`CondensedPercents.AddVoiceSpanMarks`・LILYSHARP-OWN。LilyPond は記号と音符を重ねて描く＝Lab `p1408/pc/ly`）。全部の声部が書く小節は記号のまま。網 `VoiceSpanPercentTests`（プレビューの増分も）・毒 5 本赤＋観測者なし 1・絵の掃き 0 / 1289。GRAMMAR の PercentMark に規則。
-- 残り: `.ly` の双子は `\repeat percent` のまま（LilyPond の絵は記号＋音符）／phrase の中の `%` は見ない／span の後の `%` が span ごと繰り返す件はオーナーに訊く（leftovers 第1407）。
-- 次: leftovers の「見つけて残したもの」の未測定の形から。
 
 ## 2. 開いている作業
 

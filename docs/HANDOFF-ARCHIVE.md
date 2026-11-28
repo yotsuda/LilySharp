@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1408セッションの経緯
+
+### 1.1 第1408セッション（2026-11-28・YT-DELL2）
+
+base `a3b969ced`。開始時 full 18622 / 0 / skip 2 / 18624。終了時 18634 / 0 / 2 / 18636。
+- `d98f23a40`: 第1407 が見つけたページの欠陥。`voice { } { }` の片方の声部だけが `%` を書くと、記号が譜表の小節ごと隠し、もう片方の声部の音符を描かなかった（音と書き出しは持つ）→ condensedStaff と同じ規則で書き下す（`CondensedPercents.AddVoiceSpanMarks`・LILYSHARP-OWN。LilyPond は記号と音符を重ねて描く＝Lab `p1408/pc/ly`）。全部の声部が書く小節は記号のまま。網 `VoiceSpanPercentTests`（プレビューの増分も）・毒 5 本赤＋観測者なし 1・絵の掃き 0 / 1289。GRAMMAR の PercentMark に規則。
+- 残り: `.ly` の双子は `\repeat percent` のまま（LilyPond の絵は記号＋音符）／phrase の中の `%` は見ない／span の後の `%` が span ごと繰り返す件はオーナーに訊く（leftovers 第1407）。
+- 次: leftovers の「見つけて残したもの」の未測定の形から。
+
 ## 以下は第1407セッションの経緯
 
 ### 1.1 第1407セッション（2026-11-28・YT-DELL2）
