@@ -758,6 +758,10 @@ export function countIn(notes: readonly PlaybackNote[], start: number, origin: n
  *  (Practice), and the count-in. The loop is not here: an export plays the piece once. */
 export interface PracticeState extends Practice {
     countIn: boolean;
+    /** The mix the page hears in place of the score's own (its list's choice — a named mix, or
+     *  `(Default)` for the file's unnamed one); null or absent, the score's own. The exports ask
+     *  the server for the notes under it. */
+    mixName?: string | null;
     /** The recording beside the chart, while it sounds with the score (on and loaded; the
      *  practice menu's Recording line, docs/recording-design.md §1 7): the bars placed in it, how
      *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the

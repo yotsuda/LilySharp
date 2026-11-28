@@ -279,7 +279,9 @@ export async function exportPreview(
                 outputPath: target.fsPath,
                 todoMarks,
                 playbackOnly: audio !== undefined || video,
-                renderName: renderName || null
+                renderName: renderName || null,
+                // (a mix the preview is trying in place of the score's own: the file sounds as it does)
+                mixName: practice?.mixName ?? null,
             });
             const jobs = answer.Success && answer.Playbacks
                 ? await recordJobs(await singJobs(practisedJobs(answer.Playbacks, practice), { textDocument: { uri } }, practice), uri) : null;

@@ -274,8 +274,154 @@ public class MixEditorTests
     }
 
     // ================================================================================
+    // Choosing among the file's mixes (the preview's list, Use in This Score, New…)
+    // ================================================================================
+
+    private static string Apply(string source, MixEditor.Result result)
+    {
+        Assert.Null(result.Error);
+        string text = source;
+        foreach (var e in result.Edits.Reverse())
+            text = text[..e.Start] + e.NewText + text[e.End..];
+        return text;
+    }
+
+    /// <summary>The text after "Use in This Score" — clean, and the score then sounds with the mix asked for.</summary>
+    private static string Use(string source, string score, string? name)
+    {
+        var tree = SyntaxTree.Parse(source);
+        var declared = RenderSpecParser.ChooseDeclared(tree, score);
+        string text = Apply(source, MixEditor.Use(tree, declared?.Declaration, declared?.Spec, name));
+        var after = SyntaxTree.Parse(text);
+        var problems = after.Diagnostics.Concat(SemanticValidation.Run(after)).ToArray();
+        Assert.True(problems.Length == 0, text + "\n" + string.Join(" | ", problems.Select(d => d.Code + " " + d.Message)));
+        string? own = MixPlanReader.ResolveFor(after.GetRoot(), ScoreOf(after, score)).Name;
+        Assert.Equal(name is null or MixPlanReader.DefaultChoice ? null : name, own);
+        return text;
+    }
+
+    private const string TwoMixes = "mix { melody volume -3dB }\nmix stage { melody volume -1dB }\nmix hall { bass pan 20L }\n";
+
+    [Fact]
+    public void TheFilesUnnamedMix_CanBeChosenOverTheScoresOwn()
+    {
+        string doc = TwoMixes + Body + "score live { mix stage  staff melody  staff bass }\n";
+        var tree = SyntaxTree.Parse(doc);
+        var live = ScoreOf(tree, "live");
+        Assert.Equal(-1.0, MixPlanReader.Heard(tree.GetRoot(), live, null).Of(Part("melody")).VolumeDb);
+        Assert.Equal(-3.0, MixPlanReader.Heard(tree.GetRoot(), live, MixPlanReader.DefaultChoice).Of(Part("melody")).VolumeDb);
+        Assert.Null(MixPlanReader.Heard(tree.GetRoot(), live, MixPlanReader.DefaultChoice).Name);
+        // …and a fader moved while it is heard writes IT.
+        Assert.StartsWith("mix { melody volume -8dB }\nmix stage { melody volume -1dB }\n", Write(doc, Part("melody"), -8, null, score: "live", mix: MixPlanReader.DefaultChoice));
+        // A file with no unnamed mix gets one, as for a score that names none.
+        string none = "mix stage { melody volume -1dB }\n" + Body + "score live { mix stage  staff melody  staff bass }\n";
+        Assert.Contains("form { A }\nmix {\n  bass pan 10R\n}\n\nscore live", Write(none, Part("bass"), null, 0.1, score: "live", mix: MixPlanReader.DefaultChoice));
+    }
+
+    [Fact]
+    public void UseInThisScore_WritesTheScoresMixItem()
+    {
+        // A score with no item: first in its block.
+        string plain = TwoMixes + Body + "score { staff melody  staff bass }\n";
+        Assert.EndsWith("score { mix stage  staff melody  staff bass }\n", Use(plain, "", "stage"));
+        // …on a line of its own where the block's items are on theirs.
+        string lines = TwoMixes + Body + "score {\n    staff melody\n    staff bass\n}\n";
+        Assert.EndsWith("score {\n    mix stage\n    staff melody\n    staff bass\n}\n", Use(lines, "", "stage"));
+        // An item that names another mix: the name alone changes, its own rows kept.
+        string named = TwoMixes + Body + "score live { mix stage { bass volume +6dB }  staff melody  staff bass }\n";
+        Assert.EndsWith("score live { mix hall { bass volume +6dB }  staff melody  staff bass }\n", Use(named, "live", "hall"));
+        // An unnamed item: the name goes after its word.
+        string over = TwoMixes + Body + "score live { mix { bass volume +6dB }  staff melody  staff bass }\n";
+        Assert.EndsWith("score live { mix hall { bass volume +6dB }  staff melody  staff bass }\n", Use(over, "live", "hall"));
+        // The mix it names already: nothing to write.
+        var tree = SyntaxTree.Parse(named);
+        var declared = RenderSpecParser.ChooseDeclared(tree, "live");
+        Assert.Empty(MixEditor.Use(tree, declared?.Declaration, declared?.Spec, "stage").Edits);
+    }
+
+    [Fact]
+    public void UseInThisScore_BackToTheFilesDefault_TakesTheNameAway()
+    {
+        string bare = TwoMixes + Body + "score live { mix stage  staff melody  staff bass }\n";
+        Assert.EndsWith("score live { staff melody  staff bass }\n", Use(bare, "live", MixPlanReader.DefaultChoice));
+        string rows = TwoMixes + Body + "score live { mix stage { bass volume +6dB }  staff melody  staff bass }\n";
+        Assert.EndsWith("score live { mix { bass volume +6dB }  staff melody  staff bass }\n", Use(rows, "live", MixPlanReader.DefaultChoice));
+        // Already the default: nothing.
+        string plain = TwoMixes + Body + "score { staff melody  staff bass }\n";
+        Assert.Equal(plain, Use(plain, "", null));
+    }
+
+    [Fact]
+    public void UseInThisScore_SaysWhatItCannotWrite()
+    {
+        var tree = SyntaxTree.Parse(TwoMixes + Body);
+        Assert.Contains("no score block", MixEditor.Use(tree, null, null, "stage").Error);
+        string doc = TwoMixes + Body + Score;
+        tree = SyntaxTree.Parse(doc);
+        var declared = RenderSpecParser.ChooseDeclared(tree, "");
+        Assert.Contains("No mix is named 'cellar'", MixEditor.Use(tree, declared?.Declaration, declared?.Spec, "cellar").Error);
+    }
+
+    [Fact]
+    public void ANewMix_HoldsWhatIsHeard_AfterTheFilesLastMix()
+    {
+        string doc = TwoMixes + Body + "score { staff melody  staff bass }\nscore live { mix stage { bass volume +6dB pan 30R }  staff melody  staff bass }\n";
+        var tree = SyntaxTree.Parse(doc);
+        // The live score's own: stage with its row over it.
+        string text = Apply(doc, MixEditor.New(tree, ScoreOf(tree, "live"), null, "club"));
+        Assert.StartsWith(TwoMixes + "mix club {\n  melody volume -1dB\n  bass volume +6dB pan 30R\n}\n" + Body, text);
+        var after = SyntaxTree.Parse(text);
+        Assert.Empty(after.Diagnostics.Concat(SemanticValidation.Run(after)));
+        Assert.Equal(MixPlanReader.ResolveFor(tree.GetRoot(), ScoreOf(tree, "live")).Rows, MixPlanReader.Named(after.GetRoot(), "club")!.Rows);
+        // A mix chosen to be heard: that one is copied.
+        Assert.StartsWith(TwoMixes + "mix club {\n  bass pan 20L\n}\n", Apply(doc, MixEditor.New(tree, ScoreOf(tree, "live"), "hall", "club")));
+        // A file with no mix: an empty one above its first score.
+        string none = Body + Score;
+        Assert.Equal(Body + "mix club {\n}\n\n" + Score, Apply(none, MixEditor.New(SyntaxTree.Parse(none), null, null, "club")));
+    }
+
+    [Theory]
+    [InlineData("stage", "already")]
+    [InlineData("2nd", "not a name")]
+    [InlineData("my mix", "not a name")]
+    [InlineData("", "not a name")]
+    [InlineData("volume", "setting")]
+    public void ANewMix_RefusesANameItCannotHave(string name, string says)
+    {
+        var tree = SyntaxTree.Parse(TwoMixes + Body + Score);
+        var result = MixEditor.New(tree, ScoreOf(tree, ""), null, name);
+        Assert.Empty(result.Edits);
+        Assert.Contains(says, result.Error);
+    }
+
+    // ================================================================================
     // The request (lilysharp/mixEdit)
     // ================================================================================
+
+    [Fact]
+    public void TheRequest_WritesTheScoresItem_AndANewMix()
+    {
+        string doc = TwoMixes + Body + "score { staff melody  staff bass }\nscore live { mix stage  staff melody  staff bass }\n";
+        var server = new LilySharp.Lsp.LilySharpLanguageServer(System.IO.Stream.Null, System.IO.Stream.Null);
+        var uri = new Uri("file:///mixuse.lys");
+        server.DidOpen(new LilySharp.Lsp.Protocol.DidOpenTextDocumentParams
+        {
+            TextDocument = new LilySharp.Lsp.Protocol.TextDocumentItem { Uri = uri, Text = doc, Version = 3, LanguageId = "lilysharp" },
+        });
+        var id = new LilySharp.Lsp.Protocol.TextDocumentIdentifier { Uri = uri };
+        var use = server.MixEdit(new LilySharp.Lsp.MixEditParams { TextDocument = id, RenderName = "live", Action = "use", MixName = "hall" });
+        Assert.Null(use.Error);
+        var edit = Assert.Single(use.Edits);
+        Assert.Equal(("stage", "hall"), (doc[edit.Start..edit.End], edit.NewText));
+        var made = server.MixEdit(new LilySharp.Lsp.MixEditParams { TextDocument = id, RenderName = "live", Action = "new", NewName = "club" });
+        Assert.Equal("mix club {\n  melody volume -1dB\n}\n", Assert.Single(made.Edits).NewText);
+        Assert.Contains("already", server.MixEdit(new LilySharp.Lsp.MixEditParams { TextDocument = id, Action = "new", NewName = "hall" }).Error);
+        // The playback hears the default when it is the one chosen.
+        var heard = server.GetPlayback(new LilySharp.Lsp.PlaybackParams { TextDocument = id, RenderName = "live", MixName = MixPlanReader.DefaultChoice }).Mix!;
+        Assert.Null(heard.Name);
+        Assert.Equal("stage", heard.Own);
+        Assert.Equal(-3.0, Assert.Single(heard.Lines).Volume);
+    }
 
     [Fact]
     public void TheRequest_AnswersTheDocumentsEdits_ByTheStripsKindAndTrack()

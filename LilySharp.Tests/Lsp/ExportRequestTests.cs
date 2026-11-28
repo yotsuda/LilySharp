@@ -283,6 +283,16 @@ public sealed class ExportRequestTests : IDisposable
         Assert.Equal(-0.3, stage.Lines[0].Pan!.Value, 6);
         Assert.Null(stage.Lines[0].Gain);
         Assert.Equal(-3.0, stage.Lines[1].Volume);
+        // A mix the preview is trying in place of the score's own (ExportParams.MixName): the one
+        // score exported sounds with it — the file is what is heard; an All export's scores each
+        // keep their own.
+        var tried = Server().Export(new ExportParams { Path = book, Format = "wav", OutputPath = Path.Combine(_dir, "tried.wav"), PlaybackOnly = true, MixName = "stage" });
+        Assert.Equal("stage", Assert.Single(tried.Playbacks!).Mix!.Name);
+        var unnamed = Server().Export(new ExportParams { Path = book, Format = "wav", OutputPath = Path.Combine(_dir, "sub.wav"), RenderName = "sub", PlaybackOnly = true, MixName = LilySharp.Core.Semantics.MixPlanReader.DefaultChoice });
+        Assert.Null(Assert.Single(unnamed.Playbacks!).Mix!.Name);
+        Assert.Equal(-6.0, Assert.Single(unnamed.Playbacks![0].Mix!.Lines).Volume);
+        var everyOwn = Server().Export(new ExportParams { Path = book, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true, MixName = "stage" });
+        Assert.Equal(new string?[] { null, "stage" }, everyOwn.Playbacks!.Select(p => p.Mix!.Name));
         // A file with no mix: the answer is there and sets nothing.
         var plain = Server().Export(new ExportParams { Path = Book("two.lys", TwoScores), Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
         Assert.All(plain.Playbacks!, p => Assert.Empty(p.Mix!.Lines));

@@ -170,6 +170,22 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - **未**: 頼みの `mixName`（試聴）は選択欄と一緒に段 3 の 3。score に無いパート（Extra）をミキサーで鳴らしたときに mix の行が当たるかは未確認。
 - **確かめ**: 網（`playbackCore.test.ts`「the file's mix under the practice menu」・`previewLiveLevels.test.ts`・`audioRenderCore.test.ts`・`ExportRequestTests`）。毒 21 本赤（Lab `p1416/poisons.ps1` の 20 本と C# の 1 本）。本物のシンセの書き出し（`p1416/export/pan.mjs`: `-6dB` が −6.00 dB・`100L` が +3.00／−21 dB・`+6dB` × 50% が −0.02 dB）。ヘッドレスの Edge（`p1416/browser`: Worklet の線の pan・再生中の `setPlace`・`panStage`・バス）。実物の VS Code は未実行（`MANUAL-CHECKS`「`mix { }` が聞こえる」）。
 
+### 4.5 ミキサーが mix を書く・mix を選ぶ（第1418・段 3 の 3）
+
+§4.2 の案を実装した形。細部は Claude が決めた（違えば直す）。
+
+- **Mix のグループ**（Tempo の下・畳まない）: 選択欄、**Use in This Score**（試聴中だけ出る）、**New…**、Master の行。
+- **選択欄**: `(Default)`（ファイルの名前なしの mix）と名前つきの mix。その score が指すものに「— this score」と付く。初期値はいつもその score の mix。別のものを選ぶと**試聴**＝その mix で鳴り、フェーダーとパンはその mix のブロックを書く。score のテキストは変わらず、下に「Trying stage — …」と出る。score かファイルを切り替えると自分の mix に戻る。選んでいた mix が消えたら自分の mix に戻る。
+  - サーバーへは頼みの `mixName`（`requestPlayback`・`requestParts`・書き出し）。`(Default)` はそのままの綴りで渡す（`MixPlanReader.DefaultChoice`＝mix の名前は識別子なので衝突しない）。
+- **Use in This Score**: score の `mix` の項目の名前を書く。項目が無ければブロックの先頭に `mix NAME`（項目が行ごとに書いてあるスコアでは自分の行に）。`(Default)` へ戻すときは名前を消す（項目が上書きの行を持っていればそれは残る）。`score` ブロックの無いファイルでは断る。
+- **New…**: 名前を訊き（VS Code の入力欄）、いま聴いている mix の行を写した `mix NAME { }` を、最後の mix の後ろ（無ければ最初の score の上）に書く。書いたらその mix が試聴中になる＝元の mix に触らずにいじれる。既にある名前・識別子でない名前・`volume`／`pan` は断る。
+- **フェーダーとパン**: 行ごとに 1 組（パート・コード行・歌声・Recording・Master）。動かしている間はその値で鳴り（ページの `rawMix` に先に入れる）、離すと `lilysharp/mixEdit` の編集を文書に当てる＝1 回の「元に戻す」で戻る。歌声の行はパートの行（`voice PART`）なので、同じパートの歌い手の行は一緒に動く。録音の「パート」（Orecchiante のステム）のフェーダーは mix の線ではない＝保存しないまま。
+- 書けなかったとき（`using` で読んだファイルの mix・閉じていないブロック・打っている最中に版がずれた）は理由を出して、フェーダーをテキストの値に戻す。
+- **書き出し**は試聴中の mix で鳴る（`ExportParams.MixName`・1 つの score の書き出しだけ。全 score の書き出しは各自の mix）。
+- **Reset All** は mix に触らない（§7 の 6）。保存しないフェーダーの値（`practice.levels`・`voiceLevels`）はもう誰も書かない＝配管だけ残っている。
+- **未**: 「stage（2 つの score が使用）」の表示。Mix／Listen の見出し（グループの名前は Tempo・Mix・Score・Recording のまま）。mix の削除と名前の変更（テキストで）。
+- **確かめ**: 網（`MixEditorTests`・`ExportRequestTests`・`previewLiveLevels.test.ts`）、毒 18 本赤（Lab `p1418/poisons.ps1`。緑の 1 本は効かない上限の保険）、**実物の VS Code で 16 項目**（Lab `p1418/vscode-e2e`: ページのスクリプトにエラーなし・答えの mix と一覧・フェーダー・選んだ mix への書き込み・Use in This Score・New… と 1 回の元に戻す・断りの文）。⚠️ その試験はページのボタンを押していない（ページの頼みを拡張へ直に渡している）＝見た目と手触りは `MANUAL-CHECKS`「ミキサーが mix を書く」。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**
@@ -215,7 +231,7 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
        - ブロックのどこか: その線でその設定を書いている**最後の**行（効いている行）の値を置き換える。行はあるが設定が無ければ行の最後の語の後ろへ。行が無ければ `}` の前に 1 行（複数行のブロックでは上の行の字下げで自分の行に、1 行のブロックでは `}` の前に空白 2 つあけて）。
        - 値の綴りは `SpellVolume`／`SpellPan`（小数 1 桁・`C`）。読めなかった値（`volume loud`）は置き換え、値の無いキーには値を足す。閉じていないブロックと、`using` で読んだファイルにある mix は断る（文を返す）。改行はファイルのもの。
      - 残り（ページと拡張・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`recHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、フェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。拡張はページの頼みを `lilysharp/mixEdit` に渡して `WorkspaceEdit` を当てる（型は `editCommands.ts` の `spreadRepeatSigns`。`Version` が今の文書と違えば当てない）。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。**Use in This Score**（score に `mix NAME` を書く編集）はまだ無い。
-     - ページを作る前にオーナーに訊くこと＝§7 の 5〜8。
+     - ✅ **ページと拡張（第1418）＝§4.5**。上の「残り」は選択欄の使用数の表示を除いて済み。`lilysharp/mixEdit` には `action`（`set`／`use`／`new`）が付いた。
   4. エディタの言葉: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site はここで（音が変わる段で書く）。
   5. CLI の `--mix NAME`（`lysc wav`・`midi` の扱いは下の行と一緒に決める）。
   6. インサート（EQ・コンプ）とセンドのリバーブ（`reverb`）。自前の Worklet が要る（§2）。
@@ -228,9 +244,10 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 3. `mix` の文法と画面は §4 の案でよいか（§4.3 の 3 つ）。
 4. プラグインの形式: CLAP と VST3 の両方か、どちらが先か（段 4 の前でよい）。
 
-**画面（段 3 の 3）を作る前に（第1417・どれも Claude の推しつき）**
+**画面（段 3 の 3）の 4 点＝オーナー決定 2026-11-28（第1418・どれも Claude の推しのとおり）**
 
-5. **Score のグループのフェーダー**（2026-11-17 に入れた「スコア全体」）: mix には「score のグループ」という線が無い。推し＝保存しない Listen 側に残す（今のまま・mix の上に掛かる倍率）。別案＝`master` のフェーダーにする（録音も一緒に動くようになる）。
-6. **Reset All／Faders 100%**: フェーダーがテキストを書くようになると「全部 100% に戻す」はファイルの mix を書き換えることになる。推し＝Reset All は Listen 側（テンポ・メトロノーム・ソロ・ミュート・グループのフェーダー）だけを戻し、mix には触らない。フェーダーのダブルクリックはその行を `0dB` と書く。
-7. **パンの形**: 推し＝各行のフェーダーの右に短いスライダー（`L`〜`C`〜`R`・ダブルクリックで `C`・値は `20L` の形で表示）。つまみは webview では狙いにくい。
-8. **フェーダーの目盛り**: 推し＝動きは今のまま（0〜200% の直線）で、表示だけ dB（100% が `0dB`・200% が `+6dB`・0% が `-60dB`＝無音）。歌声のフェーダーも同じ幅にする（今は 100% まで）。
+5. **Score のグループのフェーダー**は保存しない Listen 側に残す（今のまま・mix の上に掛かる倍率）。
+6. **Reset All** は Listen 側（テンポ・メトロノーム・ソロ・ミュート・グループのフェーダー）だけを戻し、mix には触らない。フェーダーのダブルクリックはその行を `0dB` と書く。
+7. **パン**は各行のフェーダーの右の短いスライダー（ダブルクリックで `C`・値は `20L` の形）。
+8. **フェーダーの目盛り**: 動きは今のまま（0〜200% の直線）で、表示は dB（100% が `0dB`・200% が `+6dB`・0% が無音＝`-60dB`）。歌声のフェーダーも同じ幅。
+9. **オーナーの指摘（同日）「`mix <name> { }` と名前をつけて複数定義できる文法が活かされていない」**＝選ぶ側（選択欄・試聴・Use in This Score）を同じ便で入れ、画面から名前つきの mix を増やす **New…** を足した（§4.5）。

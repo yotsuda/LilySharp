@@ -262,6 +262,10 @@ public class ExportParams
     /// practice menu needs to play them as the preview does (owner's request 2026-11-07). The
     /// editor applies the menu, then asks a video's pictures of <c>lilysharp/videoFrames</c>.</summary>
     public bool PlaybackOnly { get; set; }
+    /// <summary>With <see cref="PlaybackOnly"/>, for one score: the mix the preview is heard with
+    /// in place of the score's own (<see cref="PlaybackParams.MixName"/>) — the file sounds as the
+    /// preview does. Null: the score's own.</summary>
+    public string? MixName { get; set; }
 }
 
 /// <summary>One WAV, MP3 or MP4 the editor writes: where it goes, and its score's notes as
@@ -667,6 +671,13 @@ public class MixEditParams
     public string? RenderName { get; set; }
     /// <summary>The named mix heard in place of the score's own (<see cref="PlaybackParams.MixName"/>): then that one is written.</summary>
     public string? MixName { get; set; }
+    /// <summary>What is written: nothing or <c>set</c>, a line's settings (<see cref="Kind"/>,
+    /// <see cref="Track"/>, <see cref="Volume"/>, <see cref="Pan"/>); <c>use</c>, the score's
+    /// <c>mix</c> item naming <see cref="MixName"/> (the preview's "Use in This Score");
+    /// <c>new</c>, a mix named <see cref="NewName"/> holding what is heard now.</summary>
+    public string? Action { get; set; }
+    /// <summary>The name of the mix <c>new</c> writes.</summary>
+    public string? NewName { get; set; }
     /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
     public string Kind { get; set; } = "";
     /// <summary>A part's line by its name among <see cref="PlaybackResponse.Parts"/> (a chord

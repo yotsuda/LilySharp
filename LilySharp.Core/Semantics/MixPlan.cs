@@ -452,7 +452,13 @@ public static class MixPlanReader
     /// own (the preview's choice, <c>lysc --mix</c>): that named mix alone; the score's own
     /// (<see cref="ResolveFor"/>) when no name is given or no mix has it.</summary>
     public static MixPlan Heard(SyntaxNode root, RenderSpec? spec, string? mixName)
-        => (string.IsNullOrEmpty(mixName) ? null : Named(root, mixName)) ?? ResolveFor(root, spec);
+        => mixName == DefaultChoice ? FilePlan(root)
+            : (string.IsNullOrEmpty(mixName) ? null : Named(root, mixName)) ?? ResolveFor(root, spec);
+
+    /// <summary>The choice that is no name: the file's unnamed mix, heard in place of the
+    /// score's own — the first entry of the preview's list, as the unnamed score's is. No mix
+    /// can be named so (a name is an identifier).</summary>
+    public const string DefaultChoice = "(Default)";
 
     /// <summary>The name among a playback's tracks of the line a row names: a part's own, a
     /// chord track's with <c> (chords)</c> after it (the MIDI's track names), a voice's part;

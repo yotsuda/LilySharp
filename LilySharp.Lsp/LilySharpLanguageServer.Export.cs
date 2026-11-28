@@ -133,7 +133,9 @@ public sealed partial class LilySharpLanguageServer
         {
             if (!editorRenders)
                 return LilySharp.Core.Export.ScoreExport.Write(tree, format, path, score, options);
-            var pb = PlaybackOf(tree, score?.Spec);
+            // (a mix chosen in the preview is heard in the one score it shows: every score of
+            // an All export sounds with its own)
+            var pb = PlaybackOf(tree, score?.Spec, mixName: @params.All ? null : @params.MixName);
             if (pb.Error != null)
                 throw new InvalidOperationException(pb.Error);
             playbacks.Add(new PlaybackExport

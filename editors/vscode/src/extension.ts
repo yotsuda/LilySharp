@@ -90,6 +90,59 @@ const previewPanels = new Map<string, vscode.WebviewPanel>();
 // the WAV, MP3 and MP4 exports of the file a page shows play under it (owner's request
 // 2026-11-07). A page's, not a file's — the follower keeps its menu as it turns to another file.
 const previewPractice = new WeakMap<vscode.WebviewPanel, PracticeState>();
+/** What the mixer's list shows of an answer's mix: the mix read (null: the file's unnamed one),
+ *  the one the score itself names, and the file's named mixes. */
+function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; own: string | null; names: string[] } {
+    return { name: mix?.Name ?? null, own: mix?.Own ?? null, names: [...(mix?.Names ?? [])] };
+}
+
+/**
+ * The mixer's hand on the file's mix, written into the text (docs/mix-engine-design.md §4.2):
+ * the server makes the edits (lilysharp/mixEdit — a line's volume and place, the score's `mix
+ * NAME`, a new named mix) and they are applied to the document as one undo step. New… asks the
+ * name here (a webview has no prompt). The page is told what happened: `mixEdited`, or
+ * `mixEditFailed` with the server's words — it then draws its strips from the text again.
+ */
+async function writeMix(panel: vscode.WebviewPanel, uri: string,
+    message: { action?: string; kind?: string; track?: string; volume?: number | null; pan?: number | null; mixName?: string | null }): Promise<void> {
+    const fail = (error: string) => { void panel.webview.postMessage({ type: 'mixEditFailed', error }); };
+    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
+    if (!client || !clientReady || !doc) { fail('the language server is not running'); return; }
+    const action = message.action === 'use' || message.action === 'new' ? message.action : 'set';
+    let newName: string | undefined;
+    if (action === 'new') {
+        newName = (await vscode.window.showInputBox({
+            title: 'Lily#: New Mix',
+            prompt: 'A name for the new mix (letters, digits and _). It holds what is heard now, and is the one the faders write from here on.',
+            validateInput: v => /^[A-Za-z_][A-Za-z0-9_]*$/.test(v.trim()) ? undefined : 'Letters, digits and _ , a letter first',
+        }))?.trim();
+        if (!newName) { return; }
+    }
+    try {
+        const answer = await client.sendRequest<{ Edits?: { Start: number; End: number; NewText: string }[] | null; Error?: string | null; Version?: number }>(
+            'lilysharp/mixEdit', {
+                textDocument: { uri }, renderName: selectedRenders.get(uri) || null,
+                mixName: typeof message.mixName === 'string' ? message.mixName : null,
+                action, newName: newName ?? null,
+                kind: message.kind ?? '', track: message.track || null,
+                volume: typeof message.volume === 'number' ? message.volume : null,
+                pan: typeof message.pan === 'number' ? message.pan : null,
+            });
+        if (answer.Error) { fail(answer.Error); return; }
+        // (edits made for another version of the text would land elsewhere: not applied)
+        if (typeof answer.Version === 'number' && answer.Version !== doc.version) { fail('the text changed meanwhile — once more'); return; }
+        const edits = answer.Edits ?? [];
+        if (edits.length > 0) {
+            const edit = new vscode.WorkspaceEdit();
+            for (const e of edits) { edit.replace(doc.uri, new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End)), e.NewText); }
+            if (!await vscode.workspace.applyEdit(edit)) { fail('the file could not be written'); return; }
+        }
+        void panel.webview.postMessage({ type: 'mixEdited', action, name: newName ?? null });
+    } catch (e) {
+        fail(String(e));
+    }
+}
+
 /** The practice menu of the preview showing `uri`; undefined when none shows it. */
 function practiceFor(uri: string): PracticeState | undefined {
     const panel = previewPanels.get(uri);
@@ -1739,6 +1792,12 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 recordingRendered(message);
                 return;
             }
+            if (message.type === 'mixEdit') {
+                // The mixer's hand on the file's mix (docs/mix-engine-design.md §4.2): a line's
+                // fader or pan let go, Use in This Score, New… — written into the text.
+                void writeMix(panel, uri, message);
+                return;
+            }
             if (message.type === 'practiceState') {
                 // The page's practice menu, for the exports of the file it shows.
                 const was = previewPractice.get(panel);
@@ -1795,7 +1854,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                         Parts?: string[] | null, Extra?: string[] | null, Sung?: string[] | null, Played?: string[] | null,
                         Beats?: { T: number; A: boolean }[] | null; BarEnd?: number; Lights?: { T: number, D: number, P: number, V: number }[] | null;
                         Mix?: PlaybackMix | null }>(
-                        'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null });
+                        // (mixName: the mix the page chose to hear in place of the score's own, if any)
+                        'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null,
+                            mixName: typeof message.mixName === 'string' ? message.mixName : null });
                     // The tracks and the beats ride along for the practice menu's parts and metronome;
                     // the parts the score does not sound (Extra) too, off until the menu turns them on;
                     // and which parts the score sings and plays (docs/singing-design.md §3).
@@ -1811,7 +1872,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                         beats: pb.Beats ?? null, barEnd: pb.BarEnd ?? null,
                         // The file's mix for this score, by line (docs/mix-engine-design.md §4): the
                         // page sounds each line at its fader times this, at this place. {}: it sets nothing.
-                        mix: mixLevels(pb.Mix) ?? {} });
+                        mix: mixLevels(pb.Mix) ?? {}, mixInfo: mixInfoOf(pb.Mix) });
                     // The lyrics' voice, rendered now — a voice the text's rest had not yet sent to
                     // the engine goes at once — so the next Play finds it (docs/singing-design.md §5).
                     void prepareVoices(panel, uri, 'play');
@@ -1826,8 +1887,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             if (message.type === 'requestParts') {
                 if (!client || !clientReady) { return; }
                 try {
-                    const pb = await client.sendRequest<{ Notes?: { N?: number }[] | null; Parts?: string[] | null; Extra?: string[] | null; Sung?: string[] | null; Played?: string[] | null }>(
-                        'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null });
+                    const pb = await client.sendRequest<{ Notes?: { N?: number }[] | null; Parts?: string[] | null; Extra?: string[] | null; Sung?: string[] | null; Played?: string[] | null; Mix?: PlaybackMix | null }>(
+                        'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null,
+                            mixName: typeof message.mixName === 'string' ? message.mixName : null });
                     const sounding = new Set((pb.Notes ?? []).map(n => n.N));
                     const extraSet = new Set(pb.Extra ?? []);
                     const parts = (pb.Parts ?? []).filter((p, i) => sounding.has(i) && !extraSet.has(p));
@@ -1857,7 +1919,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     const ranks = mixerRanks(text, [...parts, ...extra], voiceParts);
                     mixerOrders.set(panel, { parts: [...parts, ...extra], voices: voiceParts, sent: JSON.stringify(ranks) });
                     panel.webview.postMessage({ type: 'partsData', parts, extra, voices, voicesInScore, voiceLabels, voiceTitles, sungOnly,
-                        partRanks: ranks.parts, voiceRanks: ranks.voices });
+                        partRanks: ranks.parts, voiceRanks: ranks.voices,
+                        // The mix heard and the file's mixes: the mixer's strips and its list are theirs.
+                        mix: mixLevels(pb.Mix) ?? {}, mixInfo: mixInfoOf(pb.Mix) });
                 } catch {
                     panel.webview.postMessage({ type: 'partsData', parts: [], extra: [], voices: [] });
                 }

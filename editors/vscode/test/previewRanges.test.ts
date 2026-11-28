@@ -441,7 +441,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /const timed = warp \? window\.LysSynth\.warpNotes\(notes, warp\) : notes;/);
         // Only the answer to the latest request plays (owner's report 2026-11-17: A-B flags moved
         // while it played, a first answer took the span and a second played the whole score past B).
-        assert.match(html, /function requestPlay\(\) \{ vscode\.postMessage\(\{ type: 'requestPlayback', seq: \+\+playSeq \}\); \}/);
+        assert.match(html, /function requestPlay\(\) \{ vscode\.postMessage\(\{ type: 'requestPlayback', seq: \+\+playSeq, mixName: mixChoice \}\); \}/);
         assert.doesNotMatch(html, /postMessage\(\{ type: 'requestPlayback' \}\)/);
         assert.match(html, /case 'playbackData':\s+if \(typeof message\.seq === 'number' && message\.seq !== playSeq\) \{/);
         // A flag moved while it plays goes on from where it plays when that is in the new bars

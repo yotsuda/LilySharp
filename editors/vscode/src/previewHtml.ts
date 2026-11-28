@@ -618,6 +618,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* As long as the tempo's slider (owner's request 2026-11-09, session 1159: longer, the 200% end further right). */
         .practice-panel .parts input.fader { width: 160px; flex: 0 0 auto; margin: 0; accent-color: #0078d7; cursor: pointer; }
         .practice-panel .parts .flevel { width: 2.8em; flex: 0 0 auto; text-align: right; font-size: 11px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+        /* The mix (docs/mix-engine-design.md §4.2): a line's fader says dB, and beside it its place
+           between the speakers — a short slider, L to R; the mix's own group has the list of the
+           file's mixes and the master's line. */
+        .mixer-panel .flevel.fdb { width: 4.2em; }
+        .mixer-panel input.pan { width: 56px; flex: 0 0 auto; margin: 0; accent-color: #888; cursor: pointer; }
+        .mixer-panel .plevel { width: 2.6em; flex: 0 0 auto; text-align: right; font-size: 11px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+        .mixer-panel .mstrip { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; justify-content: flex-end; }
+        .mixer-panel #mixSelect { flex: 1 1 auto; min-width: 6em; }
+        .mixer-panel .mhead > button.mixbtn { flex: 0 0 auto; white-space: nowrap; }
+        .mixer-panel .mnote { padding-left: 1em; font-size: 11px; opacity: 0.8; margin-bottom: 4px; }
         .practice-panel .presets { padding-top: 0; }
         .practice-panel .parts button { text-align: left; }
         .practice-panel .parts button[aria-pressed="false"] { color: #888; }
@@ -717,11 +727,19 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         <div class="mgroup">
             <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="150" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="clickBtn" class="toggle" aria-pressed="false" title="A click on every beat, the bar's first louder">Metronome</button><button type="button" id="countInBtn" class="toggle" aria-pressed="false" title="One bar of clicks before the music starts">Count-in</button></div>
         </div>
+        <!-- The mix (docs/mix-engine-design.md §4.2): what the faders and the pans below WRITE — the
+             file's mix the score shown sounds with, or another of the file's chosen to be heard
+             (a trial: the score's text stands until Use in This Score). Never folded. -->
+        <div class="mgroup" id="mixGroup">
+            <div class="mhead"><span class="mtitle mlabel">Mix</span><select id="mixSelect" aria-label="The mix heard" title="The file's mixes. The faders and the pans write the one chosen; another than the score's own is a trial"></select><button type="button" id="mixUseBtn" class="mixbtn" hidden title="Write the mix chosen into the score shown: mix NAME">Use in This Score</button><button type="button" id="mixNewBtn" class="mixbtn" title="A new named mix holding what is heard now — to change without touching this one">New…</button></div>
+            <div id="mixNote" class="mnote" hidden></div>
+            <div class="mhead" style="margin-bottom: 0"><span class="mtitle mlabel">Master</span><span id="masterStrip" class="mstrip"></span></div>
+        </div>
         <div class="mgroup" data-fold="score">
             <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true">Score</button><button type="button" id="scoreOnBtn" class="toggle" aria-pressed="true" title="The score sounds: the parts turned on below — press to silence it, each part's own on or off kept">Play</button><button type="button" id="scoreAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the score on, as the score has them — or every one off">All</button><input type="range" id="scoreLevelSlider" class="fader" min="0" max="200" step="1" value="100" aria-label="Score volume"><span id="scoreLevelValue" class="flevel"></span></div>
             <div class="mbody">
                 <span id="partsList" class="parts"></span>
-                <div class="prow presets"><span class="plbl"></span><span class="tempo"><button type="button" id="partsReset" title="The parts the selected score plays">As scored</button><button type="button" id="resetAll" title="Everything in this panel as it starts: the tempo, Metronome and Count-in, the parts as scored, no solo, every fader at 100%, the recording's parts and octave (its own on/off stays)">Reset All</button></span></div>
+                <div class="prow presets"><span class="plbl"></span><span class="tempo"><button type="button" id="partsReset" title="The parts the selected score plays">As scored</button><button type="button" id="resetAll" title="What this panel does not write in the file, as it starts: the tempo, Metronome and Count-in, the parts as scored, no solo, the Score's fader at 100%, the recording's parts and octave. The mix — the lines' faders and pans — is the file's, and stays">Reset All</button></span></div>
             </div>
         </div>
         <div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>
@@ -3879,7 +3897,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // requests in flight, the first answer took the A-B span and the second played the whole score
         // from its start, past B). An audition's own answer still goes to the audition (auditionSeq).
         let playSeq = 0, auditionSeq = -1;
-        function requestPlay() { vscode.postMessage({ type: 'requestPlayback', seq: ++playSeq }); }
+        // (mixName: the mix chosen to be heard in place of the score's own — mixChoice; null its own)
+        function requestPlay() { vscode.postMessage({ type: 'requestPlayback', seq: ++playSeq, mixName: mixChoice }); }
         const AUD_WAVE = ['triangle','sine','square','sawtooth','triangle','sine','sawtooth','square','sine','triangle'];
 
         function stopHeldNote() {
@@ -4913,6 +4932,140 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             rawMix = mix || {};
             if (audioCtx) applyLevels();
         }
+        // ---- The mixer's faders and pans ARE the mix (owner's design 2026-11-28, §4.2): moved, a
+        // line sounds so at once (the value goes into rawMix here, ahead of the text), and let go it
+        // is written into the file's mix block (mixEdit: the extension asks the server for the edit).
+        // mixChoice: the mix heard in place of the score's own — null (its own), MIX_DEFAULT (the
+        // file's unnamed one) or a name; a trial, the score's text untouched until Use in This Score.
+        // mixInfo: the last answer's — the mix read (name), the score's own (own), the file's names.
+        const MIX_DEFAULT = '(Default)', MIX_MIN_DB = -60, MIX_MAX_DB = 6;
+        var mixChoice = null;
+        var mixInfo = { name: null, own: null, names: [] };
+        /** A fader's place (0 to 200 %, as ever) as the level it writes: 100 is 0dB, the top +6dB,
+         *  the bottom -60dB (silence); to a tenth, as a row spells it. */
+        function dbOfPercent(p) {
+            if (!(p > 0)) return MIX_MIN_DB;
+            const db = Math.round(200 * Math.log10(p / 100)) / 10;
+            return Math.max(MIX_MIN_DB, Math.min(MIX_MAX_DB, db));
+        }
+        function gainOfDb(db) { return db <= MIX_MIN_DB ? 0 : Math.pow(10, db / 20); }
+        function percentOfGain(g) { return Math.round(Math.max(0, Math.min(2, g)) * 100); }
+        function sayDb(db) { return db <= MIX_MIN_DB ? 'silent' : (db > 0 ? '+' : '') + db + 'dB'; }
+        function sayPan(p) { const n = Math.round(p * 100); return n === 0 ? 'C' : Math.abs(n) + (n < 0 ? 'L' : 'R'); }
+        /** A voice's line is its part's (voiceMixOf): the track a voice's key writes. */
+        function voiceTrack(key) { const hash = key.indexOf('#'); return hash > 0 ? key.slice(0, hash) : key; }
+        /** rawMix's entry for a line (kind: part, voice, recording, master), made when asked. */
+        function mixSlot(kind, track, make) {
+            if (!rawMix) { if (!make) return null; rawMix = {}; }
+            if (kind === 'recording' || kind === 'master') {
+                if (!rawMix[kind] && make) rawMix[kind] = {};
+                return rawMix[kind] || null;
+            }
+            const group = kind === 'voice' ? 'voices' : 'parts';
+            if (!rawMix[group]) { if (!make) return null; rawMix[group] = {}; }
+            if (!rawMix[group][track] && make) rawMix[group][track] = {};
+            return rawMix[group][track] || null;
+        }
+        /** A fader or a pan moved: heard at once (the lines sounding are told — liveLevels, tellMix). */
+        function setMixLive(kind, track, gain, pan) {
+            const slot = mixSlot(kind, track, true);
+            if (gain !== null) slot.gain = gain;
+            if (pan !== null) slot.pan = pan;
+            if (audioCtx && (kind === 'master' || kind === 'recording')) tellMix();
+            liveLevels();
+        }
+        /** …and let go: written into the mix heard (the text follows the hand, not each step of a drag). */
+        function writeMix(kind, track, db, pan) {
+            vscode.postMessage({ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice });
+            levelsChanged();
+        }
+        // The strips outside the parts' list (the master's, the recording's): redrawn with the mix.
+        var mixRefreshers = [];
+        /** One line's fader and pan, wired to the mix: { fader, num, pan, panNum, refresh }. faderEl
+         *  given: a slider of the page's own HTML (the recording's) is wired in place of a new one. */
+        function mixControls(kind, track, label, faderEl, numEl) {
+            const fader = faderEl || document.createElement('input');
+            fader.type = 'range'; fader.min = '0'; fader.max = '200'; fader.step = '1';
+            fader.classList.add('fader');
+            const num = numEl || document.createElement('span');
+            num.classList.add('flevel'); num.classList.add('fdb');
+            const pan = document.createElement('input');
+            pan.type = 'range'; pan.min = '-100'; pan.max = '100'; pan.step = '1';
+            pan.className = 'pan';
+            const panNum = document.createElement('span');
+            panNum.className = 'plevel';
+            const say = () => {
+                const db = dbOfPercent(Number(fader.value)), place = sayPan(Number(pan.value) / 100);
+                fader.title = 'Volume ' + sayDb(db) + ' — written in the mix (double-click: 0dB)';
+                fader.setAttribute('aria-label', label + ' volume ' + sayDb(db));
+                num.textContent = fader.value === '100' ? '' : sayDb(db);
+                pan.title = 'Pan ' + place + ' — written in the mix (double-click: C, the middle)';
+                pan.setAttribute('aria-label', label + ' pan ' + place);
+                panNum.textContent = place === 'C' ? '' : place;
+            };
+            const refresh = () => {
+                const slot = mixSlot(kind, track, false);
+                fader.value = String(percentOfGain(mixGainOf(slot)));
+                pan.value = String(Math.round(mixPanOf(slot) * 100));
+                say();
+            };
+            // While it is dragged the line sounds so already (setMixLive); let go, it is written.
+            fader.addEventListener('input', () => { setMixLive(kind, track, gainOfDb(dbOfPercent(Number(fader.value))), null); say(); });
+            fader.addEventListener('change', () => {
+                const db = dbOfPercent(Number(fader.value));
+                setMixLive(kind, track, gainOfDb(db), null);
+                say();
+                writeMix(kind, track, db, null);
+            });
+            pan.addEventListener('input', () => { setMixLive(kind, track, null, Number(pan.value) / 100); say(); });
+            pan.addEventListener('change', () => {
+                const place = Number(pan.value) / 100;
+                setMixLive(kind, track, null, place);
+                say();
+                writeMix(kind, track, null, place);
+            });
+            resetOnDoubleClick(fader, () => { fader.value = '100'; fader.dispatchEvent(new Event('change')); });
+            resetOnDoubleClick(pan, () => { pan.value = '0'; pan.dispatchEvent(new Event('change')); });
+            refresh();
+            return { fader: fader, num: num, pan: pan, panNum: panNum, refresh: refresh };
+        }
+        /** The answer's word on the file's mixes: kept, a choice that is no more let go, the group drawn. */
+        function takeMixInfo(info) {
+            mixInfo = { name: (info && info.name) || null, own: (info && info.own) || null, names: (info && info.names) || [] };
+            const own = mixInfo.own || MIX_DEFAULT;
+            if (mixChoice === own || (mixChoice && mixChoice !== MIX_DEFAULT && !mixInfo.names.includes(mixChoice))) mixChoice = null;
+            showMix();
+        }
+        /** The mix group: the list (the score's own marked), the trial's note and its button, and
+         *  every strip at the mix's values. */
+        function showMix() {
+            const sel = document.getElementById('mixSelect');
+            if (!sel) return;
+            const own = mixInfo.own || MIX_DEFAULT, heard = mixChoice || own;
+            sel.textContent = '';
+            for (const name of [MIX_DEFAULT].concat(mixInfo.names)) {
+                const o = document.createElement('option');
+                o.value = name;
+                o.textContent = name === own ? name + ' — this score' : name;
+                sel.appendChild(o);
+            }
+            sel.value = heard;
+            const trial = heard !== own;
+            document.getElementById('mixUseBtn').hidden = !trial;
+            const note = document.getElementById('mixNote');
+            note.hidden = !trial;
+            note.textContent = trial ? 'Trying ' + heard + ' — the score shown still sounds with ' + own + '. The faders write ' + heard + '.' : '';
+            for (const refresh of mixRefreshers) refresh();
+            for (const refresh of partRefreshers) refresh();
+        }
+        /** Another mix chosen, or the file's mixes changed: asked of the server again — the list's
+         *  answer brings the mix and the names — and, playing, heard from here on. */
+        function mixChosen() {
+            showMix();
+            postPracticeState();
+            requestParts();
+            if (playClock && playingNow() && !midiPlaying && !relaying) { pendingLiveRefresh = true; requestPlay(); }
+        }
         // What each line of the Parts list shows, refreshed after a reset (partsReset / resetAll).
         let partRefreshers = [];
         // The document and score the page shows (updateContent's scoreKey), and the one the Parts
@@ -4926,7 +5079,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         let lastScoreKey = null, partsKey = null, partsAskedFor = null;
         function requestParts() {
             partsKey = lastScoreKey;
-            vscode.postMessage({ type: 'requestParts' });
+            vscode.postMessage({ type: 'requestParts', mixName: mixChoice });
         }
         let rawNotes = null, rawParts = null, rawBeats = null, rawBarEnd = null, rawExtra = null;  // the server's last answer, as written
         let rawSung = null, rawPlayed = null;    // the parts the score sings, and plays (a part may be both: two staves)
@@ -5011,6 +5164,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 extraOn: e.extraOn.slice(), voicesOff: e.voicesOff.slice(), voicesOn: e.voicesOn.slice(),
                 instrumentsOn: e.instrumentsOn.slice(),
                 levels: Object.assign({}, e.levels), voiceLevels: Object.assign({}, e.voiceLevels),
+                mixName: mixChoice,     // (the mix heard in place of the score's own: the exports sound it too)
                 recording: along || timesOnly ? { bars: recording.bars.map(b => ({ start: b.start, end: b.end })), sound: recSound(), level: along ? recLevel() : 0,
                     ...(timesOnly ? { silent: true } : {}) } : null } });
         }
@@ -5237,42 +5391,22 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 sBtn.addEventListener('click', () => toggleSolo(soloKey));
                 line.appendChild(b);
                 line.appendChild(sBtn);
-                const fader = document.createElement('input');
-                fader.type = 'range'; fader.min = '0'; fader.max = String(FADER_MAX * 100); fader.step = '1';
-                fader.className = 'fader';
-                // The number beside the thumb while it is not at 100 (session 1156: a click on the
-                // slider's track puts the thumb where the click lands, and a thumb at the far left
-                // was easy to miss - the part then sounded as good as silent); a double-click is 100.
-                const num = document.createElement('span');
-                num.className = 'flevel';
-                const sayLevel = () => {
-                    fader.title = 'Volume ' + fader.value + '% (double-click: 100%)';
-                    fader.setAttribute('aria-label', levelKey + ' volume ' + fader.value + '%');
-                    num.textContent = fader.value === '100' ? '' : fader.value + '%';
-                };
-                fader.value = String(Math.round(levelIn(levels, levelKey) * 100));
-                sayLevel();
-                // While it is dragged the level is the menu's already, and what sounds follows it (liveLevels).
-                fader.addEventListener('input', () => {
-                    const v = Number(fader.value);
-                    if (v === 100) { delete levels[levelKey]; } else { levels[levelKey] = v / 100; }
-                    sayLevel();
-                    liveLevels();
-                });
-                fader.addEventListener('change', () => {
-                    const v = Number(fader.value);
-                    if (v === 100) { delete levels[levelKey]; } else { levels[levelKey] = v / 100; }
-                    sayLevel();
-                    levelsChanged();
-                });
-                resetOnDoubleClick(fader, () => { fader.value = '100'; fader.dispatchEvent(new Event('change')); });
-                line.appendChild(fader);
-                line.appendChild(num);
+                // The line's fader and its pan are the mix's (mixControls: heard while dragged,
+                // written into the mix block when let go — owner's design 2026-11-28). The level
+                // beside the thumb while it is not at 0dB (session 1156: a thumb at the far left was
+                // easy to miss); a double-click is 0dB, and the middle. A voice's line is its part's
+                // row ("voice PART"), whichever of the part's singer lines it is.
+                const strip = levels === practice.voiceLevels
+                    ? mixControls('voice', voiceTrack(levelKey), levelKey)
+                    : mixControls('part', levelKey, levelKey);
+                line.appendChild(strip.fader);
+                line.appendChild(strip.num);
+                line.appendChild(strip.pan);
+                line.appendChild(strip.panNum);
                 list.appendChild(line);
                 partRefreshers.push(() => {
                     paint();
-                    fader.value = String(Math.round(levelIn(levels, levelKey) * 100));
-                    sayLevel();
+                    strip.refresh();
                 });
             };
             // The score's parts (owner's request 2026-10-25). A part the score only sings (a
@@ -5525,11 +5659,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             document.getElementById('recOctRow').title = chartShift !== 0
                 ? 'The recording follows the score\\'s transpose (' + signed(chartShift) + ' semitones)' : '';
             showMixerHead();
-            const level = Math.round(levelIn(recLevels, 'Recording') * 100);    // (the fader's own, not the solo's)
-            recLevelSlider.value = String(level);
-            recLevelSlider.title = 'Volume ' + level + '% (double-click: 100%)';
-            recLevelSlider.setAttribute('aria-label', 'Recording volume ' + level + '%');
-            document.getElementById('recLevelValue').textContent = level === 100 ? '' : level + '%';
+            // (its fader and pan are the mix's "recording" row: mixControls draws them — showMix)
             if (recPlayer) recPlayer.setLevel(recHeard(recLevel()));
             postPracticeState();    // (the exports mix the recording in as it sounds now)
         }
@@ -5879,11 +6009,6 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             slider.addEventListener('pointerup', () => { setTimeout(() => { slider.__resetting = false; }, 0); });
             slider.addEventListener('dblclick', e => e.preventDefault());
         }
-        function setRecLevel(v) {
-            if (v === 100) delete recLevels.Recording; else recLevels.Recording = v / 100;
-            showRecording();
-            showPractice();
-        }
         recOnBtn.addEventListener('click', flipRecording);
         // The recording's All, as the score's (owner's decision 2026-11-20; recAllOn): pressed in,
         // every part of it heard; let go, the parts turned on below again — never rewritten by it.
@@ -5925,13 +6050,30 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         scoreLevelSlider.addEventListener('change', () => setScoreLevel(Number(scoreLevelSlider.value)));
         resetOnDoubleClick(scoreLevelSlider, () => setScoreLevel(100));
-        recLevelSlider.addEventListener('input', () => {
-            document.getElementById('recLevelValue').textContent = recLevelSlider.value === '100' ? '' : recLevelSlider.value + '%';
-            // While it is dragged the recording's gain follows.
-            if (recPlayer) recPlayer.setLevel(recHeard(Math.min(FADER_MAX, Math.max(0, Number(recLevelSlider.value) / 100))));
+        // The recording's fader and pan, and the master's: the mix's rows "recording" and "master"
+        // (mixControls — heard while dragged through tellMix, written when let go).
+        {
+            const rec = mixControls('recording', '', 'Recording', recLevelSlider, document.getElementById('recLevelValue'));
+            rec.num.after(rec.pan, rec.panNum);
+            const master = mixControls('master', '', 'Master');
+            document.getElementById('masterStrip').append(master.fader, master.num, master.pan, master.panNum);
+            mixRefreshers.push(rec.refresh, master.refresh);
+            showMix();
+        }
+        // The mix heard: the list's choice — the score's own again, or another of the file's as a trial.
+        document.getElementById('mixSelect').addEventListener('change', () => {
+            const chosen = document.getElementById('mixSelect').value;
+            mixChoice = chosen === (mixInfo.own || MIX_DEFAULT) ? null : chosen;
+            mixChosen();
         });
-        recLevelSlider.addEventListener('change', () => setRecLevel(Number(recLevelSlider.value)));
-        resetOnDoubleClick(recLevelSlider, () => setRecLevel(100));
+        // Use in This Score: the score shown is written to sound with the mix tried (mix NAME).
+        document.getElementById('mixUseBtn').addEventListener('click', () => {
+            if (mixChoice) vscode.postMessage({ type: 'mixEdit', action: 'use', mixName: mixChoice });
+        });
+        // New…: what is heard now as a mix of its own; the extension asks its name.
+        document.getElementById('mixNewBtn').addEventListener('click', () => {
+            vscode.postMessage({ type: 'mixEdit', action: 'new', mixName: mixChoice });
+        });
         document.getElementById('recOctDown').addEventListener('click', () => { recSettings.octave = Math.max(-2, recSettings.octave - 1); recChanged(); });
         document.getElementById('recOctUp').addEventListener('click', () => { recSettings.octave = Math.min(2, recSettings.octave + 1); recChanged(); });
         // The slider says its value as it moves and sets the tempo where it is let go: a
@@ -6247,6 +6389,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 case 'updateContent': {
                     updateRenderSelect(message.renders, message.selectedRender);
                     if (message.scoreKey) {
+                        // Another score, or another file: it sounds with its own mix (a trial is
+                        // the score's it was made on).
+                        if (lastScoreKey !== message.scoreKey && mixChoice) { mixChoice = null; postPracticeState(); }
                         lastScoreKey = message.scoreKey;
                         if (!practicePanel.hidden && partsKey !== lastScoreKey) requestParts();
                     }
@@ -6413,8 +6558,24 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (n !== chartShift) { chartShift = n; recApply(); }
                     break;
                 }
+                // The extension's word on a mix written (mixEdit): a new mix is then the one heard,
+                // one put in the score is its own now; the list is asked again for what the text says.
+                case 'mixEdited':
+                    if (message.action === 'new' && message.name) mixChoice = message.name;
+                    if (message.action === 'use') mixChoice = null;
+                    if (message.action !== 'set') mixChosen();
+                    break;
+                // …or not written (a mix in an included file, a block not closed): said, and the
+                // strips go back to what the text says.
+                case 'mixEditFailed':
+                    flashInfo('Mix: ' + (message.error || 'not written'), 6000);
+                    requestParts();
+                    break;
                 case 'partsData':
+                    // (the list's answer brings the mix heard and the file's mixes: the strips are theirs)
+                    if (message.mix) takeMix(message.mix);
                     renderParts(message);
+                    if (message.mixInfo) takeMixInfo(message.mixInfo);
                     // Its width is known once filled: keep it inside the window.
                     if (!practicePanel.hidden && practicePanel.dataset.moved) clampPanel(practicePanel);
                     else if (!practicePanel.hidden) {
@@ -6553,7 +6714,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     // button's edge, while what sounds is the last version that could — markUnreadable).
                     markUnreadable(!!(message.error || !message.notes));
                     // The file's mix as this answer read it (text that cannot be read keeps the last).
-                    if (!message.error && message.notes) takeMix(message.mix);
+                    if (!message.error && message.notes) { takeMix(message.mix); if (message.mixInfo) takeMixInfo(message.mixInfo); }
                     if (pendingLiveRefresh && !message.error && message.notes) {
                         pendingLiveRefresh = false;
                         liveRefresh(message);

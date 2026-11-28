@@ -388,14 +388,30 @@ public sealed partial class LilySharpLanguageServer
             return new MixEditResponse { Error = DocumentNotFound };
         try
         {
-            if (LilySharp.Core.Semantics.MixPlanReader.LineOf(@params.Kind, @params.Track) is not { } line)
-                return new MixEditResponse { Error = $"'{@params.Kind}' is no line of a mix", Version = doc.Version };
             // The tree the piece is played from (its `using`s read): the mix a score names may be
             // written in a file this one includes. The document's text is that tree's prefix, so
             // an edit inside it is the document's own — one past it is another file's.
             var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
-            var score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName);
-            var result = LilySharp.Core.Editing.MixEditor.Set(tree, score, @params.MixName, line, @params.Volume, @params.Pan);
+            LilySharp.Core.Editing.MixEditor.Result result;
+            switch (@params.Action)
+            {
+                case "use":
+                    // The preview's "Use in This Score": the score shown names the mix heard.
+                    var declared = RenderSpecParser.ChooseDeclared(tree, @params.RenderName);
+                    result = LilySharp.Core.Editing.MixEditor.Use(tree, declared?.Declaration, declared?.Spec, @params.MixName);
+                    break;
+                case "new":
+                    // "New…": what is heard now, written as a mix of its own.
+                    result = LilySharp.Core.Editing.MixEditor.New(tree,
+                        RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, @params.NewName ?? "");
+                    break;
+                default:
+                    if (LilySharp.Core.Semantics.MixPlanReader.LineOf(@params.Kind, @params.Track) is not { } line)
+                        return new MixEditResponse { Error = $"'{@params.Kind}' is no line of a mix", Version = doc.Version };
+                    result = LilySharp.Core.Editing.MixEditor.Set(tree,
+                        RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, line, @params.Volume, @params.Pan);
+                    break;
+            }
             if (result.Error != null)
                 return new MixEditResponse { Error = result.Error, Version = doc.Version };
             if (result.Edits.Any(e => e.End > doc.Text.Length))
