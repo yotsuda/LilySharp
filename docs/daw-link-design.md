@@ -121,9 +121,15 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 
 - L0 は Lily# 本体だけで閉じる＝訊かずに着手できる大きさ。L1 から別の repo。
 
-## 10. オーナーに訊くこと
+## 10. オーナーの答え（2026-11-29）
 
-1. 別の repo と拡張の名前: `LilySharp-Link`・`yotsuda.lilysharp-link`・プラグインの名前「Lily# Link」でよいか。公開・非公開。
-2. C++ の開発環境（この PC に Visual Studio の C++ と CMake を入れてよいか。VST3 SDK は MIT）。
-3. DAW を使うときのミックスの分担: DAW のミキサーが主で、Lily# の `mix { }`・練習のフェーダーは Link に渡さない、でよいか（§4）。
-4. VS Code が閉じていても、最後の写しで鳴るようにするか（§5・プロジェクトのファイルが大きくなる）。
+1. **repo は当面 private**。名前は「DAW との連携と分かる（DAW は副題でもよい）・Cantoria／Calamo／Orecchiante と統一感・製品の方針を表す」もの
+   ＝**未決**。Claude の案: **Leggio**（譜面台＝DAW の楽器が Lily# の楽譜を譜面台に立てて演奏する・推し）／Concertante（協奏して）／
+   Partitura（総譜）。副題「— Lily# for your DAW」。商標・同名の製品は未調査。（この文書の「Link」は仮の呼び名。）
+2. **C++ の開発環境を入れてよい**（Visual Studio の C++ と CMake・L2 から）。
+3. **DAW のミキサーが主・`mix { }` と練習のフェーダーは Link に渡さない**。⇒ オーナーの問い「score の定義に関係なく全パートが送られるのか」
+   への答え: **いいえ**。渡さないのは聴き方（音量・パン・ミュート・`mix` の `on`／`off`）だけ。どのパートを送るか・構成（セクションの順と反復＝
+   DAW のタイムライン）は選んだ score が決める。score に無いパートは、DAW の準備のときに「score に無いパートも送る」を選べる（プレビューの
+   Extra と同じ）。`mix` で `off` のパートもトラックとしては送り、DAW の側でミュートする。
+4. **大きさによる＝小さいなら写しで鳴る方が便利**。見積もり: 音符 1 つ約 20 バイト・1 パート数千音で 20〜100 KB・8 パートで数百 KB（圧縮で約半分）
+   ＝DAW のプロジェクトの普通の大きさ（数 MB）に比べて小さい ⇒ **写しを DAW のプロジェクトに保存する**。L2 で実測する。
