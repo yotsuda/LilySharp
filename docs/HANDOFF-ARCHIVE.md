@@ -286,6 +286,16 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1419セッションの経緯
+
+### 1.1 第1419セッション（2026-11-28・YT-DELL2）
+
+base `e2770fc83`。開始時 full 18750 / 0 / skip 2 / 18752。終了時 18794 / 0 / 2 / 18796（網 +44）。拡張の `npm test` 1438 本。開始時の依頼の `open` は 0。
+- 段 3 の 4（設計メモ §4.6）＝`01d48b0e7`: `mix { }` の補完・ホバー・色と、文書（SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site・MANUAL-CHECKS）。読みは `MixPlanReader.WordsOf` の 1 つ。
+- 見つけて直した＝`c809cf506`: 名前つきの `paper big { size a5 }` でスマート入力が 5 を消していた。
+- 確かめ: 網 `MixEditorWordsTests` 44 本・毒 29 本赤（Lab `p1419/poisons.ps1`）・打鍵の模擬（`p1419/type-mix.js`）。実物の VS Code は未実行。
+- 次: 段 3 の内訳の 5（§1.0 の行）。
+
 ## 以下は第1418セッションの経緯
 
 ### 1.1 第1418セッション（2026-11-28・YT-DELL2）
