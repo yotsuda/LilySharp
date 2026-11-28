@@ -23,6 +23,7 @@
 // sound font or an encoder.
 
 import { MidiEvent, PlaybackNote, endOf, toEvents } from './webview/playbackCore';
+import { Line, Strip, mixBlock } from './mixCore';
 
 /** Stereo at 44.1 kHz, as `lysc wav` writes (16-bit in a WAV). */
 export const WAV_SAMPLE_RATE = 44100;
@@ -48,6 +49,20 @@ export interface OfflineSynth {
     controllerChange(channel: number, controller: number, value: number): void;
     pitchWheel(channel: number, value: number): void;
     process(left: Float32Array, right: Float32Array, startIndex: number, sampleCount: number): void;
+    /** Every channel on a line of its own, and the effects (reverb, chorus) on one line for all of
+     *  them, each ADDED to the buffers from `startIndex`: the lines' sum is what `process` renders.
+     *  A synth without it is rendered whole, and has no mixer (renderNotes). */
+    processSplit?(outputs: Float32Array[][], effectsLeft: Float32Array, effectsRight: Float32Array,
+        startIndex: number, sampleCount: number): void;
+    /** The synth's channels: how many lines `processSplit` fills. */
+    readonly midiChannels?: { readonly length: number };
+}
+
+/** How the synth's lines are mixed (docs/mix-engine-design.md §3): a strip per MIDI channel — one
+ *  not given is at unity — and the master's gain. */
+export interface ChannelMix {
+    strips: readonly (Strip | undefined)[];
+    master: number;
 }
 
 /** Hands one event to the synth, as the preview's Player.dispatch does on the audio clock. */
@@ -210,20 +225,38 @@ export function mixIn(left: Float32Array, right: Float32Array, voice: DecodedWav
  * given to the synth before the block it falls in is rendered. `pause`, when given, is awaited
  * every `pauseEvery` frames, so a long piece does not hold the extension host for its whole
  * render.
+ *
+ * A synth that renders its channels apart (`processSplit`) is mixed HERE, by the one mixer
+ * (mixCore.mixBlock): each channel's line through its strip of `mix`, then the effects line, into
+ * the file. With no `mix` every strip is at unity and the sum is the synth's own mix (to a float's
+ * rounding: −124 dB, Lab sessions/p1412/split), so the files sound as they did.
  */
 export async function renderNotes(synth: OfflineSynth, notes: readonly PlaybackNote[],
     sampleRate = WAV_SAMPLE_RATE, pause?: () => Promise<void>, pauseEvery = sampleRate * 4,
+    mix?: ChannelMix,
 ): Promise<[Float32Array, Float32Array]> {
     const events = toEvents(notes, 0);
     const total = frameCount(notes, sampleRate);
     const left = new Float32Array(total), right = new Float32Array(total);
+    // The lines' blocks, when the synth gives lines: one per channel, and the effects'.
+    const split = synth.processSplit && synth.midiChannels ? synth.midiChannels.length : 0;
+    const lines: [Float32Array, Float32Array][] = [];
+    for (let c = 0; c < split; c++) { lines.push([new Float32Array(RENDER_BLOCK), new Float32Array(RENDER_BLOCK)]); }
+    const effects: Line = [new Float32Array(split ? RENDER_BLOCK : 0), new Float32Array(split ? RENDER_BLOCK : 0)];
     let next = 0, sincePause = 0;
     for (let filled = 0; filled < total; ) {
         while (next < events.length && Math.round(events[next].t * sampleRate) <= filled) {
             dispatch(synth, events[next++]);
         }
         const n = Math.min(RENDER_BLOCK, total - filled);
-        synth.process(left, right, filled, n);
+        if (split) {
+            for (const [l, r] of lines) { l.fill(0); r.fill(0); }
+            effects[0].fill(0); effects[1].fill(0);
+            synth.processSplit!(lines, effects[0], effects[1], 0, n);
+            mixBlock(lines, mix?.strips ?? [], effects, mix?.master ?? 1, left, right, filled, n);
+        } else {
+            synth.process(left, right, filled, n);
+        }
         filled += n;
         sincePause += n;
         if (pause && sincePause >= pauseEvery) { sincePause = 0; await pause(); }
