@@ -156,9 +156,9 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1424セッション（2026-11-28・YT-DELL2）
 
-base `6c5bd0608`。開始時 full 18840 / 0 / skip 2 / 18842。終了時も同じ。拡張の `npm test` 1483 本（±0＝既存の網に 2 行）。
-- オーナー要望「Score の展開・省略でミキサーのレイアウトと大きさが変わる。固定して」＝畳んだ `.mbody` を `display: none` から高さ 0・見えない・幅は数える形へ（`previewHtml.ts` の CSS 1 行・`transport-mixer-design.md` §16）。幅と見出しは開閉で動かない。高さは中身に従うまま（Claude の読み）。
-- 実測は Edge（Lab `p1424/fold`）。毒は赤。実機は `MANUAL-CHECKS`。
+base `6c5bd0608`。開始時 full 18840 / 0 / skip 2 / 18842。終了時も同じ。拡張の `npm test` 1483 本（±0）。オーナー要望 2 つ・毒は赤・実機は `MANUAL-CHECKS`。
+- 畳んでもミキサーの幅は同じ（`ac8553055`・`transport-mixer-design.md` §16）。高さは中身のまま（Claude の読み）。
+- テキストの mix がミキサーに付いて来る（`mix-engine-design.md` §4.9）＝長さの書き出しの答えの `Mix` を使い、問い合わせは増えない（Lab `p1424/vscode-e2e`）。
 
 ## 以下は第1423セッションの経緯
 
