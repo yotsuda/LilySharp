@@ -212,7 +212,7 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   told apart in the playback list) — and `Error`.
 - **How it is built** (`LilySharp.Core/Midi/SungVoices.cs`, session 1125): the same
   `MidiExporter.Export` the playback uses, and the same clock (`MidiClock.SecondsOf`, which
-  `PlaybackOf` now reads too). The lyric events carry the part that sings them
+  `ScorePlayback.Of` now reads too). The lyric events carry the part that sings them
   (`LyricEvent.Part`, written by `SingLyrics`; the events all land on the first part track), so
   a voice is a part's events over that part's notes. The rules, as built:
   - At each onset the highest note of the voice the words stand on most (a chord sings its
@@ -543,7 +543,7 @@ Open for the owner before stage 3 (as decided since):
 | The engine, its contract, the backends | `C:\MyProj\cantoria` — `README.md`, `docs/design.md`, `src/Cantoria.Core` (`SungScore`, `ISinger`, `Neutrino/`), `src/Cantoria.Cli` |
 | Which note a syllable stands on | `LilySharp.Core/Svg/Collector/SungSyllables.cs`; the MIDI's events `MidiExporter.SingLyrics`; the MusicXML's `MusicXmlExporter` (`syllabic`, `extend`) |
 | The connector and the holders | `Svg/Model/LyricItem.cs` (`ConnectorType`), `Svg/Collector/LyricSyllableReader.cs` (`Marker`) |
-| The seconds | `LilySharp.Lsp/LilySharpLanguageServer.Playback.cs` (`PlaybackOf`, `SecondsAt`) |
+| The seconds | `LilySharp.Core/Playback/ScorePlayback.cs` (`ScorePlayback.Of`, `SecondsAt`) |
 | The preview's clock, Play, the limiter, MIDI out | `editors/vscode/src/previewHtml.ts` (`startPlayback`, `midiStarted`), `src/webview/previewSynth.ts` |
 | The practice menu on a list | `editors/vscode/src/webview/playbackCore.ts` (`practised`) |
 | The offline render | `editors/vscode/src/audioRender.ts`, `audioRenderCore.ts` |

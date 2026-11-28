@@ -20,6 +20,7 @@ using System.Linq;
 using LilySharp.Lsp;
 using LilySharp.Lsp.Protocol;
 using Xunit;
+using LilySharp.Core.Playback;
 
 namespace LilySharp.Tests.Lsp;
 
@@ -294,7 +295,7 @@ public class PlaybackRequestTests
         // lights nothing on its own score (previewHtml.ts followAlong: notes.some(n => n.R !== undefined)).
         // The `%` notes' source field was first named R: every score with a `%` stopped lighting
         // its notes while it played (owner's report 2026-11-17).
-        Assert.Null(typeof(LilySharp.Lsp.PlaybackNote).GetProperty("R"));
+        Assert.Null(typeof(PlaybackNote).GetProperty("R"));
     }
 
     [Fact]

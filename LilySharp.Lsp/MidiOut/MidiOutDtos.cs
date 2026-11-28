@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using LilySharp.Core.Playback;
+
 namespace LilySharp.Lsp;
 
 // The lilysharp/midiOut/* requests (docs/playback-design.md §6): the preview's webview

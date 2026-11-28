@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using LilySharp.Core.Playback;
+
 namespace LilySharp.Lsp.MidiOut;
 
 /// <summary>One channel message at a time, in seconds from the playback's start.</summary>

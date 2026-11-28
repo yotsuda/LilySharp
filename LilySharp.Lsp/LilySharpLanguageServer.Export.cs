@@ -30,6 +30,7 @@ using LspRange = LilySharp.Lsp.Protocol.Range;
 using LspDiagnosticSeverity = LilySharp.Lsp.Protocol.DiagnosticSeverity;
 using CoreDiagnosticSeverity = LilySharp.Core.Syntax.DiagnosticSeverity;
 using CoreDiagnostic = LilySharp.Core.Syntax.Diagnostic;
+using LilySharp.Core.Playback;
 
 namespace LilySharp.Lsp;
 
@@ -135,7 +136,7 @@ public sealed partial class LilySharpLanguageServer
                 return LilySharp.Core.Export.ScoreExport.Write(tree, format, path, score, options);
             // (a mix chosen in the preview is heard in the one score it shows: every score of
             // an All export sounds with its own)
-            var pb = PlaybackOf(tree, score?.Spec, mixName: @params.All ? null : @params.MixName);
+            var pb = ScorePlayback.Of(tree, score?.Spec, mixName: @params.All ? null : @params.MixName);
             if (pb.Error != null)
                 throw new InvalidOperationException(pb.Error);
             playbacks.Add(new PlaybackExport

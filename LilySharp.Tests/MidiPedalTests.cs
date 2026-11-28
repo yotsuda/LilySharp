@@ -23,6 +23,7 @@ using LilySharp.Core.Syntax;
 using LilySharp.Lsp;
 using LilySharp.Lsp.MidiOut;
 using Xunit;
+using LilySharp.Core.Playback;
 
 namespace LilySharp.Tests;
 

@@ -20,7 +20,7 @@
 // No DOM, no WebAudio — the node tests drive it (test/playbackCore.test.ts). The browser
 // half is previewSynth.ts; docs/playback-design.md is the design.
 
-/** One note as the server sends it (LspProtocolDtos.PlaybackNote): seconds, a MIDI
+/** One note as the server sends it (LilySharp.Core.Playback.PlaybackNote): seconds, a MIDI
  *  pitch (fractional for a quarter tone), velocity, the source position and the printed
  *  copy's ordinal for the highlight, the oscillator patches' timbre family, and the
  *  channel and General MIDI program the .mid export plays it with. */
@@ -110,7 +110,7 @@ export interface MixLevels {
     master?: MixLine;
 }
 
-/** The mix as the server answers it (LspProtocolDtos.PlaybackMix). */
+/** The mix as the server answers it (LilySharp.Core.Playback.PlaybackMix). */
 export interface PlaybackMix {
     Name?: string | null; Own?: string | null; Names?: readonly string[] | null;
     Lines?: readonly { Kind: string; Name?: string | null; Track?: string | null; Volume?: number | null; Gain?: number | null; Pan?: number | null }[] | null;
@@ -343,7 +343,7 @@ export function programOf(program: number | undefined, timbre: number | undefine
 const KIND_ORDER: Record<Exclude<MidiEvent['kind'], 'pedal'>, number> = { off: 0, gain: 1, pan: 1, program: 1, bend: 2, on: 3 };
 const orderOf = (e: MidiEvent) => e.kind === 'pedal' ? (e.v === 0 ? -1 : 2) : KIND_ORDER[e.kind];
 
-/** An entry of the note list that is the sustain pedal changing (LspProtocolDtos.PlaybackNote.PedalPitch), not a note. */
+/** An entry of the note list that is the sustain pedal changing (LilySharp.Core.Playback.PlaybackNote.PedalPitch), not a note. */
 export const isPedal = (n: { P: number }) => n.P < 0;
 /** An entry of the note list that only lights a mark (PlaybackNote.L): no sound plays it. */
 export const isLight = (n: { L?: boolean }) => n.L === true;

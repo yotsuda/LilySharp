@@ -219,7 +219,7 @@ public class MixBlockTests
     // The playback's answer (lilysharp/playback): what the editor mixes by
     // ================================================================================
 
-    private static LilySharp.Lsp.PlaybackResponse Playback(string doc, string? score, string? mix = null)
+    private static LilySharp.Core.Playback.PlaybackResponse Playback(string doc, string? score, string? mix = null)
     {
         var server = new LilySharp.Lsp.LilySharpLanguageServer(System.IO.Stream.Null, System.IO.Stream.Null);
         var uri = new Uri("file:///mix.lys");

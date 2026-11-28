@@ -24,6 +24,7 @@ using LilySharp.Lsp;
 using LilySharp.Lsp.Protocol;
 using Xunit;
 using DiagnosticSeverity = LilySharp.Core.Syntax.DiagnosticSeverity;
+using LilySharp.Core.Playback;
 
 namespace LilySharp.Tests.Lsp;
 

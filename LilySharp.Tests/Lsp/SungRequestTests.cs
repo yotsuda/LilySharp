@@ -20,6 +20,7 @@ using System.Linq;
 using LilySharp.Lsp;
 using LilySharp.Lsp.Protocol;
 using Xunit;
+using LilySharp.Core.Playback;
 
 namespace LilySharp.Tests.Lsp;
 
