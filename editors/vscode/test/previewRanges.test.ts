@@ -185,6 +185,11 @@ describe('the preview\'s Range panel', () => {
         // (owner's requests 2026-11-17).
         assert.match(html, /practiceBtn\.setAttribute\('aria-expanded', 'true'\);[\s\S]{0,300}applyFolds\(\);/);
         assert.match(html, /folds\[g\.dataset\.fold\] = all \? true : !!foldsKept\[g\.dataset\.fold\];/);
+        // A folded body keeps its width (no height, not seen, not reached): the panel is as wide
+        // folded as opened, and the heads' buttons and faders stay where they are (owner's request
+        // 2026-11-28). display: none would let the panel narrow to its heads.
+        assert.match(html, /\.mixer-panel \.mgroup\.folded > \.mbody \{ height: 0; overflow: hidden; visibility: hidden; \}/);
+        assert.doesNotMatch(html, /\.mgroup\.folded > \.mbody \{[^}]*display: none/);
         assert.match(html, /vscode\.postMessage\(\{ type: 'panelFolds', chart: foldsChart, folds: foldsKept \}\);/);
         assert.match(extension, /postIfChanged\(panel, \{ type: 'panelFolds', chart: uri, folds: panelFoldsFor\(uri\) \}\);/);
         assert.match(extension, /if \(message\.type === 'panelFolds'\) \{\s*if \(typeof message\.chart === 'string'\) \{ keepPanelFolds\(message\.chart, message\.folds\); \}/);

@@ -596,8 +596,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .mixer-panel #recPartsRow { margin-bottom: 4px; }
         .mixer-panel .mbody > .presets { padding-left: 1.5em; margin-top: 6px; }
         .mixer-panel .mbody > .presets .plbl { display: none; }
-        /* Each group folded by its name (§6): the head stays, the body goes. */
-        .mixer-panel .mgroup.folded > .mbody { display: none; }
+        /* Each group folded by its name (§6): the head stays, the body goes — out of sight and out of
+           reach, with no height, but still as wide as it is: the panel keeps one width, and the heads
+           their places, folded or opened (owner's request 2026-11-28: display none let the panel
+           narrow to its heads, and their buttons and faders moved at every fold). */
+        .mixer-panel .mgroup.folded > .mbody { height: 0; overflow: hidden; visibility: hidden; }
         .mixer-panel .mgroup.folded > .mhead { margin-bottom: 0; }
         .mixer-panel button.mfold { border: none; background: transparent; color: inherit; padding: 2px 0; text-align: left; cursor: pointer; font-weight: 600; opacity: 0.85; }
         .mixer-panel button.mfold:hover { opacity: 1; }
