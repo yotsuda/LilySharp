@@ -29,7 +29,7 @@
 import { SynthLink } from './synthLink';
 import {
     BEND_CENTRE, DRUM_CHANNEL, Lines, Lookahead, MAX_CHANNEL, MidiEvent, PlaybackNote, SoundingCursor,
-    channelsOf, countIn, endOf, fromOffset, instrumentsOnly, linesFor, onLines, loopNotes, loopPlace, loopRounds, playBarsWindow, playSpan, playSpanWindow, practiceNotes, programOf, toEvents,
+    channelsOf, countIn, endOf, fromOffset, instrumentsOnly, linesFor, onLines, loopNotes, loopPlace, loopRounds, playBarsWindow, playSpan, playSpanWindow, practiceNotes, underMixSwitches, programOf, toEvents,
     TrackSound, withTrackSounds,
     nextVoiceEntry, soundStart, strikeKey, strikeKeys, voiceBadge, voiceBar, voiceEntryEarly, voiceRound, voiceBarShown, voiceCues, voiceProgress, voiceRowProgress, voiceStillSinging, withVoiceLead,
 } from './playbackCore';
@@ -428,7 +428,7 @@ const api = {
     instrumentsOnly,
     withTrackSounds,
     playSpan,
-    practiceNotes,
+    practiceNotes, underMixSwitches,
     loopNotes,
     loopPlace,
     loopRounds,

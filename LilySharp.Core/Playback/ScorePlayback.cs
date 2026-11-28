@@ -70,6 +70,7 @@ public static class ScorePlayback
                 Volume = r.Value.VolumeDb,
                 Gain = r.Value.VolumeDb is { } db ? LilySharp.Core.Semantics.MixPlan.GainOf(db) : null,
                 Pan = r.Value.Pan,
+                On = r.Value.On,
             })],
         };
     }

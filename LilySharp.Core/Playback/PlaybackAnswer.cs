@@ -120,6 +120,10 @@ public class PlaybackMixLine
     /// <summary>The place between the speakers: -1 left, 0 the middle, 1 right.</summary>
     public double? Pan { get; set; }
     public bool ShouldSerializePan() => Pan != null;
+    /// <summary>The line's switch (<c>Semantics.MixStrip.On</c>): false, <c>off</c> — it does not sound; true, <c>on</c> —
+    /// it does, a part the score does not sound too. Null, neither written: as the score has it.</summary>
+    public bool? On { get; set; }
+    public bool ShouldSerializeOn() => On != null;
 }
 
 /// <summary>The mix a score sounds with, and the mixes the file names (docs/mix-engine-design.md §4).</summary>

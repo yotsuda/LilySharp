@@ -86,7 +86,7 @@ public sealed partial class LilySharpLanguageServer
         // The settings of the row the caret continues: the words back to the row's own line.
         for (int i = words.Count - 1; i >= 0 && words[i].Line == last.Line; i--)
         {
-            if (words[i].Role == MixWordRole.Setting)
+            if (words[i].Role is MixWordRole.Setting or MixWordRole.Switch)
                 set.Add(words[i].Key!);
             if (words[i].Role is MixWordRole.LineName or MixWordRole.LineWord)
                 break;
@@ -146,8 +146,9 @@ public sealed partial class LilySharpLanguageServer
     ];
 
     /// <summary>The settings a row may still take, each re-opening the popup on its values.</summary>
-    private static IEnumerable<CompletionItem> MixSettingItems(IReadOnlySet<string> set)
-        => MixSettingDetails.Where(s => !set.Contains(s.Key)).Select((s, i) => new CompletionItem
+    private static IEnumerable<CompletionItem> MixSettingItems(IReadOnlySet<string> set, MixLine? line = null)
+    {
+        foreach (var item in MixSettingDetails.Where(s => !set.Contains(s.Key)).Select((s, i) => new CompletionItem
         {
             Label = s.Key,
             Kind = CompletionItemKind.Property,
@@ -155,7 +156,22 @@ public sealed partial class LilySharpLanguageServer
             Detail = s.Detail,
             SortText = "0" + i,
             Command = SuggestAgain("Suggest value"),
-        });
+        }))
+            yield return item;
+        // …and its switch, a word with no value: once a row, and not the recording's or the master's.
+        if (set.Contains(MixPlanReader.SwitchKey) || line is not { } of || !MixPlanReader.TakesSwitch(of))
+            yield break;
+        yield return new CompletionItem
+        {
+            Label = MixPlanReader.OffWord, Kind = CompletionItemKind.Property, InsertText = MixPlanReader.OffWord + " ", SortText = "08",
+            Detail = "The line does not sound - its fader and its place are kept",
+        };
+        yield return new CompletionItem
+        {
+            Label = MixPlanReader.OnWord, Kind = CompletionItemKind.Property, InsertText = MixPlanReader.OnWord + " ", SortText = "09",
+            Detail = "The line sounds - also a part the score shown does not sound",
+        };
+    }
 
     private static MixCaret MixCaretAt(string text, int offset)
     {
@@ -177,7 +193,7 @@ public sealed partial class LilySharpLanguageServer
         var root = Document.TreeOf(text).GetRoot();
         var items = new List<CompletionItem>();
         if (caret.Open != null)
-            items.AddRange(MixSettingItems(caret.Set));
+            items.AddRange(MixSettingItems(caret.Set, caret.Open));
 
         void Line(string word, CompletionItemKind kind, string detail)
             => items.Add(new CompletionItem
@@ -194,7 +210,7 @@ public sealed partial class LilySharpLanguageServer
         foreach (string part in parts)
             if (!caret.Written.Contains(new MixLine(MixLineKind.Part, part))
                 // (a part named as a setting or a line's word cannot be a row)
-                && part is not (MixPlanReader.VolumeKey or MixPlanReader.PanKey or MixPlanReader.VoiceWord
+                && part is not (MixPlanReader.VolumeKey or MixPlanReader.PanKey or MixPlanReader.OnWord or MixPlanReader.OffWord or MixPlanReader.VoiceWord
                     or MixPlanReader.ChordsWord or MixPlanReader.RecordingWord or MixPlanReader.MasterWord))
                 Line(part, CompletionItemKind.Reference, "Part — its instrument's line");
         if (parts.Count == 0 && !caret.Written.Contains(new MixLine(MixLineKind.Part, MixPlanReader.UnnamedPart)))
@@ -219,7 +235,7 @@ public sealed partial class LilySharpLanguageServer
         var caret = MixCaretAt(text, offset);
         var parts = MixPlanReader.DeclaredParts(Document.TreeOf(text).GetRoot());
         if (parts.Count == 0)
-            return new CompletionList { Items = [.. MixSettingItems(caret.Set)] };
+            return new CompletionList { Items = [.. MixSettingItems(caret.Set, caret.Open)] };
         return MixNameList(parts.Where(p => !caret.Written.Contains(new MixLine(MixLineKind.Voice, p))),
             "Part — the voice that sings it");
     }
@@ -233,7 +249,7 @@ public sealed partial class LilySharpLanguageServer
         var names = MixNameList(tracks.Where(t => t != MixPlanReader.UnnamedChords
             && !caret.Written.Contains(new MixLine(MixLineKind.Chords, t))), "Chord track — its sound");
         return tracks.Contains(MixPlanReader.UnnamedChords)
-            ? new CompletionList { Items = [.. names.Items, .. MixSettingItems(caret.Set)] }
+            ? new CompletionList { Items = [.. names.Items, .. MixSettingItems(caret.Set, caret.Open)] }
             : names;
     }
 
@@ -425,6 +441,7 @@ public sealed partial class LilySharpLanguageServer
             {
                 MixWordRole.LineWord or MixWordRole.LineName when word.Line is { } line => MixLineHover(line),
                 MixWordRole.Setting => MixSettingHover(word.Key!),
+                MixWordRole.Switch => MixSwitchHover(word),
                 MixWordRole.Value => MixValueHover(word),
                 _ => null,
             };
@@ -487,6 +504,8 @@ public sealed partial class LilySharpLanguageServer
                 sb.Append(' ').Append(MixPlanReader.VolumeKey).Append(' ').Append(MixPlanReader.SpellVolume(db));
             if (row.Value.Pan is { } pan)
                 sb.Append(' ').Append(MixPlanReader.PanKey).Append(' ').Append(MixPlanReader.SpellPan(pan));
+            if (row.Value.On is { } on)
+                sb.Append(' ').Append(MixPlanReader.SpellSwitch(on));
             sb.Append('`');
         }
         return sb.ToString();
@@ -507,6 +526,15 @@ public sealed partial class LilySharpLanguageServer
         MixLineKind.Recording => "**Line** `recording` — the recording that plays beside the file.",
         _ => "**Line** `master` — everything together. Its `volume` is the preview's alone (an exported file sets "
             + "its own level); its `pan` is heard in both.",
+    };
+
+    private static string MixSwitchHover(MixWord word) => word.Value switch
+    {
+        1 => "**on** — the line sounds, in every score that sounds with this mix: also a part the score does not "
+            + "sound (one that is not among its staves), a voice it does not sing, the instrument of a part it only sings.",
+        0 => "**off** — the line does not sound; its `volume` and its `pan` are kept for when it is turned on again. "
+            + "(`volume -60dB` silences a line too, and loses the level it had.)",
+        _ => "**on** / **off** — whether a line sounds: a part's, a chord track's or a voice's. Not this line's.",
     };
 
     private static string MixSettingHover(string key) => key == MixPlanReader.VolumeKey
@@ -548,7 +576,7 @@ public sealed partial class LilySharpLanguageServer
         foreach (var word in MixPlanReader.WordsOf(mix))
             switch (word.Role)
             {
-                case MixWordRole.LineWord or MixWordRole.Setting:
+                case MixWordRole.LineWord or MixWordRole.Setting or MixWordRole.Switch:
                     tokens.Add(new RawToken(word.Span.Start, word.Span.Length, 0));
                     break;
                 case MixWordRole.Value when word.Value != null:

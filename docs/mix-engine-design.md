@@ -153,7 +153,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 
 ### 4.3 オーナー決定（2026-11-28）
 
-1. ミュートは保存しない側（Listen）に置く。
+1. ミュートは保存しない側（Listen）に置く。 ⚠️ **同じ日のうちに改めた＝§4.12**: 行のオン／オフは mix に書く（`on`／`off`）。ソロ・All・Play は Listen のまま。
 2. パンの書き方は `20L` / `20R`（`pan 20L`）。
 3. mix の選択欄はミキサーのパネルの先頭に置く。
 
@@ -293,7 +293,7 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 
 **確かめ**（実物の VS Code・Lab `p1424/vscode-e2e/run2.js`・ページの頼みを拡張の受け口へ直に送る）: 40 段を 15 ms おきに送る → ドラッグ中に 40 回テキストが変わり、どれも前の段より先の値（戻らない）、離した値で終わる・`mixEdited` は 1 回・`mixEditFailed` は 0。**Undo 1 回で全部戻り、Redo 1 回で戻る**。1 段と同じ値で離す（キー操作）→ 書くのは 1 回、その後に打鍵 → Undo は打鍵だけ、次の Undo がフェーダー。フェーダーのドラッグの後にパンのドラッグ → Undo 2 回。書けない段は黙り、離した値が理由を言う。ページのスクリプトエラー 0。網は `mixWriteCore.test.ts`・毒 12 本赤（Lab `p1424/poisons2-ts.ps1`）。⚠️ ページのスライダーを実際に手で引いてはいない（`input`・`pointerup` の配線は網の文字列だけ）＝`MANUAL-CHECKS`。
 
-⚠️ 見つけて残したもの: `set` に**ファイルに無い mix の名前**を渡すと、サーバーは断らずに score 自身の mix へ書く（`run2.js` の 6）。ページは無い名前を送らない（`takeMixInfo` が試聴を解く）ので今は道が無いが、`MixEditor.Set`／`BlockFor` は断るべき。
+（第1425 の訂正: ここに「`set` にファイルに無い mix の名前を渡すと score 自身の mix へ書くのは直すべき」と書いたのは誤り。**決めてあった動き**＝再生が無い名前を score 自身の mix として聴く（`MixPlanReader.Heard`）ので、書く先も同じにしてある。網は `MixEditorTests.AMixChosenToBeHeard_IsTheOneWritten`。）
 
 ### 4.11 mix の volume・pan の上でステップキー（オーナー要望 2026-11-28・第1424）
 
@@ -306,6 +306,32 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - 音は鳴らさない（`StepResult` に音高なし）。書き換えは §4.9 の道でミキサーと再生に届く。
 
 **確かめ**: C# `StepRequestTests`（値の形・端・読めない値・score の中・外れた所）・毒 12 本赤（Lab `p1424/poisons-cs.ps1`）。実物の VS Code（Lab `p1424/vscode-e2e/run3.js`）で、キーに結ばれたコマンド（`stepSemitoneUp`／`Down`・`stepUp`／`Down`）を値の上で呼ぶ → テキストとステータスバーがそのとおり・Undo は 1 押しずつ。キーボードは誰も押していない（`MANUAL-CHECKS`）。README と site のキーの表には未記載（release のときに mix の節と一緒に）。
+
+### 4.12 行のオン／オフも mix に書く＝`on`／`off`（オーナー決定 2026-11-28・第1425）
+
+オーナー「mix {} には、各トラックのオンオフ（ミュート）の状態も保存するようにして」「ミュートだけではなく、score {} に書いていないパートを鳴らすことも記録できないといけない」。§4.3 の 1（ミュートは保存しない）を改めた。文法は 3 案（`on`／`off`・`mute`／`play`・`mute on`／`mute off`）から **`on`／`off`**（オーナー）。
+
+```
+mix stage {
+  melody  volume -3dB  pan 20L
+  bass    volume +2dB  off     // 鳴らさない。volume と pan は残る
+  harmony on                   // 鳴らす。score に段が無いパートでも
+  voice melody  off
+}
+```
+
+- **意味**: `off`＝その行は鳴らない。`on`＝鳴る（その mix で鳴らすどの score でも。score が鳴らさないパート・score が歌わない声・歌うだけのパートの楽器も）。どちらも書いていない行は score のとおり。値の無い語で、行の設定のあいだのどこにでも書ける。part・コード行・voice の行のもの＝`recording` と `master` は取らない（LYS9202・録音のオンはミキサーのボタンと隣のファイルの "silent" が言う・Claude の判断＝要るなら後で足す）。同じ行に 2 つ書けば最後が効く（警告）。`on`・`off` という名前の part は行にできない（`volume`・`pan` と同じ）。
+- **読み**: `MixStrip.On`（`bool?`）・`MixPlanReader`（`MixWordRole.Switch`・`Row.SwitchWord`）。再生の答えの `Mix.Lines[].On`。
+- **鳴らす所は 1 つの読み**（`playbackCore.underMixSwitches`）: mix のスイッチを練習メニューのリスト（`muted`・`extraOn`・`instrumentsOn`・`voicesOff`・`voicesOn`）に重ねる。使うのは 3 か所——プレビューのミキサー（下）、書き出し（`exportPlan`・`singJobs`）、`lysc wav`（`exportPlan` 経由）。
+- **ミキサー**: mix を聴いている間、行のボタン（名前）の押し込みは **mix の言葉そのもの**（`settleSwitches`＝この score の行を「score のとおり」に戻してから mix のスイッチを重ねる。別の score の行は名前で持っているので触らない）。ボタンを押すと mix に書く（`writeSwitches` → `mixEdit` の `switch` → `MixEditor.Switch`）: score のとおりでない状態は `on`／`off`、score のとおりに戻れば語を消す（その語しか無い行は行ごと消す）。Shift+クリック（この行だけ）や As scored のように何行も変わっても**編集は 1 回＝Undo 1 回**。テキストにあって効果の無い語（score にあるパートの `on`）は、別の行のボタンでは消さない。**ソロ・All・Play（グループ）は保存しない**（`eff()` がリストの上に重ねる）。Reset All は mix に触らない（リストを mix の言葉に戻す）。
+- **mix を聴いていない間**（`(Default)`）は今までどおり聴き手のもの。**Save** がフェーダー・パンと一緒に、score のとおりでない行の `on`／`off` を書く（`tempStrips`）。Duplicate は行をそのまま写す。
+- **パネルを開いていなくても効く**: スイッチのある mix を聴く score では、ページがその score の行の一覧を 1 回だけ頼む（`settleMixSwitches`＝`requestParts`。スイッチの無い mix では頼まない＝今までどおり）。届くまでの間に Play を押すと、その間だけスイッチ抜きで鳴りうる（届いた時点で鳴らし直す）。
+- **書き出しとページの受け渡し**: ページは `practiceState.mixSwitched` で「リストはもう mix どおり」と言う＝書き出しは重ね直さない（ソロで鳴らしている行を mix の `off` が消さないように）。ページが無い書き出しと `lysc wav` は `exportPlan` が重ねる。
+- **エディタ**: 補完（行の設定のあとに `off`・`on`、1 行に 1 回、master と recording には出さない）・ホバー・色（キーワード・TextMate の規則も）・**ステップキー**（`on`／`off` の上で Ctrl+Shift+↑↓ でも PgUp／PgDn でも反対の語に＝オーナー要望「pgup/pgdn が活用できる箇所には、それも」）。
+
+**確かめ**: C# `MixSwitchTests`（読み・断り・再生の答え・`Switch` の書く／消す／行ごと消す／複数行／CRLF／score の中の上書き・Save と Duplicate）・`StepRequestTests`・`MixEditorWordsTests`。TS `mixSwitch.test.ts`（`underMixSwitches`・`exportPlan`・ページの `settleSwitches`／`writeSwitches`／`tempStrips` を本物の関数で）。実物の VS Code（Lab `p1425/vscode-e2e`・14 項目）: スイッチがページに届く・パネルを開かずに一覧を 1 回頼む・ページのリストが mix どおり（bass が muted・extra が extraOn・`mixSwitched`）・`switch` が 4 行を 1 回の編集で書き Undo 1 回で戻る・テキストで `off` → `on` と書き換えるとリストが付いて来る（一覧は頼み直さない）・master は断る・ページのスクリプトエラー 0。
+
+**未**: 耳（鳴る・鳴らない）は誰も聴いていない。ミキサーのボタンを手で押した人はいない（`MANUAL-CHECKS`）。`lysc wav` の声（`--singer`）は mix の `voice … on／off` を見ない（楽器の行は見る）。歌い手の行が 2 本あるパート（`part#2`）は行が 1 つなので、先頭の声の状態が書かれる。README・site は未記載。
 
 ## 5. プラグイン（VST3・CLAP）
 

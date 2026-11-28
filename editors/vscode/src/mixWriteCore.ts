@@ -28,8 +28,8 @@ export interface MixWrite {
     strips?: unknown; live?: boolean;
 }
 
-/** Whether a write sets a line's value (the page's `set`; `use` and `save` are the buttons'). */
-function sets(w: MixWrite): boolean { return w.action !== 'use' && w.action !== 'save'; }
+/** Whether a write sets a line's value (the page's `set`; `use`, `save` and `switch` are the buttons'). */
+function sets(w: MixWrite): boolean { return w.action !== 'use' && w.action !== 'save' && w.action !== 'switch'; }
 
 /** Whether two writes set the same number: the same line of the same mix, its volume or its pan. */
 export function sameMixNumber(a: MixWrite, b: MixWrite): boolean {

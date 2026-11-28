@@ -851,7 +851,7 @@ describe('the mixer\'s All pressed in', () => {
         const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
         assert.match(html, /document\.getElementById\('scoreAllBtn'\)\.addEventListener\('click', \(\) => \{\s*scoreAll = !scoreAll;\s*refreshMixer\(\);/);
         assert.match(html, /document\.getElementById\('recAllBtn'\)\.addEventListener\('click', \(\) => \{\s*recAllOn = !recAllOn;\s*applyRecParts\(\);/);
-        assert.match(html, /if \(scoreAll\) \{ scoreAll = false; flip\(\); refreshMixer\(\);/);
+        assert.match(html, /if \(scoreAll\) \{ scoreAll = false; flip\(\); writeSwitches\(\); refreshMixer\(\);/);
         assert.match(html, /const mute = \(e\) => \{\s*recAllOn = false;/);
         assert.match(html, /all\.setAttribute\('aria-pressed', String\(scoreAll\)\);/);
     });
@@ -860,7 +860,7 @@ describe('the mixer\'s All pressed in', () => {
     // line of this score off (another score's kept), this one on.
     it('keeps a line alone on Shift+click, the score\'s and the recording\'s, and says so on the button', () => {
         const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
-        assert.match(html, /if \(e && e\.shiftKey\) \{ scoreAll = false; noLineOn\(\); flip\(\); refreshMixer\(\);/);
+        assert.match(html, /if \(e && e\.shiftKey\) \{ scoreAll = false; noLineOn\(\); flip\(\); writeSwitches\(\); refreshMixer\(\);/);
         assert.doesNotMatch(html, /e && e\.altKey/);
         assert.match(html, /const ONLY_THIS_HINT = 'Shift\+click: only this one \(the others off\)';/);
         // (a Shift+press selects no text: both kinds of line)

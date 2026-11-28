@@ -147,14 +147,19 @@ public class MixEditorWordsTests
     [Fact]
     public void AfterALine_ItsSettingsComeFirst_ThenTheLinesNotWrittenYet()
     {
-        Assert.Equal(["volume", "pan", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["volume", "pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
             Offered("mix m { melody ‸ }\n" + Body + Score));
-        Assert.Equal(["pan", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
             Offered("mix m { melody volume -3dB ‸ }\n" + Body + Score));
+        // Its switch once (owner's decision 2026-11-28), and not the master's or the recording's.
+        Assert.Equal(["volume", "pan", "bass", "chords", "voice", "recording", "master"],
+            Offered("mix m { melody off ‸ }\n" + Body + Score));
+        Assert.Equal(["volume", "pan", "melody", "bass", "chords", "voice", "recording"],
+            Offered("mix m { master ‸ }\n" + Body + Score));
         Assert.Equal(["bass", "chords", "voice", "recording"],
             Offered("mix m { melody volume -3dB pan 20L  master volume 0dB pan C ‸ }\n" + Body + Score));
         // A row further down is the same row's: a mix is cut by its words, not by its lines.
-        Assert.Equal(["pan", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
             Offered("mix m {\n  melody volume -3dB\n  ‸\n}\n" + Body + Score));
         // The named track and the part a voice sings are lines like a part.
         Assert.Equal("volume", Offered("mix m { chords harmony ‸ }\n" + Body + Score)[0]);
@@ -168,10 +173,10 @@ public class MixEditorWordsTests
         Assert.Equal(["bass"], Offered("mix m { voice melody volume 0dB  voice ‸ }\n" + Body + Score));
         Assert.Equal(["harmony"], Offered("mix m { chords ‸ }\n" + Body + Score));
         // The unnamed track's row is `chords` alone: its settings follow the word.
-        Assert.Equal(["volume", "pan"],
+        Assert.Equal(["volume", "pan", "off", "on"],
             Offered("mix m { chords ‸ }\nchords { section A { C | } }\nsection A { c'1 | }\nform { A }\n"));
         // …and the unnamed part's voice is `voice` alone.
-        Assert.Equal(["volume", "pan"],
+        Assert.Equal(["volume", "pan", "off", "on"],
             Offered("mix m { voice ‸ }\nlyrics { section A { la } }\nsection A { c'1 | }\nform { A }\n"));
     }
 

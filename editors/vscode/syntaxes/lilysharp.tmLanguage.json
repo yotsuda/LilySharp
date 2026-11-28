@@ -547,7 +547,7 @@
                 {
                     "comment": "A setting still gets its colour while the writer has typed it and not yet its value.",
                     "name": "keyword.other.layout-key.lilysharp",
-                    "match": "(?<![^\\s{}])(volume|pan)(?![^\\s{}])"
+                    "match": "(?<![^\\s{}])(volume|pan|on|off)(?![^\\s{}])"
                 },
                 {
                     "comment": "The lines that are words of the language; a part's name is the writer's.",

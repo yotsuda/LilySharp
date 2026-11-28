@@ -112,7 +112,7 @@ function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; 
  * is let go at is written, or refused aloud, as ever).
  */
 async function writeMix(panel: vscode.WebviewPanel, uri: string, message: MixWrite, state: { dragOpen: boolean }): Promise<void> {
-    const action = message.action === 'use' || message.action === 'save' ? message.action : 'set';
+    const action = message.action === 'use' || message.action === 'save' || message.action === 'switch' ? message.action : 'set';
     const live = action === 'set' && message.live === true;
     const fail = (error: string) => { if (!live) { void panel.webview.postMessage({ type: 'mixEditFailed', error }); } };
     const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
@@ -127,7 +127,8 @@ async function writeMix(panel: vscode.WebviewPanel, uri: string, message: MixWri
                 mixName: typeof message.mixName === 'string' ? message.mixName : null,
                 action,
                 // (Save, with no mix heard: the faders as the page holds them)
-                strips: action === 'save' && Array.isArray(message.strips) ? message.strips : null,
+                // (…and the lines a button turned on or off: switch)
+                strips: (action === 'save' || action === 'switch') && Array.isArray(message.strips) ? message.strips : null,
                 kind: message.kind ?? '', track: message.track || null,
                 volume: typeof message.volume === 'number' ? message.volume : null,
                 pan: typeof message.pan === 'number' ? message.pan : null,

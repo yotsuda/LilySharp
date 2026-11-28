@@ -533,9 +533,11 @@ public class MixEditParams
     /// <c>(Default)</c> the item is taken away);
     /// <c>save</c>, a mix of a name the server chooses holding what is heard now — a named mix
     /// copied (the mixer's "Duplicate"), or, with none heard, <see cref="Strips"/> written and
-    /// the score made to name it (its "Save").</summary>
+    /// the score made to name it (its "Save"); <c>switch</c>, the lines of <see cref="Strips"/>
+    /// turned on or off (<see cref="MixEditStrip.On"/>; null takes the line's word away).</summary>
     public string? Action { get; set; }
-    /// <summary>The faders as the listener left them, for a <c>save</c> with no mix heard.</summary>
+    /// <summary>The faders as the listener left them, for a <c>save</c> with no mix heard; the
+    /// lines a <c>switch</c> turns on or off.</summary>
     public MixEditStrip[]? Strips { get; set; }
     /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
     public string Kind { get; set; } = "";
@@ -578,6 +580,9 @@ public class MixEditStrip
     public string? Track { get; set; }
     public double? Volume { get; set; }
     public double? Pan { get; set; }
+    /// <summary>The line on (true) or off (false); null: neither is written — and, of a <c>switch</c>,
+    /// the word the line has is taken away.</summary>
+    public bool? On { get; set; }
 }
 
 /// <summary>Parameters for the lilysharp/ranges request: the document and the score shown, as

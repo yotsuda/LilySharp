@@ -98,7 +98,13 @@ export function levelOf(levels: Readonly<Record<string, number>> | undefined, na
 
 /** What the file's mix sets of one line: its gain (1 as written, 0 silent) and its place between
  *  the speakers (−1 left, 0 the middle, 1 right). One not set is absent. */
-export interface MixLine { gain?: number; pan?: number }
+export interface MixLine {
+    gain?: number; pan?: number;
+    /** The line's switch (`on` / `off`, owner's decision 2026-11-28): false — it does not sound,
+     *  its level and place kept; true — it does, a part the score does not sound too. Absent: as
+     *  the score has it. */
+    on?: boolean;
+}
 
 /** The file's mix as the page and the exports apply it (mixLevels): the instruments' lines by
  *  track name (PlaybackResponse.Parts — a chord track's is `NAME (chords)`), the voices by the
@@ -113,7 +119,7 @@ export interface MixLevels {
 /** The mix as the server answers it (LilySharp.Core.Playback.PlaybackMix). */
 export interface PlaybackMix {
     Name?: string | null; Own?: string | null; Names?: readonly string[] | null;
-    Lines?: readonly { Kind: string; Name?: string | null; Track?: string | null; Volume?: number | null; Gain?: number | null; Pan?: number | null }[] | null;
+    Lines?: readonly { Kind: string; Name?: string | null; Track?: string | null; Volume?: number | null; Gain?: number | null; Pan?: number | null; On?: boolean | null }[] | null;
 }
 
 /** The server's mix by line (MixLevels); null when it sets nothing — no `mix` in the file, or
@@ -125,7 +131,8 @@ export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null
         const line: MixLine = {};
         if (typeof l.Gain === 'number' && Number.isFinite(l.Gain)) { line.gain = Math.max(0, l.Gain); }
         if (typeof l.Pan === 'number' && Number.isFinite(l.Pan)) { line.pan = Math.max(-1, Math.min(1, l.Pan)); }
-        if (line.gain === undefined && line.pan === undefined) { continue; }
+        if (typeof l.On === 'boolean') { line.on = l.On; }
+        if (line.gain === undefined && line.pan === undefined && line.on === undefined) { continue; }
         if ((l.Kind === 'part' || l.Kind === 'chords') && l.Track) { parts[l.Track] = line; out.parts = parts; }
         else if (l.Kind === 'voice' && l.Track) { voices[l.Track] = line; out.voices = voices; }
         else if (l.Kind === 'recording') { out.recording = line; }
@@ -137,10 +144,11 @@ export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null
 /** `mixLevels` read backwards: a mix by line as the server would answer it — the mixer's faders
  *  while no mix is heard (PracticeState.mixNow), for an export that sounds as the preview does. */
 export function mixOfLevels(levels: MixLevels | null | undefined): PlaybackMix {
-    const lines: { Kind: string; Track?: string | null; Gain?: number | null; Pan?: number | null }[] = [];
+    const lines: { Kind: string; Track?: string | null; Gain?: number | null; Pan?: number | null; On?: boolean | null }[] = [];
     const add = (kind: string, track: string | null, line: MixLine | undefined) => {
-        if (line && (typeof line.gain === 'number' || typeof line.pan === 'number')) {
-            lines.push({ Kind: kind, Track: track, Gain: line.gain ?? null, Pan: line.pan ?? null });
+        if (line && (typeof line.gain === 'number' || typeof line.pan === 'number' || typeof line.on === 'boolean')) {
+            lines.push({ Kind: kind, Track: track, Gain: line.gain ?? null, Pan: line.pan ?? null,
+                ...(typeof line.on === 'boolean' ? { On: line.on } : {}) });
         }
     };
     for (const [track, line] of Object.entries(levels?.parts ?? {})) { add('part', track, line); }
@@ -169,6 +177,42 @@ export function voiceMix(mix: MixLevels | null | undefined, key: string): MixLin
     if (!voices) { return undefined; }
     const hash = key.indexOf('#');
     return voices[key] ?? (hash > 0 ? voices[key.slice(0, hash)] : undefined);
+}
+
+/** A sung voice of the file as the switches need it: its key (singerCore.sungKey) and whether
+ *  the score shown sings it itself. */
+export interface SwitchedVoice { key: string; inScore: boolean }
+
+/**
+ * The practice menu's lists with a mix's switches laid on them (owner's decision 2026-11-28:
+ * a line's on / off is kept in the mix, a part the score does not sound turned on too) — ONE
+ * reading for the preview's mixer (whose buttons then show the mix's word), the exports and
+ * `lysc wav`:
+ * - a line `off`: its part is muted (and not among the parts turned on); its voice is off;
+ * - a line `on`: its part is not muted, and sounds where the score leaves it out (`extra`) or
+ *   only sings it (the instrument beside the voice); its voice sings, also one the score does not.
+ * A line with no switch is left as the lists have it. A voice's row is its part's (voiceMix).
+ */
+export function underMixSwitches<T extends Practice>(practice: T, mix: MixLevels | null | undefined,
+    extra: readonly string[] | null = null, voices: readonly SwitchedVoice[] | null = null): T {
+    const without = (names: readonly string[] | undefined, name: string) => (names ?? []).filter(n => n !== name);
+    const withOne = (names: readonly string[] | undefined, name: string) => (names ?? []).includes(name) ? [...(names ?? [])] : [...(names ?? []), name];
+    let out: T = practice;
+    for (const [name, line] of Object.entries(mix?.parts ?? {})) {
+        if (typeof line.on !== 'boolean') { continue; }
+        out = line.on
+            ? { ...out, muted: without(out.muted, name), instrumentsOn: withOne(out.instrumentsOn, name),
+                extraOn: (extra ?? []).includes(name) ? withOne(out.extraOn, name) : out.extraOn }
+            : { ...out, muted: withOne(out.muted, name), instrumentsOn: without(out.instrumentsOn, name), extraOn: without(out.extraOn, name) };
+    }
+    for (const voice of voices ?? []) {
+        const on = voiceMix(mix, voice.key)?.on;
+        if (typeof on !== 'boolean') { continue; }
+        out = on
+            ? { ...out, voicesOff: without(out.voicesOff, voice.key), voicesOn: voice.inScore ? out.voicesOn : withOne(out.voicesOn, voice.key) }
+            : { ...out, voicesOff: withOne(out.voicesOff, voice.key), voicesOn: without(out.voicesOn, voice.key) };
+    }
+    return out;
 }
 
 /**
@@ -783,6 +827,10 @@ export interface PracticeState extends Practice {
      *  decision 2026-11-28). An export of the score shown sounds with them (mixOfLevels). Null or
      *  absent while a named mix is heard — its rows are the text's. */
     mixNow?: MixLevels | null;
+    /** The lists above are a page's that hears the file's mix: its lines' on / off are the mix's
+     *  switches already (underMixSwitches), with the listener's solo, All and Play over them —
+     *  an export does not lay the switches on again. */
+    mixSwitched?: boolean;
     /** The recording beside the chart, while it sounds with the score (on and loaded; the
      *  practice menu's Recording line, docs/recording-design.md §1 7): the bars placed in it, how
      *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the
@@ -826,7 +874,11 @@ export function exportPlan(notes: readonly PlaybackNote[], parts: readonly strin
     if (!practice && !mix) { return { notes: silentExtra, lead: 0 }; }
     // The file's mix (`mix`: the exported text's own, as the server read it) under the menu — or,
     // with no preview open, under a menu that changes nothing.
-    const menu: PracticeState = practice ?? { speed: 1, muted: [], click: false, countIn: false };
+    const asked: PracticeState = practice ?? { speed: 1, muted: [], click: false, countIn: false };
+    // The mix's switches (a part off, a part the score leaves out on): laid on the menu — unless
+    // the menu is a page's that hears this mix, whose lists are the mix's already (mixSwitched;
+    // its solo and its All stand over them and must not be undone here).
+    const menu = mix && !asked.mixSwitched ? underMixSwitches(asked, mix, extra) : asked;
     const under: PracticeState = mix ? { ...menu, mix } : menu;
     // On lines: a file is rendered by the synth of our own, where a fader is its line's gain.
     const played = practiceNotes(notes, parts, beats, under, extra, false, true);

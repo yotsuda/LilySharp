@@ -4946,6 +4946,90 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function settleMix() {
             rawMix = mixless() ? tempMix : (serverMix || {});
             if (audioCtx) applyLevels();
+            settleMixSwitches();
+        }
+        /** …and its lines' on and off, which are the mix's too (settleSwitches). They are told by
+         *  the panel's list: a mix that says any is asked for it once a score, the panel open or not. */
+        function settleMixSwitches() {
+            if (!mixless() && mixSaysSwitch(rawMix) && partsKey !== lastScoreKey && lastScoreKey !== null) requestParts();
+            if (settleSwitches()) {
+                for (const refresh of partRefreshers) refresh();
+                showMixerHead();
+                postPracticeState();
+                if (playClock && playingNow()) setTimeout(() => practiceChanged(practice.speed), 0);
+            }
+        }
+        // ---- A line's on / off is the mix's, as its fader is (owner's decision 2026-11-28: "mix {}
+        // には、各トラックのオンオフの状態も保存 … score {} に書いていないパートを鳴らすことも"):
+        // a row's "off" silences its line, "on" sounds it — a part the score leaves out too. While
+        // a mix is heard the practice lists (muted, extraOn, instrumentsOn, voicesOff, voicesOn)
+        // ARE what it says — as scored where it says nothing — and a line's button writes its word
+        // into the mix (writeSwitches). With none heard they are the listener's own, as ever, and
+        // Save writes them (tempStrips). Solo, All and Play stay the listener's: eff() lays them
+        // over the lists.
+        var menuVoicesInScore = new Set();
+        function mixSaysSwitch(mix) {
+            const any = group => Object.keys(group || {}).some(k => typeof group[k].on === 'boolean');
+            return !!mix && (any(mix.parts) || any(mix.voices));
+        }
+        /** The lines the panel lists: each as the score has it (def) and as it stands now (on). A
+         *  part's singer lines share its row ("voice PART"): the first says. */
+        function switchLines() {
+            const m = lastPartsMessage;
+            if (!m) return [];
+            const sungOnly = new Set(m.sungOnly || []), out = [], seen = new Set();
+            for (const name of m.parts || []) {
+                out.push(sungOnly.has(name)
+                    ? { kind: 'part', track: name, def: false, on: practice.instrumentsOn.includes(name) }
+                    : { kind: 'part', track: name, def: true, on: !practice.muted.includes(name) });
+            }
+            for (const name of m.extra || []) out.push({ kind: 'part', track: name, def: false, on: practice.extraOn.includes(name) });
+            for (const key of m.voices || []) {
+                const track = voiceTrack(key);
+                if (seen.has(track)) continue;
+                seen.add(track);
+                const inScore = menuVoicesInScore.has(key);
+                out.push({ kind: 'voice', track: track, def: inScore, on: inScore ? !practice.voicesOff.includes(key) : practice.voicesOn.includes(key) });
+            }
+            return out;
+        }
+        /** The lists as the mix heard says them: this score's lines as scored (another score's are
+         *  kept: the lists are by name), then the mix's switches. True when they changed. */
+        function settleSwitches() {
+            const m = lastPartsMessage;
+            if (mixless() || !m || partsKey !== lastScoreKey || !window.LysSynth || !window.LysSynth.underMixSwitches) return false;
+            const mine = new Set((m.parts || []).concat(m.extra || [])), myVoices = new Set(m.voices || []);
+            const lists = () => JSON.stringify([practice.muted, practice.extraOn, practice.instrumentsOn, practice.voicesOff, practice.voicesOn]);
+            const was = lists();
+            const s = window.LysSynth.underMixSwitches({
+                speed: practice.speed, click: practice.click,
+                muted: practice.muted.filter(n => !mine.has(n)), extraOn: practice.extraOn.filter(n => !mine.has(n)),
+                instrumentsOn: practice.instrumentsOn.filter(n => !mine.has(n)),
+                voicesOff: practice.voicesOff.filter(k => !myVoices.has(k)), voicesOn: practice.voicesOn.filter(k => !myVoices.has(k)),
+            }, rawMix, m.extra || [], (m.voices || []).map(k => ({ key: k, inScore: menuVoicesInScore.has(k) })));
+            // (the instrument beside a voice is a sung-only part's: "on" of a part the score plays turns nothing else on)
+            const sungOnly = new Set(m.sungOnly || []);
+            practice.muted = s.muted.slice(); practice.extraOn = (s.extraOn || []).slice();
+            practice.instrumentsOn = (s.instrumentsOn || []).filter(n => !mine.has(n) || sungOnly.has(n));
+            practice.voicesOff = (s.voicesOff || []).slice(); practice.voicesOn = (s.voicesOn || []).slice();
+            return lists() !== was;
+        }
+        /** A line's button pressed while a mix is heard: every line that stands other than the mix
+         *  says is written into it — "on" or "off", or the word taken away where the line is as
+         *  the score has it again — as one edit (a Shift+click that leaves one line on: one Undo). */
+        function writeSwitches() {
+            if (mixless()) return;
+            const strips = [];
+            for (const l of switchLines()) {
+                const slot = mixSlot(l.kind, l.track, false);
+                const said = slot && typeof slot.on === 'boolean' ? slot.on : null;
+                if (l.on === (said === null ? l.def : said)) continue;
+                const word = l.on === l.def ? null : l.on;
+                const s = mixSlot(l.kind, l.track, true);
+                if (word === null) delete s.on; else s.on = word;
+                strips.push({ kind: l.kind, track: l.track, on: word });
+            }
+            if (strips.length > 0) vscode.postMessage({ type: 'mixEdit', action: 'switch', strips: strips, mixName: mixChoice });
         }
         /** tempMix as the rows Save writes: each line a fader or a pan was moved on. */
         function tempStrips() {
@@ -4960,9 +5044,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             for (const t of Object.keys(tempMix.voices || {})) add('voice', t, tempMix.voices[t]);
             add('recording', null, tempMix.recording);
             add('master', null, tempMix.master);
+            // …and each line turned on or off, where it is not as the score has it (the listener's
+            // lists, while no mix is heard: Save keeps them as the mix's "on" / "off").
+            for (const l of switchLines()) {
+                if (l.on === l.def) continue;
+                const at = out.find(s => s.kind === l.kind && s.track === l.track);
+                if (at) at.on = l.on; else out.push({ kind: l.kind, track: l.track, volume: null, pan: null, on: l.on });
+            }
             return out;
         }
-        function tempMixMoved() { return tempStrips().length > 0; }
+        function tempMixMoved() { return tempStrips().some(s => s.volume !== null || s.pan !== null); }
         // ---- The mixer's faders and pans ARE the mix (owner's design 2026-11-28, §4.2): moved, a
         // line sounds so at once (the value goes into rawMix here, ahead of the text), and let go it
         // is written into the file's mix block (mixEdit: the extension asks the server for the edit).
@@ -5119,6 +5210,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             btn.title = none
                 ? 'Write the faders and pans as a mix of a new name (mix1, mix2, …), and make the score shown sound with it'
                 : 'Write a copy of this mix under a new name and choose it — to change without touching this one; the score still sounds with its own';
+            // (Save keeps the lines turned on or off too — the faders, the pans and these)
+            if (none) btn.title += '. The lines turned on or off are kept in it too';
         }
         /** The mix group: the list (the score's own marked), the trial's note and its button, and
          *  every strip at the mix's values. */
@@ -5254,6 +5347,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 instrumentsOn: e.instrumentsOn.slice(),
                 levels: Object.assign({}, e.levels), voiceLevels: Object.assign({}, e.voiceLevels),
                 mixName: mixChoice,     // (the mix heard in place of the score's own: the exports sound it too)
+                mixSwitched: !mixless(),    // (…whose lines' on and off are in the lists above already: settleSwitches)
                 mixNow: mixless() && tempMixMoved() ? JSON.parse(JSON.stringify(tempMix)) : null,   // (…and, with none heard, the strips as they stand)
                 recording: along || timesOnly ? { bars: recording.bars.map(b => ({ start: b.start, end: b.end })), sound: recSound(), level: along ? recLevel() : 0,
                     ...(timesOnly ? { silent: true } : {}) } : null } });
@@ -5471,10 +5565,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // Shift+click: this line alone — every line of the score's group off, then this one on
                 // (owner's decision 2026-11-20: the choice made again from nothing, in one click,
                 // never silent on the way). All, pressed in, goes out as with a plain click.
+                // (with a mix heard the line's on / off is the mix's: written — writeSwitches)
                 const mute = (e) => {
-                    if (e && e.shiftKey) { scoreAll = false; noLineOn(); flip(); refreshMixer(); practiceChanged(practice.speed); return; }
-                    if (scoreAll) { scoreAll = false; flip(); refreshMixer(); practiceChanged(practice.speed); return; }
-                    flip(); paint(); showPractice(); practiceChanged(practice.speed);
+                    if (e && e.shiftKey) { scoreAll = false; noLineOn(); flip(); writeSwitches(); refreshMixer(); practiceChanged(practice.speed); return; }
+                    if (scoreAll) { scoreAll = false; flip(); writeSwitches(); refreshMixer(); practiceChanged(practice.speed); return; }
+                    flip(); writeSwitches(); paint(); showPractice(); practiceChanged(practice.speed);
                 };
                 b.addEventListener('click', mute);
                 noShiftSelect(b);
@@ -5535,6 +5630,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const voiceLabels = message.voiceLabels || {};
             const voiceTitles = message.voiceTitles || {};
             menuVoiceKeys = voices;
+            menuVoicesInScore = inScore;
             menuVoiceNames = voiceLabels;
             const voiceLabel = name => voiceLabels[name] || name;
             const voiceTitle = name => voiceTitles[name] || voiceLabel(name);
@@ -6189,6 +6285,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             scoreOn = true;
             scoreAll = false;
             practice.muted = []; practice.extraOn = []; practice.voicesOff = []; practice.voicesOn = []; practice.instrumentsOn = [];
+            writeSwitches();    // (with a mix heard, its lines' on and off go from the text: as scored)
             for (const refresh of partRefreshers) refresh();
             showMixerHead();
             practiceChanged(practice.speed);
@@ -6216,7 +6313,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // (the strips moved with no mix heard are the listener's too: back to as written. A
             // named mix's rows are the text's, and stay.)
             for (const k of Object.keys(tempMix)) delete tempMix[k];
-            if (mixless()) { settleMix(); showMix(); }
+            // (…its lines' on and off too: the lists cleared above are the mix's again)
+            if (mixless()) { settleMix(); showMix(); } else settleSwitches();
             delete recLevels.Recording;     // (the recording's fader: §1 7)
             for (const k of Object.keys(recPartLevels)) delete recPartLevels[k];   // (its parts': §8)
             scoreLevel = 1;                 // (the score group's: §5)
@@ -6674,7 +6772,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             : 'Mix: written as ' + message.name + (mixInfo.own === message.name ? '' : ' — chosen, the score still sounds with its own'), 5000);
                     }
                     if (message.action === 'use') mixChoice = null;
-                    if (message.action !== 'set') mixChosen();
+                    if (message.action !== 'set' && message.action !== 'switch') mixChosen();
                     break;
                 // …or not written (a mix in an included file, a block not closed): said, and the
                 // strips go back to what the text says.

@@ -3208,6 +3208,25 @@ public class StepRequestTests
         Assert.Empty(SaidOf(InScore("melody volume +1dB pan 5L")));
     }
 
+    /// <summary>A row's <c>on</c> / <c>off</c> (owner's decision 2026-11-28) is the other word on
+    /// either pair and in either direction (owner's request the same day: PageUp / PageDown too,
+    /// wherever they can do something).</summary>
+    [Theory]
+    [InlineData("bass volume -3dB o‸ff", +1, true, "bass volume -3dB on")]
+    [InlineData("bass volume -3dB o‸ff", -1, true, "bass volume -3dB on")]
+    [InlineData("bass ‸on pan 20L", +1, false, "bass off pan 20L")]
+    [InlineData("bass on‸ pan 20L", -1, false, "bass off pan 20L")]
+    [InlineData("voice melody «off»", +1, false, "voice melody on")]
+    public void OnAMixRowsSwitch_EitherPairTurnsItOver(string marked, int direction, bool semitone, string after)
+    {
+        var (response, stepped) = Step(Mixed(marked), direction, semitone: semitone);
+        Assert.False(response.Fallback, response.Error);
+        Assert.Equal(Mixed(after), stepped);
+        Assert.Single(response.Edits);
+        Assert.EndsWith(after.Contains(" on") ? "off -> on" : "on -> off", response.Message);
+        Assert.Empty(SaidOf(stepped));
+    }
+
     [Fact]
     public void OffAMixRowsVolumeAndPan_TheKeysAreAsBefore()
     {

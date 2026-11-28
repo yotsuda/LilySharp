@@ -108,7 +108,7 @@ public static class MixEditor
             if (rows.Count > 0)
                 edits.Add(new Edit(rows[^1].End, rows[^1].End, " " + Settings(pending)));
             else
-                edits.Add(NewRow(text, block, close, Row(line, pending)));
+                edits.Add(NewRow(text, block, close, [Row(line, pending)]));
         }
         edits.Sort((a, b) => a.Start.CompareTo(b.Start));
         return new Result(edits);
@@ -228,10 +228,116 @@ public static class MixEditor
             yield return (MixPlanReader.VolumeKey, MixPlanReader.SpellVolume(db));
         if (strip.Pan is { } pan)
             yield return (MixPlanReader.PanKey, MixPlanReader.SpellPan(pan));
+        if (strip.On is { } on)
+            yield return (MixPlanReader.SpellSwitch(on), "");
     }
 
+    /// <summary>Where a row writes the setting <paramref name="key"/>, or null.</summary>
+    private static TextSpan? Written(MixPlanReader.Row row, string key) =>
+        key == MixPlanReader.VolumeKey ? row.VolumeValue : key == MixPlanReader.PanKey ? row.PanValue : row.SwitchWord;
+
+    /// <summary>
+    /// The edits that turn lines on or off in the mix <paramref name="score"/> is heard with — the
+    /// mixer's buttons (owner's decision 2026-11-28: a line's on / off is the mix's, as its fader
+    /// is). Each of <paramref name="switches"/>: true writes <c>on</c>, false <c>off</c> — in place
+    /// of the word the line's row has, else after the row's last word, else as a row of its own;
+    /// null takes the line's word away (the line is as the score has it again), and with it a row
+    /// that said nothing else. All of them are one edit list: a Shift+click that leaves one line
+    /// on is one step of Undo.
+    /// </summary>
+    public static Result Switch(SyntaxTree tree, RenderSpec? score, string? mixName,
+        IReadOnlyList<KeyValuePair<MixLine, bool?>> switches)
+    {
+        var root = tree.GetRoot();
+        string text = root.ToFullString();
+        var edits = new List<Edit>();
+        var added = new List<(MixDeclarationSyntax Block, SyntaxTokenNode Close, List<string> Rows)>();
+        foreach (var (line, on) in switches)
+        {
+            if (!MixPlanReader.TakesSwitch(line))
+                return new Result([], $"'{line}' takes no on or off.");
+            var block = BlockFor(root, score, mixName, line, MixPlanReader.SwitchKey);
+            if (block == null)
+                return new Result([], NothingToWriteIn);
+            if (block.CloseBraceToken is not { } close)
+                return new Result([], "The mix block is not closed yet: close it with } first.");
+            var rows = MixPlanReader.Rows(block, out _).Where(r => r.Line == line).ToList();
+            var written = rows.Where(r => r.SwitchWord != null).ToList();
+            if (on is not { } to)
+            {
+                foreach (var row in written)
+                    edits.Add(Without(text, row));
+                continue;
+            }
+            string word = MixPlanReader.SpellSwitch(to);
+            if (written.Count > 0)
+            {
+                // (the last one takes effect)
+                var at = written[^1].SwitchWord!.Value;
+                if (text[at.Start..at.End] != word)
+                    edits.Add(new Edit(at.Start, at.End, word));
+            }
+            else if (rows.Count > 0)
+                edits.Add(new Edit(rows[^1].End, rows[^1].End, " " + word));
+            else
+            {
+                int at = added.FindIndex(a => ReferenceEquals(a.Block, block));
+                if (at < 0)
+                {
+                    added.Add((block, close, []));
+                    at = added.Count - 1;
+                }
+                added[at].Rows.Add(line + " " + word);
+            }
+        }
+        foreach (var (block, close, rows) in added)
+            edits.Add(NewRow(text, block, close, rows));
+        edits.Sort((a, b) => a.Start.CompareTo(b.Start));
+        return new Result(edits);
+    }
+
+    /// <summary>The edit that takes a row's switch away: the word and the blanks before it — or,
+    /// of a row that says nothing else, the row whole (its line, when it stands alone on one).</summary>
+    private static Edit Without(string text, MixPlanReader.Row row)
+    {
+        static bool Blank(char c) => c is ' ' or '\t';
+        var word = row.SwitchWord!.Value;
+        if (row.VolumeValue != null || row.PanValue != null)
+        {
+            int from = word.Start;
+            while (from > 0 && Blank(text[from - 1]))
+                from--;
+            return new Edit(from, word.End, "");
+        }
+        int start = row.Start, end = row.End;
+        int lineStart = LineStart(text, start);
+        int eol = end;
+        while (eol < text.Length && Blank(text[eol]))
+            eol++;
+        bool alone = string.IsNullOrWhiteSpace(text[lineStart..start])
+            && (eol >= text.Length || text[eol] is '\n' or '\r');
+        if (alone)
+        {
+            if (eol < text.Length && text[eol] == '\r')
+                eol++;
+            if (eol < text.Length && text[eol] == '\n')
+                eol++;
+            return new Edit(lineStart, eol, "");
+        }
+        // Among other rows on its line: the blanks after it go too; before the closing brace, the
+        // blanks before it in their place, one left.
+        if (eol < text.Length && text[eol] == '}')
+        {
+            while (start > 0 && Blank(text[start - 1]))
+                start--;
+            return new Edit(start, eol, " ");
+        }
+        return new Edit(start, eol, "");
+    }
+
+    // (a switch is a word with no value)
     private static string Settings(IEnumerable<(string Key, string Value)> settings) =>
-        string.Join(" ", settings.Select(s => s.Key + " " + s.Value));
+        string.Join(" ", settings.Select(s => s.Value.Length == 0 ? s.Key : s.Key + " " + s.Value));
 
     private static string Row(MixLine line, IEnumerable<(string Key, string Value)> settings) =>
         line + " " + Settings(settings);
@@ -253,8 +359,7 @@ public static class MixEditor
             if (reference.NameToken == null || !MixPlanReader.TryResolve(root, reference, out var named, out _))
                 return null;
             // What the score's item writes itself is rewritten there.
-            if (reference.IsBlock && MixPlanReader.Rows(reference, out _).Any(r => r.Line == line
-                    && (key == MixPlanReader.VolumeKey ? r.VolumeValue : r.PanValue) != null))
+            if (reference.IsBlock && MixPlanReader.Rows(reference, out _).Any(r => r.Line == line && Written(r, key) != null))
                 return reference;
             return named;
         }
@@ -281,8 +386,8 @@ public static class MixEditor
         return text[lineStart..i];
     }
 
-    /// <summary>A row added to a block: before its closing brace.</summary>
-    private static Edit NewRow(string text, MixDeclarationSyntax block, SyntaxTokenNode close, string row)
+    /// <summary>Rows added to a block: before its closing brace.</summary>
+    private static Edit NewRow(string text, MixDeclarationSyntax block, SyntaxTokenNode close, IReadOnlyList<string> rows)
     {
         int open = block.OpenBraceToken!.Span.End, shut = close.Span.Start;
         var words = block.Words;
@@ -296,12 +401,12 @@ public static class MixEditor
             string indent = words.Count > 0
                 ? IndentOf(text, LineStart(text, words[^1].Span.Start))
                 : IndentOf(text, LineStart(text, block.KeywordToken.Span.Start)) + "  ";
-            return new Edit(braceLine, braceLine, indent + row + NewLineOf(text));
+            return new Edit(braceLine, braceLine, string.Concat(rows.Select(row => indent + row + NewLineOf(text))));
         }
         // On the brace's own line: after what is there, two blanks apart from a row before it.
         bool blankBefore = shut > 0 && char.IsWhiteSpace(text[shut - 1]);
         string lead = words.Count > 0 ? (blankBefore ? "  " : "   ") : (blankBefore ? "" : " ");
-        return new Edit(shut, shut, lead + row + " ");
+        return new Edit(shut, shut, lead + string.Join("  ", rows) + " ");
     }
 
     /// <summary>A block written above the file's first score — or, with none, at its end.</summary>

@@ -72,6 +72,14 @@ public static partial class NoteStepper
                 var word = words[i];
                 if (word.Key == null || start < word.Span.Start || end > word.Span.End)
                     continue;
+                // On a line's switch: the other word, whichever key (on ⇄ off).
+                if (word.Role == MixWordRole.Switch)
+                {
+                    if (word.Value is not { } isOn)
+                        return null;
+                    string to = MixPlanReader.SpellSwitch(isOn == 0);
+                    return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, to)], $"{word.Line} {word.Text} -> {to}", [], 0);
+                }
                 string says = (word.Line is { } line ? line + " " : "") + word.Key;
                 if (word.Role == MixWordRole.Value)
                     return MixValueEdit(word, says, dir, small);

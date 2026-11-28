@@ -1457,14 +1457,22 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
      "a mix has a name"). A named mix no score names is fine: the preview's list and
      'lysc wav --mix NAME' can choose it.
    - A ROW is a line and its settings. Rows are cut by their WORDS, not by lines: a word that is
-     no setting opens the next row - so a part named 'volume' or 'pan' cannot be a row. The
-     unnamed part is 'part', the unnamed chord track 'chords' alone.
+     no setting opens the next row - so a part named 'volume', 'pan', 'on' or 'off' cannot be a
+     row. The unnamed part is 'part', the unnamed chord track 'chords' alone.
    - 'volume' is the line's fader, in dB over the level it is written at: 0dB changes nothing,
      -6dB is half, +6dB (the top) twice, and -60dB (the bottom) is SILENCE. The unit is glued to
      its number and spelled 'dB'. 'pan' is the place between the speakers: 1-100 toward the left
      (L) or the right (R), or C. A setting not written leaves the line as it is.
+   - 'on' and 'off' are a line's SWITCH (owner's decision 2026-11-28), words with no value among
+     a row's settings: 'bass volume +2dB off', 'drums off', 'harmony on'. 'off' - the line does
+     not sound, its volume and pan kept ('volume -60dB' silences a line too, and loses its
+     level). 'on' - it sounds, in every score that sounds with the mix: ALSO a part the score
+     does not sound (one not among its staves), a voice it does not sing, the instrument of a
+     part it only sings. Neither written: as the score has it. They are a part's, a chord
+     track's and a voice's; the recording and the master take none (LYS9202).
    - A mix is shared by the file's scores: a row whose part a score does not sound is nothing
-     there. A row naming NO line of the file is an error (LYS9201).
+     there - unless the row turns the part 'on'. A row naming NO line of the file is an error
+     (LYS9201).
    - 'mix' is no keyword: a part may be named mix ('staff mix' renders it; a bare 'mix' in a
      score is the mix item), and a singer's setting is still spelled 'mix.NAME'. A name stands on
      the word's own line.

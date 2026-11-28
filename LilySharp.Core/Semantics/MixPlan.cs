@@ -66,16 +66,19 @@ public readonly record struct MixLine(MixLineKind Kind, string Name)
 /// is written there (0 dB, the middle).</summary>
 /// <param name="VolumeDb">The fader, in dB (<see cref="MixPlan.MinDb"/> to <see cref="MixPlan.MaxDb"/>).</param>
 /// <param name="Pan">Where the line stands: -1 the left speaker, 0 the middle, 1 the right.</param>
-public readonly record struct MixStrip(double? VolumeDb = null, double? Pan = null)
+/// <param name="On">Whether the line sounds (owner's decision 2026-11-28): <c>off</c> — it does
+/// not, its fader and its place kept; <c>on</c> — it does, a part the score does not sound too.
+/// Null, neither written: as the score has it (its parts sound, the file's others do not).</param>
+public readonly record struct MixStrip(double? VolumeDb = null, double? Pan = null, bool? On = null)
 {
     /// <summary>The line's gain: 1 as written, 0 silent (<see cref="MixPlan.GainOf"/>).</summary>
     public double Gain => MixPlan.GainOf(VolumeDb ?? 0);
 
     /// <summary>This strip with <paramref name="over"/>'s written settings laid on it.</summary>
-    public MixStrip With(MixStrip over) => new(over.VolumeDb ?? VolumeDb, over.Pan ?? Pan);
+    public MixStrip With(MixStrip over) => new(over.VolumeDb ?? VolumeDb, over.Pan ?? Pan, over.On ?? On);
 
     /// <summary>True when nothing is set.</summary>
-    public bool IsEmpty => VolumeDb == null && Pan == null;
+    public bool IsEmpty => VolumeDb == null && Pan == null && On == null;
 }
 
 /// <summary>What a word of a <c>mix { }</c> block is (<see cref="MixPlanReader.WordsOf"/>).</summary>
@@ -91,6 +94,10 @@ public enum MixWordRole
     Setting,
     /// <summary>A setting's value, read or not (<see cref="MixWord.Value"/>).</summary>
     Value,
+    /// <summary>A line's switch, <c>on</c> or <c>off</c> — a word with no value after it
+    /// (<see cref="MixWord.Key"/> is <see cref="MixPlanReader.SwitchKey"/>, <see cref="MixWord.Value"/>
+    /// 1 for on and 0 for off; null on a line that has none, the recording's and the master's).</summary>
+    Switch,
     /// <summary>A word the block has no place for.</summary>
     Other,
 }
@@ -211,8 +218,24 @@ public static class MixPlanReader
     /// <summary>A pan's middle.</summary>
     public const string PanCenter = "C";
 
+    /// <summary>A line's switch (owner's decision 2026-11-28): <c>off</c> — the line does not
+    /// sound; <c>on</c> — it does, also a part the score shown does not sound. Words with no value.</summary>
+    public const string OnWord = "on", OffWord = "off";
+
+    /// <summary>What a switch's <see cref="MixWord.Key"/> says, and a row's set of settings: never
+    /// a word of the text (the words are <see cref="OnWord"/> and <see cref="OffWord"/>).</summary>
+    public const string SwitchKey = "on/off";
+
+    /// <summary>The switch as a row spells it.</summary>
+    public static string SpellSwitch(bool on) => on ? OnWord : OffWord;
+
+    /// <summary>Whether <paramref name="line"/> takes <c>on</c> / <c>off</c>: a part's, a chord
+    /// track's, a voice's. Not the recording's (its own button, and its file's "silent", say) nor
+    /// the master's (always on).</summary>
+    public static bool TakesSwitch(MixLine line) => line.Kind is MixLineKind.Part or MixLineKind.Chords or MixLineKind.Voice;
+
     /// <summary>The settings a row takes.</summary>
-    internal static readonly IReadOnlyList<string> Settings = [VolumeKey, PanKey];
+    internal static readonly IReadOnlyList<string> Settings = [VolumeKey, PanKey, OnWord, OffWord];
 
     /// <summary>Something the block got wrong, with the span to point at.</summary>
     internal readonly record struct Problem(TextSpan Span, string Code, string Message, bool IsError);
@@ -227,6 +250,13 @@ public static class MixPlanReader
 
         /// <summary>Where the row's <c>pan</c> value stands, as <see cref="VolumeValue"/>.</summary>
         public TextSpan? PanValue { get; init; }
+
+        /// <summary>Where the row's <c>on</c> or <c>off</c> stands (the last, when it writes two);
+        /// null when it writes neither.</summary>
+        public TextSpan? SwitchWord { get; init; }
+
+        /// <summary>Where the row's first word starts (<c>voice</c> of <c>voice melody</c>).</summary>
+        public int Start { get; init; }
 
         /// <summary>Where the row's last word ends: a setting added to the row goes here.</summary>
         public int End { get; init; }
@@ -301,6 +331,9 @@ public static class MixPlanReader
         var set = new HashSet<(MixLine, string)>();
 
         static bool IsSetting(string w) => w is VolumeKey or PanKey;
+        static bool IsSwitch(string w) => w is OnWord or OffWord;
+        // (the words a row is made of after its line: none of them can name a line)
+        static bool IsRowWord(string w) => IsSetting(w) || IsSwitch(w);
         static bool IsName(string w) => w.Length > 0 && (char.IsLetter(w[0]) || w[0] == '_');
 
         int i = 0;
@@ -309,6 +342,14 @@ public static class MixPlanReader
             var head = words[i];
             MixLine line;
             TextSpan span = head.Span;
+            if (IsSwitch(head.Text))
+            {
+                found.Add(new Problem(head.Span, DiagnosticCodes.MixRowBadWord,
+                    $"'{head.Text}' has no line before it. A row names its line first: melody {head.Text}.", IsError: true));
+                read?.Add(new MixWord(head.Text, head.Span, MixWordRole.Switch, Key: SwitchKey));
+                i++;
+                continue;
+            }
             if (IsSetting(head.Text))
             {
                 found.Add(new Problem(head.Span, DiagnosticCodes.MixRowBadWord,
@@ -316,7 +357,7 @@ public static class MixPlanReader
                     + $"melody {head.Text} {(head.Text == VolumeKey ? "-3dB" : "20L")}.", IsError: true));
                 read?.Add(new MixWord(head.Text, head.Span, MixWordRole.Setting, Key: head.Text));
                 i++;
-                if (i < words.Count && !IsSetting(words[i].Text) && !IsName(words[i].Text))
+                if (i < words.Count && !IsRowWord(words[i].Text) && !IsName(words[i].Text))
                 {
                     read?.Add(new MixWord(words[i].Text, words[i].Span, MixWordRole.Value, Key: head.Text));
                     i++;    // its value goes with it
@@ -346,7 +387,7 @@ public static class MixPlanReader
                 case VoiceWord or ChordsWord:
                     bool voice = head.Text == VoiceWord;
                     string name = voice ? SyntaxFacts.UnnamedPartName : SyntaxFacts.UnnamedChordsName;
-                    bool named = i < words.Count && IsName(words[i].Text) && !IsSetting(words[i].Text);
+                    bool named = i < words.Count && IsName(words[i].Text) && !IsRowWord(words[i].Text);
                     if (named)
                         name = words[i].Text;
                     line = new MixLine(voice ? MixLineKind.Voice : MixLineKind.Chords, name);
@@ -370,14 +411,38 @@ public static class MixPlanReader
             bool any = false;
             TextSpan? volumeAt = null, panAt = null;
             int rowEnd = words[i - 1].Span.End;
-            while (i < words.Count && IsSetting(words[i].Text))
+            TextSpan? switchAt = null;
+            while (i < words.Count && IsRowWord(words[i].Text))
             {
                 var key = words[i];
                 i++;
                 any = true;
                 rowEnd = key.Span.End;
+                if (IsSwitch(key.Text))
+                {
+                    // A word with no value: the line sounds, or does not.
+                    if (!TakesSwitch(line))
+                    {
+                        found.Add(new Problem(key.Span, DiagnosticCodes.MixRowBadWord,
+                            $"'{line}' takes no '{key.Text}': on and off are a part's, a chord track's or a voice's. "
+                            + (line.Kind == MixLineKind.Recording
+                                ? "The recording is turned on in the preview's mixer."
+                                : "The master is everything together; volume -60dB silences it."), IsError: true));
+                        read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Switch, line, SwitchKey));
+                        continue;
+                    }
+                    switchAt = key.Span;
+                    bool on = key.Text == OnWord;
+                    read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Switch, line, SwitchKey, on ? 1 : 0));
+                    if (!set.Add((line, SwitchKey)))
+                        found.Add(new Problem(key.Span, DiagnosticCodes.DuplicateMixSetting,
+                            $"'{line}' is turned on or off earlier in this block too; only the last one takes effect.",
+                            IsError: false));
+                    strip = strip with { On = on };
+                    continue;
+                }
                 read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Setting, line, key.Text));
-                if (i >= words.Count || IsSetting(words[i].Text))
+                if (i >= words.Count || IsRowWord(words[i].Text))
                 {
                     // (no value: where one would stand)
                     if (key.Text == VolumeKey) volumeAt = new TextSpan(key.Span.End, 0); else panAt = new TextSpan(key.Span.End, 0);
@@ -406,7 +471,7 @@ public static class MixPlanReader
                 found.Add(new Problem(span, DiagnosticCodes.MixRowBadWord,
                     $"The row '{line}' sets nothing. A row is a line and its settings: {line} volume -3dB pan 20L.",
                     IsError: false));
-            rows.Add(new Row(line, span, strip) { VolumeValue = volumeAt, PanValue = panAt, End = rowEnd });
+            rows.Add(new Row(line, span, strip) { VolumeValue = volumeAt, PanValue = panAt, SwitchWord = switchAt, Start = head.Span.Start, End = rowEnd });
         }
         return rows;
     }

@@ -1703,6 +1703,27 @@ A **row** is a line and its settings.
 |---------|-------|
 | `volume` | The fader, in dB over the written level: `0dB` changes nothing, `-6dB` is half, `+6dB` (the top) twice, `-60dB` (the bottom) is silence. Tenths are kept (`-2.5dB`). |
 | `pan` | The place between the speakers: `1L`–`100L` toward the left, `1R`–`100R` toward the right (`100` is that speaker alone), `C` the middle. |
+| `off` | The line does not sound. A word with no value; the line's `volume` and `pan` are kept for when it is turned on again. |
+| `on` | The line sounds — also a part the score does not sound (one that is not among its staves), a voice it does not sing, and the instrument of a part it only sings. |
+
+`on` and `off` are a part's, a chord track's and a voice's (not the recording's or the master's).
+A line with neither is as the score has it: its own parts sound, the file's other parts do not.
+
+```
+part melody { clef treble }
+part bass   { clef bass }
+part guide  { clef treble }
+section A { melody { c'1 | }  bass { c1 | }  guide { e'1 | } }
+form { ~A }
+
+mix practice {
+  melody  volume -3dB
+  bass    off             // muted, with its level kept
+  guide   on              // sounds, though the score has no staff for it
+}
+
+score { mix practice  staff melody  staff bass }
+```
 
 The unit is glued to its number, as a paper length's is (`-3dB`, `20L`). A setting not written
 leaves the line as it is. Rows are cut by their words, not by lines — a word that is no setting
@@ -1733,7 +1754,7 @@ shared by the file's scores: a row whose part a score does not play is nothing t
 row naming no line of the file is an error.
 
 While a score sounds with a mix, the preview's mixer writes these rows — a fader is its
-line's `volume`, the slider beside it its `pan` — and its list tries any other of the file's
+line's `volume`, the slider beside it its `pan`, the line's own button its `on` or `off` — and its list tries any other of the file's
 mixes on the score shown. While it sounds with none, the faders are the listener's own until
 **Save** writes them as a mix of a new name (`mix1`) and names it in the score. `master volume` is
 the preview's alone (an exported file is set to its own level); `master pan` is heard in both.

@@ -363,9 +363,21 @@ public sealed partial class LilySharpLanguageServer
                     var strips = new List<KeyValuePair<LilySharp.Core.Semantics.MixLine, LilySharp.Core.Semantics.MixStrip>>();
                     foreach (var s in @params.Strips ?? [])
                         if (LilySharp.Core.Semantics.MixPlanReader.LineOf(s.Kind, s.Track) is { } of)
-                            strips.Add(new(of, new LilySharp.Core.Semantics.MixStrip(s.Volume, s.Pan)));
+                            strips.Add(new(of, new LilySharp.Core.Semantics.MixStrip(s.Volume, s.Pan, s.On)));
                     result = LilySharp.Core.Editing.MixEditor.Save(tree, shown?.Declaration,
                         shown?.Spec ?? RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, strips);
+                    break;
+                case "switch":
+                    // The mixer's buttons: lines turned on or off (null: as the score has them again).
+                    var switches = new List<KeyValuePair<LilySharp.Core.Semantics.MixLine, bool?>>();
+                    foreach (var s in @params.Strips ?? [])
+                    {
+                        if (LilySharp.Core.Semantics.MixPlanReader.LineOf(s.Kind, s.Track) is not { } switched)
+                            return new MixEditResponse { Error = $"'{s.Kind}' is no line of a mix", Version = doc.Version };
+                        switches.Add(new(switched, s.On));
+                    }
+                    result = LilySharp.Core.Editing.MixEditor.Switch(tree,
+                        RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName), @params.MixName, switches);
                     break;
                 default:
                     if (LilySharp.Core.Semantics.MixPlanReader.LineOf(@params.Kind, @params.Track) is not { } line)

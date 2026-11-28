@@ -30,7 +30,7 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
-import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, soundStart, voiceMix } from './webview/playbackCore';
+import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
@@ -442,7 +442,6 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
     const speed = practice?.speed ?? 1;
     // The part's button is the instrument's (exportPlan drops a muted part's notes); the voice is
     // its own toggle's (session 1164) - so a muted part with its voice on is sung alone.
-    const silentVoices = new Set(practice?.voicesOff ?? []);
     const out: AudioJob[] = [];
     for (const job of jobs) {
         let sung: { Voices?: SungVoiceDto[] | null; PrintedWords?: string[] | null; Error?: string | null };
@@ -455,7 +454,13 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
             continue;
         }
         if (sung.Error) { outputChannel.appendLine(`singer: export: no voices for ${path.basename(job.OutputPath)}: ${sung.Error}`); }        const sungParts = new Set(job.Sung ?? []), playedParts = new Set(job.Played ?? []);
-        const voicesOn = new Set(practice?.voicesOn ?? []);
+        // The mix's switches for the voices and for the sung parts' instruments (underMixSwitches) —
+        // a page that hears the mix has them in its lists already (mixSwitched).
+        const menu: PracticeState = practice?.mixSwitched ? practice
+            : underMixSwitches(practice ?? { speed: 1, muted: [], click: false, countIn: false }, mixLevels(job.Mix), job.Extra ?? null,
+                (sung.Voices ?? []).map(v => ({ key: sungKey(v), inScore: v.InScore !== false })));
+        const silentVoices = new Set(menu.voicesOff ?? []);
+        const voicesOn = new Set(menu.voicesOn ?? []);
         const voices: VoiceTrack[] = [];
         const silenced = new Set<number>();
         const allOffTracks = new Set<number>();     // silenced because the menu switched every voice off: their unsung notes too
@@ -474,7 +479,7 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
             const sings = voice.InScore !== false ? sungParts.has(voice.Part) && !silentVoices.has(key) : voicesOn.has(key) && !silentVoices.has(key);
             // A sung-only part with all its voices switched off and its instrument not turned on: silent, as in Play.
             const allOff = (sung.Voices ?? []).filter(v => v.Part === voice.Part).every(v => silentVoices.has(sungKey(v)));
-            if (allOff && sungParts.has(voice.Part) && !playedParts.has(voice.Part) && !(practice?.instrumentsOn ?? []).includes(voice.Part)) {
+            if (allOff && sungParts.has(voice.Part) && !playedParts.has(voice.Part) && !(menu.instrumentsOn ?? []).includes(voice.Part)) {
                 const off = job.Parts?.indexOf(voice.Part) ?? -1;
                 if (off >= 0) { silenced.add(off); allOffTracks.add(off); }
             }
@@ -495,7 +500,7 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
                 // voice of a played part, sounds both ways.
                 const track = job.Parts?.indexOf(voice.Part) ?? -1;
                 const sungOnly = sungParts.has(voice.Part) && !playedParts.has(voice.Part);
-                if (track >= 0 && sungOnly && !(practice?.instrumentsOn ?? []).includes(voice.Part)) { silenced.add(track); }
+                if (track >= 0 && sungOnly && !(menu.instrumentsOn ?? []).includes(voice.Part)) { silenced.add(track); }
             } catch (e) {
                 const refused = unsingableReason(e);
                 if (refused) { tellUnsingable(key, refused); }
