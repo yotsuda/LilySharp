@@ -1,0 +1,129 @@
+# Lily# Link — DAW 主導の再生（設計メモ）
+
+2026-11-29。オーナーの最終目標（`mix-engine-design.md` §0「DAW 主導の再生」）の本体。前提はオーナー決定:
+**DAW との協業を軸にする／ネイティブの部分は別の拡張／VST3 から作る・開発は REAPER・確かめは Cubase**。
+テンポの地図の渡し方は `daw-tempo-map-design.md`（段 1・4 は実装済み）。
+
+## 1. できるようになること（オーナーと確かめた姿）
+
+- **準備は一度**: VS Code で「DAW に送る」→ DAW のプロジェクトに、パートごとのトラック（各トラックに Link のプラグイン）・
+  テンポの地図・セクションのマーカーが入る。利用者は各トラックの音源を選ぶだけ。DAW の配線を手でさせない
+  （REAPER で音を出すのに画面の操作がいくつも要り、オーナーが「難しい」とスキップした＝`daw-tempo-map-design.md` §7）。
+- **DAW の ▶**: DAW が主導。各トラックの Link が、DAW の再生位置（四分音符）にあるそのパートの音符を、そのトラックの音源へ流す。
+- **VS Code で .lys を直す**: 書き出しも読み込みも無し。止めて押し直せば直したとおり。再生中でも、少し先の音から新しい内容で鳴る。
+- **楽譜が付いて来る**: DAW の再生位置が、プレビューの楽譜とテキストで光る。
+- **歌声**: Cantoria の歌声を Link が音声として DAW のトラックに出す（後の段）。
+- 分担: 音符・歌詞・強弱・アーティキュレーション・テンポ・構成・パートの増減は Lily#。音源・音色・ミックス・エフェクト・録音・最終の書き出しは DAW。
+
+## 2. 部品
+
+```
+ VS Code ───────────────────────────────────────────┐        DAW (REAPER / Cubase)
+ │ Lily# 拡張 ── 言語サーバー（楽譜の計算）          │        ┌──────────────────────────┐
+ │    │ exports の API（§4・約束）                    │        │ トラック: lead            │
+ │ Link 拡張（別の拡張・TS）                         │ local  │   Lily# Link (VST3) ─MIDI─▶ 音源 │
+ │    ・Lily# の API を呼ぶ                          │◀──────▶│ トラック: bass            │
+ │    ・ローカルのサーバー（§5）                     │ socket │   Lily# Link (VST3) ─MIDI─▶ 音源 │
+ │    ・DAW の準備（REAPER のスクリプト・DAWproject）│        └──────────────────────────┘
+ └──────────────────────────────────────────────────┘
+```
+
+- **Lily# 本体**（この repo）: 楽譜を「四分音符の位置の音符」として出す API を約束する（§4）。ネイティブのバイナリは持たない。
+- **Link 拡張**（別の repo・VS Code の拡張・TypeScript）: Lily# の API を呼び、DAW のプラグインとローカルの通信路で話す。DAW の準備
+  （REAPER はスクリプト、Cubase は DAWproject）もここ。プラグインのインストールもここ（VSIX にプラグインの OS ごとのバイナリを同梱）。
+- **Link プラグイン**（同じ別の repo・C++・VST3 SDK 3.8 ＝ MIT）: DAW の各トラックに 1 つ。状態に「どの文書・どの score・どのパート」を持つ。
+  Cantoria・Orecchiante と同じく、Lily# 本体の外で育つ。
+
+## 3. 原則
+
+1. **座標は四分音符の位置（PPQ）**。プラグインは DAW から PPQ をもらう（VST3 の `ProcessContext.projectTimeMusic`）。音符は PPQ で引く
+   ＝DAW のテンポがどうであれ、音符は DAW の拍に乗る。速さは DAW のテンポの地図が決める（それを Lily# のものに揃えるのが
+   `daw-tempo-map-design.md`）。
+2. **音声の処理の流れ（オーディオスレッド）は待たない**。プラグインは、そのパートの音符の写し（スナップショット）を手元に持ち、再生中は
+   それだけを読む。新しい写しは別のスレッドで受け取り、入れ替えは一瞬（ポインタの差し替え）。1 ブロックごとに Lily# に訊きに行かない。
+3. **写しは Lily# から押し出す**（push）。文書が変わって楽譜が落ち着いたら、Link 拡張が各パートの新しい写しを、そのパートのプラグインへ送る。
+   パート 1 つの音符は多くて数千＝毎回まるごと送ってよい。版の番号つき。
+4. **再生中の入れ替え**: 鳴っている音は、古い写しの終わりまで鳴らして離す（入れ替えで音が途切れたり二重に鳴ったりしない）。まだ鳴らしていない
+   音は新しい写しから。プレビューの「再生中の書き換えがすぐ聞こえる」（`transport-mixer-design.md` §15）と同じ考え方。
+5. **テンポは即時でなくてよい**（オーナーと確かめた制約）。プラグインは DAW のテンポを書けない。食い違いは知らせ、REAPER なら自動で直す（§7）。
+
+## 4. Lily# 本体が約束する API（Link 拡張が呼ぶ）
+
+Shosa の stems API（`stems-api-design.md`・`stemsVersion`）と同じく、拡張の exports で出し、版を持ち、文書と網で固定する。
+
+```ts
+interface LilySharpLinkApi {
+  linkVersion: 1;
+  /** 文書の score が鳴らすパート（DAW のトラックになるもの）: 名前・既定のチャンネル（midiChannel 込み）・GM の音色・歌うか。 */
+  parts(uri: string, score?: string): Promise<LinkPart[]>;
+  /** パート 1 つの写し: 四分音符の位置の音符（反復は演奏順に展開）、CC（ペダル・後で強弱やキースイッチ）、版。 */
+  partNotes(uri: string, score: string | undefined, part: string): Promise<LinkPartNotes>;
+  /** テンポの地図（四分音符の位置ごとのテンポと拍子）と、その指紋（照合用・§7）。 */
+  tempoMap(uri: string, score?: string): Promise<LinkTempoMap>;
+  /** 文書の楽譜が変わったとき（落ち着いてから）: どのパートの写しが変わったか、テンポの地図が変わったか。 */
+  onDidChange(listener: (e: { uri: string; parts: string[]; tempoChanged: boolean }) => void): Disposable;
+  /** DAW の再生位置（四分音符）をプレビューに伝える＝楽譜とテキストが光る（§6）。 */
+  follow(uri: string, score: string | undefined, q: number | null): void;
+}
+interface LinkNote { q: number; len: number; key: number; vel: number; ch: number; bend?: number }   // q・len は四分音符
+```
+
+- 中身は言語サーバーの新しい要求で作る（再生の答えの `PlaybackNote` は秒＝練習のテンポや録音への合わせが入る。Link には要らない）。
+  MIDI の書き出し（`MidiExporter`）の tick を `TicksPerQuarterNote` で割れば四分音符＝**`.mid` と同じ音符・同じチャンネル・同じ音色**。
+- 練習の Tempo・ミュート・ソロ・`mix { }` は Link に渡さない。DAW のミキサーとトランスポートが主（オーナーと確かめた方針の推し）。
+
+## 5. Link 拡張とプラグインの通信
+
+- **ローカルだけ**（127.0.0.1 の TCP、または名前つきパイプ）。VS Code の窓ごとに Link 拡張が 1 つのサーバーを開き、
+  **見つけ方のファイル**（ユーザーのフォルダの `LilySharp/link/*.json`: ポート・合言葉・開いている文書）を書く。プラグインはそれを読んで、
+  自分の文書を開いている VS Code につなぐ。合言葉はそのファイルにだけある（同じ PC の他のユーザーからはつなげない）。
+- メッセージ（JSON・長さ前置き）:
+  - プラグイン → 拡張: `hello`（文書・score・パート・プラグインの版）／`transport`（再生中か・PPQ・DAW のテンポと拍子・30 回/秒まで）
+  - 拡張 → プラグイン: `notes`（写し・版）／`tempo`（Lily# の地図の指紋と要点）／`status`（「VS Code で文書が開いていない」など）
+- VS Code が閉じている・文書が開いていない: プラグインは最後の写しで鳴らし続け、画面に「Lily# とつながっていない」と出す。
+  写しはプラグインの状態として DAW のプロジェクトにも保存する＝VS Code 無しでも開き直した DAW は鳴る（編集は反映されない）。
+
+## 6. 楽譜が付いて来る（DAW の位置で光る）
+
+- プラグインの `transport` を Link 拡張が受け、Lily# の `follow(uri, score, q)` に渡す。Lily# は四分音符→プレビューの時間に直し（自分の
+  テンポの地図）、今の「鳴っている所を光らせる」をその時間で動かす（プレビューの MIDI 出力が壁時計で光らせるのと同じ形）。
+- 複数のプラグインが同時に送ってくる: 拡張は 1 つ（最初につないだもの）だけを使う。
+
+## 7. テンポの照合と直し方
+
+- プラグインは再生中、DAW が渡すテンポと拍子（`ProcessContext.tempo`・`timeSigNumerator`）を、Lily# の地図のその PPQ のものと比べる。
+  違えば拡張に知らせ、VS Code のステータスバーと プラグインの画面に「DAW のテンポが楽譜と違う（○小節目から）」。
+- **REAPER**: 拡張が `ReaperTempoScript`（`daw-tempo-map-design.md` §7）を書いて、動いている REAPER に渡す（`reaper.exe -nonewinst`）＝ワンクリックで直る。
+  .lys のテンポを変えたときも、利用者の設定で自動にできる。
+- **Cubase**: 自動で書く道が無い（スクリプト無し）。テンポの地図の `.mid`・DAWproject・Cubase のテンポの取り込みのどれが確実かを
+  Cubase の実機で比べてから決める（`mix-engine-design.md` §0 の調査: DAWproject のテンポは不安定という報告）。
+
+## 8. DAW の準備
+
+- **REAPER**: 拡張が ReaScript を書いて渡す。パートごとにトラックを作り、Link を挿し（状態＝文書・score・パート）、既定の音源（ReaSynth か、
+  利用者が選んだもの）を後ろに挿し、Link の MIDI がその音源に届く配線にする。テンポの地図とマーカーも同じスクリプトで。
+- **Cubase**: 拡張が DAWproject を書く（トラック・Link のプラグインとその状態・マーカー・テンポ）。Cubase Pro／Artist 14.0.20 から。
+  Link の MIDI を音源へ渡す経路（VST3 の楽器の MIDI 出力を別のトラックの入力にする＝Cubase は可能という報告が多い・プラグインによっては
+  鳴らない例がある・LE は不可）は実機で最初に確かめる。だめなら Link 自身が音源を挿す形（Link がホストになる）は**採らない**
+  （ホストを作らない決定）＝仮想 MIDI ポートを予備にする。
+- パートを足した・消した: 拡張が知らせ、REAPER は準備のスクリプトでトラックを足す／消すか訊く。
+
+## 9. 段取り
+
+| 段 | 中身 | 確かめ |
+|---|---|---|
+| L0 | Lily# 本体: §4 の API（言語サーバーの要求・拡張の exports）と網 | 網・Lily# の `.mid` と同じ音符か |
+| L1 | Link 拡張の骨組み: §5 のサーバー・見つけ方のファイル・試験用のクライアント（プラグインの代わり）で写しと位置が往復する | 試験用クライアントで |
+| L2 | Link プラグイン（VST3・Windows）: つなぐ・写しを受ける・PPQ で MIDI を出す | REAPER（ReaScript で配線して、MIDI を受けた音源の出力か MIDI のログで） |
+| L3 | REAPER の準備のスクリプト・楽譜が付いて来る（§6）・テンポの照合（§7） | REAPER |
+| L4 | Cubase の体験版で: MIDI の経路・DAWproject・テンポ | Cubase Pro |
+| L5 | 歌声の音声・アーティキュレーション→キースイッチ・強弱の CC（Lily# 側の仕事・`mix-engine-design.md` §0） | — |
+
+- L0 は Lily# 本体だけで閉じる＝訊かずに着手できる大きさ。L1 から別の repo。
+
+## 10. オーナーに訊くこと
+
+1. 別の repo と拡張の名前: `LilySharp-Link`・`yotsuda.lilysharp-link`・プラグインの名前「Lily# Link」でよいか。公開・非公開。
+2. C++ の開発環境（この PC に Visual Studio の C++ と CMake を入れてよいか。VST3 SDK は MIT）。
+3. DAW を使うときのミックスの分担: DAW のミキサーが主で、Lily# の `mix { }`・練習のフェーダーは Link に渡さない、でよいか（§4）。
+4. VS Code が閉じていても、最後の写しで鳴るようにするか（§5・プロジェクトのファイルが大きくなる）。
