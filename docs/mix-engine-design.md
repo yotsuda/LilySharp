@@ -191,6 +191,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }
 - **段 3 の内訳**（上から順に）:
   1. ✅ 文法・読み取り・検証（Core）と再生の答えの `Mix`（第1415）。
   2. エディタが `Mix` を読む: 線の gain（`volume`）と pan をプレビュー（`PreviewSynth` のチャンネルの `gain`・`pan`）と書き出し（`mixCore` のストリップ）に掛ける。歌声・録音・`master` も。
+     入り口（第1415 の末に読んだ場所・未着手）: 答えを取るのは `extension.ts` の `lilysharp/playback` の 2 か所（頼みに `mixName`）。ページでは `previewHtml.ts` の `eff()`（鳴らす値を 1 か所で作る＝スコア全体のフェーダーを掛けている所。書き出しの `practiceState` もここを通る）・`practiced()`（`practiceNotes` に線の値を渡す）・`applyLevels()`（鳴っている線へ）。⚠️ `levelIn` は 200% で切る＝mix の +6dB とフェーダーの 200% を掛けると切られる。⚠️ 歌声は今 100% で切っている（`Math.min(1, …)`）。パンは `PreviewSynth`・`toEvents`・`mixCore` にまだ道がない。⚠️ 3 を入れるまで、フェーダーは 100% のまま下で mix が掛かる＝画面が音を言わない。2 と 3 は続けて入れる。
   3. 画面（§4.2）: Mix／Listen の見出し・選択欄・試聴と Use in This Score・フェーダーとパンの書き戻し（mix が無ければ名前なしの `mix { }` を作る）。フェーダーの表示は dB。
   4. エディタの言葉: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site はここで（音が変わる段で書く）。
   5. CLI の `--mix NAME`（`lysc wav`・`midi` の扱いは下の行と一緒に決める）。
