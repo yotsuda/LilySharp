@@ -4007,8 +4007,11 @@ PercentMark    = '%' , [ Integer ] ;                 (* no space: '%2' *)
                     part of a 'condensedStaff' / 'combinedStaff' beside another's notes
                     (2026-11-13), and one voice of 'voice { } { }' beside another's
                     (2026-11-28: 'voice { c''1 | % | } { c'2 d'2 | e'1 | }' draws c'' again
-                    over the e'). The sound is the same either way; the MusicXML writes the
-                    sign under the same rule. *)
+                    over the e'). A mark in the body of a phrase the voice plays is the
+                    voice's mark there: written out at that reference, and still a sign
+                    wherever the phrase is played with no other music beside it. The sound
+                    is the same either way; the MusicXML writes the sign under the same
+                    rule. *)
 BeatRepeat     = MusicBlock , PercentMark , { PercentMark } ;      (* each mark a plain '%' *)
                  (* A FIGURE SHORTER THAN A BAR, repeated inside the bar (owner's decision
                     2026-11-19; docs/percent-repeat-design.md §5): the figure in braces, then

@@ -34,16 +34,23 @@ namespace LilySharp.Core.Svg.Collector;
 /// the section marks.
 /// <para>
 /// Read off the syntax, by bar: a part's marks stand in the bars <see cref="MeasureModel.Split"/>
-/// puts them in, counted from its section's start. A mark inside a phrase body is not looked
-/// at (its text is no bar of one part) and stays a sign.
+/// puts them in, counted from its section's start. A mark inside a phrase body the part plays
+/// is the part's mark at that reference (its text is no bar of one part, so it is known by the
+/// references it is played through); until session 1409 it was not looked at and stood as a
+/// sign over the other part's bar (Lab sessions/p1409/ph c1).
 /// </para>
 /// </remarks>
 internal static class CondensedPercents
 {
     /// <summary>The source starts of the marks to write out under <paramref name="spec"/>;
     /// empty when the score shares no staff or no shared part writes a mark.</summary>
-    public static HashSet<int> WrittenOut(SyntaxNode root, RenderSpec spec)
+    /// <param name="inPhrases">The marks to write out that stand inside a phrase body a part
+    /// plays, by the references they are played through and their source start (the address
+    /// <see cref="MeasureModel.Split"/> gives them); null when there are none.</param>
+    public static HashSet<int> WrittenOut(SyntaxNode root, RenderSpec spec,
+        out HashSet<(string Chain, int Start)>? inPhrases)
     {
+        inPhrases = null;
         var writtenOut = new HashSet<int>();
         var staves = new List<IReadOnlyList<string>>();
         void Gather(IEnumerable<RenderItemSpec> items)
@@ -62,7 +69,7 @@ internal static class CondensedPercents
 
         // Each part's marks, by section: the bars of the section each mark covers.
         var phrases = SectionBarCounts.PhraseBodies(root);
-        var marked = new Dictionary<(string Section, string Part), List<(int Start, int First, int Last)>>();
+        var marked = new Dictionary<(string Section, string Part), List<(string Chain, int Start, int First, int Last)>>();
         foreach (var voice in SectionBarCounts.SemanticVoices(root, phrases))
         {
             string? part = voice.Container switch
@@ -75,17 +82,9 @@ internal static class CondensedPercents
                 continue;
             if (!marked.TryGetValue((voice.SectionName, part), out var marks))
                 marked[(voice.SectionName, part)] = marks = new();
-            var bars = MeasureModel.Split(voice.Container, phrases);
-            foreach (var mark in voice.Container.DescendantNodesOfKinds(SyntaxKind.PercentMarkItem))
-            {
-                // (a beat repeat's marks stand inside their bar: they cover no bar of the staff)
-                if (mark.Parent is BeatRepeatSyntax)
-                    continue;
-                int first = bars.FindIndex(b => b.Span.Contains(mark.SourceStart));
-                int last = bars.FindLastIndex(b => b.Span.Contains(mark.SourceStart));
-                if (first >= 0)
-                    marks.Add((mark.SourceStart, first, last));
-            }
+            // (The walk reports each mark with the bars it covers — a phrase's too, at the
+            // reference the part plays it through; a beat repeat's marks cover no bar.)
+            MeasureModel.Split(voice.Container, phrases, marks: marks);
         }
 
         foreach (var staff in staves)
@@ -97,11 +96,14 @@ internal static class CondensedPercents
                 {
                     if (other == part || !marked.TryGetValue((section, other), out var theirs))
                         continue;
-                    foreach (var (start, first, last) in marks)
+                    foreach (var (chain, start, first, last) in marks)
                         for (int bar = first; bar <= last; bar++)
                             if (!theirs.Any(t => bar >= t.First && bar <= t.Last))
                             {
-                                writtenOut.Add(start);
+                                if (chain.Length == 0)
+                                    writtenOut.Add(start);
+                                else
+                                    (inPhrases ??= new()).Add((chain, start));
                                 break;
                             }
                 }
@@ -122,38 +124,55 @@ internal static class CondensedPercents
     /// v1, v2) — LILYSHARP-OWN, as on a condensed staff. A drum chart's lines are merged by
     /// limb and are left alone: the chart already draws one line's mark as notes beside
     /// another's music (pc/d1), so the test for it below has NO OBSERVER (session 1408's poison
-    /// V6). A mark inside a phrase body is not looked at, as above.
+    /// V6).
+    /// <para>
+    /// A mark inside a phrase body a voice plays is that voice's mark too, at the bars the
+    /// phrase lands in (<c>voice { riff } { c'2 d'2 | e'1 | }</c> with <c>phrase riff { c''1 | % | }</c>
+    /// drew no e' until session 1409, Lab sessions/p1409/ph). The same text is another mark at
+    /// another reference, so these are told apart by the references they are played through —
+    /// <paramref name="inPhrases"/>, the address <see cref="MeasureModel.Split"/> gives them,
+    /// counted from the span's voice — and the phrase keeps its sign wherever no other voice
+    /// writes music beside it.
+    /// </para>
     /// </remarks>
-    public static HashSet<int>? AddVoiceSpanMarks(SyntaxNode root, HashSet<int>? writtenOut)
+    public static HashSet<int>? AddVoiceSpanMarks(SyntaxNode root, HashSet<int>? writtenOut,
+        ref HashSet<(string Chain, int Start)>? inPhrases)
     {
         HashSet<ParallelExpressionSyntax>? spans = null;
+        bool markInAPhrase = false;
         // (Asked on every keystroke: the green finder, which builds no index of the book —
         // KeystrokeStaysRedFreeTests.)
         foreach (var mark in root.KindSites(SyntaxKind.PercentMarkItem))
             for (var up = mark.Parent; up != null; up = up.Parent)
                 if (up is ParallelExpressionSyntax { IsDrums: false } span)
                     (spans ??= new()).Add(span);
+                else if (up is PhraseDeclarationSyntax or VariableDeclarationSyntax)
+                    markInAPhrase = true;
+        // A phrase's mark is a mark of every span voice that plays the phrase: each span a
+        // reference stands in is asked (the walk below finds the marks, or none).
+        if (markInAPhrase)
+            foreach (var reference in root.KindSites(SyntaxKind.VariableReference))
+                for (var up = reference.Parent; up != null; up = up.Parent)
+                    if (up is ParallelExpressionSyntax { IsDrums: false } span)
+                        (spans ??= new()).Add(span);
         if (spans == null)
             return writtenOut;
 
         var phrases = SectionBarCounts.PhraseBodies(root);
+        var phraseMarks = inPhrases;
+        bool IsOut((string Chain, int Start, int First, int Last) mark)
+            => mark.Chain.Length == 0
+                ? writtenOut?.Contains(mark.Start) == true
+                : phraseMarks?.Contains((mark.Chain, mark.Start)) == true;
         foreach (var span in spans)
         {
-            // Each voice's bars, and the bars of the span each of its marks covers.
-            var voices = new List<(int Bars, List<(int Start, int First, int Last)> Marks, List<bool> Empty)>();
+            // Each voice's bars, and the bars of the span each of its marks covers — the marks
+            // of the phrases it plays too, each at the reference it is played through.
+            var voices = new List<(int Bars, List<(string Chain, int Start, int First, int Last)> Marks, List<bool> Empty)>();
             foreach (var voice in span.Voices)
             {
-                var bars = MeasureModel.Split(voice, phrases);
-                var marks = new List<(int Start, int First, int Last)>();
-                foreach (var mark in voice.KindSites(SyntaxKind.PercentMarkItem))
-                {
-                    if (mark.Parent is BeatRepeatSyntax)
-                        continue;
-                    int first = bars.FindIndex(b => b.Span.Contains(mark.SourceStart));
-                    int last = bars.FindLastIndex(b => b.Span.Contains(mark.SourceStart));
-                    if (first >= 0)
-                        marks.Add((mark.SourceStart, first, last));
-                }
+                var marks = new List<(string Chain, int Start, int First, int Last)>();
+                var bars = MeasureModel.Split(voice, phrases, marks: marks);
                 voices.Add((bars.Count, marks, bars.ConvertAll(b => b.IsEmpty)));
             }
             // To a fixed point: a mark written out is notes, music of its own, to the others
@@ -163,27 +182,30 @@ internal static class CondensedPercents
             {
                 grew = false;
                 for (int v = 0; v < voices.Count; v++)
-                    foreach (var (start, first, last) in voices[v].Marks)
+                    foreach (var mark in voices[v].Marks)
                     {
-                        if (writtenOut?.Contains(start) == true)
+                        if (IsOut(mark))
                             continue;
                         for (int w = 0; w < voices.Count && !grew; w++)
                         {
                             if (w == v)
                                 continue;
                             // (A bar the other voice does not reach, or leaves empty, is no music of its own.)
-                            for (int bar = first; bar <= last && bar < voices[w].Bars; bar++)
+                            for (int bar = mark.First; bar <= mark.Last && bar < voices[w].Bars; bar++)
                                 if (!voices[w].Empty[bar] && !voices[w].Marks.Any(t =>
-                                        bar >= t.First && bar <= t.Last && writtenOut?.Contains(t.Start) != true))
+                                        bar >= t.First && bar <= t.Last && !IsOut(t)))
                                 {
-                                    (writtenOut ??= new()).Add(start);
-                                    grew = true;
+                                    // (Another turn only for a mark that is new to its set.)
+                                    grew = mark.Chain.Length == 0
+                                        ? (writtenOut ??= new()).Add(mark.Start)
+                                        : (phraseMarks ??= new()).Add((mark.Chain, mark.Start));
                                     break;
                                 }
                         }
                     }
             }
         }
+        inPhrases = phraseMarks;
         return writtenOut;
     }
 }

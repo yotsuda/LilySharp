@@ -88,11 +88,16 @@ internal static class MeasureModel
     /// walks it at (MeasureCollector.WrittenBarAt), so music inlined from a phrase body finds the
     /// written bar it plays in. The first bar an address lands in wins (a repeat's later turns
     /// replay the same addresses).</param>
+    /// <param name="marks">When given, filled with every percent mark the walk meets that stands
+    /// for whole bars, at the same address (the phrase references it was inlined through, and
+    /// its own start), with the first and the last bar it covers — a mark inlined from a phrase
+    /// body too, whose text the scope does not hold (CondensedPercents.AddVoiceSpanMarks).</param>
     public static List<Bar> Split(SyntaxNode scope, IReadOnlyDictionary<string, SyntaxNode> phraseBodies,
         Fraction? initialMeter = null, List<(int Bar, TimeSignatureSyntax Time, bool MidBar)>? meterChanges = null,
         Func<int, TimeSignatureSyntax?>? plannedMeterAt = null, int expansionBudget = ExpansionCap,
         Dictionary<(string Chain, int Position), int>? index = null, bool longestVoice = false,
-        List<(int End, int Bars)>? writtenLines = null, bool initialSenza = false)
+        List<(int End, int Bars)>? writtenLines = null, bool initialSenza = false,
+        List<(string Chain, int Position, int First, int Last)>? marks = null)
     {
         var stream = new List<object>();
         var budget = new ExpansionBudget(expansionBudget);
@@ -332,6 +337,9 @@ internal static class MeasureModel
                 if (held > written)
                     written = held;
             }
+            // (A beat repeat's marks stand inside their bar: they cover no bar.)
+            if (marks != null && node is PercentMarkSyntax { Parent: not BeatRepeatSyntax })
+                marks.Add((chain, node.Span.Start, bars.Count, bars.Count + written - 1));
             if (written > 1 && node is RestSyntax { RestText: "R" } && !senzaMisura && total.Numerator == 0
                 && Music.BarRest.WholeBars(itemDuration, written, meter) is int wholeBars)
             {

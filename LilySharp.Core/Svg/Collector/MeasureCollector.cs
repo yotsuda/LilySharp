@@ -666,6 +666,23 @@ public sealed partial class MeasureCollector
     private readonly List<(int Measure, KeySignatureSyntax Key)> _rowKeys = new();
     // The marks a shared staff writes out as notes (CondensedPercents), by source start; null: none.
     private HashSet<int>? _writtenOutPercents;
+    // …and those inside a phrase body, by the references a part or a span's voice plays them
+    // through (CondensedPercents) and their source start; null: none.
+    private HashSet<(string Chain, int Start)>? _writtenOutPhrasePercents;
+
+    /// <summary>Whether the mark at <paramref name="at"/>, met inside a phrase body, is one the
+    /// shared staff writes out here: the references the walk stands in, from any of them inward
+    /// (a span may itself stand in a phrase body, whose reference its address does not hold).</summary>
+    private bool PhraseMarkIsWrittenOut(int at)
+    {
+        if (_writtenOutPhrasePercents == null)
+            return false;
+        var sites = _v.PhraseCallSites;
+        for (int from = 0; from < sites.Count; from++)
+            if (_writtenOutPhrasePercents.Contains((string.Join("/", sites.Skip(from)), at)))
+                return true;
+        return false;
+    }
     // Cross-staff items
     private readonly List<CrossStaffItem> _crossStaffItems = new();
     // Grob property overrides and reverts
@@ -1082,7 +1099,7 @@ public sealed partial class MeasureCollector
 
         // Phase 1: Collect definitions
         CollectDefinitions(tree.GetRoot());
-        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), null);
+        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), null, ref _writtenOutPhrasePercents);
         // An explicitly passed form overrides the primary-form default for this
         // collection (used by callers that render a specific form directly).
         if (localForm != null)
@@ -1878,8 +1895,8 @@ public sealed partial class MeasureCollector
         // Phase 1: Collect definitions
         CollectDefinitions(tree.GetRoot());
         if (renderSpec.HasCondensedStaff || renderSpec.HasCombinedStaff)
-            _writtenOutPercents = CondensedPercents.WrittenOut(tree.GetRoot(), renderSpec);
-        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), _writtenOutPercents);
+            _writtenOutPercents = CondensedPercents.WrittenOut(tree.GetRoot(), renderSpec, out _writtenOutPhrasePercents);
+        _writtenOutPercents = CondensedPercents.AddVoiceSpanMarks(tree.GetRoot(), _writtenOutPercents, ref _writtenOutPhrasePercents);
         // This score renders its bound form (resolved by name in the RenderSpec).
         // Fall back to the primary form only when the reference is unresolved (a
         // validator error) so a typo still previews something.
@@ -5843,6 +5860,7 @@ public sealed partial class MeasureCollector
         _condensedStaffDynamicSides.Clear();
         _tempoStanding = _fileTempo = null;
         _writtenOutPercents = null;
+        _writtenOutPhrasePercents = null;
         _canonicalSectionBars.Clear();
         _canonicalByName = null;
         _writtenBars.Clear();
@@ -8213,7 +8231,7 @@ public sealed partial class MeasureCollector
             // again as notes — the same music, from the frame the body opened in (as an
             // unfolded repeat's copies are, ProcessRepeatExpression) — and the other part's
             // notes stand (CondensedPercents; grammar evaluation 3, 2026-11-13). LILYSHARP-OWN.
-            if (_writtenOutPercents?.Contains(at) == true)
+            if (_writtenOutPercents?.Contains(at) == true || PhraseMarkIsWrittenOut(at))
             {
                 _v.Octave.CurrentOctave = frameAtBody.Octave;
                 _v.Octave.LastPitchName = frameAtBody.PitchName;

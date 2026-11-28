@@ -59,6 +59,8 @@ public class VoiceSpanPercentTests
     [InlineData("voice { c''1 | % | d''1 | % | } { c'2 d'2 | % | e'1 | f'1 | } e''1 |", 2, "1 0 1 1 1 / 2 0 1 1 0")]
     // A mark written out is music of its own to the other voice: its `%` goes too.
     [InlineData("voice { c''4 d'' e'' f'' | g''1 | %2 | } { c'2 d'2 | e'1 | f'1 | % | } e''1 |", 0, "4 1 4 1 1 / 2 1 1 1 0")]
+    // Music beside the LAST bar a mark covers writes it out too.
+    [InlineData("voice { c''1 | d''1 | %2 | } { c'2 d'2 | e'1 | % | g'1 | } e''1 |", 0, "1 1 1 1 1 / 2 1 1 1 0")]
     public void AMarkBesideAnotherVoicesMusic_IsWrittenOut(string music, int signs, string notes)
     {
         var page = Page(Book(music));
@@ -126,6 +128,81 @@ public class VoiceSpanPercentTests
         typing.Render();
         Assert.Equal(Full(with), typing.RenderIncremental(SyntaxTree.Parse(with)).Replace("\r\n", "\n"));
         Assert.Equal(Full(book), typing.RenderIncremental(SyntaxTree.Parse(book)).Replace("\r\n", "\n"));
+    }
+
+    /// <summary>A mark in the body of a phrase a voice plays is that voice's mark, at the bars
+    /// the phrase lands in: until session 1409 it was not looked at, and
+    /// <c>voice { riff } { c'2 d'2 | e'1 | }</c> drew no e' (Lab sessions/p1409/ph).</summary>
+    [Theory]
+    // The phrase's mark beside the other voice's music: notes, and no sign.
+    [InlineData("phrase riff { c''1 | % | }", "voice { riff } { c'2 d'2 | e'1 | } e''1 |", 0, "1 1 1 / 2 1 0")]
+    // …in the second voice, and after a bar of the voice's own.
+    [InlineData("phrase riff { c''1 | % | }", "voice { c''1 | d''1 | } { riff } e''1 |", 0, "1 1 1 / 1 1 0")]
+    [InlineData("phrase riff { c''1 | % | }", "voice { g''1 | riff } { c'2 d'2 | e'1 | f'1 | } e''1 |", 0, "1 1 1 1 / 2 1 1 0")]
+    // Both voices' phrases mark the bar: the sign stands.
+    [InlineData("phrase riff { c''1 | % | }\nphrase low { c'2 d'2 | % | }", "voice { riff } { low } e''1 |", 2, "1 0 1 / 2 0 0")]
+    // The same phrase at two references: written out beside music, a sign beside a mark.
+    [InlineData("phrase riff { c''1 | % | }", "voice { riff riff } { c'2 d'2 | e'1 | f'1 | % | } e''1 |", 2, "1 1 1 0 1 / 2 1 1 0 0")]
+    // …and a sign where it is played alone.
+    [InlineData("phrase riff { c''1 | % | }", "voice { riff } { c'2 d'2 | e'1 | } riff", 1, "1 1 1 0 / 2 1 0 0")]
+    // The span itself in a phrase body: the reference is found from the span's voice inward.
+    [InlineData("phrase riff { c''1 | % | }\nphrase both { voice { riff } { c'2 d'2 | e'1 | } }", "both e''1 |", 0, "1 1 1 / 2 1 0")]
+    // A phrase playing the phrase.
+    [InlineData("phrase riff { c''1 | % | }\nphrase outer { riff }", "voice { outer } { c'2 d'2 | e'1 | } e''1 |", 0, "1 1 1 / 2 1 0")]
+    // A phrase's mark written out is music of its own to the other voice: its `%` goes too.
+    [InlineData("phrase riff { c''4 d'' e'' f'' | g''1 | %2 | }", "voice { riff } { c'2 d'2 | e'1 | f'1 | % | } e''1 |", 0, "4 1 4 1 1 / 2 1 1 1 0")]
+    public void APhrasesMarkBesideAnotherVoicesMusic_IsWrittenOut(string phrases, string music, int signs, string notes)
+    {
+        var page = Page(Book(music).Replace("part x", phrases + "\npart x"));
+        Assert.Equal(signs, page.PercentRepeats.Length);
+        Assert.Equal(notes, Notes(page));
+    }
+
+    /// <summary>On a condensed staff the same: the mark of a phrase one part plays is written
+    /// out beside the other part's notes (it stood as a sign over them until session 1409, Lab
+    /// sessions/p1409/ph c1), and stands as a sign where the other part marks the bar too.</summary>
+    [Theory]
+    [InlineData("riff", "c'2 d'2 | e'1 |", 0, "1 1 / 2 1")]
+    [InlineData("c'2 d'2 | e'1 |", "riff", 0, "2 1 / 1 1")]
+    [InlineData("riff", "c'2 d'2 | % |", 2, "1 0 / 2 0")]
+    [InlineData("riff", "low", 2, "1 0 / 2 0")]
+    // The same phrase at two references: written out beside notes, a sign beside a mark.
+    [InlineData("riff riff", "c'2 d'2 | e'1 | f'1 | % |", 2, "1 1 1 0 / 2 1 1 0")]
+    // …and with a span's mark written out elsewhere in the book.
+    [InlineData("riff", "c'2 d'2 | e'1 |", 0, "1 1 / 2 1", "voice { g'1 | % | } { e'1 | f'1 | }")]
+    public void OnACondensedStaff_APhrasesMarkBesideTheOtherPartsNotes_IsWrittenOut(string a, string b, int signs, string notes,
+        string third = "")
+    {
+        var page = Page("octave absolute\ntime 4/4\nphrase riff { c''1 | % | }\nphrase low { c'2 d'2 | % | }\n"
+            + "part a { clef treble }\npart b { clef treble }\npart m { clef treble }\n"
+            + "section A { a { " + a + " } b { " + b + " }" + (third.Length > 0 ? " m { " + third + " }" : "") + " }\n"
+            + "form { A }\nscore { condensedStaff { a b }" + (third.Length > 0 ? "\n staff m" : "") + " }\n");
+        Assert.Equal(signs, page.PercentRepeats.Length);
+        Assert.Equal(notes, Notes(page));
+    }
+
+    /// <summary>The one-staff walk and the preview read a phrase's mark the same way: typed in
+    /// the other voice, or in the phrase, the preview draws what the full render draws.</summary>
+    [Theory]
+    [InlineData("{ c'2 d'2 | e'1 | }", "{ c'2 d'2 | % | }")]
+    [InlineData("phrase riff { c''1 | % | }", "phrase riff { c''1 | b'1 | }")]
+    public void TypedBesideAPhrasesMark_ThePreviewDrawsWhatTheFullRenderDraws(string plain, string typed)
+    {
+        string book = "octave absolute\ntime 4/4\nphrase riff { c''1 | % | }\npart m { clef treble }\n"
+            + "section A { m { c'4 d' e' f' | g' a' b' c'' | voice { riff } { c'2 d'2 | e'1 | } c'4 d' e' f' | g'1 | } }\n"
+            + "section B { m { e'4 f' g' a' | b'1 | c''4 b' a' g' | f'1 | } }\nform { A B }\nscore { staff m }\n";
+        Assert.Contains(plain, book);
+        string with = book.Replace(plain, typed);
+        Assert.NotEqual(Full(book), Full(with));
+
+        var typing = new IncrementalCompiler(SyntaxTree.Parse(book), Opt);
+        typing.Render();
+        Assert.Equal(Full(with), typing.RenderIncremental(SyntaxTree.Parse(with)).Replace("\r\n", "\n"));
+        Assert.Equal(Full(book), typing.RenderIncremental(SyntaxTree.Parse(book)).Replace("\r\n", "\n"));
+
+        var one = new MeasureCollector().Collect(SyntaxTree.Parse(book));
+        Assert.Empty(one.PercentRepeats);
+        Assert.Equal(2, new MeasureCollector().Collect(SyntaxTree.Parse(book.Replace("e'1 | }", "% | }"))).PercentRepeats.Length);
     }
 
     /// <summary>A voice's bar the other does not reach, and a drum chart's lines, keep the sign.</summary>
