@@ -67,7 +67,7 @@ describe('a voice that lands while the preview plays', () => {
             rawParts: ['melody', 'alto', 'bass'], rawSung: ['melody', 'alto'], rawPlayed: ['alto', 'bass'],
             practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: [], voiceLevels: {} },
             voicePlan: { pieces: null, rounds: 1 }, menuVoiceKeys: [], menuVoiceNames: { melody: 'Melody' },
-            voiceSources: [], loopList: null, midiPlaying: false, countInFix: 0, playOffset: 0, playEdited: false,
+            voiceSources: [], voiceGains: new Map(), loopList: null, midiPlaying: false, countInFix: 0, playOffset: 0, playEdited: false,
             playClock: () => audioCtx.currentTime - 100,
             playingNotes: [
                 { T: 0, D: 1, N: 0 }, { T: 0, D: 8, N: 2 }, { T: 3, D: 1, N: 0 }, { T: 3, D: 1, N: 1 }, { T: 6, D: 1, N: 0 },
@@ -81,7 +81,7 @@ describe('a voice that lands while the preview plays', () => {
         new vm.Script([
             cut('function voiceKeysOf(part)'), cut('function soundingVoices()'), cut('function sungTracks()'),
             cut('function menuVoicesOf(part)'), cut('function instrumentSounds(i, sung)'), cut('function voiceFitsPlay(key, list)'),
-            cut('function joinVoice(key, entries, sungBefore)'),
+            cut('function joinVoice(key, entries, sungBefore)'), cut('function voiceGainOf(key, g)'),
             'function eff() { return practice; }',   // (no solo, no group fader: the menu as it is)
         ].join('\n')).runInContext(context);
         const join = (entries: { at: number; room: number }[], sungBefore: number[] = []) => {

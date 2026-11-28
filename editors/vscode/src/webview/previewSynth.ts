@@ -140,6 +140,23 @@ export class Player {
         }
     }
 
+    /** Whether the playback's tracks are on lines of their own (its notes carried levels): then a
+     *  fader is a line's gain, and `setLevel` reaches it. */
+    get lined(): boolean { return this.lines !== null; }
+
+    /** A track's level NOW — its fader while it is dragged (owner's request 2026-11-28): the gain
+     *  of the track's lines, which the synth takes at once and gives the notes sounding too. One
+     *  small message a line; no note is planned again. False where the playback has no lines (its
+     *  notes carry no levels: the faders are their velocities), and nothing is done. */
+    setLevel(track: number, level: number): boolean {
+        if (!this.lines) { return false; }
+        const gain = Number.isFinite(level) ? Math.max(0, level) : 1;
+        for (const c of [this.lines.pitched.get(track), this.lines.kits.get(track)]) {
+            if (c !== undefined) { this.synth.midiChannels[c]?.setSystemParameter('gain', gain); }
+        }
+        return true;
+    }
+
     /** Seconds from t0 up to which the events are already with the synth (-1 before any): what
      *  `silence` can no longer take back. */
     get handedOutUntil(): number { return this.look.handedOutUntil; }

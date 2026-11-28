@@ -2532,6 +2532,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // voice (voicePlan null).
         const voices = new Map();           // part -> { buffer, speed, key }
         let voiceSources = [];
+        // The gains the voices now singing go through, by voice: a fader dragged sets them at once (liveLevels).
+        const voiceGains = new Map();
         // Where the voice stands for the played list: null = no voice; { pieces: null } the whole
         // piece from its 0; { pieces, rounds } a stretch — the score's times it plays, in order
         // (spanOf) — laid out rounds times (the loop's, looped).
@@ -2820,6 +2822,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function stopVoices() {
             for (const s of voiceSources) { try { s.stop(); } catch (e) { /* ended */ } }
             voiceSources = [];
+            voiceGains.clear();
+        }
+        function voiceGainOf(key, g) {
+            if (!voiceGains.has(key)) voiceGains.set(key, []);
+            voiceGains.get(key).push(g);
         }
         // A voice that lands while its part already plays on the instrument standing in for it
         // (owner's request 2026-11-11) comes in at the next note it sings - no rest is waited
@@ -2876,6 +2883,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             g.gain.setValueAtTime(0, when);
             g.gain.linearRampToValueAtTime(level, when + 0.03);
             g.connect(voiceOutput(audioCtx));
+            voiceGainOf(key, g);
             const src = audioCtx.createBufferSource();
             src.buffer = v.buffer;
             src.connect(g);
@@ -2977,11 +2985,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     .map(c => from === listTime ? c : Object.assign({}, c, { at: c.at + from - listTime }));
                 // The menu's fader for the voice: a gain of its own before the voices' output.
                 const level = levelIn(eff().voiceLevels, key);
+                // (always there, at 1 too: a fader dragged while it sings sets it — liveLevels)
                 let out = voiceOutput(ctx);
-                if (level < 1) {
+                {
                     const g = ctx.createGain();
-                    g.gain.value = level;
+                    g.gain.value = Math.min(1, level);
                     g.connect(out);
+                    voiceGainOf(key, g);
                     out = g;
                 }
                 for (const cue of window.LysSynth.withVoiceLead(cues, lead, v.pre || 0, room || 0)) {
@@ -3455,6 +3465,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (sf && sf.ready && !plainTones) {
                 if (played.length > 0) {
                     sfPlayer = sf.play(played, offset, t0);
+                    // The menu's levels as they stand: the list may have been planned before a
+                    // fader was let go without a new plan (levelsChanged) - a seek plays it again.
+                    applyLevels();
                     t0 = sfPlayer.t0;
                     end = Math.max(end, sfPlayer.end);
                 }
@@ -4895,6 +4908,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // timbre and takes a channel of its own); the notes' velocities for a MIDI port and
             // the plain tones, which have no lines (docs/mix-engine-design.md §3).
             const lines = !midiOutput && !!(sfSynth && sfSynth.ready);
+            plannedSilent = silentLines(eff());
             return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed }), rawExtra, true, lines);
         }
         /** The score's beats and last bar line on the list's time base (playBasis), before the speed. */
@@ -5005,6 +5019,66 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             loopList = loopOn ? list : null;
         }
+        // A fader followed while it is dragged (owner's request 2026-11-28): the levels the menu
+        // says now, given to what is sounding - each part's line on the synth (its gain) and the
+        // voices' gains - with nothing planned again: one small message for a line whose level
+        // changed, at most once a frame. Letting the fader go plans the list again as before
+        // (practiceChanged), which is also what brings in a part that stood at 0 when the list
+        // was made. A MIDI port and the plain tones have no lines: there the sound changes when
+        // the fader is let go.
+        var liveLevelsDue = false;
+        function liveLevels() {
+            if (liveLevelsDue) return;
+            liveLevelsDue = true;
+            requestAnimationFrame(() => {
+                liveLevelsDue = false;
+                if (playingNow()) applyLevels();
+            });
+        }
+        /** The menu's levels to what sounds now: the synth's lines and the voices' gains. */
+        function applyLevels() {
+            const e = eff();
+            if (sfPlayer && sfPlayer.lined && rawParts) {
+                // (what this playback was last told, kept on the player: a new one is told afresh)
+                const told = sfPlayer.liveTold || (sfPlayer.liveTold = {});
+                for (let i = 0; i < rawParts.length; i++) {
+                    const level = levelIn(e.levels, rawParts[i]);
+                    if (told[i] === level) continue;
+                    sfPlayer.setLevel(i, level);
+                    told[i] = level;
+                }
+            }
+            if (audioCtx) {
+                for (const [key, gains] of voiceGains) {
+                    const level = Math.min(1, levelIn(e.voiceLevels, key));
+                    for (const g of gains) {
+                        g.gain.cancelScheduledValues(audioCtx.currentTime);
+                        g.gain.setTargetAtTime(level, audioCtx.currentTime, 0.01);
+                    }
+                }
+            }
+        }
+        /** The lines and voices a level silences (0): what a list is planned without (practiced). */
+        function silentLines(e) {
+            const out = [];
+            for (const name of rawParts || []) { if (levelIn(e.levels, name) <= 0) out.push('p:' + name); }
+            for (const key of Object.keys(e.voiceLevels || {})) { if (levelIn(e.voiceLevels, key) <= 0) out.push('v:' + key); }
+            return out.sort().join('\\n');
+        }
+        var plannedSilent = '';    // silentLines when the list now playing was planned
+        /** A fader let go. Where the synth's lines sound, the levels are theirs already (applyLevels)
+         *  and nothing is struck again - unless a line went to 0 or came back from it: a list is
+         *  planned without a silent part's notes, and a voice at 0 leaves its part to the
+         *  instrument, so then the list is planned again from where it plays (as for a MIDI port
+         *  and the plain tones, whose faders are the notes' velocities). */
+        function levelsChanged() {
+            if (playingNow() && sfPlayer && sfPlayer.lined && silentLines(eff()) === plannedSilent) {
+                showPractice();
+                applyLevels();
+                return;
+            }
+            practiceChanged(practice.speed);
+        }
         var lastPartsMessage = null;    // the Parts list's last answer: drawn again when a recording comes or goes
         function renderParts(message) {
             lastPartsMessage = message;
@@ -5101,12 +5175,18 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 };
                 fader.value = String(Math.round(levelIn(levels, levelKey) * 100));
                 sayLevel();
-                fader.addEventListener('input', sayLevel);
+                // While it is dragged the level is the menu's already, and what sounds follows it (liveLevels).
+                fader.addEventListener('input', () => {
+                    const v = Number(fader.value);
+                    if (v === 100) { delete levels[levelKey]; } else { levels[levelKey] = v / 100; }
+                    sayLevel();
+                    liveLevels();
+                });
                 fader.addEventListener('change', () => {
                     const v = Number(fader.value);
                     if (v === 100) { delete levels[levelKey]; } else { levels[levelKey] = v / 100; }
                     sayLevel();
-                    practiceChanged(practice.speed);
+                    levelsChanged();
                 });
                 resetOnDoubleClick(fader, () => { fader.value = '100'; fader.dispatchEvent(new Event('change')); });
                 line.appendChild(fader);
@@ -5458,7 +5538,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             };
             fader.value = String(Math.round(levelIn(recPartLevels, name) * 100));
             say();
-            fader.addEventListener('input', say);
+            // While it is dragged the parts' gains follow (the lines are not drawn again: this one is in the hand).
+            fader.addEventListener('input', () => {
+                const v = Number(fader.value);
+                if (v === 100) delete recPartLevels[name]; else recPartLevels[name] = v / 100;
+                say();
+                recReplayIfSwitched();
+            });
             fader.addEventListener('change', () => {
                 const v = Number(fader.value);
                 if (v === 100) delete recPartLevels[name]; else recPartLevels[name] = v / 100;
@@ -5748,17 +5834,22 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         const scoreLevelSlider = document.getElementById('scoreLevelSlider');
         scoreLevelSlider.addEventListener('input', () => {
             document.getElementById('scoreLevelValue').textContent = scoreLevelSlider.value === '100' ? '' : scoreLevelSlider.value + '%';
+            // While it is dragged every line of the group follows (liveLevels).
+            scoreLevel = Math.min(FADER_MAX, Math.max(0, Number(scoreLevelSlider.value) / 100));
+            liveLevels();
         });
         function setScoreLevel(v) {
             scoreLevel = Math.min(FADER_MAX, Math.max(0, v / 100));
             showMixerHead();
             showPractice();
-            practiceChanged(practice.speed);
+            levelsChanged();
         }
         scoreLevelSlider.addEventListener('change', () => setScoreLevel(Number(scoreLevelSlider.value)));
         resetOnDoubleClick(scoreLevelSlider, () => setScoreLevel(100));
         recLevelSlider.addEventListener('input', () => {
             document.getElementById('recLevelValue').textContent = recLevelSlider.value === '100' ? '' : recLevelSlider.value + '%';
+            // While it is dragged the recording's gain follows.
+            if (recPlayer) recPlayer.setLevel(Math.min(FADER_MAX, Math.max(0, Number(recLevelSlider.value) / 100)));
         });
         recLevelSlider.addEventListener('change', () => setRecLevel(Number(recLevelSlider.value)));
         resetOnDoubleClick(recLevelSlider, () => setRecLevel(100));
