@@ -28,14 +28,14 @@ namespace LilySharp.Core.Midi;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>The same rules as the written .mid (<see cref="MidiForFile.Shape"/>): the repeats played
-/// out, a pickup as a bar of its own length.</item>
-/// <item>…and every other bar whose length is not its meter's (a <c>partial</c> in the piece, an
-/// ending's bar) as a bar of its own length too — its meter's unit the first of 4, 8, 16, 32 that
-/// divides it — the meter back at the next bar line: a DAW bars from its meters alone. The last
-/// bar is left as it is (a DAW's timeline has no end for it to fill).</item>
-/// <item>A marker (meta 0x06) at each section's start as played, named as the section — twice for
-/// a section the form plays twice; and one more, "End", at the piece's end.</item>
+/// <item>The written .mid's own time (<see cref="MidiForFile.Shape"/>): the repeats played out, a
+/// pickup and every other bar whose length is not its meter's (a <c>partial</c> in the piece, an
+/// ending's bar) as a bar of its own length — its meter's unit the first of 4, 8, 16, 32 that
+/// divides it — the meter back at the next bar line (<see cref="Rebar"/>: a DAW bars from its
+/// meters alone; the last bar is left as it is), and a marker (meta 0x06) at each section's start
+/// as played, named as the section — twice for a section the form plays twice.</item>
+/// <item>One more marker, "End", at the piece's end (the tempo map alone: no note says where the
+/// piece ends).</item>
 /// </list>
 /// </remarks>
 public static class TempoMapForDaw
@@ -51,16 +51,15 @@ public static class TempoMapForDaw
         int tpq = played.TicksPerQuarterNote;
         var map = new MidiFile { TicksPerQuarterNote = tpq };
         var track = new MidiTrack { Name = "Tempo", Channel = 0, Copyright = shaped.Tracks.FirstOrDefault()?.Copyright };
+        // (the written .mid's meters and markers: MidiForFile.Shape rebars the short bars and marks the sections)
         foreach (var t in shaped.Tracks)
         {
             track.TempoChanges.AddRange(t.TempoChanges);
             track.TimeSignatures.AddRange(t.TimeSignatures);
             track.KeySignatures.AddRange(t.KeySignatures);
+            track.Markers.AddRange(t.Markers);
         }
         Dedupe(track);
-        Rebar(track, played.BarTicks, tpq);
-        foreach (var (tick, name) in played.SectionStarts)
-            track.Markers.Add((tick, name));
         int end = played.EndTick;
         if (end > 0)
             track.Markers.Add((end, EndMarker));
@@ -86,12 +85,12 @@ public static class TempoMapForDaw
     /// <summary>Each bar between two of <paramref name="barTicks"/> (and from the piece's start to
     /// the first) whose length is not its meter's: a meter of its own length there, the meter in
     /// force again at its end.</summary>
-    private static void Rebar(MidiTrack track, IEnumerable<int> barTicks, int tpq)
+    internal static void Rebar(MidiTrack track, IEnumerable<int> barTicks, int tpq)
     {
         var lines = barTicks.Where(t => t > 0).Distinct().OrderBy(t => t).ToList();
         if (lines.Count == 0 || track.TimeSignatures.Count == 0)
             return;
-        var written = track.TimeSignatures.ToList();
+        var written = track.TimeSignatures.OrderBy(m => m.Tick).ToList();
         TimeSignatureChange MeterAt(int tick) => written.LastOrDefault(m => m.Tick <= tick) is { Denominator: > 0 } m ? m : written[0];
         int Length(TimeSignatureChange m) => m.Numerator * 4 * tpq / m.Denominator;
         var added = new List<TimeSignatureChange>();

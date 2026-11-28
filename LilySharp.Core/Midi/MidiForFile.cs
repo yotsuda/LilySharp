@@ -89,6 +89,18 @@ public static class MidiForFile
             }
         }
 
+        // …and every other bar whose length is not its meter's (a `partial` in the piece, an
+        // ending's bar) a bar of its own length, the meter back at the next bar line — a DAW bars
+        // from the meters alone, and REAPER, reading the file, put every bar after a section's
+        // short opening bar one bar late (measured 2026-11-28, Lab sessions/p1426/reaper). And a
+        // marker (meta 0x06) at each section's start as played, which a DAW shows on its timeline
+        // (docs/daw-tempo-map-design.md).
+        if (file.Tracks.FirstOrDefault(t => t.TimeSignatures.Count > 0) is { } meterTrack)
+            TempoMapForDaw.Rebar(meterTrack, midi.BarTicks, midi.TicksPerQuarterNote);
+        if (file.Tracks.Count > 0)
+            foreach (var (tick, name) in midi.SectionStarts)
+                file.Tracks[0].Markers.Add((tick, name));
+
         // The copyright line (owner's decision 2026-11-13): a copyright notice on the first
         // track — the file's `copyright`, or the score's own where its block restates it (the
         // collector's road: RenderSpec.HeaderOverrides last).

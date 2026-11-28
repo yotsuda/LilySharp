@@ -58,12 +58,30 @@ Dorico の回避策（MTC を送って Cubase を従わせる）が破綻する�
     2 回来れば 2 回。
 - 入口: エディタのプレビューの Export で MIDI を選んだとき「曲全体（音符とテンポ）／DAW 向けのテンポの地図（音符なし）」を
   選ぶ。CLI は `lysc midi --tempo-map`（`.tempo.mid` を書く）。
-- 書き出す普通の `.mid` には足さない（音符つきの `.mid` は今までどおり）——不規則な小節とマーカーを普通の `.mid` にも
-  入れるかは、段 1 を DAW で確かめてから決める（Claude の判断）。
+- ~~書き出す普通の `.mid` には足さない~~ → **普通の `.mid` にも入れた**（同日・REAPER で確かめた後の Claude の判断）:
+  不規則な小節の拍子とセクションのマーカーは `MidiForFile.Shape`（書き出す `.mid` の共通の形）がつける＝
+  テンポの地図はその指揮者の部分＋`End` のマーカー。理由は §6 の REAPER の結果（普通の `.mid` で小節が 1 つずれた）。
 
-## 6. 未確認（DAW で確かめる）
+## 6. DAW での確かめ
 
-- 各 DAW が MIDI ファイルからテンポの地図・拍子・マーカーを取り込むか、どう訊くか（Reaper・Cubase・Studio One・Logic・
-  Bitwig・Ableton）。Ableton はテンポの地図を取り込まないかもしれない（記憶だけ）。
-- 16 分音符ごとの段階のテンポ（rit.）を DAW がそのまま取り込むか、間引くか。
-- 弱起の短い拍子の小節を、DAW が小節 1 と数えるか（DAW によっては小節 0 から数える設定がある）。
+### REAPER 7.86（2026-11-28・Lab `sessions/p1426/reaper`・評価版・Windows）
+
+ReaScript（`import-tempo-map.lua`）で新しいプロジェクトに `.mid` を挿入し、プロジェクトのテンポと拍子の印・マーカー・
+小節の頭の秒を読んだ。挿入すると **「MIDI File Import」の画面**が出る: `Expand MIDI tracks to new REAPER tracks`・
+`Import MIDI tempo map to project tempo map at 1.1.00`・`Import MIDI markers/cues as project markers`——**3 つとも既定でオフ**。
+テンポとマーカーにチェックを入れて OK（`import.ps1` が画面を押す）。
+
+- **テンポの地図の `.tempo.mid`**: テンポと拍子の印 38 個がそのまま入る——弱起 1/4 → 3/4、フェルマータの 80bpm（120 の 2/3）、
+  rit. の 16 分音符ごとの段階（間引かれない）、96 への戻り、途中の短い小節の 2/4 → 3/4。マーカー Intro・Verse・Turn・Verse・End が
+  小節 1・4・8・10・14。**REAPER の小節の頭 13 個が Lily# の音の出だしの秒と 0.5 ms 以内で全部一致**（Lily# の `.mid` を mido で読んだ秒）。
+  弱起の小節は REAPER の小節 1。
+- **普通の `.mid`（音符つき）、変更前**: テンポは同じく入ったが、途中の短い小節の拍子が無く、**その後の小節が REAPER では 1 つずれた**
+  （2 回目の Verse の rit. が、地図では 12 小節目 2 拍目、REAPER では 11 小節目 2.25 拍目）。マーカーも無かった。
+  ⇒ §5 のとおり普通の `.mid` にも入れた。変更後は地図と同じ拍子・マーカー・小節の頭になった。
+- 1 回目の起動だけ、テンポの地図の挿入が何も言わずに失敗した（`InsertMedia` が 0）。2 回目からは同じファイルが入る＝初回起動の状態
+  と考える（type 0 と空のトラックを足した形も試したが、どれも同じく入った＝形の問題ではない）。
+
+### 未確認
+
+- Cubase・Studio One・Logic・Bitwig・Ableton の取り込み方。Ableton はテンポの地図を取り込まないかもしれない（記憶だけ）。
+- REAPER の MIDI クロックへの同期（`playback-design.md` §6「For a DAW」）——画面の設定が要るので、オーナーと一緒に。

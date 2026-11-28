@@ -109,6 +109,25 @@ public class TempoMapForDawTests
         Assert.All(played.BarTicks.Where(t => t > 0 && t < played.EndTick), t => Assert.Contains(t, lines));
     }
 
+    /// <summary>The written .mid has the same meters and markers (MidiForFile.Shape): REAPER read
+    /// a .mid with a section's short opening bar written as the meter, and put every bar after it
+    /// one bar late (2026-11-28, Lab sessions/p1426/reaper).</summary>
+    [Fact]
+    public void TheWrittenMid_HasTheSameMetersAndMarkers()
+    {
+        string source = "octave absolute\ntime 4/4\npart m { }\n"
+            + "section A { m { c'1 | d'1 | } }\nsection B { partial 2 m { e'2 | f'1 | g'1 | } }\n"
+            + "form { A B }\nscore { staff m }\n";
+        var tree = Parse(source);
+        var spec = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), null);
+        var played = new MidiExporter { Form = spec?.Form, Score = spec }.Export(tree);
+        var written = MidiForFile.Shape(played, tree.GetRoot(), spec);
+        var map = TempoMapForDaw.Of(played, tree.GetRoot(), spec);
+        Assert.Equal(map.Tracks[0].TimeSignatures, written.Tracks.SelectMany(t => t.TimeSignatures).OrderBy(t => t.Tick));
+        Assert.Equal(["A", "B"], written.Tracks[0].Markers.Select(m => m.Text));
+        Assert.Equal(["A", "B", TempoMapForDaw.EndMarker], map.Tracks[0].Markers.Select(m => m.Text));
+    }
+
     /// <summary>What is written: one track of meta events — no note on, the markers as meta 0x06 —
     /// through the export's format `tempomap`, named .tempo.mid.</summary>
     [Fact]
