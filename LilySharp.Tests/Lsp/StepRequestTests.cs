@@ -3249,23 +3249,41 @@ public class StepRequestTests
         Assert.Empty(SaidOf(InScore("melody volume +1dB pan 5L")));
     }
 
-    /// <summary>A row's <c>on</c> / <c>off</c> (owner's decision 2026-11-28) is the other word on
-    /// either pair and in either direction (owner's request the same day: PageUp / PageDown too,
-    /// wherever they can do something).</summary>
+    /// <summary>A row's <c>on</c> / <c>off</c> (owner's decision 2026-11-28): Up is <c>on</c>, Down
+    /// <c>off</c>, on either pair (owner's request the same day: PageUp / PageDown too, wherever they
+    /// can do something) — two ends, no turning round (owner's request, later the same day: "上限と
+    /// 下限をつけて、ローテートしないように").</summary>
     [Theory]
     [InlineData("bass volume -3dB o‸ff", +1, true, "bass volume -3dB on")]
-    [InlineData("bass volume -3dB o‸ff", -1, true, "bass volume -3dB on")]
-    [InlineData("bass ‸on pan 20L", +1, false, "bass off pan 20L")]
+    [InlineData("bass ‸on pan 20L", -1, true, "bass off pan 20L")]
     [InlineData("bass on‸ pan 20L", -1, false, "bass off pan 20L")]
     [InlineData("voice melody «off»", +1, false, "voice melody on")]
-    public void OnAMixRowsSwitch_EitherPairTurnsItOver(string marked, int direction, bool semitone, string after)
+    public void OnAMixRowsSwitch_UpIsOn_DownIsOff(string marked, int direction, bool semitone, string after)
     {
         var (response, stepped) = Step(Mixed(marked), direction, semitone: semitone);
         Assert.False(response.Fallback, response.Error);
         Assert.Equal(Mixed(after), stepped);
         Assert.Single(response.Edits);
+        Assert.True(response.Mix);
         Assert.EndsWith(after.Contains(" on") ? "off -> on" : "on -> off", response.Message);
         Assert.Empty(SaidOf(stepped));
+    }
+
+    /// <summary>…and at its end the keys say so and change nothing: `on` does not turn round to
+    /// `off` on Up, nor `off` to `on` on Down.</summary>
+    [Theory]
+    [InlineData("bass volume -3dB o‸n", +1, true, "bass on: already on")]
+    [InlineData("bass ‸on pan 20L", +1, false, "bass on: already on")]
+    [InlineData("bass o‸ff", -1, true, "bass off: already off")]
+    [InlineData("voice melody «off»", -1, false, "voice melody off: already off")]
+    public void OnAMixRowsSwitch_AtItsEnd_NothingTurnsRound(string marked, int direction, bool semitone, string says)
+    {
+        var (response, kept) = Step(Mixed(marked), direction, semitone: semitone);
+        Assert.False(response.Fallback, response.Error);
+        Assert.Empty(response.Edits);
+        Assert.False(response.Mix);
+        Assert.Equal(Mixed(marked.Replace("‸", "").Replace("«", "").Replace("»", "")), kept);
+        Assert.Equal(says, response.Message);
     }
 
     [Fact]

@@ -328,7 +328,7 @@ mix stage {
 - **mix を聴いていない間**（`(Default)`）は今までどおり聴き手のもの。**Save** がフェーダー・パンと一緒に、score のとおりでない行の `on`／`off` を書く（`tempStrips`）。Duplicate は行をそのまま写す。
 - **パネルを開いていなくても効く**: スイッチのある mix を聴く score では、ページがその score の行の一覧を 1 回だけ頼む（`settleMixSwitches`＝`requestParts`。スイッチの無い mix では頼まない＝今までどおり）。届くまでの間に Play を押すと、その間だけスイッチ抜きで鳴りうる（届いた時点で鳴らし直す）。
 - **書き出しとページの受け渡し**: ページは `practiceState.mixSwitched` で「リストはもう mix どおり」と言う＝書き出しは重ね直さない（ソロで鳴らしている行を mix の `off` が消さないように）。ページが無い書き出しと `lysc wav` は `exportPlan` が重ねる。
-- **エディタ**: 補完（行の設定のあとに `off`・`on`、1 行に 1 回、master と recording には出さない）・ホバー・色（キーワード・TextMate の規則も）・**ステップキー**（`on`／`off` の上で Ctrl+Shift+↑↓ でも PgUp／PgDn でも反対の語に＝オーナー要望「pgup/pgdn が活用できる箇所には、それも」）。
+- **エディタ**: 補完（行の設定のあとに `off`・`on`、1 行に 1 回、master と recording には出さない）・ホバー・色（キーワード・TextMate の規則も）・**ステップキー**（`on`／`off` の上で Ctrl+Shift+↑ と PgUp は `on`、↓ と PgDn は `off`＝オーナー要望「pgup/pgdn が活用できる箇所には、それも」。**端で止まりローテートしない**＝オーナー要望 2026-11-28「上限と下限をつけて、ローテートしないように」: `on` の上の ↑・`off` の上の ↓ は何も変えず、ステータスバーが「already on／off」。それまでは向きを問わず反対の語に替えていた。上が `on` なのは、鳴る＝フェーダーを上げる側・singer の性別の ↑↓ と同じく 2 つの語の端で止まる形）。
 
 **確かめ**: C# `MixSwitchTests`（読み・断り・再生の答え・`Switch` の書く／消す／行ごと消す／複数行／CRLF／score の中の上書き・Save と Duplicate）・`StepRequestTests`・`MixEditorWordsTests`。TS `mixSwitch.test.ts`（`underMixSwitches`・`exportPlan`・ページの `settleSwitches`／`writeSwitches`／`tempStrips` を本物の関数で）。実物の VS Code（Lab `p1425/vscode-e2e`・14 項目）: スイッチがページに届く・パネルを開かずに一覧を 1 回頼む・ページのリストが mix どおり（bass が muted・extra が extraOn・`mixSwitched`）・`switch` が 4 行を 1 回の編集で書き Undo 1 回で戻る・テキストで `off` → `on` と書き換えるとリストが付いて来る（一覧は頼み直さない）・master は断る・ページのスクリプトエラー 0。
 

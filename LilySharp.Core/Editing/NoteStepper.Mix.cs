@@ -79,12 +79,17 @@ public static partial class NoteStepper
                 var word = words[i];
                 if (word.Key == null || start < word.Span.Start || end > word.Span.End)
                     continue;
-                // On a line's switch: the other word, whichever key (on ⇄ off).
+                // On a line's switch: Up (either pair) is `on`, Down `off` — two ends, no turning round
+                // (owner's request 2026-11-28: "上限と下限をつけて、ローテートしないように"); at its
+                // end the keys say so and change nothing, as at a fader's.
                 if (word.Role == MixWordRole.Switch)
                 {
                     if (word.Value is not { } isOn)
                         return null;
-                    string to = MixPlanReader.SpellSwitch(isOn == 0);
+                    bool want = dir > 0;
+                    if ((isOn != 0) == want)
+                        return LengthSays($"{word.Line} {word.Text}: already {(want ? "on" : "off")}");
+                    string to = MixPlanReader.SpellSwitch(want);
                     return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, to)], $"{word.Line} {word.Text} -> {to}", [], 0, Mix: true);
                 }
                 string says = (word.Line is { } line ? line + " " : "") + word.Key;
