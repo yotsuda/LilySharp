@@ -55,6 +55,27 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>
+    /// The mix a score is heard with, alone (owner's request 2026-11-28: a step key held on a
+    /// mix row's value spins its number, and the mixer's fader must follow it): the same
+    /// <see cref="ScorePlayback.MixOf"/> the playback's answer carries, without the export —
+    /// a walk of the tree the preview renders from (its <c>using</c>s read, shared with the
+    /// render: no parse of its own). The editor asks after each such step, one at a time.
+    /// </summary>
+    [JsonRpcMethod("lilysharp/mixHeard", UseSingleObjectParameterDeserialization = true)]
+    public Task<PlaybackMix?> GetMixHeardAsync(MixHeardParams @params, CancellationToken token)
+        => OffDispatch(() => GetMixHeard(@params), token);
+
+    public PlaybackMix? GetMixHeard(MixHeardParams @params)
+    {
+        var doc = _documentManager.GetDocument(@params.TextDocument.Uri);
+        if (doc == null)
+            return null;
+        var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
+        var score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName);
+        return ScorePlayback.MixOf(tree, score, @params.MixName);
+    }
+
+    /// <summary>
     /// The note events of an arbitrary source — an AI candidate not applied yet, or the text it
     /// would replace (owner's request 2026-10-25: hear a candidate before accepting it). The
     /// <c>using</c>s resolve beside <see cref="PlaybackTextParams.Uri"/>, the document's own

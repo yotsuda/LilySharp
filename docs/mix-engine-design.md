@@ -359,6 +359,18 @@ mix stage {
 
 **確かめ**: TS `previewLiveLevels.test.ts`（全目盛りの往復・目盛りのあいだと下限より下・HTML の目盛り・`refresh` と入力の形）・`mixWriteCore.test.ts`・`mixSwitch.test.ts`。**未**: 実物のミキサーで引いた人はいない（`MANUAL-CHECKS`）。
 
+### 4.15 ステップキーを押しっぱなしでもフェーダーが付いて来る（オーナー要望 2026-11-28）
+
+オーナー「mix { volume } の上で ctrl+shift+up/dn を押したままにしたとき、エディタでは連続的に数字が変化するけど、フェーダーは連動して動かない。キーを離したタイミングでフェーダーの位置がジャンプする」「楽譜レンダの速度に悪影響がない形で」。原因: テキストの mix がミキサーに届くのは §4.9 の道＝テキストが落ち着いてからの長さの書き出しに乗った `mixChanged` だけだった（押している間はテキストが落ち着かない）。
+
+- **速い道**: ステップキーが mix の行の値（`volume`・`pan`・`on`／`off`）を変えたら、`StepResult.Mix`（`StepResponse.Mix`）が立つ。拡張は編集を当てた直後にプレビューへ `mixStepped`。ページは**聞こえている mix だけ**を `lilysharp/mixHeard`（`requestMixHeard` → 答え `mixHeard`）で頼み、`takeMix`／`takeMixInfo` でフェーダー・パン・音（`applyLevels`）を合わせる。手がつまみに乗っている間（`mixHeld`）は取らない。mix なし（`(Default)`）では頼まない。試聴中の mix もその名で頼むので、そのまま合う。
+- **値段**: `lilysharp/mixHeard` は `ScorePlayback.MixOf`＝再生の答えの `Mix` と同じもの（網で JSON が一致）を、書き出しなしで作る＝描き直しと同じ展開済みの木（`ExpandUsings(doc)` は同じテキストに同じ木を返す）を歩くだけで、自分では解析しない。描き直しの道（`requestLength` の書き出し・`partsData`）には何も足していない。
+- **頼みは同時に 1 本**（`askMixHeard`・`mixAsking`／`mixAskAgain`）: 答えを待つ間に来た段は、答えの後に 1 回だけ頼み直す＝押しっぱなしの繰り返しはサーバーが答える速さでしか頼まず、溜まらない。
+- 落ち着いた後の §4.9 の `mixChanged` は、速い道が知らせた score 自身の mix と同じなら送らない（拡張の `mixTold` を速い道でも書く）。
+- 手で数字を打ったときは今までどおり §4.9（落ち着いてから）。速い道はステップキーだけ。
+
+**確かめ**: C# `StepRequestTests`（mix のステップは `Mix`・端で止まったときは立たない・`GetMixHeard` が score 自身の mix／試聴の mix／score の上書きを再生の答えと同じ JSON で返す）。TS `previewLiveLevels.test.ts`（`askMixHeard` の 1 本まで・mix なしで頼まない・ページと拡張の配線）。**実物の VS Code**（Lab `sessions/p1426/vscode-e2e`・Debug のサーバー）: `-3dB` の上でコマンドを 30 ms おきに 12 回 → テキストは `+6dB`、押している間にページへ `mixHeard` が 9 回（−2 … +6dB・前に戻らない・最後は +6dB）、`mixStepped` 9・`requestMixHeard` 9（同時に 1 本）、`partsData` 0・`lengthData` 1（落ち着いてから）・その `mixChanged` 0、プレビューの描き直し 2 回、ページのスクリプトエラー 0。**未**: フェーダーのつまみが動くのを目で見た人はいない（ページの DOM は読んでいない＝`MANUAL-CHECKS`）。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**

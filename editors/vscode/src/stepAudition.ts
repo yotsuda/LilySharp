@@ -75,6 +75,8 @@ interface StepResponse {
     /** Play the caret's bar once the edits are in (an @or turned by the octave pair): with the
      *  recording when one is beside the chart. */
     PlayBar?: boolean;
+    /** The edit is a mix row's value: the preview's mixer is told at once (mixStepped). */
+    Mix?: boolean;
 }
 
 interface AuditionAtResponse {
@@ -217,6 +219,13 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
         }
         if (response.Message) {
             vscode.window.setStatusBarMessage(`Lily#: ${response.Message}`, 4000);
+        }
+        // A mix row's value stepped (owner's request 2026-11-28: a held key spins the number, and
+        // the mixer's fader must follow it, not jump when the key is let go): the preview reads the
+        // mix heard again now (lilysharp/mixHeard, a walk of the tree — no render, no export), not
+        // once the text rests as for any other edit (mixChanged).
+        if (response.Mix && response.Edits.length > 0) {
+            void deps.getPreview(doc.uri.toString())?.webview.postMessage({ type: 'mixStepped' });
         }
         // A step on a singer line's setting (`with transpose 3`, owner's request 2026-11-12): the
         // voice says its phrase as the line now has it, as a stepped note sounds.

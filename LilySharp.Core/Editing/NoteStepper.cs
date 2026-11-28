@@ -246,11 +246,16 @@ public static partial class NoteStepper
     /// <remarks><see cref="Strum"/>: sound the pitches one after another in the order given, rather
     /// than together — a tuning's open strings, string after string (owner's request 2026-10-24).
     /// <see cref="Apart"/>, with it: each string stops as the next one sounds, so they never ring as
-    /// a chord — a bass's (owner's request, same day: a low chord is muddy and hard to hear).</remarks>
+    /// a chord — a bass's (owner's request, same day: a low chord is muddy and hard to hear).
+    /// <see cref="Mix"/>: the edit is a mix row's value (<c>volume</c>, <c>pan</c>, <c>on</c>/<c>off</c>) —
+    /// the editor tells the preview's mixer at once, which reads the mix heard again
+    /// (<c>lilysharp/mixHeard</c>) rather than wait for the text to rest (owner's request 2026-11-28:
+    /// a held key's numbers spin, and the fader must follow them).</remarks>
     public sealed record StepResult(
         bool Fallback, ImmutableArray<Edit> Edits, string? Message,
         ImmutableArray<int> Pitches, int Timbre, int Program = -1, OctaveMode? ConvertOctaves = null,
-        bool Strum = false, bool Apart = false, int Velocity = -1, string? Part = null, bool PlayBar = false);
+        bool Strum = false, bool Apart = false, int Velocity = -1, string? Part = null, bool PlayBar = false,
+        bool Mix = false);
 
     /// <summary>What the caret is on and what it sounds (MIDI, lowest first), with the timbre,
     /// the program and the strum as <see cref="StepResult"/> carries them.</summary>

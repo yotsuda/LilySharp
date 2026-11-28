@@ -65,6 +65,7 @@ public sealed partial class LilySharpLanguageServer
                 Velocity = result.Velocity,
                 Part = result.Part,
                 PlayBar = result.PlayBar,
+                Mix = result.Mix,
             };
         }
         catch (Exception ex)

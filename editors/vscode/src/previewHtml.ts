@@ -5130,6 +5130,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  mixHeld: a hand is on a strip — the text's word on the mix (mixChanged) waits for it
          *  to let go, or the thumb would be pulled from under it to the number just written. */
         var mixHeld = false, mixLiveSent = '';
+        /** The mix heard, asked for after a step key changed a row (mixStepped): one question out
+         *  at a time, and one more after it when steps came meanwhile — a held key's repeats ask
+         *  as fast as the server answers, never piling up. With no mix heard there is nothing to read. */
+        var mixAsking = false, mixAskAgain = false;
+        function askMixHeard() {
+            if (mixless()) return;
+            if (mixAsking) { mixAskAgain = true; return; }
+            mixAsking = true;
+            vscode.postMessage({ type: 'requestMixHeard', mixName: mixChoice });
+        }
         function writeMixLive(kind, track, db, pan) {
             mixHeld = true;
             if (mixless()) return;
@@ -6811,6 +6821,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // it only when it differs), so the list and the strips follow the text at no cost.
                 // What it says is the score's OWN mix: while another is tried, its rows are not in
                 // it — the list is then asked again (open; closed, opening it asks anyway).
+                // A step key changed a mix row's value (owner's request 2026-11-28: a held key spins
+                // the number, and the fader must follow it). The mix heard is asked for now, alone
+                // (requestMixHeard: a walk of the server's tree, no render) — one question out at a
+                // time, and one more after it when steps came meanwhile (mixAsking).
+                case 'mixStepped':
+                    askMixHeard();
+                    break;
+                case 'mixHeard':
+                    mixAsking = false;
+                    if (message.mix && !mixHeld) {
+                        takeMix(message.mix);
+                        takeMixInfo(message.mixInfo);
+                    }
+                    if (mixAskAgain) { mixAskAgain = false; askMixHeard(); }
+                    break;
                 case 'mixChanged':
                     // (a hand on a strip: what it lets go at is written, and told then)
                     if (mixHeld) break;

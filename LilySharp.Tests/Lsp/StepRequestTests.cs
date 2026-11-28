@@ -3172,11 +3172,38 @@ public class StepRequestTests
         Assert.Equal(Mixed(after), stepped);
         // One edit, and of the value's word alone.
         var edit = Assert.Single(response.Edits);
+        // …said to be a mix's, so the editor tells the mixer at once (owner's request 2026-11-28).
+        Assert.True(response.Mix);
         string source = Mixed(marked).Replace("‸", "").Replace("«", "").Replace("»", "");
         Assert.Matches(@"^([+-]?[\d.]+dB|\d+[LR]|C)$", source[edit.Start..edit.End]);
         Assert.Matches(@"^([+-]?[\d.]+dB|\d+[LR]|C)$", edit.NewText);
         // What stepped is still a mix the validators take.
         Assert.Empty(SaidOf(stepped));
+    }
+
+    /// <summary>What the editor asks after a mix step (owner's request 2026-11-28: the fader follows
+    /// a held key): <c>lilysharp/mixHeard</c>, the mix heard alone — the score's own, a mix chosen
+    /// in its place, the score's rows over it — as the playback's answer carries it.</summary>
+    [Fact]
+    public void TheMixHeard_IsAskedAlone_AsThePlaybackCarriesIt()
+    {
+        string text = "mix room { melody volume -39dB pan 20L }\n" + Mixed("melody volume -3dB  bass volume -6dB").Replace(
+            "score { mix stage  staff melody  staff bass }", "score { mix stage { bass volume +2dB }  staff melody  staff bass }");
+        var server = Open(text);
+        var ask = (string? mixName) => server.GetMixHeard(new MixHeardParams { TextDocument = new TextDocumentIdentifier { Uri = DocUri }, MixName = mixName })!;
+        var own = ask(null);
+        Assert.Equal("stage", own.Name);
+        Assert.Equal("stage", own.Own);
+        Assert.Equal(["room", "stage"], own.Names!);
+        Assert.Equal([-3.0, 2.0], own.Lines!.Select(l => l.Volume));
+        Assert.Equal(["melody", "bass"], own.Lines!.Select(l => l.Track));
+        var tried = ask("room");
+        Assert.Equal("room", tried.Name);
+        Assert.Equal(-39.0, Assert.Single(tried.Lines!).Volume);
+        // The same as the playback's answer.
+        var playback = server.GetPlayback(new PlaybackParams { TextDocument = new TextDocumentIdentifier { Uri = DocUri }, SoundingOnly = true });
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(playback.Mix), System.Text.Json.JsonSerializer.Serialize(own));
+        Assert.Null(server.GetMixHeard(new MixHeardParams { TextDocument = new TextDocumentIdentifier { Uri = new System.Uri("file:///nowhere.lys") } }));
     }
 
     [Fact]
@@ -3200,6 +3227,7 @@ public class StepRequestTests
             var (ended, kept) = Step(Mixed(marked), direction, semitone: true);
             Assert.False(ended.Fallback);
             Assert.Empty(ended.Edits);
+            Assert.False(ended.Mix);
             Assert.Equal(Mixed(marked.Replace("‸", "")), kept);
             Assert.Equal(says, ended.Message);
         }

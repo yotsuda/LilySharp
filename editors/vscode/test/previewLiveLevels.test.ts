@@ -17,6 +17,8 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as vm from 'node:vm';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { extensionSource } from './extensionSource';
 
 // Owner's request 2026-11-28: a fader is heard while it is dragged, at no cost — the level goes to
@@ -304,6 +306,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
             cut('function setMixLive(kind, track, gain, pan)'), cut('function writeMix(kind, track, db, pan)'), cut('function takeMixInfo(info)'),
             cut('function mixless()'), cut('function settleMix()'), cut('function tempStrips()'), cut('function tempMixMoved()'),
             cut('function showMixButton()'), cut('function takeMix(mix)'),
+            'var mixAsking = false, mixAskAgain = false;', cut('function askMixHeard()'),
             'function settleMixSwitches() { }', 'function switchLines() { return []; }',     // (the lines' on / off: mixSwitch.test.ts)
         ].join('\n')).runInContext(context);
         // (what the page's script made is of its own realm: read as plain data)
@@ -335,6 +338,32 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.deepEqual(run('[sayDb(-60), sayDb(-3.5), sayDb(0), sayDb(2)]'), ['silent', '-3.5dB', '0dB', '+2dB']);
         assert.deepEqual(run('[sayPan(0), sayPan(-0.2), sayPan(1), sayPan(0.004)]'), ['C', '20L', '100R', 'C']);
         assert.deepEqual(run('[voiceTrack("melody"), voiceTrack("melody#2")]'), ['melody', 'melody']);
+    });
+
+    // Owner's request 2026-11-28: a held step key spins a mix row's number, and the fader follows it
+    // — not when the key is let go — with nothing more for the render to do.
+    it('a step on a mix row asks for the mix heard alone, one question out at a time', () => {
+        const { posted, run } = hand({ parts: { bass: { gain: 0.5 } } }, 'stage');
+        run('askMixHeard()');
+        assert.deepEqual(JSON.parse(JSON.stringify(posted)), [{ type: 'requestMixHeard', mixName: 'stage' }]);
+        // Steps while it is out: one more question after the answer, not one each.
+        run('askMixHeard(); askMixHeard(); askMixHeard()');
+        assert.equal(posted.length, 1);
+        assert.equal(run('mixAskAgain'), true);
+        // With no mix heard there is nothing to read.
+        const none = hand({}, '(Default)');
+        none.run('askMixHeard()');
+        assert.deepEqual(none.posted, []);
+
+        // The page's answer: taken unless a hand is on a strip, then the waiting question goes.
+        const page = extensionSource();
+        assert.match(page, /case 'mixStepped':\s*askMixHeard\(\);\s*break;/);
+        assert.match(page, /case 'mixHeard':\s*mixAsking = false;\s*if \(message\.mix && !mixHeld\) \{\s*takeMix\(message\.mix\);\s*takeMixInfo\(message\.mixInfo\);\s*\}\s*if \(mixAskAgain\) \{ mixAskAgain = false; askMixHeard\(\); \}/);
+        // The extension: a mix step tells the page; the page's question is lilysharp/mixHeard (no
+        // render, no export), and the score's own mix told is not told again by the length's answer.
+        const steps = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stepAudition.ts'), 'utf8');
+        assert.match(steps, /if \(response\.Mix && response\.Edits\.length > 0\) \{\s*void deps\.getPreview\(doc\.uri\.toString\(\)\)\?\.webview\.postMessage\(\{ type: 'mixStepped' \}\);/);
+        assert.match(page, /if \(message\.type === 'requestMixHeard'\) \{[\s\S]{0,400}?sendRequest<PlaybackMix \| null>\('lilysharp\/mixHeard'[\s\S]{0,300}?mixTold = uri/);
     });
 
     it('moved, a line sounds so at once; let go, it is written into the mix heard', () => {

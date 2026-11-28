@@ -1552,6 +1552,18 @@ public class StepResponse
     /// the recording when one is beside the chart) instead of the pitches — an <c>@or</c>'s rotation by
     /// the octave pair (<c>NoteStepper.StepResult.PlayBar</c>).</summary>
     public bool PlayBar { get; set; }
+    /// <summary>The edit is a mix row's value: the editor tells the preview's mixer at once
+    /// (<c>NoteStepper.StepResult.Mix</c>, <c>lilysharp/mixHeard</c>).</summary>
+    public bool Mix { get; set; }
+}
+
+/// <summary>Parameters for lilysharp/mixHeard: the document, the score the preview shows and the
+/// mix chosen to be heard in place of its own (null: its own).</summary>
+public class MixHeardParams
+{
+    public TextDocumentIdentifier TextDocument { get; set; } = null!;
+    public string? RenderName { get; set; }
+    public string? MixName { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/auditionAt: the caret as a 0-based character offset.</summary>

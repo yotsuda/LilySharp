@@ -1971,6 +1971,25 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 }
                 return;
             }
+            // The mix heard, alone (owner's request 2026-11-28): asked by the page after a step key
+            // changed a mix row's value (mixStepped), one at a time — a walk of the tree, no render
+            // and no export, so a held key's fader follows its number. The score's own mix told
+            // here is the one the length's answer would tell (mixTold): not told twice.
+            if (message.type === 'requestMixHeard') {
+                if (!client || !clientReady) { return; }
+                const mixName = typeof message.mixName === 'string' ? message.mixName : null;
+                try {
+                    const mix = await client.sendRequest<PlaybackMix | null>('lilysharp/mixHeard', {
+                        textDocument: { uri }, renderName: selectedRenders.get(uri) || null, mixName });
+                    if (mix && mixName === null) {
+                        mixTold = uri + '\n' + (selectedRenders.get(uri) ?? '') + '\n' + JSON.stringify(mix);
+                    }
+                    panel.webview.postMessage({ type: 'mixHeard', mix: mix ? mixLevels(mix) ?? {} : null, mixInfo: mix ? mixInfoOf(mix) : null });
+                } catch {
+                    panel.webview.postMessage({ type: 'mixHeard', mix: null, mixInfo: null });
+                }
+                return;
+            }
             // The header's length (owner's request 2026-10-25): how long the score shown plays,
             // repeats and tempo changes included — when its last note ends (the parts the score
             // does not sound left out).

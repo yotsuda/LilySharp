@@ -85,7 +85,7 @@ public static partial class NoteStepper
                     if (word.Value is not { } isOn)
                         return null;
                     string to = MixPlanReader.SpellSwitch(isOn == 0);
-                    return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, to)], $"{word.Line} {word.Text} -> {to}", [], 0);
+                    return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, to)], $"{word.Line} {word.Text} -> {to}", [], 0, Mix: true);
                 }
                 string says = (word.Line is { } line ? line + " " : "") + word.Key;
                 if (word.Role == MixWordRole.Value)
@@ -131,7 +131,7 @@ public static partial class NoteStepper
             said += " (silent)";
         else if (volume && dir < 0 && next == MixPlanReader.SpellVolume(MixVolumeQuietest))
             said += " (the quietest; next is silent)";
-        return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, next)], said, [], 0);
+        return new StepResult(false, [new Edit(word.Span.Start, word.Span.End, next)], said, [], 0, Mix: true);
     }
 
     /// <summary>A level <paramref name="step"/> dB up or down, as the mixer's fader has them: down
