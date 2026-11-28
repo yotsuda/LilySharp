@@ -87,6 +87,7 @@ export function registerEditCommands(context: vscode.ExtensionContext, deps: Edi
         vscode.commands.registerCommand('lilysharp.convertOctavesToAbsolute', () => convertOctaves(true)),
         vscode.commands.registerCommand('lilysharp.convertOctavesToRelative', () => convertOctaves(false)),
         vscode.commands.registerCommand('lilysharp.removeStringNumbers', () => removeStringNumbers()),
+        vscode.commands.registerCommand('lilysharp.removeUnusedMixes', () => removeUnusedMixes()),
         vscode.commands.registerCommand('lilysharp.sameBarNextPart', () => goToSameBar('next')),
         vscode.commands.registerCommand('lilysharp.writeRepeatSignsInEveryPart', () => spreadRepeatSigns(false)),
         vscode.commands.registerCommand('lilysharp.keepRepeatSignsInOnePart', () => spreadRepeatSigns(true)),
@@ -379,6 +380,56 @@ async function removeStringNumbers() {
             `Lily#: removed ${response.Removed} string number(s); the tab now chooses every string.`);
     } catch (err) {
         vscode.window.showErrorMessage(`Lily#: removing string numbers failed: ${err}`);
+    }
+}
+
+interface RemoveUnusedMixesResponse {
+    NewText: string | null;
+    Removed: string[];
+    Error: string | null;
+}
+
+/**
+ * Removes the named mixes no score of the active .lys document names (owner's request 2026-11-28;
+ * docs/mix-engine-design.md §4.13, Core's UnusedMixRemover) — the trials the mixer leaves behind.
+ * Applied as one edit, so one undo puts them all back.
+ */
+async function removeUnusedMixes() {
+    const client = server();
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== 'lilysharp') {
+        vscode.window.showErrorMessage('Lily#: open a .lys file to remove its unused mixes.');
+        return;
+    }
+    if (!client) {
+        vscode.window.showErrorMessage('Lily#: language server not ready.');
+        return;
+    }
+
+    const doc = editor.document;
+    try {
+        const response = await rewriteRequest<RemoveUnusedMixesResponse>(doc, 'lilysharp/removeUnusedMixes', {
+            textDocument: { uri: doc.uri.toString() }
+        });
+        if (!response) { return; }
+        if (response.NewText == null) {
+            vscode.window.showInformationMessage(`Lily#: ${response.Error}`);
+            return;
+        }
+        if (response.Removed.length === 0) {
+            vscode.window.showInformationMessage('Lily#: every mix of this file is named by a score.');
+            return;
+        }
+        const fullRange = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(doc.uri, fullRange, response.NewText);
+        await vscode.workspace.applyEdit(edit);
+        const names = response.Removed.join(', ');
+        vscode.window.showInformationMessage(response.Removed.length === 1
+            ? `Lily#: removed the mix ${names}, which no score names.`
+            : `Lily#: removed ${response.Removed.length} mixes no score names: ${names}.`);
+    } catch (err) {
+        vscode.window.showErrorMessage(`Lily#: removing unused mixes failed: ${err}`);
     }
 }
 

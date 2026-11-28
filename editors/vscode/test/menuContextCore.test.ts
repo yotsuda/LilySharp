@@ -52,8 +52,21 @@ describe('a selection across sections', () => {
 
 describe('what the file holds for Clean Up', () => {
     it('reads marks outside comments and strings', () => {
-        assert.deepEqual(fileMenuContext('chords h { F@or(Bm) | }'), { hasOrMarks: true, hasTodos: false, hasStringNumbers: false });
-        assert.deepEqual(fileMenuContext('// F@or(Bm) @todo\nbass { d,8\\3 | } c@todo("x")'), { hasOrMarks: false, hasTodos: true, hasStringNumbers: true });
-        assert.deepEqual(fileMenuContext('text "@or(" c1 |'), { hasOrMarks: false, hasTodos: false, hasStringNumbers: false });
+        assert.deepEqual(fileMenuContext('chords h { F@or(Bm) | }'), { hasOrMarks: true, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false });
+        assert.deepEqual(fileMenuContext('// F@or(Bm) @todo\nbass { d,8\\3 | } c@todo("x")'), { hasOrMarks: false, hasTodos: true, hasStringNumbers: true, hasUnusedMixes: false });
+        assert.deepEqual(fileMenuContext('text "@or(" c1 |'), { hasOrMarks: false, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false });
+    });
+
+    // Remove Unused Mixes (owner's request 2026-11-28): a top-level named mix no score's item names.
+    it('finds a named mix no score names', () => {
+        const unused = (text: string) => fileMenuContext(text).hasUnusedMixes;
+        assert.equal(unused('mix room { melody volume -3dB }\nmix spare { melody pan 20L }\nscore { mix room  staff melody }\n'), true);
+        assert.equal(unused('mix room { melody volume -3dB }\nscore { mix room  staff melody }\n'), false);
+        // An item with its own rows names the mix too; its block is no declaration.
+        assert.equal(unused('mix room { melody volume -3dB }\nscore {\n  mix room { melody pan 10R }\n  staff melody\n}\n'), false);
+        assert.equal(unused('mix room { melody volume -3dB }\nscore a { mix room }\nscore b {\nmix spare { bass volume +1dB }\n}\n'), false);
+        // Named only in a comment or a string: unused. No score of its own: not offered.
+        assert.equal(unused('mix room { melody volume -3dB }\nscore { staff melody } // mix room\n'), true);
+        assert.equal(unused('mix room { melody volume -3dB }\n'), false);
     });
 });

@@ -752,6 +752,21 @@ public class RemoveStringNumbersResponse
     public string? Error { get; set; }
 }
 
+/// <summary>Parameters for lilysharp/removeUnusedMixes: the document.</summary>
+public class RemoveUnusedMixesParams
+{
+    public TextDocumentIdentifier TextDocument { get; set; } = null!;
+}
+
+/// <summary>Response for lilysharp/removeUnusedMixes: the text without the mixes no score names
+/// and their names (none: nothing to remove), or why the file was left alone.</summary>
+public class RemoveUnusedMixesResponse
+{
+    public string? NewText { get; set; }
+    public string[] Removed { get; set; } = System.Array.Empty<string>();
+    public string? Error { get; set; }
+}
+
 /// <summary>Parameters for lilysharp/shapeToNotes: the document and an offset on the item.</summary>
 public class ShapeToNotesParams
 {

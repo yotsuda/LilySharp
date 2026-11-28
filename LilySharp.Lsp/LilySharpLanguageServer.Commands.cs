@@ -416,6 +416,25 @@ public sealed partial class LilySharpLanguageServer
         return new RemoveStringNumbersResponse { NewText = result.NewText, Removed = result.Removed };
     }
 
+    [JsonRpcMethod("lilysharp/removeUnusedMixes", UseSingleObjectParameterDeserialization = true)]
+    public Task<RemoveUnusedMixesResponse> RemoveUnusedMixesAsync(RemoveUnusedMixesParams @params, CancellationToken token)
+        => OffDispatch(() => RemoveUnusedMixes(@params), token);
+
+    /// <summary>The whole document without the named mixes no score names
+    /// (<see cref="LilySharp.Core.Editing.UnusedMixRemover"/>), read on the tree the piece is
+    /// played from — its <c>using</c>s read, the document its prefix.</summary>
+    public RemoveUnusedMixesResponse RemoveUnusedMixes(RemoveUnusedMixesParams @params)
+    {
+        var doc = _documentManager.GetDocument(@params.TextDocument.Uri);
+        if (doc == null)
+            return new RemoveUnusedMixesResponse { Error = DocumentNotFound };
+        var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
+        var result = LilySharp.Core.Editing.UnusedMixRemover.Remove(tree, doc.Text.Length);
+        if (result.Error != null)
+            return new RemoveUnusedMixesResponse { Error = result.Error };
+        return new RemoveUnusedMixesResponse { NewText = result.NewText, Removed = result.Removed.ToArray() };
+    }
+
     [JsonRpcMethod("lilysharp/shapeToNotes", UseSingleObjectParameterDeserialization = true)]
     public Task<ShapeToNotesResponse> ShapeToNotesAsync(ShapeToNotesParams @params, CancellationToken token)
         => OffDispatch(() => ShapeToNotes(@params), token);

@@ -53,15 +53,35 @@ export function selectionSpansSections(text: string, start: number, end: number)
     return heads >= 2;
 }
 
-/** What the file holds for the whole-file "Clean Up" actions: `@or` marks, `@todo` marks, string numbers. */
-export function fileMenuContext(text: string): { hasOrMarks: boolean; hasTodos: boolean; hasStringNumbers: boolean } {
+/** What the file holds for the whole-file "Clean Up" actions: `@or` marks, `@todo` marks, string
+ *  numbers, a named mix no score names (Remove Unused Mixes). */
+export function fileMenuContext(text: string): { hasOrMarks: boolean; hasTodos: boolean; hasStringNumbers: boolean; hasUnusedMixes: boolean } {
     const code = text.replace(/\/\/[^\n]*/g, '').replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
     return {
         hasOrMarks: /@or\(/.test(code),
         hasTodos: /@todo\b/.test(code),
         // a string number: a backslash and a digit glued to a note (d,8\3)
         hasStringNumbers: /\\[1-9]/.test(code),
+        hasUnusedMixes: hasUnusedMixes(code),
     };
+}
+
+/** A top-level `mix NAME { … }` whose name no `mix NAME` inside a block (a score's item) writes —
+ *  and the file has a score of its own (the server refuses a file with none: files that `using` it
+ *  may name its mixes). Braces counted on the code without comments and strings. */
+function hasUnusedMixes(code: string): boolean {
+    if (!/^[ \t]*score\b/m.test(code)) { return false; }
+    const declared = new Set<string>(), named = new Set<string>();
+    let depth = 0;
+    for (const m of code.matchAll(/[{}]|\bmix\s+([A-Za-z][A-Za-z0-9_-]*)(\s*\{)?/g)) {
+        if (m[0] === '{') { depth++; }
+        else if (m[0] === '}') { depth = Math.max(0, depth - 1); }
+        else {
+            if (depth === 0 && m[2]) { declared.add(m[1]); } else if (depth > 0) { named.add(m[1]); }
+            if (m[2]) { depth++; }
+        }
+    }
+    return [...declared].some(name => !named.has(name));
 }
 
 /** The second step of File > New File… → "Lily# Score (.lys)…", its one entry (owner's decision

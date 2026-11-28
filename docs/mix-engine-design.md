@@ -334,6 +334,19 @@ mix stage {
 
 **未**: 耳（鳴る・鳴らない）は誰も聴いていない。ミキサーのボタンを手で押した人はいない（`MANUAL-CHECKS`）。`lysc wav` の声（`--singer`）は mix の `voice … on／off` を見ない（楽器の行は見る）。歌い手の行が 2 本あるパート（`part#2`）は行が 1 つなので、先頭の声の状態が書かれる。README・site は未記載。
 
+### 4.13 Remove Unused Mixes（オーナー要望 2026-11-28）
+
+オーナー「エディタの右クリックメニューに、remove unused mix みたいなメニューを追加して」。ミキサーの New…／Duplicate が残した試しの mix を片付ける道具。検証器は「どの score も指さない mix」を警告しない（§4.1・プレビューで選べる）ので、直しではなく頼まれたときの片付け。
+
+- **場所**: 右クリックの **Clean Up** サブメニュー（`@todo`・`@or`・弦番号の仲間）とコマンドパレット。メニューに出るのは、トップレベルの名前つき mix のうちどの score の `mix NAME` にも無いものがあるときだけ（`menuContextCore.fileMenuContext` の `hasUnusedMixes`＝コメントと文字列を除いた括弧の深さで読む近似。決めるのはサーバー）。
+- **使われている**＝どれかの score の mix の項目が名前を書いている（`mix stage`・`mix stage { … }`。後の項目に上書きされた項目も＝score に書いたものは残す）。同じ名前の宣言が 2 つあれば最初が使われる方（参照は最初に結ぶ）＝2 つ目（LYS エラー）は消す。
+- **木**: 再生と同じ `using` を読んだ木（文書はその先頭）。score が `using` 先の mix を名指すのは数えるが、`using` 先の mix は消さない。**score が 1 つも無いファイルは断る**（ほかのファイルが `using` で読んでその mix を名指しているかもしれない＝見えない）。閉じていないブロックは触らない。
+- **消える範囲**（Claude の判断）: ブロックが行を独り占めしていればその行ごと・閉じ括弧の行のコメント・すぐ上の `//` コメント行（その mix の説明）・前後が空行なら空行 1 つ（空行が二重に残らない）。行を分け合うブロックは自分と隣の空白だけ。
+- 全文の置き換え 1 回＝Undo 1 回で戻る。何を消したかを通知が名前で言う。消すものが無ければそう言う。
+- Core `Editing.UnusedMixRemover`・要求 `lilysharp/removeUnusedMixes`・コマンド `lilysharp.removeUnusedMixes`。
+
+**確かめ**: C# `UnusedMixRemoverTests`（6 本: コメントごと・連続と端の空行・CRLF・上書きと重複名・断りと閉じていないブロック・行を分け合う・`using` を読んだ木）。TS `menuContextCore.test.ts`（出し分けの近似）・`previewCore.test.ts`（全文置き換えの 1 つの門）。**未**: 実物の VS Code でメニューを開いた人はいない（`MANUAL-CHECKS`）。README・site は未記載。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**

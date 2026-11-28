@@ -769,6 +769,11 @@
         "title": "Remove All String Numbers"
       },
       {
+        "command": "lilysharp.removeUnusedMixes",
+        "category": "Lily#",
+        "title": "Remove Unused Mixes"
+      },
+      {
         "command": "lilysharp.writeRepeatSignsInEveryPart",
         "category": "Lily#",
         "title": "Write Repeat Signs in Every Part"
@@ -1342,6 +1347,10 @@
           "when": "resourceLangId == lilysharp"
         },
         {
+          "command": "lilysharp.removeUnusedMixes",
+          "when": "resourceLangId == lilysharp"
+        },
+        {
           "command": "lilysharp.writeRepeatSignsInEveryPart",
           "when": "resourceLangId == lilysharp"
         },
@@ -1710,7 +1719,7 @@
         },
         {
           "submenu": "lilysharp.cleanup",
-          "when": "resourceLangId == lilysharp && (lilysharp.hasTodos || lilysharp.hasOrMarks || lilysharp.hasStringNumbers)",
+          "when": "resourceLangId == lilysharp && (lilysharp.hasTodos || lilysharp.hasOrMarks || lilysharp.hasStringNumbers || lilysharp.hasUnusedMixes)",
           "group": "3_lilysharp@4"
         },
         {
@@ -1742,7 +1751,8 @@
       "lilysharp.cleanup": [
         { "command": "lilysharp.resolveAllTodos", "when": "lilysharp.hasTodos", "group": "1_cleanup@1" },
         { "command": "lilysharp.removeAllOrMarks", "when": "lilysharp.hasOrMarks", "group": "1_cleanup@2" },
-        { "command": "lilysharp.removeStringNumbers", "when": "lilysharp.hasStringNumbers", "group": "1_cleanup@3" }
+        { "command": "lilysharp.removeStringNumbers", "when": "lilysharp.hasStringNumbers", "group": "1_cleanup@3" },
+        { "command": "lilysharp.removeUnusedMixes", "when": "lilysharp.hasUnusedMixes", "group": "1_cleanup@4" }
       ],
       "lilysharp.scan": [
         { "command": "lilysharp.omrFixWithAi", "group": "1_scan@1" },
