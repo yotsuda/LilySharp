@@ -310,8 +310,19 @@ describe('a settings block holds no notes (paper, layout, fonts, …)', () => {
         typed('layout { x { a‸ } }', ',', 'layout { x { a,‸ } }');
         typed('paper { size a4‸ }', '.', 'paper { size a4.‸ }');
     });
+    // Session 1419: the name of a named block hid it — `paper big { size a5 }` lost its 5,
+    // at the top level and where a score changes part of the block.
+    it('a named block, and a score\'s change of one, is a settings block too', () => {
+        typed('paper big { size a‸ }', '5', 'paper big { size a5‸ }');
+        typed('paper big { size a4 }\nscore { paper big { size a‸ }  staff p }', '5',
+            'paper big { size a4 }\nscore { paper big { size a5‸ }  staff p }');
+        typed('layout chart { x { a‸ } }', ',', 'layout chart { x { a,‸ } }');
+    });
     it('music outside the block is unchanged', () => {
         typed('paper { size a4 }\nsection A { p { c4‸ } }', '8', 'paper { size a4 }\nsection A { p { c8‸ } }');
+        // …and after a named block, and after a score that names one, a part's block is music still.
+        typed('paper big { size a4 }\nscore { paper big  staff p }\nsection A { p { c4‸ } }', '8',
+            'paper big { size a4 }\nscore { paper big  staff p }\nsection A { p { c8‸ } }');
     });
 });
 

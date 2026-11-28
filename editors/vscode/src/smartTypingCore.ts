@@ -2848,7 +2848,13 @@ export function inSettingsBlock(text: string, offset: number): boolean {
         if (c === '}') { depth++; }
         else if (c === '{') {
             if (depth > 0) { depth--; }
-            else if (SETTINGS_BLOCKS.has(wordBefore(text, i).word)) { return true; }
+            else {
+                // `paper {`, and a named block or a score's change of one: `paper big {`
+                // (until session 1419 the name hid the block, and `size a5` lost its 5 there).
+                const named = wordBefore(text, i);
+                if (SETTINGS_BLOCKS.has(named.word)
+                    || (named.word !== '' && SETTINGS_BLOCKS.has(wordBefore(text, named.at).word))) { return true; }
+            }
         }
     }
     return false;
