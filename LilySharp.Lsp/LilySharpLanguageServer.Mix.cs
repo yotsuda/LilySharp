@@ -275,7 +275,7 @@ public sealed partial class LilySharpLanguageServer
     internal static CompletionList GetMixVolumeCompletions(string text, int offset)
         => MixValueList(text, offset, MixVolumeChoices.Select(db => (MixPlanReader.SpellVolume(db),
             db <= MixPlan.MinDb ? "Silent — the bottom of the fader"
-            : db == 0 ? "As written (the fader's 100%)"
+            : db == 0 ? "As written — 100% of the written level"
             : db >= MixPlan.MaxDb ? "200% of the written level — the top of the fader"
             : Math.Round(MixPlan.GainOf(db) * 100).ToString(CultureInfo.InvariantCulture) + "% of the written level")));
 

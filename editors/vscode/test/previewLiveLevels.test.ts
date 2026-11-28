@@ -151,15 +151,17 @@ describe('a fader dragged while the preview plays', () => {
     it('is what the faders call: the level while dragged, the plan\'s question when let go', () => {
         // (a line's fader is the mix's since session 1418: heard through setMixLive -> liveLevels
         // while dragged, and let go it is written and the plan asked — writeMix -> levelsChanged)
-        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPercent\(Number\(fader\.value\)\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
+        assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPlace\(fader\.value\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
         assert.match(extension, /if \(audioCtx && \(kind === 'master' \|\| kind === 'recording'\)\) tellMix\(\);\s*liveLevels\(\);/);
         assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);\s*levelsChanged\(\);/);
         assert.match(extension, /scoreLevel = Math\.min\(FADER_MAX, Math\.max\(0, Number\(scoreLevelSlider\.value\) \/ 100\)\);\s*liveLevels\(\);/);
         assert.match(extension, /mixControls\('recording', '', 'Recording', recLevelSlider, document\.getElementById\('recLevelValue'\)\)/);
         // The number says the mix's own level after the text changed, not the fader's whole percent
         // (owner's report 2026-11-28: -39dB in the text showed as -40dB, both 1 %).
-        assert.match(extension, /fader\.value = String\(percentOfGain\(mixGainOf\(slot\)\)\);\s*shownDb = dbOfGain\(mixGainOf\(slot\)\);/);
-        assert.match(extension, /const db = shownDb !== null \? shownDb : dbOfPercent\(Number\(fader\.value\)\)/);
+        assert.match(extension, /shownDb = dbOfGain\(mixGainOf\(slot\)\);\s*fader\.value = String\(placeOfDb\(shownDb\)\);/);
+        assert.match(extension, /const db = shownDb !== null \? shownDb : dbOfPlace\(fader\.value\)/);
+        assert.match(extension, /fader\.max = String\(FADER_TOP\)/);
+        assert.match(extension, /resetOnDoubleClick\(fader, \(\) => \{ fader\.value = String\(placeOfDb\(0\)\);/);
         // A playback is told the menu's levels as it starts (a list planned before a fader was let go).
         assert.match(extension, /sfPlayer = sf\.play\(played, offset, t0\);[\s\S]{0,300}applyLevels\(\);/);
         assert.match(extension, /plannedSilent = silentLines\(eff\(\)\);/);
@@ -296,7 +298,8 @@ describe('the file\'s mix under the preview\'s faders', () => {
             document: { getElementById: () => null },
         });
         new vm.Script([
-            cut('function dbOfPercent(p)'), cut('function dbOfGain(g)'), cut('function gainOfDb(db)'), cut('function percentOfGain(g)'), cut('function sayDb(db)'),
+            'const MIX_QUIETEST_DB = -40, FADER_TOP = MIX_MAX_DB - MIX_QUIETEST_DB + 1;',
+            cut('function dbOfPlace(p)'), cut('function placeOfDb(db)'), cut('function dbOfGain(g)'), cut('function gainOfDb(db)'), cut('function sayDb(db)'),
             cut('function sayPan(p)'), cut('function voiceTrack(key)'), cut('function mixSlot(kind, track, make)'),
             cut('function setMixLive(kind, track, gain, pan)'), cut('function writeMix(kind, track, db, pan)'), cut('function takeMixInfo(info)'),
             cut('function mixless()'), cut('function settleMix()'), cut('function tempStrips()'), cut('function tempMixMoved()'),
@@ -308,16 +311,25 @@ describe('the file\'s mix under the preview\'s faders', () => {
         return { posted, calls, run, context };
     };
 
-    it('a fader\'s place is the level it writes: 100 % is 0dB, the top +6dB, the bottom silence', () => {
+    // Owner's request 2026-11-28: "フェーダーの目盛りも dB で刻む" — a notch a dB, as a step key's press.
+    it('a fader\'s place is a level in whole dB: 0 silence, then -40dB, a notch a dB, up to +6dB', () => {
         const { run } = hand({});
-        assert.deepEqual(run('[0, 1, 25, 50, 71, 100, 141, 200].map(dbOfPercent)'), [-60, -40, -12, -6, -3, 0, 3, 6]);
+        const page = extensionSource();
+        // (the constants the test's script repeats are the page's own)
+        assert.match(page, /const MIX_QUIETEST_DB = -40, FADER_TOP = MIX_MAX_DB - MIX_QUIETEST_DB \+ 1;/);
+        assert.equal(run('FADER_TOP'), 47);
+        assert.deepEqual(run('[0, 1, 2, 21, 35, 38, 41, 42, 47, 60].map(dbOfPlace)'), [-60, -40, -39, -20, -6, -3, 0, 1, 6, 6]);
+        assert.deepEqual(run('[-60, -40, -39, -20, -6, 0, 6].map(placeOfDb)'), [0, 1, 2, 21, 35, 41, 47]);
+        // Every notch is the level it writes, and that level stands on it again (the step keys'
+        // -40dB → silence and back included).
+        assert.equal(run('(() => { for (let p = 0; p <= FADER_TOP; p++) if (placeOfDb(dbOfPlace(p)) !== p) return p; return null; })()'), null);
+        // A level between notches, or below the quietest, stands on the nearest audible one.
+        assert.deepEqual(run('[-3.4, -3.6, -45, -59.9, 9].map(placeOfDb)'), [38, 37, 1, 1, 47]);
+        // The recording's slider of the page's HTML is drawn on the same notches before it is wired.
+        assert.match(page, /id="recLevelSlider" class="fader" min="0" max="47" step="1" value="41">/);
         assert.deepEqual(run('[-60, -6, 0, 6].map(gainOfDb).map(g => Math.round(g * 1000) / 1000)'), [0, 0.501, 1, 1.995]);
-        // What the text says comes back to the same place, and reads the same level again.
-        assert.deepEqual(run('[-60, -12, -7.5, -3, 0, 2.5, 6].map(db => dbOfPercent(percentOfGain(gainOfDb(db))))'), [-60, -12, -7.5, -3, 0, 2.5, 6]);
-        // …but the place is a whole percent, and at the bottom several levels share one (-40dB and
-        // -39dB are both 1 %): the level the text wrote is read from its gain, every tenth of the
-        // fader exactly (owner's report 2026-11-28: the text's -39dB showed as -40dB).
-        assert.deepEqual(run('[-40, -39, -35].map(db => dbOfPercent(percentOfGain(gainOfDb(db))))'), [-40, -40, -34]);
+        // The number beside a fader says the text's level, read from its gain — every tenth exactly
+        // (owner's report 2026-11-28: the text's -39dB showed as -40dB).
         assert.equal(run('(() => { for (let t = -599; t <= 60; t++) { const db = t / 10; if (dbOfGain(gainOfDb(db)) !== db) return db; } return null; })()'), null);
         assert.equal(run('dbOfGain(0)'), -60);
         assert.deepEqual(run('[sayDb(-60), sayDb(-3.5), sayDb(0), sayDb(2)]'), ['silent', '-3.5dB', '0dB', '+2dB']);

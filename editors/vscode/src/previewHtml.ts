@@ -746,7 +746,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             </div>
         </div>
         <div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>
-            <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true">Recording</button><button type="button" id="recOnBtn" class="toggle rec-name" aria-pressed="false"><span id="recName"></span><span id="recSilentNote" class="rec-silent" hidden> (silent)</span></button><button type="button" id="recAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the recording on — or every one off" hidden>All</button><input type="range" id="recLevelSlider" class="fader" min="0" max="200" step="1" value="100"><span id="recLevelValue" class="flevel"></span></div>
+            <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true">Recording</button><button type="button" id="recOnBtn" class="toggle rec-name" aria-pressed="false"><span id="recName"></span><span id="recSilentNote" class="rec-silent" hidden> (silent)</span></button><button type="button" id="recAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the recording on — or every one off" hidden>All</button><input type="range" id="recLevelSlider" class="fader" min="0" max="47" step="1" value="41"><span id="recLevelValue" class="flevel"></span></div>
             <div class="mbody">
                 <div id="recPartsRow" hidden><span id="recPartsRows" class="parts rec-part-rows"></span></div>
             </div>
@@ -5064,20 +5064,33 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         const MIX_DEFAULT = '(Default)', MIX_MIN_DB = -60, MIX_MAX_DB = 6;
         var mixChoice = null;
         var mixInfo = { name: null, own: null, names: [] };
-        /** A fader's place (0 to 200 %, as ever) as the level it writes: 100 is 0dB, the top +6dB,
-         *  the bottom -60dB (silence); to a tenth, as a row spells it. */
-        function dbOfPercent(p) { return dbOfGain(p / 100); }
-        /** A gain as the level a row writes, to a tenth — read from the gain itself, not from the
-         *  fader's place: the place is a whole percent, and at the bottom one percent spans many dB
-         *  (1 % is -40dB, -39dB 1.12 %: the text's -39dB read through the place said -40dB —
-         *  owner's report 2026-11-28). */
+        // A fader's place is a level in whole dB (owner's request 2026-11-28: "フェーダーの目盛りも
+        // dB で刻む"), one notch a dB as the step keys' one press (NoteStepper.MixVolumeSmallStep):
+        // 0 is silence, 1 the quietest level, -40dB (MixVolumeQuietest: Down from there is silence,
+        // as the step keys go), up to +6dB at the top — 0dB six notches below it, where a desk's
+        // fader has its unity. It was 0-200 % of the gain, whose bottom crammed -40 … -20dB into
+        // a tenth of the travel and could not stand on -39dB at all.
+        const MIX_QUIETEST_DB = -40, FADER_TOP = MIX_MAX_DB - MIX_QUIETEST_DB + 1;
+        function dbOfPlace(p) {
+            const n = Math.round(Number(p));
+            return !(n > 0) ? MIX_MIN_DB : Math.min(MIX_MAX_DB, MIX_QUIETEST_DB + n - 1);
+        }
+        /** …and back: a level the text wrote between notches stands on the nearest (the number
+         *  still says the text's — shownDb); one below the quietest on the quietest, not on silence. */
+        function placeOfDb(db) {
+            if (db <= MIX_MIN_DB) return 0;
+            return Math.max(1, Math.min(FADER_TOP, Math.round(db - MIX_QUIETEST_DB) + 1));
+        }
+        /** A gain as the level a row writes, to a tenth — what the number beside a fader says after
+         *  the text changed, read from the gain itself, not from the fader's place: the place is a
+         *  whole dB, and the text may write tenths (owner's report 2026-11-28: when the place was a
+         *  whole percent, the text's -39dB read through it said -40dB). */
         function dbOfGain(g) {
             if (!(g > 0)) return MIX_MIN_DB;
             const db = Math.round(200 * Math.log10(g)) / 10;
             return Math.max(MIX_MIN_DB, Math.min(MIX_MAX_DB, db));
         }
         function gainOfDb(db) { return db <= MIX_MIN_DB ? 0 : Math.pow(10, db / 20); }
-        function percentOfGain(g) { return Math.round(Math.max(0, Math.min(2, g)) * 100); }
         function sayDb(db) { return db <= MIX_MIN_DB ? 'silent' : (db > 0 ? '+' : '') + db + 'dB'; }
         function sayPan(p) { const n = Math.round(p * 100); return n === 0 ? 'C' : Math.abs(n) + (n < 0 ? 'L' : 'R'); }
         /** A voice's line is its part's (voiceMixOf): the track a voice's key writes. */
@@ -5131,7 +5144,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  given: a slider of the page's own HTML (the recording's) is wired in place of a new one. */
         function mixControls(kind, track, label, faderEl, numEl) {
             const fader = faderEl || document.createElement('input');
-            fader.type = 'range'; fader.min = '0'; fader.max = '200'; fader.step = '1';
+            fader.type = 'range'; fader.min = '0'; fader.max = String(FADER_TOP); fader.step = '1';
             fader.classList.add('fader');
             const num = numEl || document.createElement('span');
             num.classList.add('flevel'); num.classList.add('fdb');
@@ -5141,11 +5154,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const panNum = document.createElement('span');
             panNum.className = 'plevel';
             // The level the number says: the mix's own (dbOfGain) after a refresh, the fader's place
-            // once a hand moves it (null). The place is a whole percent: at the bottom several levels
-            // share one (-40dB and -39dB are both 1 %), and the number must still say the text's.
+            // once a hand moves it (null). The place is a whole dB, and the text may write a tenth
+            // (-3.5dB stands on a notch beside it): the number must still say the text's.
             let shownDb = null;
             const say = () => {
-                const db = shownDb !== null ? shownDb : dbOfPercent(Number(fader.value)), place = sayPan(Number(pan.value) / 100);
+                const db = shownDb !== null ? shownDb : dbOfPlace(fader.value), place = sayPan(Number(pan.value) / 100);
                 const kept = mixless() ? 'not kept until Save' : 'written in the mix';
                 fader.title = 'Volume ' + sayDb(db) + ' — ' + kept + ' (double-click: 0dB)';
                 fader.setAttribute('aria-label', label + ' volume ' + sayDb(db));
@@ -5156,22 +5169,22 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             };
             const refresh = () => {
                 const slot = mixSlot(kind, track, false);
-                fader.value = String(percentOfGain(mixGainOf(slot)));
                 shownDb = dbOfGain(mixGainOf(slot));
+                fader.value = String(placeOfDb(shownDb));
                 pan.value = String(Math.round(mixPanOf(slot) * 100));
                 say();
             };
             // While it is dragged the line sounds so already (setMixLive); let go, it is written.
             fader.addEventListener('input', () => {
                 shownDb = null;
-                const db = dbOfPercent(Number(fader.value));
+                const db = dbOfPlace(fader.value);
                 setMixLive(kind, track, gainOfDb(db), null);
                 say();
                 writeMixLive(kind, track, db, null);
             });
             fader.addEventListener('change', () => {
                 shownDb = null;
-                const db = dbOfPercent(Number(fader.value));
+                const db = dbOfPlace(fader.value);
                 setMixLive(kind, track, gainOfDb(db), null);
                 say();
                 writeMix(kind, track, db, null);
@@ -5196,9 +5209,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 el.addEventListener('pointercancel', done);
                 el.addEventListener('blur', done);
             };
-            letGo(fader, () => writeMix(kind, track, dbOfPercent(Number(fader.value)), null));
+            letGo(fader, () => writeMix(kind, track, dbOfPlace(fader.value), null));
             letGo(pan, () => writeMix(kind, track, null, Number(pan.value) / 100));
-            resetOnDoubleClick(fader, () => { fader.value = '100'; fader.dispatchEvent(new Event('change')); });
+            resetOnDoubleClick(fader, () => { fader.value = String(placeOfDb(0)); fader.dispatchEvent(new Event('change')); });
             resetOnDoubleClick(pan,() => { pan.value = '0'; pan.dispatchEvent(new Event('change')); });
             refresh();
             return { fader: fader, num: num, pan: pan, panNum: panNum, refresh: refresh };

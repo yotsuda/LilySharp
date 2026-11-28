@@ -123,7 +123,7 @@ public sealed class MixPlan
     /// <summary>The bottom of the fader, in dB — and silence: a line at it does not sound.</summary>
     public const double MinDb = -60;
 
-    /// <summary>The top of the fader, in dB (twice the written level, the mixer's 200 %).</summary>
+    /// <summary>The top of the fader, in dB (twice the written level; the mixer's fader's top notch).</summary>
     public const double MaxDb = 6;
 
     /// <summary>No mix: every line as written.</summary>
