@@ -6646,6 +6646,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     flashInfo('Mix: ' + (message.error || 'not written'), 6000);
                     requestParts();
                     break;
+                // The text's mix is another than it was (owner's request 2026-11-28): a mix block
+                // written, renamed or deleted, the score's "mix NAME", a row's value typed. It rides
+                // on the length's export, which every refresh asks for already (the extension sends
+                // it only when it differs), so the list and the strips follow the text at no cost.
+                // What it says is the score's OWN mix: while another is tried, its rows are not in
+                // it — the list is then asked again (open; closed, opening it asks anyway).
+                case 'mixChanged':
+                    if (mixChoice && mixChoice !== MIX_DEFAULT) {
+                        if (!practicePanel.hidden) requestParts();
+                        break;
+                    }
+                    takeMix(message.mix);
+                    takeMixInfo(message.mixInfo);
+                    break;
                 case 'partsData':
                     // (the list's answer brings the mix heard and the file's mixes: the strips are theirs)
                     if (message.mix) takeMix(message.mix);

@@ -267,6 +267,18 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 
 **確かめ**: C# `MixEditorTests`（Save・Duplicate・名前の数え方・mix なしでは書かない）・`MixBlockTests`、TS `previewLiveLevels.test.ts`・`mixOfLevels.test.ts`。実物の VS Code は未（`MANUAL-CHECKS`「mix には名前・Save と Duplicate」）。
 
+### 4.9 テキストの mix がミキサーに付いて来る（オーナー要望 2026-11-28・第1424）
+
+オーナー「lys テキストに `mix {}` を追加したり削除したら、リアルタイムでミキサーウィンドウに反映して。もしプレビュー更新のパフォーマンスに悪影響があるなら、反映はやめて」。それまでミキサーが mix を読み直すのは、開いたとき・自分のボタンで書いたとき・score を替えたときだけだった。
+
+- **サーバーへの問い合わせは増やさない**: 描き直しのたびにヘッダの長さのために頼んでいる書き出し（`requestLength` → `soundingNotes`・`soundingOnly`・テキストが落ち着いてから 1 回）の答えに、もとから `Mix`（score 自身の mix の行・`Own`・ファイルの mix の名前）が乗っている。拡張はそれを取っておき（`soundingCache.mix`）、**前に知らせたものと違うときだけ**ページへ `mixChanged`（`mix`・`mixInfo`）を送る（`mixTold`＝uri・score・`Mix` の JSON）。増えるのは、落ち着くたびに小さな `Mix` を 1 回 `JSON.stringify` することだけ。`soundingParts`（第1289）・`mixerRanks`（§14）と同じ乗り方。
+- **ページ**（`case 'mixChanged'`）: `takeMix`・`takeMixInfo`＝一覧（追加・削除・改名・「— this score」の印）と全部のフェーダー・パンがテキストの値になる。行は作り直さない（`mixRefreshers`・`partRefreshers`）。パネルが閉じていても受け取る＝鳴らしている途中にテキストで `volume` を書き換えると音量が付いて来るはず（`settleMix` が `applyLevels` を呼ぶ・耳では未確認）。
+- **別の mix を試聴している間**: 答えは score 自身の mix なので、試聴中の mix の行は入っていない。パネルが開いていれば一覧を頼み直す（`requestParts`＝書き出し 1 回。mix のテキストが変わったときだけ）。閉じていれば何もしない（開くときに頼む）。試聴中の mix がテキストから消えていれば、その答えで試聴が解ける（`takeMixInfo`）。
+- **読めないテキスト**（書きかけの `mix x {`）は何も知らせない＝ミキサーは前のまま。直れば、変わっていたときだけ知らせる。
+- ミキサー自身が書いたとき（フェーダーを離す）も同じ道で知らせが来るが、値はもう同じ。⚠️ dB は 0.1 刻みなので、199% で離したフェーダーは +6dB と書かれ、知らせで 200% に寄る（開き直したときと同じ値）。
+
+**確かめ**: 実物の VS Code（Lab `p1424/vscode-e2e`・Debug のサーバー・拡張がページへ送るメッセージを読む）で、mix を書く・score が名指す・行の値を書く・2 つ目を足す・改名・削除・score の項目を消す・全部消す のそれぞれで `mixChanged` が 1 回、中身がテキストどおり。音符の編集では 0 回。どの編集でも `lengthData` は 1 回のまま・`partsData` は 0 回＝問い合わせは増えていない。書きかけの `mix broken { melody volume` では 0 回。ページのスクリプトエラー 0。網は `previewRanges.test.ts`・毒 5 本赤（Lab `p1424/poisons-ts.ps1`）。画面は誰も見ていない（`MANUAL-CHECKS`）。
+
 ## 5. プラグイン（VST3・CLAP）
 
 **段 A: オフライン＝歌声と同じ道。**

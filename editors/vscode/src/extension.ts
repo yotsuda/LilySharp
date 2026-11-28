@@ -1615,7 +1615,13 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
     // score's parts only: a part added to the file and not to its `score` (an extra) shows when
     // the menu is opened again — listing the extras here costs the server a second export at every
     // rest, for an edit that comes rarely (owner's decision 2026-11-20).
-    let soundingCache: { key: string; notes: Promise<TimedNote[] | null | undefined>; parts: Promise<string[] | null | undefined> } | undefined;
+    // The same answer's mix too — the score's own and the file's mixes' names — for the mixer: a
+    // `mix` block written, renamed or deleted in the text, or a row's value typed, shows there once
+    // the text has rested (owner's request 2026-11-28), again at no cost to the render: the page
+    // is told only when the mix is another than the last one told (mixTold).
+    let soundingCache: { key: string; notes: Promise<TimedNote[] | null | undefined>; parts: Promise<string[] | null | undefined>;
+        mix: Promise<PlaybackMix | null | undefined> } | undefined;
+    let mixTold: string | undefined;
     panel.webview.onDidReceiveMessage(
         async message => {
             // The file the panel shows NOW: the follower turns, and an untitled save re-keys.
@@ -1634,18 +1640,21 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                         if (versionNow() !== version) { return undefined; }
                         // (soundingOnly: the parts the score leaves out are dropped below anyway,
                         // and listing them costs the server a second export)
-                        const pb = await client!.sendRequest<{ Notes?: TimedNote[] | null; Parts?: string[] | null; Extra?: string[] | null }>(
+                        const pb = await client!.sendRequest<{ Notes?: TimedNote[] | null; Parts?: string[] | null; Extra?: string[] | null; Mix?: PlaybackMix | null }>(
                             'lilysharp/playback', { textDocument: { uri }, renderName, soundingOnly: true });
                         if (!pb.Notes) { return null; }
                         const notes = soundingOf(pb.Notes, pb.Parts, pb.Extra);
-                        return { notes, parts: soundingPartsOf(notes, pb.Parts) };
+                        return { notes, parts: soundingPartsOf(notes, pb.Parts), mix: pb.Mix ?? null };
                     })();
                     const notes = answer.then(a => a === undefined ? undefined : a ? a.notes : null);
                     const parts = answer.then(a => a === undefined ? undefined : a ? a.parts : null);
+                    // (a text that cannot be read says nothing of its mix: the mixer keeps the last one)
+                    const mix = answer.then(a => a ? a.mix : undefined);
                     // (a failed fetch is not kept: the next asks again)
                     answer.catch(() => { if (soundingCache?.key === key) { soundingCache = undefined; } });
                     parts.catch(() => undefined);
-                    soundingCache = { key, notes, parts };
+                    mix.catch(() => undefined);
+                    soundingCache = { key, notes, parts, mix };
                 }
                 return soundingCache.notes;
             };
@@ -1934,6 +1943,15 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     // (the score's parts that sound, from the same answer: soundingCache)
                     const parts = await soundingCache?.parts;
                     if (parts) { panel.webview.postMessage({ type: 'soundingParts', parts }); }
+                    // (…and its mix, when it is another than the last one told: mixTold)
+                    const mix = await soundingCache?.mix;
+                    if (mix !== undefined) {
+                        const told = uri + '\n' + (selectedRenders.get(uri) ?? '') + '\n' + JSON.stringify(mix);
+                        if (told !== mixTold) {
+                            mixTold = told;
+                            panel.webview.postMessage({ type: 'mixChanged', mix: mixLevels(mix) ?? {}, mixInfo: mixInfoOf(mix) });
+                        }
+                    }
                     // The mixer's order, read again from the text (about a millisecond, no server
                     // call): sent only when it moved.
                     const order = mixerOrders.get(panel);

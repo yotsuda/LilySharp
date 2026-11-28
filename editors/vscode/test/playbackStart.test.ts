@@ -123,7 +123,7 @@ describe('the parts that sound, for the practice menu', () => {
 
     it('ride with the length, and the open menu asks again only for a part not on its list', () => {
         const extension = extensionSource();
-        assert.match(extension, /return \{ notes, parts: soundingPartsOf\(notes, pb\.Parts\) \};/);
+        assert.match(extension, /return \{ notes, parts: soundingPartsOf\(notes, pb\.Parts\), mix: pb\.Mix \?\? null \};/);
         assert.match(extension, /const parts = await soundingCache\?\.parts;\s*if \(parts\) \{ panel\.webview\.postMessage\(\{ type: 'soundingParts', parts \}\); \}/);
         const page = html();
         const at = page.indexOf("case 'soundingParts':");

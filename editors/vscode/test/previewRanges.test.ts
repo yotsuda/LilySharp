@@ -190,6 +190,15 @@ describe('the preview\'s Range panel', () => {
         // 2026-11-28). display: none would let the panel narrow to its heads.
         assert.match(html, /\.mixer-panel \.mgroup\.folded > \.mbody \{ height: 0; overflow: hidden; visibility: hidden; \}/);
         assert.doesNotMatch(html, /\.mgroup\.folded > \.mbody \{[^}]*display: none/);
+        // The text's mix written, renamed or deleted shows in the mixer once the text rests (owner's
+        // request 2026-11-28) — read off the length's export, which every refresh asks for already
+        // (no request of its own), and told only when it is another than the last one told.
+        assert.match(extension, /'lilysharp\/playback', \{ textDocument: \{ uri \}, renderName, soundingOnly: true \}\);\s*if \(!pb\.Notes\) \{ return null; \}[\s\S]{0,200}mix: pb\.Mix \?\? null \};/);
+        assert.match(extension, /const mix = answer\.then\(a => a \? a\.mix : undefined\);/);
+        assert.match(extension, /const mix = await soundingCache\?\.mix;\s*if \(mix !== undefined\) \{\s*const told = uri \+ '\\n' \+ \(selectedRenders\.get\(uri\) \?\? ''\) \+ '\\n' \+ JSON\.stringify\(mix\);\s*if \(told !== mixTold\) \{\s*mixTold = told;\s*panel\.webview\.postMessage\(\{ type: 'mixChanged', mix: mixLevels\(mix\) \?\? \{\}, mixInfo: mixInfoOf\(mix\) \}\);/);
+        // The page: the score's own mix and the file's names taken as they come; while another mix
+        // is tried its rows are not in that answer — the list is asked again, and only when open.
+        assert.match(html, /case 'mixChanged':\s*if \(mixChoice && mixChoice !== MIX_DEFAULT\) \{\s*if \(!practicePanel\.hidden\) requestParts\(\);\s*break;\s*\}\s*takeMix\(message\.mix\);\s*takeMixInfo\(message\.mixInfo\);\s*break;/);
         assert.match(html, /vscode\.postMessage\(\{ type: 'panelFolds', chart: foldsChart, folds: foldsKept \}\);/);
         assert.match(extension, /postIfChanged\(panel, \{ type: 'panelFolds', chart: uri, folds: panelFoldsFor\(uri\) \}\);/);
         assert.match(extension, /if \(message\.type === 'panelFolds'\) \{\s*if \(typeof message\.chart === 'string'\) \{ keepPanelFolds\(message\.chart, message\.folds\); \}/);
