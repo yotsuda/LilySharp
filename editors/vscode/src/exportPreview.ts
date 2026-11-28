@@ -222,12 +222,33 @@ export async function exportPreview(
 
     // The chosen file's extension is the format.
     const ext = (target.fsPath.split('.').pop() || '').toLowerCase();
-    const format = ext === 'mid' || ext === 'midi' ? 'midi'
+    let format = ext === 'mid' || ext === 'midi' ? 'midi'
         : ext === 'xml' || ext === 'musicxml' ? 'musicxml'
         : ext; // png / pdf / svg / ly
     if (!['png', 'pdf', 'svg', 'midi', 'musicxml', 'vsqx', 'ly', 'wav', 'mp3', 'mp4'].includes(format)) {
         vscode.window.showErrorMessage(`Lily#: unsupported export type ".${ext}".`);
         return;
+    }
+    // A MIDI file is the whole piece, or its time alone for a DAW (docs/daw-tempo-map-design.md:
+    // the tempo with its rit. and fermatas, the meters, the keys, a marker at each section — no
+    // notes), named NAME.tempo.mid. A name already ending in .tempo.mid asks nothing.
+    let outputPath = target.fsPath;
+    if (format === 'midi') {
+        const asMap = /\.tempo\.midi?$/i.test(outputPath) ? true : await (async () => {
+            const piece = 'The whole piece', map = 'Tempo map for a DAW';
+            const pick = await vscode.window.showQuickPick([
+                { label: piece, description: 'notes, tempo and meters — every part a track' },
+                { label: map, description: 'tempo, meters, keys and section markers, no notes — import it into a DAW so its bars and tempo match the score' },
+            ], { title: 'Lily#: export as MIDI', placeHolder: 'What should the .mid hold?' });
+            return pick === undefined ? undefined : pick.label === map;
+        })();
+        if (asMap === undefined) {
+            return;
+        }
+        if (asMap) {
+            format = 'tempomap';
+            if (!/\.tempo\.midi?$/i.test(outputPath)) { outputPath = outputPath.replace(/\.midi?$/i, '.tempo.mid'); }
+        }
     }
 
     // The preview always shows the @todo marks; a picture asks whether to draw them (owner's
@@ -276,7 +297,7 @@ export async function exportPreview(
             const answer = await client!.sendRequest<ExportResponse>('lilysharp/export', {
                 textDocument: { uri },
                 format,
-                outputPath: target.fsPath,
+                outputPath,
                 todoMarks,
                 playbackOnly: audio !== undefined || video,
                 renderName: renderName || null,
@@ -317,16 +338,16 @@ export async function exportPreview(
             const choice = await vscode.window.showInformationMessage(
                 `Exported to ${response.OutputPath}${through}.${silent}`, openAction, revealAction);
             if (choice === openAction) {
-                if (fs.existsSync(target.fsPath)) {
-                    openInDefaultApp(target.fsPath);
+                if (fs.existsSync(outputPath)) {
+                    openInDefaultApp(outputPath);
                 } else {
                     // Multi-page PNG never writes the single name the dialog
                     // collected, so there is nothing to hand the default app —
                     // show the folder holding the pages instead.
-                    revealInFileManager(target.fsPath);
+                    revealInFileManager(outputPath);
                 }
             } else if (choice === revealAction) {
-                revealInFileManager(target.fsPath);
+                revealInFileManager(outputPath);
             }
         } else {
             vscode.window.showErrorMessage(`Lily# export failed: ${response.Error}`);

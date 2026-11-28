@@ -322,7 +322,16 @@ lysc midi [options] <input.lys>
 | `--score <name>` | Write only the named score's form |
 | `--order "A B A"` | Play these sections in this order instead of the score's form (as `timeline`) |
 | `--tempo <bpm>` | Start at this tempo; later changes keep their proportions (as `timeline`) |
+| `--tempo-map` | Write the piece's time for a DAW instead, as `<input>.tempo.mid` (below) |
 | `-h, --help` | Show help |
+
+**`--tempo-map`: the piece's time for a DAW.** One track and no notes: the tempo as Lily# plays
+it (the written tempos, an `@rit`'s steps, a fermata's hold), the meters — a pickup, and any other
+bar whose length is not its meter's, as a bar of its own length, the meter back at the next bar
+line, so a DAW counts the bars as Lily# does — the keys, and a marker (meta 0x06) at each section
+as the form plays it, with `End` at the end. Imported into a DAW, its timeline runs as the score
+does (docs/daw-tempo-map-design.md). The editor's Export writes the same when MIDI is chosen and
+"Tempo map for a DAW" picked.
 
 One file holds one form, so every score writes its form to a file of its own. Scores that
 share a form (`score`, `score tab`) write the same music under their own names.
@@ -343,6 +352,7 @@ place for it. The sung sound itself is `lysc wav --singer`.
 lysc midi score.lys                   # Creates score.mid (+ score-<name>.mid)
 lysc midi -d out score.lys            # The same, into out/
 lysc midi --score movement2 suite.lys # One named movement: suite-movement2.mid
+lysc midi --tempo-map score.lys       # score.tempo.mid: the tempo, meters and sections for a DAW
 ```
 
 ### wav - Render to sound (WAV)

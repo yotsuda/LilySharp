@@ -504,15 +504,19 @@ static int RunMidi(string[] args)
     }
 
     var r = PlayOptions(OutputOptions()
-        .Value("score", "--score requires a score name", "--score"))
+        .Value("score", "--score requires a score name", "--score")
+        .Flag("tempo-map", "--tempo-map"))
         .Parse(args);
     if (r.Error != null) return OptionError(r.Error, "midi");
     var play = PlayOf(r);
     if (play.Error != null) return OptionError(play.Error, "midi");
+    // --tempo-map: the piece's time for a DAW alone — tempo, meters, keys, section markers, no
+    // notes (docs/daw-tempo-map-design.md), as <input>.tempo.mid.
+    string format = r.Has("tempo-map") ? "tempomap" : "midi";
 
-    return RunScoreOutputs("midi", r, ".mid", (tree, output) =>
+    return RunScoreOutputs("midi", r, ScoreExport.Extensions[format], (tree, output) =>
     {
-        int rc = Report(ScoreExport.Write(tree, "midi", output.Path, output.Score, play.Options()));
+        int rc = Report(ScoreExport.Write(tree, format, output.Path, output.Score, play.Options()));
         // A file with no `score` block writes its primary form alone — unless an order was asked.
         if (rc == 0 && output.Score == null && play.Order == null) WarnFormsLeftOut(tree);
         return rc;
@@ -566,10 +570,15 @@ static void ShowMidiHelp()
           --order "A B A"        Play these sections in this order instead of the score's form
                                  (names the file has no section of are left out)
           --tempo <bpm>          Start at this tempo; later changes keep their proportions
+          --tempo-map            Write the piece's time for a DAW instead, as <input>.tempo.mid:
+                                 the tempo (rit. and fermatas in), the meters (a pickup or a short
+                                 bar as a bar of its own length), the keys and a marker at each
+                                 section — no notes
           -h, --help             Show this help
 
         Examples:
           lysc midi score.lys
+          lysc midi --tempo-map score.lys      # score.tempo.mid, to import into a DAW
           lysc midi -d out score.lys
           lysc midi --score movement2 multi-movement.lys
         """);

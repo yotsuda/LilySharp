@@ -65,6 +65,10 @@ public class MidiTrack
     /// rests, and (on the first track) the form's section names — as played (the repeats laid
     /// out; owner's requests 2026-11-17). Nothing sounds them, and a written file has none.</summary>
     public List<TextMark> TextMarks { get; } = [];
+    /// <summary>Markers (meta event 0x06): a tick and its words — the sections' names on a tempo
+    /// map for a DAW (<see cref="TempoMapForDaw"/>), which a DAW shows on its timeline. Only that
+    /// file has them; the preview does not read them.</summary>
+    public List<(int Tick, string Text)> Markers { get; } = [];
 
     /// <summary>
     /// Sets the tempo from <paramref name="tick"/> on: ONE event per moment — a tempo already
@@ -126,6 +130,7 @@ public class MidiTrack
             foreach (var t in TempoChanges) last = Math.Max(last, t.Tick);
             foreach (var t in TimeSignatures) last = Math.Max(last, t.Tick);
             foreach (var l in Lyrics) last = Math.Max(last, l.Tick);
+            foreach (var m in Markers) last = Math.Max(last, m.Tick);
             return last;
         }
     }
@@ -374,6 +379,13 @@ public class MidiFile
                     WriteVariableLength(trackWriter, lyricBytes.Length);
                     trackWriter.Write(lyricBytes);
                     break;
+                case MidiEventType.Marker:
+                    trackWriter.Write((byte)0xFF);
+                    trackWriter.Write((byte)0x06); // Marker meta event
+                    var markerBytes = System.Text.Encoding.UTF8.GetBytes(evt.Text ?? "");
+                    WriteVariableLength(trackWriter, markerBytes.Length);
+                    trackWriter.Write(markerBytes);
+                    break;
             }
             lastTick = evt.Tick;
         }
@@ -484,6 +496,9 @@ public class MidiFile
         foreach (var lyric in track.Lyrics)
             events.Add(new MidiEvent(lyric.Tick, MidiEventType.Lyric, 0, 0, 0, lyric.Text));
 
+        foreach (var (tick, text) in track.Markers)
+            events.Add(new MidiEvent(tick, MidiEventType.Marker, 0, 0, 0, text));
+
         events.Sort((a, b) =>
         {
             int cmp = a.Tick.CompareTo(b.Tick);
@@ -526,6 +541,6 @@ public class MidiFile
     // before the first note-on — and a bend before the note-on it bends. A pedal changed on a
     // note lifts before the old notes end and presses before the new one starts, so it catches
     // the new chord and not the old.
-    private enum MidiEventType { TrackName = 0, ProgramChange = 1, PedalUp = 2, NoteOff = 3, PitchBend = 4, PedalDown = 5, NoteOn = 6, Tempo = 7, TimeSignature = 8, Lyric = 9, KeySignature = 10 }
+    private enum MidiEventType { TrackName = 0, ProgramChange = 1, PedalUp = 2, NoteOff = 3, PitchBend = 4, PedalDown = 5, NoteOn = 6, Tempo = 7, TimeSignature = 8, Lyric = 9, KeySignature = 10, Marker = 11 }
     private readonly record struct MidiEvent(int Tick, MidiEventType Type, int Channel, int Data1, int Data2, string? Text = null);
 }

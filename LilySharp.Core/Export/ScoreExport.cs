@@ -129,6 +129,9 @@ public static class ScoreExport
             ["svg"] = ".svg", ["png"] = ".png", ["pdf"] = ".pdf",
             ["midi"] = ".mid", ["musicxml"] = ".xml", ["vsqx"] = ".vsqx", ["ly"] = ".ly",
             ["wav"] = ".wav",
+            // The piece's time for a DAW: tempo, meters, keys, section markers — no notes
+            // (Midi.TempoMapForDaw; docs/daw-tempo-map-design.md).
+            ["tempomap"] = ".tempo.mid",
         };
 
     /// <summary>The SVG options an export uses: the bundled font embedded as base64 so the
@@ -227,6 +230,22 @@ public static class ScoreExport
                 return new ExportResult([outputPath],
                     [$"Tracks: {midi.Tracks.Count}", $"Notes: {midi.Tracks.Skip(1).Sum(t => t.Notes.Count)}"],
                     exporter.Warnings.ToList());
+            }
+
+            case "tempomap":
+            {
+                // The score's form as it plays — the same export as the .mid's — reduced to its time.
+                var exporter = new MidiExporter { Form = options.PlayForm ?? form, Score = spec };
+                var played = exporter.Export(tree);
+                if (options.Tempo is { } mapTempo)
+                    SongReading.Retime(played, mapTempo);
+                var map = TempoMapForDaw.Of(played, tree.GetRoot(), spec);
+                map.Save(outputPath);
+                var track = map.Tracks[0];
+                return new ExportResult([outputPath],
+                    [$"Tempo changes: {track.TempoChanges.Count}", $"Meters: {track.TimeSignatures.Count}",
+                     $"Markers: {track.Markers.Count}"],
+                    exporter.Warnings.Where(w => !w.StartsWith("pitch out of MIDI range", StringComparison.Ordinal)).ToList());
             }
 
             case "wav" when options.Renderer is { } renderer:
