@@ -153,20 +153,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1411セッション（2026-11-28・YT-DELL2）
+
+base `5a7dd8361`。開始時 full 18654 / 1 / skip 2 / 18657（赤 1 は下の揺れ）。終了時 18658 / 0 / 2 / 18660。
+- `95efefc67`: 開始時の赤＝`KeystrokeSideWorkTests` の include への書き込みが共有違反（今日の full 5 回のうち 2 回）。原因は製品: `IncludeFiles.Read` の `File.ReadAllText` は `FileShare.Read`＝サーバが include を読む間、その保存が落ちる。→ `FileShare.ReadWrite | Delete` で読む（`ReadSharing`）。網 `IncludeFilesTests.AFileOpenForWriting_…`・毒 1 本赤。両 CHANGELOG に `[editor]` の 1 項。
+- 第1410 の残りを測った（Lab `p1411/cs`）: condensedStaff が相手の届かない小節・空の小節・`R1` の隣の `%` を書き下すのは欠陥ではない（何も隠さない側）。combinedStaff は同じ規則で正しい＝網 2 行（`VoiceSpanPercentTests.OnACombinedStaff_…`）。
+- 次: leftovers の「見つけて残したもの」の未測定の形から。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
+
+## 以下は第1410セッションの経緯
+
 ### 1.1 第1410セッション（2026-11-28・YT-DELL2）
 
 base `2007c363f`。開始時 full 18652 / 0 / skip 2 / 18654。終了時 18655 / 0 / 2 / 18657。
 - `c96e3bf67`: 第1409 の残り 2 つを測った。⑴ condensedStaff の書き下しは不動点でなかった＝欠陥: `a { … | g''1 | %2 | }` と `b { … | f'1 | % | }` で、`%2` を書き下した 2 小節目に b の `%` が記号のまま立ち、g'' と f' を隠した → 書き下された mark は相手にとって音楽（span の声部と同じ・`CondensedPercents.WrittenOut`）。網 `VoiceSpanPercentTests`＋3 行・毒 2 本赤・絵の掃き 0 / 1289。⑵ MusicXML の書き手の phrase の mark は欠陥なし（展開後の小節で読む）。探り譜と残りは Lab `p1410/px`・leftovers の第1410 の節。両 CHANGELOG の同じ項に 1 文。
 - 次: leftovers の「見つけて残したもの」の未測定の形から（第1410 の節: condensedStaff が相手の届かない小節・空の小節を音楽と数える形）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
-
-## 以下は第1409セッションの経緯
-
-### 1.1 第1409セッション（2026-11-28・YT-DELL2）
-
-base `49c9df249`。開始時 full 18634 / 0 / skip 2 / 18636。終了時 18652 / 0 / 2 / 18654。
-- `60db92d89`: 第1408 の残り「phrase の中の `%` は見ない」を測って出た欠陥。`phrase riff { c''1 | % | }` を `voice { riff } { c'2 d'2 | e'1 | }` で弾くと、記号が小節ごと隠して相手の声部の e' を描かなかった。condensedStaff の片方のパートが phrase を弾く形も同じ。→ phrase の mark も、弾かれた場所の小節でその声部・パートの mark（`MeasureModel.Split` の `marks`＝呼び出しの連なりと位置）。呼び出しごとに別の mark＝隣に音楽がある所だけ書き下し、ほかでは記号（`_writtenOutPhrasePercents`・`PhraseMarkIsWrittenOut`）。網 `VoiceSpanPercentTests`＋18 行・毒 12 本赤・絵の掃き 0 / 1289。GRAMMAR の PercentMark と両 CHANGELOG に 1 文。探り譜と残りは Lab `p1409/ph`・leftovers の第1409 の節。
-- 入れ子の span は文法に無い（LYS0010）＝第1408 の未測定を 1 つ消した。
-- 次: leftovers の「見つけて残したもの」の未測定の形から（第1409 の節の MusicXML の phrase の mark・condensedStaff の不動点が近い）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
 
 ## 2. 開いている作業
 

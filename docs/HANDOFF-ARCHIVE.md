@@ -286,6 +286,15 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1409セッションの経緯
+
+### 1.1 第1409セッション（2026-11-28・YT-DELL2）
+
+base `49c9df249`。開始時 full 18634 / 0 / skip 2 / 18636。終了時 18652 / 0 / 2 / 18654。
+- `60db92d89`: 第1408 の残り「phrase の中の `%` は見ない」を測って出た欠陥。`phrase riff { c''1 | % | }` を `voice { riff } { c'2 d'2 | e'1 | }` で弾くと、記号が小節ごと隠して相手の声部の e' を描かなかった。condensedStaff の片方のパートが phrase を弾く形も同じ。→ phrase の mark も、弾かれた場所の小節でその声部・パートの mark（`MeasureModel.Split` の `marks`＝呼び出しの連なりと位置）。呼び出しごとに別の mark＝隣に音楽がある所だけ書き下し、ほかでは記号（`_writtenOutPhrasePercents`・`PhraseMarkIsWrittenOut`）。網 `VoiceSpanPercentTests`＋18 行・毒 12 本赤・絵の掃き 0 / 1289。GRAMMAR の PercentMark と両 CHANGELOG に 1 文。探り譜と残りは Lab `p1409/ph`・leftovers の第1409 の節。
+- 入れ子の span は文法に無い（LYS0010）＝第1408 の未測定を 1 つ消した。
+- 次: leftovers の「見つけて残したもの」の未測定の形から（第1409 の節の MusicXML の phrase の mark・condensedStaff の不動点が近い）。span の後の `%` が span ごと繰り返す件（第1407）はオーナーに訊くまま。
+
 ## 以下は第1408セッションの経緯
 
 ### 1.1 第1408セッション（2026-11-28・YT-DELL2）
