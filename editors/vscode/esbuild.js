@@ -162,19 +162,17 @@ const LICENSE_BANNER = `/*!
  */`;
 
 // The preview's SoundFont synth runs IN THE WEBVIEW, which cannot require() anything: its
-// half (src/webview/previewSynth.ts + spessasynth_lib) is bundled for the browser into
-// out/synth/preview-synth.js, and spessasynth_lib's AudioWorklet processor — a separate
-// file the page hands to audioWorklet.addModule — is copied beside it. The page loads
-// both by webview URI (extension.ts, getPreviewHtml); out/ ships in the VSIX.
-function copyWorkletProcessor() {
-    const src = path.resolve(__dirname, 'node_modules', 'spessasynth_lib', 'dist', 'spessasynth_processor.min.js');
+// page half (src/webview/previewSynth.ts) is bundled for the browser into
+// out/synth/preview-synth.js, and its AudioWorklet processor (src/webview/synthProcessor.ts,
+// with spessasynth_core in it) — a separate file the page hands to audioWorklet.addModule —
+// into out/synth/lys-synth-processor.js beside it (main, below). The page loads both by
+// webview URI (extension.ts, getPreviewHtml); out/ ships in the VSIX.
+function copyStretcher() {
     const outDir = path.resolve(__dirname, 'out', 'synth');
-    if (!fs.existsSync(src)) {
-        throw new Error(`${src} not found - node_modules is out of date with package.json; run \`npm ci\` in ${__dirname}.`);
-    }
     fs.mkdirSync(outDir, { recursive: true });
-    fs.copyFileSync(src, path.join(outDir, 'spessasynth_processor.min.js'));
-    console.log('esbuild: copied spessasynth_processor.min.js');
+    // A file of the processor this one replaced (spessasynth_lib's, until session 1423) left in a
+    // developer's out/ would be packaged: 400 KB nothing loads.
+    fs.rmSync(path.join(outDir, 'spessasynth_processor.min.js'), { force: true });
     // The recording's time-stretcher (docs/recording-design.md §1 4: Signalsmith Stretch, MIT):
     // its Web release is one ES module that builds its own AudioWorklet from its own source, so it
     // ships unmodified and the page imports it by webview URI — bundling (minifying) it could
@@ -189,7 +187,7 @@ function copyWorkletProcessor() {
 
 async function main() {
     copyGrammar();
-    copyWorkletProcessor();
+    copyStretcher();
     const ctx = await esbuild.context({
         entryPoints: ['src/extension.ts'],
         bundle: true,
@@ -219,6 +217,21 @@ async function main() {
         legalComments: 'inline',
         logLevel: 'warning',
     });
+    // The synth's worklet processor: one file, as an AudioWorklet module can import nothing here
+    // (a webview serves it by URI). No source map: nothing in a worklet's scope reads one.
+    const processorCtx = await esbuild.context({
+        entryPoints: ['src/webview/synthProcessor.ts'],
+        bundle: true,
+        format: 'iife',
+        platform: 'browser',
+        target: 'es2022',
+        outfile: 'out/synth/lys-synth-processor.js',
+        minify: production,
+        sourcemap: false,
+        banner: { js: LICENSE_BANNER },
+        legalComments: 'inline',
+        logLevel: 'warning',
+    });
     // lysc-render.js: the editor's WAV rendering as a program `lysc wav` runs under Node
     // (src/lyscRender.ts; docs/mix-engine-design.md §4.7). One file with everything in it — it
     // stands beside lysc, where there is no node_modules — and no `vscode`.
@@ -238,14 +251,17 @@ async function main() {
     if (watch) {
         await ctx.watch();
         await synthCtx.watch();
+        await processorCtx.watch();
         await lyscCtx.watch();
         console.log('esbuild: watching...');
     } else {
         await ctx.rebuild();
         await synthCtx.rebuild();
+        await processorCtx.rebuild();
         await lyscCtx.rebuild();
         await ctx.dispose();
         await synthCtx.dispose();
+        await processorCtx.dispose();
         await lyscCtx.dispose();
     }
 }

@@ -23,11 +23,14 @@ hosting a VST ourselves. LILYSHARP-OWN throughout — LilyPond writes a `.mid` a
   `getPreviewHtml`): one context for the page's life, resumed from the first click or key in
   the preview (the browser's autoplay policy; the editor's keys do not count — the status bar
   says "click the preview once" when a strike finds it suspended).
-- **The synth is spessasynth_lib** (4.3.x, Apache-2.0: a SoundFont2/3/DLS synthesizer in an
-  AudioWorklet, with full generator and modulator support, pitch wheel, GM drums on channel
-  9). Its browser half and ours (`src/webview/previewSynth.ts`, exposed as `window.LysSynth`)
-  are bundled by `esbuild.js` into `out/synth/preview-synth.js`; its worklet processor is
-  copied beside it. The page loads both by webview URI, so the CSP names the extension's
+- **The synth is spessasynth_core** (4.3.x, Apache-2.0: a SoundFont2/3/DLS synthesizer with
+  full generator and modulator support, pitch wheel, GM drums on channel 9) in an
+  AudioWorklet of Lily#'s own (since session 1423; spessasynth_lib's worklet until then:
+  `docs/mix-engine-design.md` §8.6, 6a). The page's half (`src/webview/previewSynth.ts`,
+  exposed as `window.LysSynth`; it speaks to the worklet through `synthLink.ts`) is bundled
+  by `esbuild.js` into `out/synth/preview-synth.js`, the worklet's processor
+  (`synthProcessor.ts`, the synth in it, its lines mixed by `mixCore.ts`) into
+  `out/synth/lys-synth-processor.js` beside it. The page loads both by webview URI, so the CSP names the extension's
   resources for `script-src` (a worklet module answers to it), `'wasm-unsafe-eval'` for the
   processor's Vorbis decoder, `blob:` for the fallback that re-adds the processor from its
   text when the host refuses a cross-origin worklet module, and `connect-src` for the sound

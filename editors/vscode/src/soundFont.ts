@@ -277,7 +277,7 @@ export function synthUrls(webview: vscode.Webview, extensionUri: vscode.Uri): Sy
     const sf = soundFontFile(extensionUri);
     return {
         script: webview.asWebviewUri(vscode.Uri.joinPath(root, 'preview-synth.js')).toString(),
-        processor: webview.asWebviewUri(vscode.Uri.joinPath(root, 'spessasynth_processor.min.js')).toString(),
+        processor: webview.asWebviewUri(vscode.Uri.joinPath(root, 'lys-synth-processor.js')).toString(),
         soundFont: sf ? webview.asWebviewUri(sf.file).toString() : '',
         stretch: webview.asWebviewUri(vscode.Uri.joinPath(root, 'SignalsmithStretch.mjs')).toString(),
     };

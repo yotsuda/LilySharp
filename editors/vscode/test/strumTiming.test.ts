@@ -59,7 +59,7 @@ describe('a strum keeps its time in a hidden preview', () => {
         assert.match(strike, /if \(message\.apart\) \{\s*void midiOutRequest\('lilysharp\/midiOut\/release', \{ channel, pitches: \[pitches\[i\]\] \}\);/);
         // The SoundFont synth: the string before goes off at this one's onset.
         const synth = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'webview', 'previewSynth.ts'), 'utf8');
-        assert.match(synth, /if \(apart && keys\[i - 1\] !== key\) \{ this\.synth!\.noteOff\(c, keys\[i - 1\], \{ time: at \}\); \}/);
+        assert.match(synth, /if \(apart && keys\[i - 1\] !== key\) \{ this\.synth!\.noteOff\(c, keys\[i - 1\], at\); \}/);
         // And the message carries it from the extension to the page.
         assert.match(html, /playPitches\(message\.pitches, message\.timbre, message\.program, message\.durationMs, message\.strumMs \|\| 0, !!message\.apart,\s*message\.velocity, message\.part\)/);
     });

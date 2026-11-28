@@ -415,12 +415,16 @@ mix {
 
 | 段 | 中身 | 門 |
 |---|---|---|
-| 6a | **自前の Worklet（音を変えない）**: core と mixCore を 1 つのプロセッサに。`PreviewSynth` は自前の約束で話す（音の時刻つきのイベント・サウンドフォントのバイト列・線の gain／pan）。lib は外す | ヘッドレスの Edge で前後の音を比べる（Lab `p1414/browser`・`p1416/browser` の項目が全部同じ値）・実物の VS Code |
+| 6a ✅ | **自前の Worklet（音を変えない）**: core と mixCore を 1 つのプロセッサに。`PreviewSynth` は自前の約束で話す（音の時刻つきのイベント・サウンドフォントのバイト列・線の gain／pan）。lib は外す | ヘッドレスの Edge で前後の音を比べる（Lab `p1414/browser`・`p1416/browser` の項目が全部同じ値）・実物の VS Code |
 | 6b | **mixCore にトーン・コンプ・室・送り**（純粋な TS と網）。書き出し（`renderNotes`・`mixIn`）と `lysc wav` が通す。書き出しは送りを曲の長さの 1 本に溜めて最後に室を通す（歌声と録音の送りも同じ 1 本に足す） | 網（インパルス応答の秒・トーンの周波数特性・コンプの静特性）・本物のシンセの書き出しの実測 |
 | 6c | **文法と答え**: `MixPlanReader` に 6 つの語と `room` の行、`Mix.Lines[]` に値、`Mix.Room`。`MixEditor`・補完・ホバー・色。画面のつまみ | `MixBlockTests` ほか・毒・実物の VS Code |
 | 6d | **プレビューの歌声と録音を Worklet の入力へ**（`voicePlaced`・`RecordingPlayer.place` の行き先を替える）。`masterBus` の音量とパンも mixCore へ | ヘッドレスの Edge・耳 |
 
 - 6a と 6b は文法に依らない＝訊かずに着手できる。6c は §7 の 10〜12 の答えの後。既定の音（§7 の 13）は 6b の実装が入ってから本物の曲でもう一度聴ける。
+- **入ったもの（第1423）＝6a**: プレビューのシンセは自前の Worklet になった。`synthProcessor.ts`（殻＝core を音声スレッドの時計で作る・`out/synth/lys-synth-processor.js`）、`synthEngine.ts`（DOM も core も持たない部分＝頼みの型・MIDI のバイト列・頼みを core に渡して 1 ブロックを描く。全チャンネルを自分の線に描き `mixBlock` で足す）、`synthLink.ts`（ページ側の窓口）。出力はステレオ 1 本。フェーダーとパンはまだシンセのチャンネルの gain と pan（ストリップは全部 unity）＝音は変えていない。spessasynth_lib は依存から外した（ページ側のスクリプトは 424 KB → 75 KB）。
+  - 確かめ: 網 `test/synthEngine.test.ts` 20 本。ヘッドレスの Edge で変更前（HEAD と lib 4.3.14）と変更後を同じページで比べた（Lab `p1423/browser`: `page-a`＝`p1414` の項目、`page-b`＝`p1416` の項目、どれも測定の揺れの内で同じ値）。音の時刻は Web Audio の発振器を基準に測り、前後で同じフレーム（`page-d`）。⚠️ `page-c` の「頼んだ時刻からの ms」は録り手（ScriptProcessor）の時刻の付け方で 8 ms ずれて見える＝基準の発振器と比べた値だけを読む。
+  - 変わったこと: サウンドフォントでないファイルを渡すと、前は `loading` のまま止まっていたのが `failed` と言う（lib は失敗の答えを返さなかった）。
+  - 未: 実物の VS Code（`MANUAL-CHECKS`）。Worklet の入力はまだ 0 本（6d で歌声と録音を繋ぐ）。
 - **入ったもの（第1422）＝6b の前半**: `src/mixEffects.ts` の `Tone`（3 バンド）・`Comp`（つまみ 1 つ）・`Room`（秒で作る室）・`sendGain`。どれも何もしない設定ではビットまで素通し。網 `test/mixEffects.test.ts` 17 本（周波数特性・コンプの曲線と左右の連動・室の RT60 とエネルギーと左右の相関・48 kHz）、毒 18 本赤（Lab `p1422/poisons.ps1`）。**まだ誰も呼んでいない＝音は変わらない。** 残り（6b の後半）: 書き出し（`renderNotes`・`mixIn`・`mixInStereo`）と `lysc wav` が線ごとに通し、送りを 1 本に溜めて室を通す＝mix の値（6c）か既定の音（§7 の 13）が決まってから繋ぐ。
 - ⚠️ コンプの追従（速く上がり遅く下がる）は正弦波の山より約 0.9 dB 下を読む＝`comp 50` の −6 dB の正弦波は −2.3 dB になる（静特性の式の −3.0 dB ではない・網はこの値）。
 - ⚠️ 6a の危険: lib の `WorkletSynthesizer` が持っている細部（時刻つきの予約の列・`stopAll`・チャンネルを足す・バンクの入れ替え）を自前で持つことになる。`Player` と `PreviewSynth` が使っている呼び出しは 11 種（`noteOn`・`noteOff`・`programChange`・`controllerChange`・`pitchWheel`・`stopAll`・`addNewChannel`・`reset`・`setSystemParameter`・`soundBankManager` の足すと消す・`isReady`）。

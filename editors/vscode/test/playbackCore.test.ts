@@ -679,7 +679,7 @@ describe('the sustain pedal in the list (docs/pedal-playback-design.md)', () => 
     it('the browser half sends it, and a stop lifts it', () => {
         const src = readFileSync(join(__dirname, '..', '..', 'src', 'webview', 'previewSynth.ts'), 'utf8');
         assert.match(src, /case 'pedal': this\.synth\.controllerChange\(e\.c, SUSTAIN, e\.v, at\)/);
-        assert.match(src, /this\.synth\.controllerChange\(c, SUSTAIN, 0, \{ time: quietAt \}\)/);
+        assert.match(src, /this\.synth\.controllerChange\(c, SUSTAIN, 0, quietAt\)/);
         const page = extensionSource();
         assert.match(page, /window\.LysSynth\.fromOffset\(notes, offset\)/);
         // The plain tones are one text for the preview and the candidate panel (plainTones.ts).

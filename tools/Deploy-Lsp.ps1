@@ -183,7 +183,7 @@ if (-not $SkipCompile) {
             throw 'npm was not found on PATH. Install Node.js (18+), or pass -SkipCompile to deploy the server alone.'
         }
         # A node_modules that EXISTS is not one that is complete: a dependency added to
-        # package.json after this machine last installed (spessasynth_lib, pngjs, jpeg-js
+        # package.json after this machine last installed (spessasynth_core, pngjs, jpeg-js
         # -- seen 2026-11-02) is absent, and esbuild then dies on a missing file under
         # node_modules, again reported as a compile failure. `npm ls` is npm's own
         # verdict on whether what is installed satisfies package.json (missing, invalid

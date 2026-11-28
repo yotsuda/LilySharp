@@ -181,7 +181,7 @@ and `Alt+M` keep working either way. Nothing sounds while no preview is open.
 
 ### Sound
 
-The preview's synth is a **SoundFont synthesizer** (spessasynth_lib, in an audio worklet):
+The preview's synth is a **SoundFont synthesizer** (spessasynth_core, in an audio worklet):
 each part plays the General MIDI instrument its `midiInstrument` or preset names, as the
 exported MIDI does — drums on the drum channel, a quarter tone as a pitch bend — and the
 step keys and the caret strike the part's instrument too. By default it plays the General

@@ -16,7 +16,8 @@
 
 // The preview's SoundFont synth — the browser half, bundled by esbuild.js into
 // out/synth/preview-synth.js and loaded by the preview page as window.LysSynth beside
-// spessasynth_lib's worklet processor (out/synth/spessasynth_processor.min.js). The page
+// the synth's worklet processor (out/synth/lys-synth-processor.js: synthProcessor.ts, with
+// spessasynth_core in it; this file speaks to it through synthLink.ts). The page
 // script in extension.ts (getPreviewHtml) owns the AudioContext, the Play button and the
 // auditions; this file owns the synth, its sound font and the scheduling. The pure parts
 // are playbackCore.ts. Design: docs/playback-design.md.
@@ -25,7 +26,7 @@
 // runs in the page, so it pulls the DOM types in itself.
 /// <reference lib="dom" />
 
-import { WorkletSynthesizer } from 'spessasynth_lib';
+import { SynthLink } from './synthLink';
 import {
     BEND_CENTRE, DRUM_CHANNEL, Lines, Lookahead, MAX_CHANNEL, MidiEvent, PlaybackNote, SoundingCursor,
     channelsOf, countIn, endOf, fromOffset, instrumentsOnly, linesFor, onLines, loopNotes, loopPlace, loopRounds, playBarsWindow, playSpan, playSpanWindow, practiceNotes, programOf, toEvents,
@@ -48,7 +49,7 @@ const PUMP_MS = 50;
 /** The channel the auditions strike on (the step keys, Alt+P, the caret): the last one,
  *  which a score's parts take only past fourteen pitched sounds. */
 const AUDITION_CHANNEL = 15;
-/** The channels a synth starts with (spessasynth's sixteen). */
+/** The channels a synth starts with (spessasynth_core's sixteen). */
 const SYNTH_CHANNELS = 16;
 const ALL_SOUND_OFF = 120;
 const SUSTAIN = 64;
@@ -85,7 +86,7 @@ export class Player {
     private readonly silent = new Set<string>();   // the strikes left out from now on (silence)
 
     /** The audio time the piece's `offset` sounds at — the page's highlight clock. */
-    constructor(private readonly synth: WorkletSynthesizer, private readonly ctx: AudioContext,
+    constructor(private readonly synth: SynthLink, private readonly ctx: AudioContext,
                 notes: readonly PlaybackNote[], private readonly offset: number, readonly t0: number,
                 private readonly lines: Lines | null = null) {
         this.notes = notes;
@@ -108,7 +109,7 @@ export class Player {
         const now = new Map<number, number>();
         for (const e of look.take(this.look.handedOutUntil)) { if (e.kind === 'program') { now.set(e.c, e.g); } }
         this.look = look;
-        const at = { time: this.ctx.currentTime };
+        const at = this.ctx.currentTime;
         for (const [c, g] of now) { this.synth.programChange(c, g, at); }
         if (!this.timer && !look.done) { this.timer = setInterval(() => this.pump(), PUMP_MS); }
     }
@@ -126,15 +127,14 @@ export class Player {
         if (this.look.done) { clearInterval(this.timer); this.timer = null; }
     }
 
-    private dispatch(e: MidiEvent, time: number): void {
-        const at = { time };
+    private dispatch(e: MidiEvent, at: number): void {
         switch (e.kind) {
-            // A line's fader (PlaybackNote.A). The synth takes it at once, not at `time`: a gain
+            // A line's fader (PlaybackNote.A). The synth takes it at once, not at `at`: a gain
             // stands at a playback's start, before its first note, with nothing of the last
             // playback left to hear it (PreviewSynth.play waits for the queue to drain).
-            case 'gain': this.synth.midiChannels[e.c]?.setSystemParameter('gain', e.value); break;
+            case 'gain': this.synth.setGain(e.c, e.value); break;
             // A line's place (PlaybackNote.X: the file's mix), at once as its gain is.
-            case 'pan': this.synth.midiChannels[e.c]?.setSystemParameter('pan', e.value); break;
+            case 'pan': this.synth.setPan(e.c, e.value); break;
             case 'program': this.synth.programChange(e.c, e.g, at); break;
             case 'bend': this.synth.pitchWheel(e.c, e.value, at); break;
             case 'pedal': this.synth.controllerChange(e.c, SUSTAIN, e.v, at); break;
@@ -155,7 +155,7 @@ export class Player {
         if (!this.lines) { return false; }
         const gain = Number.isFinite(level) ? Math.max(0, level) : 1;
         for (const c of [this.lines.pitched.get(track), this.lines.kits.get(track)]) {
-            if (c !== undefined) { this.synth.midiChannels[c]?.setSystemParameter('gain', gain); }
+            if (c !== undefined) { this.synth.setGain(c, gain); }
         }
         return true;
     }
@@ -166,7 +166,7 @@ export class Player {
         if (!this.lines) { return false; }
         const place = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
         for (const c of [this.lines.pitched.get(track), this.lines.kits.get(track)]) {
-            if (c !== undefined) { this.synth.midiChannels[c]?.setSystemParameter('pan', place); }
+            if (c !== undefined) { this.synth.setPan(c, place); }
         }
         return true;
     }
@@ -192,23 +192,23 @@ export class Player {
         const quietAt = Math.max(this.ctx.currentTime, this.scheduledUntil) + 0.02;
         for (const c of this.channels) {
             // All Sound Off lifts no pedal: the next Play would ring from its first note.
-            this.synth.controllerChange(c, SUSTAIN, 0, { time: quietAt });
-            this.synth.controllerChange(c, ALL_SOUND_OFF, 0, { time: quietAt });
-            this.synth.pitchWheel(c, BEND_CENTRE, { time: quietAt });
+            this.synth.controllerChange(c, SUSTAIN, 0, quietAt);
+            this.synth.controllerChange(c, ALL_SOUND_OFF, 0, quietAt);
+            this.synth.pitchWheel(c, BEND_CENTRE, quietAt);
         }
         return quietAt;
     }
 }
 
 /**
- * The synth of one preview page: a WorkletSynthesizer on the page's AudioContext, its
+ * The synth of one preview page: Lily#'s worklet (SynthLink) on the page's AudioContext, its
  * sound font fetched from the URL the extension gave, its output through a gain and a
  * soft limiter (many voices at once used to clip the oscillator player's sum). State
  * is reported through `onStatus`; `ready` says whether it can play.
  */
 export class PreviewSynth {
     state: SynthState = 'loading';
-    private synth: WorkletSynthesizer | null = null;
+    private synth: SynthLink | null = null;
     private readonly master: GainNode;
     private bankSerial = 0;
     private bankId: string | null = null;
@@ -269,18 +269,18 @@ export class PreviewSynth {
     }
 
     // Every stage is reported, because the stages that need the audio thread —
-    // the processor's construction (isReady) and the bank's parsing (addSoundBank) —
+    // the processor's construction (SynthLink.ready) and the bank's parsing (addBank) —
     // do not complete while the context is suspended, and a log that stops at a stage
     // says which one is waiting (owner's report 2026-10-11: no synth line at all).
     private async start(processorUrl: string): Promise<void> {
         try {
             this.settle('loading', 'adding the worklet processor (context ' + this.ctx.state + ')');
             await addProcessor(this.ctx, processorUrl);
-            const synth = new WorkletSynthesizer(this.ctx);
+            const synth = new SynthLink(this.ctx);
             synth.connect(this.master);
             this.synth = synth;
             this.settle('loading', 'synth created (context ' + this.ctx.state + ')');
-            void synth.isReady.then(() => this.onStatus({ state: this.state, detail: 'the worklet answered' }));
+            void synth.ready.then(() => this.onStatus({ state: this.state, detail: 'the worklet answered' }));
         } catch (e) {
             this.settle('failed', 'the synth did not start: ' + String(e));
         }
@@ -313,8 +313,8 @@ export class PreviewSynth {
             this.settle('loading', 'fetched ' + mb + ' MB in ' + (Date.now() - started)
                 + ' ms; the synth parses it once the audio thread runs (context ' + this.ctx.state + ')');
             const id = 'lys-' + serial;
-            await this.synth.soundBankManager.addSoundBank(buffer, id);
-            if (this.bankId) { await this.synth.soundBankManager.deleteSoundBank(this.bankId); }
+            await this.synth.addBank(buffer, id);
+            if (this.bankId) { await this.synth.deleteBank(this.bankId); }
             this.bankId = id;
             if (serial !== this.bankSerial) { return; }
             this.settle('ready', mb + ' MB in ' + (Date.now() - started) + ' ms: ' + url);
@@ -349,17 +349,15 @@ export class PreviewSynth {
         let last = -1;
         for (const n of notes) { if (typeof n.C === 'number' && n.C <= MAX_CHANNEL) { last = Math.max(last, n.C); } }
         if (last < this.channels) { return; }
-        while (this.channels <= last) { this.synth.addNewChannel(); this.channels++; }
+        while (this.channels <= last) { this.synth.addChannel(); this.channels++; }
         this.synth.reset();
     }
 
-    /** The channels the synth in the worklet has. ⚠️ Counted HERE, not read off
-     *  `synth.midiChannels.length`: spessasynth_lib 4.3.14 lists a channel it is asked for twice —
-     *  once as it asks, once more when the worklet says it made it — so that length runs ahead of
-     *  the worklet by one for each channel added, a second round then added too few, and a note on
-     *  a channel the worklet did not have stopped ALL its sound (measured in a browser: Lab
-     *  sessions/p1414/browser — the second kit's line, 41, and everything after it, silent). The
-     *  list's entry at an index is still that channel (an entry only posts its number). */
+    /** The channels the synth in the worklet has: counted here, as they are asked for (the worklet
+     *  makes each one asked, in order, before the events that follow). ⚠️ The count must not run
+     *  ahead of the worklet: a note on a channel it does not have stops ALL its sound (measured in
+     *  a browser with spessasynth_lib 4.3.14, whose own list counted an added channel twice: Lab
+     *  sessions/p1414/browser — the second kit's line, 41, and everything after it, silent). */
     private channels = SYNTH_CHANNELS;
 
     /** Stops the playback, if one is on. */
@@ -393,8 +391,8 @@ export class PreviewSynth {
             } else {
                 const at = now + i * strumS;
                 // Apart: the string before goes off just as this one comes on.
-                if (apart && keys[i - 1] !== key) { this.synth!.noteOff(c, keys[i - 1], { time: at }); }
-                this.synth!.noteOn(c, key, velocity, { time: at });
+                if (apart && keys[i - 1] !== key) { this.synth!.noteOff(c, keys[i - 1], at); }
+                this.synth!.noteOn(c, key, velocity, at);
                 this.onsets.set(key, at);
             }
         });
@@ -411,7 +409,7 @@ export class PreviewSynth {
             const onset = this.onsets.get(key);
             this.onsets.delete(key);
             if (onset !== undefined && onset > now) {
-                this.synth.noteOff(channel, key, { time: onset });
+                this.synth.noteOff(channel, key, onset);
             } else {
                 this.synth.noteOff(channel, key);
             }
