@@ -99,7 +99,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
 - **★ 日本語の歌声で英字の音節（Orecchiante の依頼 29）＝第1401 `4db5bff7b`**（`singing-design.md` の Language・LYS4087）。残りは Orecchiante の done。**依頼 31（macOS で m4a を鳴らす）＝`f0293ac2c`**（AudioToolbox・Mac で未実行＝CI の `macos-recording` と MANUAL-CHECKS）。
-- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の 5 項目）。**次**: 同 §6 の内訳の 6＝インサートとセンドのリバーブ（自前の Worklet が要る＝作る前に設計メモ・文法はオーナーに案を見せる）。小さい残りは同 §4.7 の「未」。
+- **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の 5 項目）。**次**: 同 §6 の 6＝インサートとリバーブ。設計は同 §8（段取り §8.6）: 6a（自前の Worklet）は訊かずに着手できる・6b は DSP まで入った。**オーナー待ち＝同 §7 の 10〜13**（文法・既定の音＝Lab `p1422/reverb/ear/` の WAV を聴いて）＝6c と 6b の後半はその後。小さい残りは同 §4.7 の「未」。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
@@ -154,20 +154,20 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1422セッション（2026-11-28・YT-DELL2）
+
+base `65ff7e290`。開始時 full 18815 / 0 / skip 2 / 18817・終了時も同じ（C# は変えていない）。拡張の `npm test` 1459 本（+17）。依頼の `open` は 0。
+- インサートとリバーブの設計＝`mix-engine-design.md` §8 と §7 の問い 10〜13（実測は Lab `p1422/reverb/`）。`mixEffects.ts`（トーン・コンプ・室）と網 17 本・毒 18 本赤（Lab `p1422/poisons.ps1`）＝まだ誰も呼んでいない。
+- ⚠️ 耳の WAV は Lab の gitignore が落とす＝`node room.mjs <soundfont> ear <tag>` で作り直す。RULES.md は通読していない（C# に触っていない）。
+
+## 以下は第1421セッションの経緯
+
 ### 1.1 第1421セッション（2026-11-28・YT-DELL2）
 
 base `c62181855`。開始時 full 18794 / 0 / skip 2 / 18796。終了時 18815 / 0 / 2 / 18817（網 +21）。拡張の `npm test` 1442 本。開始時の依頼の `open` は 0。
 - 設計メモ §4.7 の 1＝`c03227e7b`（再生の答えの読みと型を Core へ・音も JSON も変えない）、2〜5＝`b1f19a1b4`（`lysc wav` が Node の描画を呼ぶ・`--mix`・`--node`）。形と確かめは同 §4.7「できた形」。毒 27 本赤（Lab `p1421/poisons*.ps1`）。
 - ⚠️ 通しの網は Node とビルド済みのスクリプト（`editors\vscode` で `node esbuild.js`）が無い機械では何もせず戻る＝CI の C# の脚では走らない。
 - ⚠️ `release.yml` の `cli` の脚の Node のビルドは未実行（次の release で初めて走る）。
-
-## 以下は第1420セッションの経緯
-
-### 1.1 第1420セッション（2026-11-28・YT-DELL2）
-
-base `7976cd2d1`。開始時 full 18794 / 0 / skip 2 / 18796。コードは変えていない（文書だけ）。
-- オーナー決定: `lysc wav` は Node の描画（エディタの WAV と同じ音）を呼ぶ＝設計メモ §4.7。実験は済み: 拡張の外の素の Node でも、VS Code を Node として使っても同じ描画が動き、mix が掛かる（Lab `p1420/node-render`）。
-- 次: §4.7 の形の 1（`PlaybackOf` と答えの型を Lsp から Core へ・音を変えない移動）から。
 
 ## 2. 開いている作業
 
