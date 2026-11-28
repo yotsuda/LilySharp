@@ -22,7 +22,7 @@
 // processor and lamejs's encoder), so the scheduling and the framing are tested here without a
 // sound font or an encoder.
 
-import { MidiEvent, PlaybackNote, endOf, toEvents } from './webview/playbackCore';
+import { MidiEvent, PlaybackNote, endOf, linesFor, onLines, toEvents } from './webview/playbackCore';
 import { Line, Strip, mixBlock } from './mixCore';
 
 /** Stereo at 44.1 kHz, as `lysc wav` writes (16-bit in a WAV). */
@@ -54,8 +54,29 @@ export interface OfflineSynth {
      *  A synth without it is rendered whole, and has no mixer (renderNotes). */
     processSplit?(outputs: Float32Array[][], effectsLeft: Float32Array, effectsRight: Float32Array,
         startIndex: number, sampleCount: number): void;
-    /** The synth's channels: how many lines `processSplit` fills. */
-    readonly midiChannels?: { readonly length: number };
+    /** The synth's channels: how many lines `processSplit` fills, and each one's gain (a line's
+     *  fader: it scales the channel's sound and what it sends to the effects alike). */
+    readonly midiChannels?: ArrayLike<{ setSystemParameter?(parameter: 'gain', value: number): void }>;
+    /** One more channel. ⚠️ A channel so made has every controller at 0 — its volume too: it is
+     *  silent — and a kit's flag whatever its number, until `reset` (measured, spessasynth_core
+     *  4.3.22: Lab sessions/p1414/gain/newch.mjs). */
+    createMIDIChannel?(): void;
+    reset?(): void;
+}
+
+/**
+ * Gives the synth the channels `events` name (the notes' lines, playbackCore.onLines, may lie past
+ * the sixteen it starts with), before any of them is sent: the channels made, then one reset, which
+ * is what makes a made channel sound (OfflineSynth.createMIDIChannel). A synth that cannot make
+ * channels is left as it is.
+ */
+export function ensureChannels(synth: OfflineSynth, events: readonly MidiEvent[]): void {
+    if (!synth.midiChannels || !synth.createMIDIChannel) { return; }
+    let last = -1;
+    for (const e of events) { last = Math.max(last, e.c); }
+    if (last < synth.midiChannels.length) { return; }
+    while (synth.midiChannels.length <= last) { synth.createMIDIChannel(); }
+    synth.reset?.();
 }
 
 /** How the synth's lines are mixed (docs/mix-engine-design.md §3): a strip per MIDI channel — one
@@ -68,6 +89,7 @@ export interface ChannelMix {
 /** Hands one event to the synth, as the preview's Player.dispatch does on the audio clock. */
 export function dispatch(synth: OfflineSynth, e: MidiEvent): void {
     switch (e.kind) {
+        case 'gain': synth.midiChannels?.[e.c]?.setSystemParameter?.('gain', e.value); break;
         case 'program': synth.programChange(e.c, e.g); break;
         case 'bend': synth.pitchWheel(e.c, e.value); break;
         case 'pedal': synth.controllerChange(e.c, SUSTAIN, e.v); break;
@@ -235,7 +257,9 @@ export async function renderNotes(synth: OfflineSynth, notes: readonly PlaybackN
     sampleRate = WAV_SAMPLE_RATE, pause?: () => Promise<void>, pauseEvery = sampleRate * 4,
     mix?: ChannelMix,
 ): Promise<[Float32Array, Float32Array]> {
-    const events = toEvents(notes, 0);
+    // Notes that carry levels (the faders, as the lines' gains) play each track on its own line.
+    const events = toEvents(linesFor(notes) ? onLines(notes) : notes, 0);
+    ensureChannels(synth, events);
     const total = frameCount(notes, sampleRate);
     const left = new Float32Array(total), right = new Float32Array(total);
     // The lines' blocks, when the synth gives lines: one per channel, and the effects'.

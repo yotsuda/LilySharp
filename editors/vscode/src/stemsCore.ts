@@ -109,7 +109,7 @@ export function stemFileName(notes: readonly PlaybackNote[], soundFont: string):
     const h = createHash('sha1');
     h.update(`lilysharp-stem-1\n${soundFont}\n`);
     for (const n of notes) {
-        h.update(`${n.T},${n.D},${n.P},${n.V},${n.C ?? 0},${n.G ?? 0}\n`);
+        h.update(`${n.T},${n.D},${n.P},${n.V},${n.C ?? 0},${n.G ?? 0}${n.A === undefined || n.A === 1 ? '' : ',' + n.A}\n`);
     }
     return `${h.digest('hex')}.wav`;
 }

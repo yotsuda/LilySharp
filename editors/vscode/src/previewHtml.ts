@@ -4891,7 +4891,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // The parts turned off stay in the list, marked Z: nothing sounds them, and they still say
             // where the music is — a loop's round, the A-B window, and the bar lit while only the
             // recording sounds (owner's request 2026-11-17).
-            return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed }), rawExtra, true);
+            // The faders: the lines' gains where the sound font synth plays (each part keeps its
+            // timbre and takes a channel of its own); the notes' velocities for a MIDI port and
+            // the plain tones, which have no lines (docs/mix-engine-design.md §3).
+            const lines = !midiOutput && !!(sfSynth && sfSynth.ready);
+            return window.LysSynth.practiceNotes(timed, rawParts, playedBeats(), Object.assign({}, eff(), { speed: playBasis.speed }), rawExtra, true, lines);
         }
         /** The score's beats and last bar line on the list's time base (playBasis), before the speed. */
         function playedBeats() {

@@ -538,6 +538,8 @@ edocs/HANDOFF.mde §2 R13 ⒝・OMR の提案 B1〜B6（e..\LilySharp-Omr\docs\r
 - [ ] **`instrument piccolo`（持ち替え）**（第1368〜第1369・`docs/eval4-features-design.md` §1。機械は MIDI の音高と program・`.mid` の program change・プレビューと MIDI 出力の事象・絵（段頭の名前・移調譜の調号）・MusicXML・診断を網で見た。プレビューの音そのものと補完の一覧は見ていない）: `part fl "Flute" "Fl." { instrument flute }` の音楽に `c''1 | R1 | instrument piccolo "Piccolo" "Picc." c''1 | instrument flute c''1 |` → 3 小節目の上に「Piccolo」、4 小節目に「Flute」。▶ → 3 小節目だけピッコロの音で 1 オクターブ上。長い曲で持ち替えた後の段の頭が「Picc.」、次のセクションの段は「Fl.」。音楽の中で `instrument ` と打つ → 補完に楽器名の一覧。`instrument` の上で hover → 「Instrument change」。`pitch concert` と `score pitch transposed` にしてクラリネットへ持ち替える → その所から長 2 度上・調号が変わる。
 - [ ] **ドラムの `steps { }`**（第1399〜第1400・Orecchiante REQUESTS 24・`docs/drum-steps-design.md`。機械は絵・MIDI・MusicXML・LilyPond・診断・Ctrl+. の書き換えを網で見た。プレビューの絵と音・補完の一覧・色は見ていない）: drum のパート（`clef percussion`）の中で `st` と打つ → 補完に `steps`、選ぶと 3 行の雛形（hh・sn・bd）。プレビューに 16 分のハイハット・2 拍 4 拍のスネア・キックが手は上・足は下で出る。`x` を `X` にするとアクセント、`g` で括弧のゴースト（▶ で弱く鳴る）、`hh` の `o` で ○。`y` と打つ → その 1 文字に波線と「'y' is not a step (step … of beat … of bar … in the hh row)」。かたまりを 3 文字にすると 3 連。`drums { hats back kick }` の上で Ctrl+. →「Convert to Drum Steps steps { }」→ 行ごとの steps に変わり、▶ の音が同じ。その上でもう一度 Ctrl+. →「Convert to Drum Lines drums { }」。
 
+- [ ] **フェーダーは音量（第1414・`docs/mix-engine-design.md` §6 段 2・実物の VS Code では誰も聴いていない）**: ミキサーでパートのフェーダーを 50% にして Play → そのパートだけが小さくなり、音色は変わらない（前は弱く弾いた音色になった）。200% で大きくなる。ドラムのパートのフェーダーを下げてもメトロノームの音量は変わらない。ドラムのパートが 2 つある譜面で、片方だけ下げられる。フェーダーを動かしたあと Reset All → 元の音量。同じ設定で WAV を書き出すと、聴いたとおりの釣り合い。MIDI 出力を選んでいるときは前と同じ（ベロシティ）。
+
 ## 4. §2 R13 ⒝ — 差分頁の配信（実機未確認・第404）
 
 - [x] 出力チャネル「Lily#」を開いたまま、1 頁の本で音を 1 つ打つ → epages kepte の行（頁が丸ごと届き直していない）。

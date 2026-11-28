@@ -49,6 +49,10 @@ export interface PlaybackNote {
     /** A light for the editor only (PlaybackResponse.Lights): a rest, a form section's name, a
      *  syllable, lit in the text while it lasts — never sounded, nor lit on the score. */
     E?: number | boolean;
+    /** The level of the note's line, 1 as it comes — set where the practice menu's faders are the
+     *  lines' gains (practiceNotes' `lines`, docs/mix-engine-design.md §3) and sent to the synth as
+     *  the channel's gain (toEvents). Page-side, not the server's. */
+    A?: number;
 }
 
 /** A metronome beat as the server sends it: seconds, and whether it opens a bar. */
@@ -105,7 +109,7 @@ export const CLICK_BEAT = 77;
  */
 export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly string[] | null,
     beats: readonly PlaybackBeat[] | null, practice: Practice, extra: readonly string[] | null = null,
-    keepSilent = false): PlaybackNote[] {
+    keepSilent = false, lines = false): PlaybackNote[] {
     const silent = new Set([...practice.muted, ...(extra ?? [])]);
     for (const name of practice.extraOn ?? []) { if (!practice.muted.includes(name)) { silent.delete(name); } }
     if (practice.levels && parts) {
@@ -122,22 +126,85 @@ export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly st
         .map(n => {
             const z = keepSilent && isSilent(n);
             const level = faded && typeof n.N === 'number' && n.N >= 0 && n.N < parts!.length && !isPedal(n) ? levelOf(practice.levels, parts![n.N]) : 1;
-            if (k === 1 && level === 1 && !z) { return n; }
-            const m: PlaybackNote = { ...n, T: n.T * k, D: n.D * k, V: level === 1 ? n.V : velocityAt(n.V, level) };
+            if (k === 1 && level === 1 && !z && !lines) { return n; }
+            // On lines the fader is the line's gain (A: the synth of our own gives the track a channel
+            // of its own, linesFor) and the note keeps its velocity — its timbre; else it scales the
+            // velocity, the one thing a MIDI port and the plain tones take.
+            const m: PlaybackNote = lines ? { ...n, T: n.T * k, D: n.D * k, A: level }
+                : { ...n, T: n.T * k, D: n.D * k, V: level === 1 ? n.V : velocityAt(n.V, level) };
             if (z) { m.Z = true; }
             return m;
         });
+    const played = out;
     if (practice.click && beats) {
         for (const b of beats) {
-            out.push({ T: b.T * k, D: 0.08, P: b.A ? CLICK_ACCENT : CLICK_BEAT, V: b.A ? 120 : 95,
+            played.push({ T: b.T * k, D: 0.08, P: b.A ? CLICK_ACCENT : CLICK_BEAT, V: b.A ? 120 : 95,
                 S: -1, O: 0, I: 9, C: DRUM_CHANNEL, G: 0, N: -1 });
         }
-        out.sort((a, b) => a.T - b.T);
+        played.sort((a, b) => a.T - b.T);
     }
-    return out;
+    return played;
 }
 
+/** The channel the auditions strike on (the step keys, Alt+P, the caret): no line takes it. */
+export const AUDITION_CHANNEL = 15;
+
+/** The line of each track (onLines): the channel its pitched notes play on, and its drum notes'. */
+export interface Lines { pitched: ReadonlyMap<number, number>; kits: ReadonlyMap<number, number> }
+
+/**
+ * A LINE for every track of `notes` (docs/mix-engine-design.md §3): a channel no other track plays
+ * on, so that a channel's gain is one part's fader. The server's channels are the `.mid`'s sixteen
+ * — past fifteen pitched parts the parts of one program share, and every kit is channel 9 — which
+ * a synth of our own need not keep to (it makes channels as asked).
+ *
+ * A track's pitched notes take the next channel from 0, stepping over each sixteen's tenth (a
+ * kit's by General MIDI, here too) and the auditions' channel; its drum notes take a kit's channel
+ * past the sixteen (25, 41, …). Channel 9 itself is left to what has no track — the metronome's
+ * clicks and the count-in — so no part's fader moves them. The tracks are taken in the order of
+ * their numbers, whatever the notes' order: the same tracks get the same lines from any offset.
+ */
+export function linesOf(notes: readonly PlaybackNote[]): Lines {
+    const pitchedTracks = new Set<number>(), kitTracks = new Set<number>();
+    for (const n of notes) {
+        if (onATrack(n)) { (channelOf(n) === DRUM_CHANNEL ? kitTracks : pitchedTracks).add(n.N!); }
+    }
+    const pitched = new Map<number, number>(), kits = new Map<number, number>();
+    let next = 0;
+    for (const track of [...pitchedTracks].sort((a, b) => a - b)) {
+        while (next % 16 === DRUM_CHANNEL || next === AUDITION_CHANNEL) { next++; }
+        pitched.set(track, next++);
+    }
+    [...kitTracks].sort((a, b) => a - b).forEach((track, i) => kits.set(track, 16 * (i + 1) + DRUM_CHANNEL));
+    return { pitched, kits };
+}
+
+const onATrack = (n: PlaybackNote) => typeof n.N === 'number' && n.N >= 0 && !isLight(n);
+
+/**
+ * The notes on their tracks' lines: each one's channel (C) its line's. `lines` is a playback's own
+ * (linesOf of its whole list), so a part of that list — the notes a voice silences mid-play — lands
+ * on the same channels. A note of no track, or of a track `lines` does not know, stays where it is.
+ */
+export function onLines(notes: readonly PlaybackNote[], lines: Lines = linesOf(notes)): PlaybackNote[] {
+    return notes.map(n => {
+        if (!onATrack(n)) { return n; }
+        const c = (channelOf(n) === DRUM_CHANNEL ? lines.kits : lines.pitched).get(n.N!);
+        return c === undefined ? n : { ...n, C: c };
+    });
+}
+
+/** The lines of a list whose notes carry levels (PlaybackNote.A: the faders are the lines' gains),
+ *  null for a list that carries none — it plays on the server's channels, as it always did. */
+export function linesFor(notes: readonly PlaybackNote[]): Lines | null {
+    return notes.some(n => typeof n.A === 'number') ? linesOf(notes) : null;
+}
+
+/** Whether a channel is a kit's: the tenth of each sixteen (General MIDI's, and a line's — onLines). */
+export const isKitChannel = (c: number) => c % 16 === DRUM_CHANNEL;
+
 export type MidiEvent =
+    | { t: number; kind: 'gain'; c: number; value: number }
     | { t: number; kind: 'program'; c: number; g: number }
     | { t: number; kind: 'bend'; c: number; value: number }
     | { t: number; kind: 'pedal'; c: number; v: number }
@@ -160,10 +227,13 @@ const BEND_EPSILON = 0.01;
  */
 export const FAMILY_PROGRAM: readonly number[] = [0, 73, 71, 48, 24, 33, 61, 19, 52, 0];
 
-/** The channel a note plays on: the server's, else the drum channel for the drum family,
- *  else the first. */
+/** The last channel a note may name: the server's are 0–15, a line's (onLines) may lie past them. */
+export const MAX_CHANNEL = 255;
+
+/** The channel a note plays on: the server's (or its line's), else the drum channel for the drum
+ *  family, else the first. */
 export function channelOf(note: { C?: number; I?: number }): number {
-    if (typeof note.C === 'number' && note.C >= 0 && note.C <= 15) { return note.C; }
+    if (typeof note.C === 'number' && note.C >= 0 && note.C <= MAX_CHANNEL) { return note.C; }
     return note.I === 9 ? DRUM_CHANNEL : 0;
 }
 
@@ -178,7 +248,7 @@ export function programOf(program: number | undefined, timbre: number | undefine
 /** The order of events at one instant: a pedal's lift before anything, so the old notes end under
  *  it; a note's off before its own re-strike; the programs, the bends and a pedal's press before
  *  the notes they catch. */
-const KIND_ORDER: Record<Exclude<MidiEvent['kind'], 'pedal'>, number> = { off: 0, program: 1, bend: 2, on: 3 };
+const KIND_ORDER: Record<Exclude<MidiEvent['kind'], 'pedal'>, number> = { off: 0, gain: 1, program: 1, bend: 2, on: 3 };
 const orderOf = (e: MidiEvent) => e.kind === 'pedal' ? (e.v === 0 ? -1 : 2) : KIND_ORDER[e.kind];
 
 /** An entry of the note list that is the sustain pedal changing (LspProtocolDtos.PlaybackNote.PedalPitch), not a note. */
@@ -213,15 +283,24 @@ export function fromOffset(notes: readonly PlaybackNote[], offset: number): Play
  * at the start, and again where a note of another program starts (an instrument change in
  * the music); a quarter-tone note bends its channel's wheel for its duration and
  * centres it after (one wheel per channel: a quarter tone sounding against a plain note
- * on the same channel bends both — the .mid export has the same limit).
+ * on the same channel bends both — the .mid export has the same limit). A channel whose notes
+ * carry a level (PlaybackNote.A: the notes are on lines) is given it as its gain at the start.
  */
 export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[] {
     const events: MidiEvent[] = [];
     const programs = new Map<number, number>();
     const sounding = new Map<number, number>();
+    const gains = new Map<number, number>(), level = new Map<number, number>();
     for (const n of notes) {
         if (n.T < offset - 0.001 || isLight(n)) { continue; }
         const c = channelOf(n);
+        // A line's level (PlaybackNote.A) is its channel's gain: the first at the start, and a
+        // note of another level changes it where it starts.
+        if (typeof n.A === 'number' && !isPedal(n)) {
+            if (!gains.has(c)) { gains.set(c, n.A); }
+            else if (level.get(c) !== n.A) { events.push({ t: micro(Math.max(0, n.T - offset)), kind: 'gain', c, value: n.A }); }
+            level.set(c, n.A);
+        }
         if (isPedal(n)) {
             events.push({ t: micro(Math.max(0, n.T - offset)), kind: 'pedal', c, v: n.V });
             continue;
@@ -230,7 +309,7 @@ export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[
         // differ in the last bit (a tempo the practice menu stretched, 2026-10-25), and the off
         // sorted after the re-strike silenced it — a repeated note went missing.
         const t = micro(Math.max(0, n.T - offset));
-        if (c !== DRUM_CHANNEL) {
+        if (!isKitChannel(c)) {
             // The channel's first program at the start; a later note of another — the part
             // changed instrument (`instrument piccolo`) — changes it where that note starts.
             const g = programOf(n.G, n.I);
@@ -254,6 +333,7 @@ export function toEvents(notes: readonly PlaybackNote[], offset = 0): MidiEvent[
         events.push({ t: off, kind: 'off', c, p });
     }
     for (const [c, g] of programs) { events.push({ t: 0, kind: 'program', c, g }); }
+    for (const [c, value] of gains) { events.push({ t: 0, kind: 'gain', c, value }); }
     // A stable sort keeps a note's bend before its on (pushed in that order) at equal t.
     return events
         .map((e, i) => ({ e, i }))
@@ -619,7 +699,8 @@ export function exportPlan(notes: readonly PlaybackNote[], parts: readonly strin
         ? notes.filter(n => !(typeof n.N === 'number' && extra.includes(parts[n.N])))
         : [...notes];
     if (!practice) { return { notes: silentExtra, lead: 0 }; }
-    const played = practiceNotes(notes, parts, beats, practice, extra);
+    // On lines: a file is rendered by the synth of our own, where a fader is its line's gain.
+    const played = practiceNotes(notes, parts, beats, practice, extra, false, true);
     if (!practice.countIn || !beats) { return { notes: played, lead: 0 }; }
     const k = 1 / (practice.speed > 0 ? practice.speed : 1);
     const counted = countIn(played, 0, 0, beats.map(b => ({ T: b.T * k, A: b.A })));

@@ -43,12 +43,13 @@ describe('the exports under the practice menu', () => {
 
     it('are the notes as written with no menu, or a menu that changes nothing', () => {
         assert.deepEqual(exportNotes(tune, parts, beats, undefined), tune);
-        assert.deepEqual(exportNotes(tune, parts, beats, asWritten), tune);
+        // (under a menu the notes carry their lines' levels: PlaybackNote.A, 1 as written)
+        assert.deepEqual(exportNotes(tune, parts, beats, asWritten), tune.map(n => ({ ...n, A: 1 })));
     });
 
     it('are what Play sounds: the tempo, the parts, the metronome, then the count-in', () => {
         const practice: PracticeState = { speed: 0.5, muted: ['bass'], click: true, countIn: true };
-        const played = practiceNotes(tune, parts, beats, practice);
+        const played = practiceNotes(tune, parts, beats, practice, null, false, true);
         const expected = countIn(played, 0, 0, beats.map(b => ({ T: b.T * 2, A: b.A })))!.notes;
         assert.deepEqual(exportNotes(tune, parts, beats, practice), expected);
     });
@@ -659,7 +660,7 @@ describe('a voice that comes in while its part plays', () => {
         const src = readFileSync(join(__dirname, '..', '..', 'src', 'webview', 'previewSynth.ts'), 'utf8');
         assert.match(src, /if \(e\.kind === 'on' && this\.silent\.has\(strikeKey\(e\)\)\) \{ continue; \}/);
         assert.match(src, /get handedOutUntil\(\): number \{ return this\.look\.handedOutUntil; \}/);
-        assert.match(src, /for \(const key of strikeKeys\(notes, this\.offset\)\) \{ this\.silent\.add\(key\); \}/);
+        assert.match(src, /for \(const key of strikeKeys\(this\.lines \? onLines\(notes, this\.lines\) : notes, this\.offset\)\) \{ this\.silent\.add\(key\); \}/);
     });
 });
 

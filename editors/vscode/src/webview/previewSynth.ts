@@ -27,8 +27,8 @@
 
 import { WorkletSynthesizer } from 'spessasynth_lib';
 import {
-    BEND_CENTRE, DRUM_CHANNEL, Lookahead, MidiEvent, PlaybackNote, SoundingCursor,
-    channelsOf, countIn, endOf, fromOffset, instrumentsOnly, loopNotes, loopPlace, loopRounds, playBarsWindow, playSpan, playSpanWindow, practiceNotes, programOf, toEvents,
+    BEND_CENTRE, DRUM_CHANNEL, Lines, Lookahead, MAX_CHANNEL, MidiEvent, PlaybackNote, SoundingCursor,
+    channelsOf, countIn, endOf, fromOffset, instrumentsOnly, linesFor, onLines, loopNotes, loopPlace, loopRounds, playBarsWindow, playSpan, playSpanWindow, practiceNotes, programOf, toEvents,
     TrackSound, withTrackSounds,
     nextVoiceEntry, soundStart, strikeKey, strikeKeys, voiceBadge, voiceBar, voiceEntryEarly, voiceRound, voiceBarShown, voiceCues, voiceProgress, voiceRowProgress, voiceStillSinging, withVoiceLead,
 } from './playbackCore';
@@ -47,6 +47,8 @@ const PUMP_MS = 50;
 /** The channel the auditions strike on (the step keys, Alt+P, the caret): the last one,
  *  which a score's parts take only past fourteen pitched sounds. */
 const AUDITION_CHANNEL = 15;
+/** The channels a synth starts with (spessasynth's sixteen). */
+const SYNTH_CHANNELS = 16;
 const ALL_SOUND_OFF = 120;
 const SUSTAIN = 64;
 
@@ -83,7 +85,8 @@ export class Player {
 
     /** The audio time the piece's `offset` sounds at — the page's highlight clock. */
     constructor(private readonly synth: WorkletSynthesizer, private readonly ctx: AudioContext,
-                notes: readonly PlaybackNote[], private readonly offset: number, readonly t0: number) {
+                notes: readonly PlaybackNote[], private readonly offset: number, readonly t0: number,
+                private readonly lines: Lines | null = null) {
         this.notes = notes;
         const events = toEvents(notes, offset);
         this.look = new Lookahead(events);
@@ -125,6 +128,10 @@ export class Player {
     private dispatch(e: MidiEvent, time: number): void {
         const at = { time };
         switch (e.kind) {
+            // A line's fader (PlaybackNote.A). The synth takes it at once, not at `time`: a gain
+            // stands at a playback's start, before its first note, with nothing of the last
+            // playback left to hear it (PreviewSynth.play waits for the queue to drain).
+            case 'gain': this.synth.midiChannels[e.c]?.setSystemParameter('gain', e.value); break;
             case 'program': this.synth.programChange(e.c, e.g, at); break;
             case 'bend': this.synth.pitchWheel(e.c, e.value, at); break;
             case 'pedal': this.synth.controllerChange(e.c, SUSTAIN, e.v, at); break;
@@ -141,7 +148,8 @@ export class Player {
      *  while it plays (owner's request 2026-11-11). Their ends still go out, and silence nothing
      *  that sounds; a strike already handed to the synth sounds. */
     silence(notes: readonly PlaybackNote[]): void {
-        for (const key of strikeKeys(notes, this.offset)) { this.silent.add(key); }
+        // (on the playback's own lines: the page hands the notes on the server's channels)
+        for (const key of strikeKeys(this.lines ? onLines(notes, this.lines) : notes, this.offset)) { this.silent.add(key); }
     }
 
     /** Stops now, and silences what was already queued ahead of the clock: the synth
@@ -289,10 +297,38 @@ export class PreviewSynth {
     play(notes: readonly PlaybackNote[], offset: number, t0: number): Player {
         if (!this.synth) { throw new Error('the synth is not ready'); }
         this.stop();
+        // Notes that carry levels (the practice menu's faders, as the lines' gains) play each
+        // track on a line of its own; the others on the server's channels, as ever.
+        const lines = linesFor(notes);
+        const lined = lines ? onLines(notes, lines) : notes;
+        this.ensureChannels(lined);
         const start = Math.max(t0, this.quietAt + 0.05);
-        this.player = new Player(this.synth, this.ctx, notes, offset, start);
+        this.player = new Player(this.synth, this.ctx, lined, offset, start, lines);
         return this.player;
     }
+
+    /** Gives the synth the channels the notes' lines name (playbackCore.onLines: past the sixteen
+     *  it starts with), then resets it: a channel so made has every controller at 0 — its volume
+     *  too — and a kit's flag whatever its number until a reset (audioRenderCore.ensureChannels has
+     *  the measurement). Nothing sounds then: the last playback was stopped, and each playback and
+     *  each audition sets its channel's program again. */
+    private ensureChannels(notes: readonly PlaybackNote[]): void {
+        if (!this.synth) { return; }
+        let last = -1;
+        for (const n of notes) { if (typeof n.C === 'number' && n.C <= MAX_CHANNEL) { last = Math.max(last, n.C); } }
+        if (last < this.channels) { return; }
+        while (this.channels <= last) { this.synth.addNewChannel(); this.channels++; }
+        this.synth.reset();
+    }
+
+    /** The channels the synth in the worklet has. ⚠️ Counted HERE, not read off
+     *  `synth.midiChannels.length`: spessasynth_lib 4.3.14 lists a channel it is asked for twice —
+     *  once as it asks, once more when the worklet says it made it — so that length runs ahead of
+     *  the worklet by one for each channel added, a second round then added too few, and a note on
+     *  a channel the worklet did not have stopped ALL its sound (measured in a browser: Lab
+     *  sessions/p1414/browser — the second kit's line, 41, and everything after it, silent). The
+     *  list's entry at an index is still that channel (an entry only posts its number). */
+    private channels = SYNTH_CHANNELS;
 
     /** Stops the playback, if one is on. */
     stop(): void {
