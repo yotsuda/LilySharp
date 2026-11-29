@@ -37,6 +37,11 @@ describe('the notes the DAW\'s place lights', () => {
         assert.ok(run(follow, 200) < 16, 'held at the end');
         assert.ok(run({ ...follow, cycle: null }, 200) > 16, 'no loop: on past it');
         assert.match(page, /dawFollow\.cycle = cycle; dawFollow\.told = message\.q;/);
+        // Turned, not yet heard (the lead): held at A, not the bar before it (owner's report 2026-11-30: the note before A
+        // flashed at each turn).
+        const turned = { q: 8.1, at: 200, qps: 4, told: 8.1, cycle: [8, 16] };
+        assert.equal(run(turned, 100), 8, 'q 7.7 held at A');
+        assert.ok(Math.abs(run(turned, 250) - 8.3) < 1e-9);
     });
     it('leave no timer of a walk before running on: a loop\'s turn walks again with no stop between', () => {
         // (owner's report 2026-11-29: each turn left a timer whose cursor stood at the old place, taking the ticks'

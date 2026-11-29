@@ -3674,8 +3674,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             vscode.postMessage({ type: 'dawPlay', q: r.q, to: r.to, repeat: r.repeat });
         }
         function dawQNow() {
-            const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
+            let q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
             const c = dawFollow.cycle;
+            // (the DAW turned, not yet heard — its lead: held at A, not the bar before it — owner's report 2026-11-30: A in the
+            // piece, the note before A flashed at each turn. Not the loop's end, which it is: the clock may not go back)
+            if (c && dawFollow.told >= c[0] && q < c[0]) q = c[0];
             return c && dawFollow.told < c[1] && q >= c[1] ? c[1] - 1e-6 : q;   // (told: the DAW's last word, not the clock run on)
         }
         /** The notes the DAW's place lights: the score's as written, the page's own list (the parts its mixer turns off
