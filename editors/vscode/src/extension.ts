@@ -1773,7 +1773,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             if (message.type === 'dawPlay' || message.type === 'dawStop') {
                 // The preview's Play or Stop, for the DAW that plays this file (link.ts setDawPlayer).
                 const player = uri ? dawPlayerOf(uri) : undefined;
-                if (player && message.type === 'dawPlay' && typeof message.q === 'number' && Number.isFinite(message.q)) { player.play(Math.max(0, message.q), typeof message.loopTo === 'number' && Number.isFinite(message.loopTo) && message.loopTo > message.q ? message.loopTo : null); }
+                if (player && message.type === 'dawPlay' && typeof message.q === 'number' && Number.isFinite(message.q)) { player.play(Math.max(0, message.q), typeof message.to === 'number' && Number.isFinite(message.to) && message.to > message.q ? message.to : null, message.repeat === true); }
                 if (player && message.type === 'dawStop') { player.stop(); }
                 return;
             }

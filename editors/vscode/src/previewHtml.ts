@@ -3634,16 +3634,19 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') { if (ask) { pendingDawPlay = true; requestPlay(); } return; }
             const tA = barStartIn(rawNotes, rawBeats, Math.max(0, abFrom));
             const q = qOfSeconds(rawBeats, tA);
-            // With A-B on, the DAW loops the bars A to B (owner's decision 2026-11-29): to the start of the bar after B, or the
-            // end of the piece when B is its last bar. Off, the DAW's loop is turned off (its state and the page's agree).
-            let loopTo = null;
+            // As the page plays itself (owner's decisions 2026-11-29): with A-B on, the bars A to B — to the start of the bar
+            // after B, or the piece's end when B is its last — played once and stopped there, or round and round with the
+            // loop button in; with A-B off and the loop in, the whole piece round and round; else on to the end. 'to': where
+            // it stops or turns (null: the end); 'repeat': it turns there (the DAW's loop and repeat), else stops.
+            const pieceEnd = typeof rawBarEnd === 'number' && rawBarEnd > tA ? rawBarEnd : rawBeats[rawBeats.length - 1].T;
+            let tTo = null;
             if (abOn) {
-                let tB = barStartIn(rawNotes, rawBeats, abTo + 1);
-                if (!(tB > tA)) tB = typeof rawBarEnd === 'number' && rawBarEnd > tA ? rawBarEnd : rawBeats[rawBeats.length - 1].T;
-                const qB = qOfSeconds(rawBeats, tB);
-                if (qB > q) loopTo = Math.round(qB * 1e6) / 1e6;
-            }
-            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6), loopTo });
+                tTo = barStartIn(rawNotes, rawBeats, abTo + 1);
+                if (!(tTo > tA)) tTo = pieceEnd;
+            } else if (loopOn) tTo = pieceEnd;
+            const qTo = tTo === null ? null : qOfSeconds(rawBeats, tTo);
+            const to = qTo !== null && qTo > q ? Math.round(qTo * 1e6) / 1e6 : null;
+            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6), to, repeat: to !== null && loopOn });
         }
         function dawQNow() {
             const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;

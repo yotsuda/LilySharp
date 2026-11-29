@@ -71,7 +71,7 @@ export interface LinkApi {
     soundFont(): string | undefined;
     /** The DAW plays this .lys (owner's request 2026-11-29): while one is set, the preview's Play sounds nothing itself
      *  and asks the DAW to play from the A flag's bar (`play(q)`, in quarter notes from the start), and its Stop asks it
-     *  to stop; with A-B on, it asks the DAW to loop those bars (`loopTo`). The preview follows the DAW as ever (follow).
+     *  to stop; with A-B on or the loop button in, where to stop or turn (`to`, `repeat`). The preview follows the DAW as ever (follow).
      *  undefined: the preview plays itself again. */
     setDawPlayer?(lys: vscode.Uri, player: DawPlayer | undefined): void;
 }
@@ -79,8 +79,9 @@ export interface LinkApi {
 /** What plays a .lys in a DAW for the preview's Play (setDawPlayer): its name ("REAPER"), to say on the button. */
 export interface DawPlayer {
     name: string;
-    /** Play from q (quarters from the start); loopTo: the A-B bars on, the DAW loops q to loopTo — null, its loop off. */
-    play(q: number, loopTo?: number | null): void;
+    /** Play from q (quarters from the start) to `to` (null: on to the end), and there stop — or, `repeat`, turn back to q
+     *  round and round (the DAW's loop); its loop is off otherwise. As the preview plays itself: A-B, the loop button. */
+    play(q: number, to?: number | null, repeat?: boolean): void;
     stop(): void;
 }
 
