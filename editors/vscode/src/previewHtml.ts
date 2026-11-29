@@ -3666,6 +3666,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!rawNotes || !beats || beats.length < 2 || typeof beats[0].Q !== 'number' || playClock !== null) { dawPending = null; return; }
             if (dawFollow) {
                 dawFollow.beats = beats;
+                // The notes are the edited text's now: the editor's light starts again from it. It lights the text of
+                // the version it first lit and nothing after an edit, which a Play of the page's own ends at its stop —
+                // following a DAW that plays on while the score is edited, the editor stayed dark until the DAW stopped.
+                if (sourceLit) { sourceLit = false; vscode.postMessage({ type: 'soundingSource', positions: [], ended: true }); }
                 followAlong(dawNotes(), 0, dawClock, true);
                 return;
             }
