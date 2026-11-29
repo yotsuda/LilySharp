@@ -1777,6 +1777,14 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 if (player && message.type === 'dawStop') { player.stop(); }
                 return;
             }
+            if (message.type === 'dawLoop') {
+                // The loop button turned while the DAW plays this file: where it now stops or turns.
+                const player = uri ? dawPlayerOf(uri) : undefined;
+                if (player?.loop && typeof message.q === 'number' && Number.isFinite(message.q)) {
+                    player.loop(Math.max(0, message.q), typeof message.to === 'number' && Number.isFinite(message.to) && message.to > message.q ? message.to : null, message.repeat === true);
+                }
+                return;
+            }
             if (message.type === 'webviewReady') {
                 // (and whether a DAW plays this file for its Play)
                 if (uri) { void panel.webview.postMessage({ type: 'dawPlayer', name: dawPlayerOf(uri)?.name ?? null }); }

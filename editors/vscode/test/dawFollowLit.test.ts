@@ -54,7 +54,8 @@ describe('the notes the DAW\'s place lights', () => {
         // As the page plays itself: A-B, A to the start of the bar after B, once or round with the loop button in; the loop
         // button alone, the whole piece round; else on to the end (owner's decisions 2026-11-29).
         assert.match(page, /if \(abOn\) \{\s*tTo = barStartIn\(rawNotes, rawBeats, abTo \+ 1\);\s*if \(!\(tTo > tA\)\) tTo = pieceEnd;\s*\} else if \(loopOn\) tTo = pieceEnd;/);
-        assert.match(page, /vscode\.postMessage\(\{ type: 'dawPlay', q: Math\.max\(0, Math\.round\(q \* 1e6\) \/ 1e6\), to, repeat: to !== null && loopOn \}\);/);
+        assert.match(page, /return \{ q: Math\.max\(0, Math\.round\(q \* 1e6\) \/ 1e6\), to, repeat: to !== null && loopOn \};/);
+        assert.match(page, /const r = dawRange\(\);\s*vscode\.postMessage\(\{ type: 'dawPlay', q: r\.q, to: r\.to, repeat: r\.repeat \}\);/);
         assert.match(page, /if \(pendingDawPlay\) \{ pendingDawPlay = false; setPlayUi\(false\); dawPlayFromA\(false\); break; \}/);
         // The quarter at a second, secondsOfQ's way back: 112 bpm to q 16, then 109.
         const m = /function qOfSeconds\(beats, t\) \{[\s\S]*?\n        \}/.exec(page);
@@ -72,5 +73,11 @@ describe('the notes the DAW\'s place lights', () => {
         // (owner's decision 2026-11-29: the faders kept — they set the exports and the score's mix — and said so)
         assert.match(page, /<div id="dawMixNote" class="mnote" hidden><\/div>/);
         assert.match(page, /note\.hidden = !dawPlayerName; note\.textContent = dawPlayerName \? "Playing in " \+ dawPlayerName \+ ": its mixer sets what you hear\. These faders set the exports \(WAV, MP3, MP4\) and the score's mix\."/);
+    });
+    it('tell the DAW playing the file where it now stops or turns when the loop button is turned', () => {
+        // (owner's report 2026-11-29: Repeat turned off while REAPER looped A-B, it went on looping)
+        assert.match(page, /loopBtn\.addEventListener\('click', \(\) => \{\s*loopOn = !loopOn;[\s\S]{0,1200}if \(dawPlayerName && dawFollow && rawNotes[^\n]*\{\s*const r = dawRange\(\);\s*vscode\.postMessage\(\{ type: 'dawLoop', q: r\.q, to: r\.to, repeat: r\.repeat \}\);/);
+        const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
+        assert.match(ext, /if \(message\.type === 'dawLoop'\) \{[\s\S]{0,300}player\.loop\(Math\.max\(0, message\.q\)/);
     });
 });

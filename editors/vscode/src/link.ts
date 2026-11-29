@@ -82,6 +82,8 @@ export interface DawPlayer {
     /** Play from q (quarters from the start) to `to` (null: on to the end), and there stop — or, `repeat`, turn back to q
      *  round and round (the DAW's loop); its loop is off otherwise. As the preview plays itself: A-B, the loop button. */
     play(q: number, to?: number | null, repeat?: boolean): void;
+    /** While it plays, where it now stops or turns (the loop button turned): its place untouched; q is the A flag's bar. */
+    loop?(q: number, to: number | null, repeat: boolean): void;
     stop(): void;
 }
 

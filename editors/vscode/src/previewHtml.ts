@@ -3643,8 +3643,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // (barStartIn), asked for first when none are in hand (pendingDawPlay).
         var dawPlayerName = null;
         var pendingDawPlay = false;
-        function dawPlayFromA(ask = true) {
-            if (!rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') { if (ask) { pendingDawPlay = true; requestPlay(); } return; }
+        /** Where the DAW plays for Play: from the A flag's bar (q), to where it stops or turns (to; null: the end), and
+         *  whether it turns there (repeat) — the notes in hand (dawPlayFromA asks for them first). */
+        function dawRange() {
             const tA = barStartIn(rawNotes, rawBeats, Math.max(0, abFrom));
             const q = qOfSeconds(rawBeats, tA);
             // As the page plays itself (owner's decisions 2026-11-29): with A-B on, the bars A to B — to the start of the bar
@@ -3659,7 +3660,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             } else if (loopOn) tTo = pieceEnd;
             const qTo = tTo === null ? null : qOfSeconds(rawBeats, tTo);
             const to = qTo !== null && qTo > q ? Math.round(qTo * 1e6) / 1e6 : null;
-            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6), to, repeat: to !== null && loopOn });
+            return { q: Math.max(0, Math.round(q * 1e6) / 1e6), to, repeat: to !== null && loopOn };
+        }
+        function dawPlayFromA(ask = true) {
+            if (!rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') { if (ask) { pendingDawPlay = true; requestPlay(); } return; }
+            const r = dawRange();
+            vscode.postMessage({ type: 'dawPlay', q: r.q, to: r.to, repeat: r.repeat });
         }
         function dawQNow() {
             const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
@@ -4387,6 +4393,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // from (the recording alone): off ends what plays where it ends.
             if (!playingNow() || !resumeHere()) {
                 if (!loopOn) loopList = null;
+            }
+            // (a DAW playing the file for Play: told where it now stops or turns, its place untouched — owner's report
+            // 2026-11-29: Repeat turned off while REAPER looped A-B, it went on looping)
+            if (dawPlayerName && dawFollow && rawNotes && rawBeats && rawBeats.length >= 2 && typeof rawBeats[0].Q === 'number') {
+                const r = dawRange();
+                vscode.postMessage({ type: 'dawLoop', q: r.q, to: r.to, repeat: r.repeat });
             }
             showPractice();
         });
