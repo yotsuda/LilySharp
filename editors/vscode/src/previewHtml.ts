@@ -3604,6 +3604,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             return beats[beats.length - 1].T;
         }
         function dawQNow() { return dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps; }
+        /** The notes the DAW's place lights: the score's as written, the parts this page's mixer turns off marked Z —
+         *  lit nowhere, as when the page plays itself (owner's decision 2026-11-29: the DAW's own mutes cannot be known
+         *  to a plugin; the page's mixer and the DAW start alike, from the score). At the score's own pace: no practice
+         *  tempo, no click, the DAW keeps the time. */
+        function dawNotes() {
+            if (!window.LysSynth || !window.LysSynth.practiceNotes || !rawNotes) return rawNotes;
+            return window.LysSynth.practiceNotes(rawNotes, rawParts, rawBeats, Object.assign({}, eff(), { speed: 1, click: false, mix: rawMix }), rawExtra, true, false);
+        }
         function dawClock() { return dawFollow ? secondsOfQ(dawFollow.beats, dawQNow()) : 0; }
         function dawPosition(message) {
             if (playClock !== null) {   // the page plays itself
@@ -3621,7 +3629,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             dawFollow.q = next.q; dawFollow.at = next.at; dawFollow.qps = next.qps;
             clearTimeout(dawFollow.timer);
             dawFollow.timer = setTimeout(dawFollowEnd, DAW_SILENT_MS);
-            if (next.jumped && rawNotes) followAlong(rawNotes, 0, dawClock);
+            if (next.jumped && rawNotes) followAlong(dawNotes(), 0, dawClock);
         }
         /** The notes came (playbackData): the follow starts, or goes on with the edited text's notes. */
         function dawFollowStart() {
@@ -3630,7 +3638,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!rawNotes || !beats || beats.length < 2 || typeof beats[0].Q !== 'number' || playClock !== null) { dawPending = null; return; }
             if (dawFollow) {
                 dawFollow.beats = beats;
-                followAlong(rawNotes, 0, dawClock, true);
+                followAlong(dawNotes(), 0, dawClock, true);
                 return;
             }
             const p = dawPending;
@@ -3638,7 +3646,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!p) return;
             stopPlayback();
             dawFollow = { q: p.q, at: p.at, qps: p.qps, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
-            followAlong(rawNotes, 0, dawClock);
+            followAlong(dawNotes(), 0, dawClock);
             // The DAW is in front while it plays and VS Code behind it, where the browser runs this page's
             // timers about once a second — notes were skipped, unlit (owner's report 2026-11-29). Said to be
             // playing, the host ticks the follow-along every 50 ms (its followTicker), as for the page's own Play;
@@ -5479,6 +5487,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const along = recordingAlong() && !recording.error;
             // (silent: its bars time the exports and the voices, its sound is not mixed in — recTimesOnly)
             const timesOnly = !along && recTimesOnly();
+            // (following the DAW: a part turned on or off here lights, or stops lighting, at once)
+            if (dawFollow && rawNotes) followAlong(dawNotes(), 0, dawClock, true);
             const e = eff();    // (the exports sound as the mixer does: the solo, the group's fader)
             vscode.postMessage({ type: 'practiceState', practice: {
                 speed: practice.speed, muted: e.muted.slice(), click: practice.click, countIn: practice.countIn,
