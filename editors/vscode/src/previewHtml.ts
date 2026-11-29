@@ -3642,6 +3642,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // here), Stop asks it to stop, and the page follows the DAW as ever. The bar's place in quarters is the notes'
         // (barStartIn), asked for first when none are in hand (pendingDawPlay).
         var dawPlayerName = null;
+        // Paused or stopped from here: the follow ends at once, and words of the DAW still playing sent before it heard are
+        // let go a moment (DAW_HOLD_MS) — a DAW paused may compute nothing more, and tell no stop: the lit notes ran on
+        // 1.5 s, until the silence ended the follow (owner's report 2026-11-29: REAPER paused, the notes went on a second).
+        var dawHoldUntil = 0;
+        const DAW_HOLD_MS = 500;
+        function dawHeldHere() { dawHoldUntil = performance.now() + DAW_HOLD_MS; dawFollowEnd(); }
         var pendingDawPlay = false;
         /** Where the DAW plays for Play: from the A flag's bar (q), to where it stops or turns (to; null: the end), and
          *  whether it turns there (repeat) — the notes in hand (dawPlayFromA asks for them first). */
@@ -3686,6 +3692,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 return;
             }
             if (!message.playing || typeof message.q !== 'number') { dawFollowEnd(); return; }
+            if (performance.now() < dawHoldUntil) return;   // (paused or stopped from here a moment ago: dawHeldHere)
             const qps = (message.bpm || 120) / 60;
             // When the DAW was there (message.at, the system clock's ms), on this page's clock: the word's way here
             // — the plugin's sending, Suonatore, Lily#, this page — made the lit notes late (owner's report 2026-11-29).
@@ -4330,7 +4337,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             requestPlay();
         });
         document.getElementById('stopBtn').addEventListener('click', () => {
-            if (dawPlayerName) vscode.postMessage({ type: 'dawStop' });   // (the DAW that plays it stops too)
+            if (dawPlayerName) { vscode.postMessage({ type: 'dawStop' }); dawHeldHere(); }   // (the DAW that plays it stops too, its lit notes at once)
             pendingLiveRefresh = false;     // (the edit's notes asked for while it played: off with it)
             loopList = null;
             paused = null;
@@ -4349,7 +4356,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // (a DAW playing the file for Play: Pause pauses it there, and pressed again it goes on from there — owner's report
             // 2026-11-29: it stopped it)
             if (dawPlayerName && paused && paused.daw) { paused = null; vscode.postMessage({ type: 'dawPause' }); return; }
-            if (dawPlayerName && dawFollow) { vscode.postMessage({ type: 'dawPause' }); paused = { daw: true }; setPlayUi(false); return; }
+            if (dawPlayerName && dawFollow) { vscode.postMessage({ type: 'dawPause' }); paused = { daw: true }; dawHeldHere(); setPlayUi(false); return; }
             if (paused) {
                 const p = paused;
                 paused = null;
