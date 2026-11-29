@@ -3632,8 +3632,18 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var pendingDawPlay = false;
         function dawPlayFromA(ask = true) {
             if (!rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') { if (ask) { pendingDawPlay = true; requestPlay(); } return; }
-            const q = qOfSeconds(rawBeats, barStartIn(rawNotes, rawBeats, Math.max(0, abFrom)));
-            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6) });
+            const tA = barStartIn(rawNotes, rawBeats, Math.max(0, abFrom));
+            const q = qOfSeconds(rawBeats, tA);
+            // With A-B on, the DAW loops the bars A to B (owner's decision 2026-11-29): to the start of the bar after B, or the
+            // end of the piece when B is its last bar. Off, the DAW's loop is turned off (its state and the page's agree).
+            let loopTo = null;
+            if (abOn) {
+                let tB = barStartIn(rawNotes, rawBeats, abTo + 1);
+                if (!(tB > tA)) tB = typeof rawBarEnd === 'number' && rawBarEnd > tA ? rawBarEnd : rawBeats[rawBeats.length - 1].T;
+                const qB = qOfSeconds(rawBeats, tB);
+                if (qB > q) loopTo = Math.round(qB * 1e6) / 1e6;
+            }
+            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6), loopTo });
         }
         function dawQNow() {
             const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;

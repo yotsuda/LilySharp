@@ -50,7 +50,10 @@ describe('the notes the DAW\'s place lights', () => {
         // (owner's request 2026-11-29: the preview's Play plays the DAW)
         assert.match(page, /document\.getElementById\('playBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) \{ paused = null; showAFlag\(\); dawPlayFromA\(\); return; \}/);
         assert.match(page, /document\.getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) vscode\.postMessage\(\{ type: 'dawStop' \}\);/);
-        assert.match(page, /const q = qOfSeconds\(rawBeats, barStartIn\(rawNotes, rawBeats, Math\.max\(0, abFrom\)\)\);\s*vscode\.postMessage\(\{ type: 'dawPlay'/);
+        assert.match(page, /const tA = barStartIn\(rawNotes, rawBeats, Math\.max\(0, abFrom\)\);\s*const q = qOfSeconds\(rawBeats, tA\);/);
+        // With A-B on, the DAW loops A to the start of the bar after B (the piece's end after its last bar); off, no loop.
+        assert.match(page, /if \(abOn\) \{\s*let tB = barStartIn\(rawNotes, rawBeats, abTo \+ 1\);\s*if \(!\(tB > tA\)\) tB = typeof rawBarEnd === 'number' && rawBarEnd > tA \? rawBarEnd : rawBeats\[rawBeats\.length - 1\]\.T;/);
+        assert.match(page, /vscode\.postMessage\(\{ type: 'dawPlay', q: Math\.max\(0, Math\.round\(q \* 1e6\) \/ 1e6\), loopTo \}\);/);
         assert.match(page, /if \(pendingDawPlay\) \{ pendingDawPlay = false; setPlayUi\(false\); dawPlayFromA\(false\); break; \}/);
         // The quarter at a second, secondsOfQ's way back: 112 bpm to q 16, then 109.
         const m = /function qOfSeconds\(beats, t\) \{[\s\S]*?\n        \}/.exec(page);
