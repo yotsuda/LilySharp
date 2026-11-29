@@ -16,6 +16,8 @@ describe('the plug button for a user with a DAW and no Suonatore', () => {
         assert.equal(await installedDaw('win32', env, ['C:\\Program Files\\REAPER (x64)\\reaper.exe'], {}), 'REAPER');
         assert.equal(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Cubase 16', 'Activation Manager'] }), 'Cubase');
         assert.equal(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Activation Manager'] }), null);
+        // …and where Windows says it was installed, a folder of the user's choosing.
+        assert.equal(await find('win32', env, async p => p === 'D:\\DAW\\Cubase 16\\Cubase 16.exe', async () => [], Promise.resolve({ reaper: [], cubase: ['D:\\DAW\\Cubase 16\\Cubase 16.exe'] })), 'Cubase');
     });
     it('is shown on a .lys only while the context says so, and is not Suonatore\'s own', () => {
         const item = pkg.contributes.menus['editor/title'].find((m: { command: string }) => m.command === 'lilysharp.offerSuonatore');

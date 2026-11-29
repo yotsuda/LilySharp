@@ -1,11 +1,13 @@
 // The plug button for a user who has a DAW but not Suonatore (owner's request 2026-11-29): Suonatore DAW
 // Bridge plays a score in REAPER or Cubase (docs/daw-link-design.md). With Suonatore installed, its own plug
 // button is the one shown and this one is not — never two. The DAWs are looked for where their installers put
-// them, the same places Suonatore looks (its daws.ts), off the extension's start (asynchronous, a few file
-// checks), and again when an extension is installed or removed and when the window comes back into focus.
+// them and where Windows says they were installed (dawRegistry.ts), as Suonatore looks (its daws.ts), off the
+// extension's start (asynchronous), and again when an extension is installed or removed and when the window comes
+// back into focus.
 
 import * as vscode from 'vscode';
 import { installedDaw } from './dawFind';
+import { registeredPrograms } from './dawRegistry';
 
 export const SUONATORE_ID = 'yotsuda.suonatore';
 const CONTEXT_KEY = 'lilysharp.offerSuonatore';
@@ -14,12 +16,19 @@ const CONTEXT_KEY = 'lilysharp.offerSuonatore';
 export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
     let daw: string | null = null;
     let looking = false;
-    const refresh = async () => {
+    // Where Windows says the DAWs were installed (about 0.2 s through reg.exe): read at the start and when an
+    // extension is installed or removed; on the window's focus again only when it is a few minutes old.
+    let registry: Promise<Record<string, string[]>> | undefined, registryAt = 0;
+    const registered = (fresh: boolean) => {
+        if (!registry || fresh || Date.now() - registryAt > 5 * 60 * 1000) { registry = registeredPrograms(); registryAt = Date.now(); }
+        return registry;
+    };
+    const refresh = async (fresh = false) => {
         if (looking) { return; }
         looking = true;
         try {
             const has = vscode.extensions.getExtension(SUONATORE_ID) !== undefined;
-            daw = has ? null : await installedDaw();
+            daw = has ? null : await installedDaw(undefined, undefined, undefined, undefined, registered(fresh));
             await vscode.commands.executeCommand('setContext', CONTEXT_KEY, daw !== null);
         } finally {
             looking = false;
@@ -27,7 +36,7 @@ export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
     };
     void refresh();
     context.subscriptions.push(
-        vscode.extensions.onDidChange(() => { void refresh(); }),
+        vscode.extensions.onDidChange(() => { void refresh(true); }),
         vscode.window.onDidChangeWindowState(s => { if (s.focused) { void refresh(); } }),
         vscode.commands.registerCommand('lilysharp.offerSuonatore', async () => {
             const install = 'Install Suonatore';
