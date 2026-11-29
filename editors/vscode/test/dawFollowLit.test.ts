@@ -20,4 +20,10 @@ describe('the notes the DAW\'s place lights', () => {
         // follow waited for the notes it asked for)
         assert.match(page, /if \(!dawFollow\) \{[\s\S]{0,700}if \(rawNotes && rawBeats && rawBeats\.length >= 2 && typeof rawBeats\[0\]\.Q === 'number'\) dawFollowStart\(\);\s*pendingDawFollow = true;\s*requestPlay\(\);/);
     });
+    it('are lit by a worker\'s tick too, which a busy extension host or a page behind another window does not stop', () => {
+        assert.match(page, /playheadTimer = setInterval\(tick, 50\);\s*workerTicks\(true\);/);
+        assert.match(page, /followTick = null;\s*workerTicks\(false\);/);
+        assert.match(page, /tickWorker\.onmessage = \(\) => \{ if \(followTick\) followTick\(\); \};/);
+        assert.match(page, /var tickWorker = null;/);
+    });
 });

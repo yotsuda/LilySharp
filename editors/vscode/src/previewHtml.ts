@@ -3373,6 +3373,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             playheadTimer = null;
             follow.stop();
             followTick = null;
+            workerTicks(false);
             playClock = null;
             playingNotes = null;
             if (tickWatch && tickWatch.ticks > 0) {
@@ -3783,6 +3784,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             };
             followTick = tick;
             playheadTimer = setInterval(tick, 50);
+            workerTicks(true);
+        }
+        // …and a worker's tick: a worker's timer is not slowed when the page is behind another window, and it runs on
+        // while VS Code's extension host is busy — the host's followTick stood still for half a second there and a note
+        // went unlit (owner's report 2026-11-29: Cubase in front, bars 3-4 in a loop). Whichever tick comes first lights.
+        var tickWorker = null;   // (var: stopPlayback may run before this line is reached)
+        function workerTicks(on) {
+            try {
+                if (!tickWorker && on) {
+                    const url = URL.createObjectURL(new Blob(['let t = null; onmessage = e => { clearInterval(t); t = e.data ? setInterval(() => postMessage(0), 50) : null; };'], { type: 'text/javascript' }));
+                    tickWorker = new Worker(url);
+                    tickWorker.onmessage = () => { if (followTick) followTick(); };
+                }
+                if (tickWorker) tickWorker.postMessage(!!on);
+            } catch { tickWorker = null; /* no worker here: the host's tick and the page's own remain */ }
         }
 
         // Keeps what sounds now in view, the notes of every part TOGETHER (owner's report
