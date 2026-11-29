@@ -6,7 +6,7 @@
 // back into focus.
 
 import * as vscode from 'vscode';
-import { installedDaw } from './dawFind';
+import { installedDaws } from './dawFind';
 import { registeredPrograms } from './dawRegistry';
 
 export const SUONATORE_ID = 'yotsuda.suonatore';
@@ -14,7 +14,7 @@ const CONTEXT_KEY = 'lilysharp.offerSuonatore';
 
 /** The button's state kept: shown while a DAW is installed and Suonatore is not. */
 export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
-    let daw: string | null = null;
+    let daws: string[] = [];
     let looking = false;
     // Where Windows says the DAWs were installed (about 0.2 s through reg.exe): read at the start and when an
     // extension is installed or removed; on the window's focus again only when it is a few minutes old.
@@ -28,8 +28,8 @@ export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
         looking = true;
         try {
             const has = vscode.extensions.getExtension(SUONATORE_ID) !== undefined;
-            daw = has ? null : await installedDaw(undefined, undefined, undefined, undefined, registered(fresh));
-            await vscode.commands.executeCommand('setContext', CONTEXT_KEY, daw !== null);
+            daws = has ? [] : await installedDaws(undefined, undefined, undefined, undefined, registered(fresh));
+            await vscode.commands.executeCommand('setContext', CONTEXT_KEY, daws.length > 0);
         } finally {
             looking = false;
         }
@@ -42,7 +42,7 @@ export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
             const install = 'Install Suonatore';
             const page = 'Show Its Page';
             const choice = await vscode.window.showInformationMessage(
-                `Play this score in ${daw ?? 'your DAW'}: Suonatore DAW Bridge puts each part on a track of its own, played by the preview's sound font, with the score's tempo map and the sung voices, and the preview follows the DAW as it plays.`,
+                `Play this score in ${daws.length > 0 ? daws.join(' or ') : 'your DAW'}: Suonatore DAW Bridge puts each part on a track of its own, played by the preview's sound font, with the score's tempo map and the sung voices, and the preview follows the DAW as it plays.`,
                 { modal: true }, install, page);
             if (choice === install) {
                 try {
