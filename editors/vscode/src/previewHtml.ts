@@ -3604,7 +3604,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             return beats[beats.length - 1].T;
         }
-        function dawQNow() { return dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps; }
+        /** The DAW's place now, run on from the last told — and, the DAW looping (cycle: [start, end]), never past the
+         *  loop's end before the turn is told: run on past it, bar 5's first note flashed at each turn of bars 3-4
+         *  (owner's report 2026-11-29). */
+        function dawQNow() {
+            const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
+            const c = dawFollow.cycle;
+            return c && dawFollow.told < c[1] && q >= c[1] ? c[1] - 1e-6 : q;   // (told: the DAW's last word, not the clock run on)
+        }
         /** The notes the DAW's place lights: the score's as written, the parts this page's mixer turns off marked Z —
          *  lit nowhere, as when the page plays itself (owner's decision 2026-11-29: the DAW's own mutes cannot be known
          *  to a plugin; the page's mixer and the DAW start alike, from the score). At the score's own pace: no practice
@@ -3626,8 +3633,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // A time not within the last second is not believed (another machine's clock, a word held up).
             const age = typeof message.at === 'number' ? Date.now() - message.at : -1;
             const now = performance.now() - (age >= 0 && age < 1000 ? age : 0);
+            const cycle = typeof message.cycleStart === 'number' && typeof message.cycleEnd === 'number' && message.cycleEnd > message.cycleStart ? [message.cycleStart, message.cycleEnd] : null;
             if (!dawFollow) {
-                dawPending = { q: message.q, at: now, qps };
+                dawPending = { q: message.q, at: now, qps, cycle };
                 if (!pendingDawFollow) {
                     // The notes in hand (an earlier play's) start the follow now, and the ones asked for take
                     // their place when they come (dawFollowStart, keepPlace): asked first, the follow waited
@@ -3639,7 +3647,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 return;
             }
             const next = dawRetime(dawFollow, message.q, qps, now);
-            dawFollow.q = next.q; dawFollow.at = next.at; dawFollow.qps = next.qps;
+            dawFollow.q = next.q; dawFollow.at = next.at; dawFollow.qps = next.qps; dawFollow.cycle = cycle; dawFollow.told = message.q;
             clearTimeout(dawFollow.timer);
             dawFollow.timer = setTimeout(dawFollowEnd, DAW_SILENT_MS);
             if (next.jumped && rawNotes) followAlong(dawNotes(), 0, dawClock);
@@ -3658,7 +3666,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             dawPending = null;
             if (!p) return;
             stopPlayback();
-            dawFollow = { q: p.q, at: p.at, qps: p.qps, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
+            dawFollow = { q: p.q, at: p.at, qps: p.qps, cycle: p.cycle || null, told: p.q, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
             followAlong(dawNotes(), 0, dawClock);
             // The DAW is in front while it plays and VS Code behind it, where the browser runs this page's
             // timers about once a second — notes were skipped, unlit (owner's report 2026-11-29). Said to be

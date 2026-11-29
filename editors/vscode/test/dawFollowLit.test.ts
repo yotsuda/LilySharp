@@ -26,4 +26,16 @@ describe('the notes the DAW\'s place lights', () => {
         assert.match(page, /tickWorker\.onmessage = \(\) => \{ if \(followTick\) followTick\(\); \};/);
         assert.match(page, /var tickWorker = null;/);
     });
+    it('do not run past a DAW loop\'s end before the turn is told', () => {
+        // (owner's report 2026-11-29: bars 3-4 looped in Cubase, bar 5's first note flashed at each turn)
+        const m = /function dawQNow\(\) \{[\s\S]*?\n        \}/.exec(page);
+        assert.ok(m, 'dawQNow');
+        const run = (follow: object, now: number) => new Function('dawFollow', 'performance', `${m![0]}; return dawQNow();`)(follow, { now: () => now });
+        // 112 bpm: 1.8667 quarters a second; told 15.9 at 0 ms, the loop 8 to 16.
+        const follow = { q: 15.9, at: 0, qps: 112 / 60, told: 15.9, cycle: [8, 16] };
+        assert.ok(Math.abs(run(follow, 30) - (15.9 + 0.03 * 112 / 60)) < 1e-9);
+        assert.ok(run(follow, 200) < 16, 'held at the end');
+        assert.ok(run({ ...follow, cycle: null }, 200) > 16, 'no loop: on past it');
+        assert.match(page, /dawFollow\.cycle = cycle; dawFollow\.told = message\.q;/);
+    });
 });

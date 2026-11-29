@@ -35,7 +35,7 @@ describe('the link on the exports', () => {
     });
 
     it('follows the DAW: its place goes to the .lys\'s preview, which lights the notes there and sounds nothing', () => {
-        assert.match(link, /follow: \(lys, at\) => \{[\s\S]*?deps\.postToPreview\(lys, playing \? \{ type: 'dawPosition', playing: true, q: at!\.q, bpm: at!\.bpm, \.\.\.when \} : \{ type: 'dawPosition', playing: false \}\);/);
+        assert.match(link, /follow: \(lys, at\) => \{[\s\S]*?deps\.postToPreview\(lys, playing \? \{ type: 'dawPosition', playing: true, q: at!\.q, bpm: at!\.bpm, \.\.\.when, \.\.\.cycle \} : \{ type: 'dawPosition', playing: false \}\);/);
         // …with when the DAW was there, placed then on the page's clock (not when the word came: it was late).
         assert.match(link, /const when = playing && typeof at!\.at === 'number' && Number\.isFinite\(at!\.at\) \? \{ at: at!\.at \} : \{\};/);
         const page = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
