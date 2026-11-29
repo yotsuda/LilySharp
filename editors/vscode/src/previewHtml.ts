@@ -3612,6 +3612,26 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /** The DAW's place now, run on from the last told — and, the DAW looping (cycle: [start, end]), never past the
          *  loop's end before the turn is told: run on past it, bar 5's first note flashed at each turn of bars 3-4
          *  (owner's report 2026-11-29). */
+        /** The quarter at a second of the score, by the beats' places (secondsOfQ's way back). */
+        function qOfSeconds(beats, t) {
+            if (t <= beats[0].T) return beats[0].Q + (t - beats[0].T) * ((beats[1].Q - beats[0].Q) / ((beats[1].T - beats[0].T) || 1));
+            for (let i = 1; i < beats.length; i++) {
+                const a = beats[i - 1], b = beats[i];
+                if (t <= b.T || i === beats.length - 1) return a.Q + (t - a.T) * ((b.Q - a.Q) / ((b.T - a.T) || 1));
+            }
+            return beats[beats.length - 1].Q;
+        }
+        // A DAW plays this file for Play (owner's request 2026-11-29; the host says which: dawPlayer, from Suonatore's
+        // setDawPlayer): Play sounds nothing here and asks the DAW to play from the A flag's bar (the bar Play starts at
+        // here), Stop asks it to stop, and the page follows the DAW as ever. The bar's place in quarters is the notes'
+        // (barStartIn), asked for first when none are in hand (pendingDawPlay).
+        var dawPlayerName = null;
+        var pendingDawPlay = false;
+        function dawPlayFromA(ask = true) {
+            if (!rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') { if (ask) { pendingDawPlay = true; requestPlay(); } return; }
+            const q = qOfSeconds(rawBeats, barStartIn(rawNotes, rawBeats, Math.max(0, abFrom)));
+            vscode.postMessage({ type: 'dawPlay', q: Math.max(0, Math.round(q * 1e6) / 1e6) });
+        }
         function dawQNow() {
             const q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
             const c = dawFollow.cycle;
@@ -4250,6 +4270,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
 
         document.getElementById('playBtn').addEventListener('click', () => {
+            if (dawPlayerName) { paused = null; showAFlag(); dawPlayFromA(); return; }   // (the DAW plays it: dawPlayFromA)
             // The recording on but not loaded: the score plays alone this time (and says why).
             if (recOn && recording && !recording.ready) {
                 flashInfo(recording.error || 'The recording is not loaded yet: the score alone', 4000);
@@ -4268,6 +4289,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             requestPlay();
         });
         document.getElementById('stopBtn').addEventListener('click', () => {
+            if (dawPlayerName) vscode.postMessage({ type: 'dawStop' });   // (the DAW that plays it stops too)
             pendingLiveRefresh = false;     // (the edit's notes asked for while it played: off with it)
             loopList = null;
             paused = null;
@@ -7259,6 +7281,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         // The selected bars, where they first play — and, looping, the stretch
                         // (or the whole score) as written once, round and round.
                         rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null; rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
+                        if (pendingDawPlay) { pendingDawPlay = false; setPlayUi(false); dawPlayFromA(false); break; }   // (asked for to play in the DAW)
                         playbackNotes = practiced(rawNotes);
                         const span = pendingSpan;
                         pendingSpan = null;
@@ -7310,6 +7333,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     } else {
                         // The practice menu's tempo, parts and metronome, from the notes as written.
                         rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null; rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
+                        if (pendingDawPlay) { pendingDawPlay = false; setPlayUi(false); dawPlayFromA(false); break; }   // (asked for to play in the DAW)
                         playbackNotes = practiced(rawNotes);
                         pendingSpan = null;
                         lastSpan = undefined;
@@ -7327,6 +7351,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         if (c) { startPlayback(c.notes, 0, false, false, c.lead - startAt, 0); loopEntry = c.lead; }
                         else startPlayback(playbackNotes, startAt, false, false, 0, 0);
                     }
+                    break;
+                case 'dawPlayer':
+                    dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
+                    { const pb = document.getElementById('playBtn'); if (pb.dataset.title === undefined) pb.dataset.title = pb.title; pb.title = dawPlayerName ? 'Play in ' + dawPlayerName + ' (from the A flag)' : pb.dataset.title; }
                     break;
                 case 'highlightPosition':
                     editorCaret = { pos: message.position, tokenStart: message.tokenStart, caret: message.caret };

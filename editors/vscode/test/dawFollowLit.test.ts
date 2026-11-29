@@ -46,4 +46,17 @@ describe('the notes the DAW\'s place lights', () => {
     it('light the editor again from the edited text when its notes come, the DAW playing on', () => {
         assert.match(page, /dawFollow\.beats = beats;[\s\S]{0,500}if \(sourceLit\) \{ sourceLit = false; vscode\.postMessage\(\{ type: 'soundingSource', positions: \[\], ended: true \}\); \}\s*followAlong\(dawNotes\(\), 0, dawClock, true\);/);
     });
+    it('ask the DAW that plays the file to play from the A flag\'s bar, and to stop, sounding nothing here', () => {
+        // (owner's request 2026-11-29: the preview's Play plays the DAW)
+        assert.match(page, /document\.getElementById\('playBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) \{ paused = null; showAFlag\(\); dawPlayFromA\(\); return; \}/);
+        assert.match(page, /document\.getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) vscode\.postMessage\(\{ type: 'dawStop' \}\);/);
+        assert.match(page, /const q = qOfSeconds\(rawBeats, barStartIn\(rawNotes, rawBeats, Math\.max\(0, abFrom\)\)\);\s*vscode\.postMessage\(\{ type: 'dawPlay'/);
+        assert.match(page, /if \(pendingDawPlay\) \{ pendingDawPlay = false; setPlayUi\(false\); dawPlayFromA\(false\); break; \}/);
+        // The quarter at a second, secondsOfQ's way back: 112 bpm to q 16, then 109.
+        const m = /function qOfSeconds\(beats, t\) \{[\s\S]*?\n        \}/.exec(page);
+        const qOf = new Function(`${m![0]}; return qOfSeconds;`)();
+        const beats = [{ T: 0, Q: 0 }, { T: 16 * 60 / 112, Q: 16 }, { T: 16 * 60 / 112 + 4 * 60 / 109, Q: 20 }];
+        assert.ok(Math.abs(qOf(beats, 8.571428) - 16) < 1e-5);
+        assert.ok(Math.abs(qOf(beats, 8.571428 + 60 / 109) - 17) < 1e-5);
+    });
 });

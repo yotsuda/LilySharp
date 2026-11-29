@@ -65,5 +65,11 @@ describe('the stems for a DAW: the voices alone', () => {
         assert.match(stems, /const soundFont = options\.voicesOnly \? undefined : await wavSoundFont\(deps\.context\);/);
         assert.match(stems, /const parts = options\.voicesOnly \? \[\] : notesByPart\(sung\.Notes, sung\.Parts\);/);
     });
+    it('lets a DAW play the file for the preview\'s Play, and tells the preview which (setDawPlayer)', () => {
+        const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
+        assert.match(link, /setDawPlayer: \(lys, player\) => \{\s*if \(player\) \{ dawPlayers\.set\(lys\.toString\(\), player\); \} else \{ dawPlayers\.delete\(lys\.toString\(\)\); \}\s*deps\.postToPreview\(lys, \{ type: 'dawPlayer', name: player\?\.name \?\? null \}\);/);
+        const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
+        assert.match(ext, /if \(message\.type === 'dawPlay' \|\| message\.type === 'dawStop'\) \{[\s\S]{0,400}player\.play\(Math\.max\(0, message\.q\)\);[\s\S]{0,120}player\.stop\(\);/);
+        assert.match(ext, /if \(message\.type === 'webviewReady'\) \{\s*\/\/ \(and whether a DAW plays this file for its Play\)/);
+    });
 });
-

@@ -67,7 +67,18 @@ export interface LinkApi {
     /** The sound font the preview plays (its file), so that a DAW plays the score with the same sound;
      *  undefined when it plays none. It changes with the setting lilysharp.playback.soundFont. */
     soundFont(): string | undefined;
+    /** The DAW plays this .lys (owner's request 2026-11-29): while one is set, the preview's Play sounds nothing itself
+     *  and asks the DAW to play from the A flag's bar (`play(q)`, in quarter notes from the start), and its Stop asks it
+     *  to stop; the preview follows the DAW as ever (follow). undefined: the preview plays itself again. */
+    setDawPlayer?(lys: vscode.Uri, player: DawPlayer | undefined): void;
 }
+
+/** What plays a .lys in a DAW for the preview's Play (setDawPlayer): its name ("REAPER"), to say on the button. */
+export interface DawPlayer { name: string; play(q: number): void; stop(): void }
+
+const dawPlayers = new Map<string, DawPlayer>();
+/** The DAW that plays this .lys (its URI as a string) for the preview's Play, if one is set. */
+export function dawPlayerOf(lys: string): DawPlayer | undefined { return dawPlayers.get(lys); }
 
 export interface LinkDeps {
     context: vscode.ExtensionContext;
@@ -107,6 +118,10 @@ export function linkApi(deps: LinkDeps): LinkApi {
             deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm, ...when, ...cycle } : { type: 'dawPosition', playing: false });
         },
         soundFont: () => deps.soundFont(),
+        setDawPlayer: (lys, player) => {
+            if (player) { dawPlayers.set(lys.toString(), player); } else { dawPlayers.delete(lys.toString()); }
+            deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null });
+        },
     };
 }
 

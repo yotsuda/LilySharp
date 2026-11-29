@@ -50,7 +50,7 @@ import { svgPostKey, pagesSummary, SvgPages, previewOnEditorShown, sourceGroupTo
 import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { stemsApi } from './stems';
-import { linkApi } from './link';
+import { dawPlayerOf, linkApi } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
@@ -264,6 +264,7 @@ function retargetPreview(panel: vscode.WebviewPanel, document: vscode.TextDocume
     panel.title = previewTitle(to, panel);
     outputChannel.appendLine(`Preview follows ${from} -> ${to}`);
     void panel.webview.postMessage({ type: 'retarget', from, to });
+    void panel.webview.postMessage({ type: 'dawPlayer', name: dawPlayerOf(to)?.name ?? null });   // (the new file's DAW, if one plays it)
     updatePreviewContent(document, panel, context);
     if (scanDeps) { previewReady(to, scanDeps); }
 }
@@ -1769,7 +1770,16 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 return;
             }
             outputChannel.appendLine(`Received message from webview: ${message.type}`);
+            if (message.type === 'dawPlay' || message.type === 'dawStop') {
+                // The preview's Play or Stop, for the DAW that plays this file (link.ts setDawPlayer).
+                const player = uri ? dawPlayerOf(uri) : undefined;
+                if (player && message.type === 'dawPlay' && typeof message.q === 'number' && Number.isFinite(message.q)) { player.play(Math.max(0, message.q)); }
+                if (player && message.type === 'dawStop') { player.stop(); }
+                return;
+            }
             if (message.type === 'webviewReady') {
+                // (and whether a DAW plays this file for its Play)
+                if (uri) { void panel.webview.postMessage({ type: 'dawPlayer', name: dawPlayerOf(uri)?.name ?? null }); }
                 // A (re)loaded webview is blank — drop the dedup memory so the next render
                 // always re-posts, even if the SVG matches what a previous instance showed,
                 // and the page version, so the next answer carries every page.
