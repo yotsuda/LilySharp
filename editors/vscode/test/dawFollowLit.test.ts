@@ -84,4 +84,8 @@ describe('the notes the DAW\'s place lights', () => {
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /if \(message\.type === 'dawLoop'\) \{[\s\S]{0,300}player\.loop\(Math\.max\(0, message\.q\)/);
     });
+    it('tell the DAW playing the file the new bars when a flag moves, playing nothing here', () => {
+        // (owner's report 2026-11-29: B moved while REAPER looped, the page played too and the sound came twice)
+        assert.match(page, /function replayIfPlaying\(\) \{\s*if \(!playingNow\(\)\) return;\s*if \(resumeHere\(\)\) return;[\s\S]{0,500}if \(dawPlayerName && dawFollow\) \{[\s\S]{0,500}vscode\.postMessage\(\{ type: inside \? 'dawLoop' : 'dawPlay', q: r\.q, to: r\.to, repeat: r\.repeat \}\);\s*\}\s*return;\s*\}\s*stopPlayback\(\);/);
+    });
 });

@@ -4445,6 +4445,18 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function replayIfPlaying() {
             if (!playingNow()) return;
             if (resumeHere()) return;
+            // A DAW playing the file for Play: told the new bars, nothing played here — on from where it plays when that is
+            // inside them, else from A (owner's report 2026-11-29: B moved while REAPER looped, the page played too, twice).
+            // (playing it, it passes the two lines above: playingNow, and no page's play to resume)
+            if (dawPlayerName && dawFollow) {
+                if (rawNotes && rawBeats && rawBeats.length >= 2 && typeof rawBeats[0].Q === 'number') {
+                    const r = dawRange();
+                    const here = dawFollow ? dawQNow() : null;
+                    const inside = here !== null && here >= r.q - 1e-6 && (r.to === null || here < r.to);
+                    vscode.postMessage({ type: inside ? 'dawLoop' : 'dawPlay', q: r.q, to: r.to, repeat: r.repeat });
+                }
+                return;
+            }
             stopPlayback();
             setPlayUi(true);
             pendingStartBar = abOn ? -1 : Math.max(0, abFrom);
