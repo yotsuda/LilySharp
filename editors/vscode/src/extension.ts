@@ -1777,6 +1777,12 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 if (player && message.type === 'dawStop') { player.stop(); }
                 return;
             }
+            if (message.type === 'dawPause') {
+                // The preview's Pause, for the DAW that plays this file: paused there, or on again from there.
+                const player = uri ? dawPlayerOf(uri) : undefined;
+                if (player?.pause) { player.pause(); } else if (player) { player.stop(); }
+                return;
+            }
             if (message.type === 'dawLoop') {
                 // The loop button turned while the DAW plays this file: where it now stops or turns.
                 const player = uri ? dawPlayerOf(uri) : undefined;

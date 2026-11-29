@@ -66,8 +66,9 @@ describe('the notes the DAW\'s place lights', () => {
     });
     it('make Stop live while the DAW that plays the file plays, and Pause stop it', () => {
         // (owner's report 2026-11-29: REAPER started from Play, Stop stayed grey)
-        assert.match(page, /vscode\.postMessage\(\{ type: 'playState', playing: true \}\);[\s\S]{0,300}if \(dawPlayerName\) setPlayUi\(true\);/);
-        assert.match(page, /getElementById\('pauseBtn'\)\.addEventListener\('click', \(\) => \{[\s\S]{0,200}if \(dawPlayerName && dawFollow\) \{ vscode\.postMessage\(\{ type: 'dawStop' \}\); return; \}/);
+        assert.match(page, /vscode\.postMessage\(\{ type: 'playState', playing: true \}\);[\s\S]{0,300}if \(dawPlayerName\) \{ if \(paused && paused\.daw\) paused = null; setPlayUi\(true\); \}/);
+        // (Pause pauses the DAW there, and pressed again goes on — owner's report 2026-11-29: it stopped it)
+        assert.match(page, /getElementById\('pauseBtn'\)\.addEventListener\('click', \(\) => \{[\s\S]{0,300}if \(dawPlayerName && paused && paused\.daw\) \{ paused = null; vscode\.postMessage\(\{ type: 'dawPause' \}\); return; \}\s*if \(dawPlayerName && dawFollow\) \{ vscode\.postMessage\(\{ type: 'dawPause' \}\); paused = \{ daw: true \}; setPlayUi\(false\); return; \}/);
     });
     it('say in the mixer, while a DAW plays the file for Play, that its mixer sets what is heard', () => {
         // (owner's decision 2026-11-29: the faders kept — they set the exports and the score's mix — and said so)

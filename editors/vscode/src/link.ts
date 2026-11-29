@@ -84,6 +84,8 @@ export interface DawPlayer {
     play(q: number, to?: number | null, repeat?: boolean): void;
     /** While it plays, where it now stops or turns (the loop button turned): its place untouched; q is the A flag's bar. */
     loop?(q: number, to: number | null, repeat: boolean): void;
+    /** Pause where it plays, or go on from the pause (the preview's Pause). */
+    pause?(): void;
     stop(): void;
 }
 
