@@ -3793,6 +3793,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 clearHighlights();
                 const painted = highlightPositions(r.sounding);
                 if (dawTrace && dawFollow && dawTrace.length < 20000) dawTrace.push(['l', Math.round(now), Math.round(playedTo * 1000) / 1000, tickWatch.ticks, r.sounding.map(x => [x.pos, Math.round(x.t * 1000) / 1000])]);
+                // …and when the page was next drawn ('f': the ms from the change to the frame — a page behind another window may
+                // be drawn late although its notes changed in time)
+                if (dawTrace && dawFollow) { const litAt = performance.now(); requestAnimationFrame(() => { if (dawTrace) dawTrace.push(['f', Math.round(litAt), Math.round(performance.now() - litAt), document.visibilityState, document.hasFocus() ? 1 : 0]); }); }
                 if (r.sounding.length > 0) {
                     lastHighlightPos = r.sounding[0].pos;
                 }
