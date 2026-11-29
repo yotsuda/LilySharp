@@ -3617,10 +3617,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const c = dawFollow.cycle;
             return c && dawFollow.told < c[1] && q >= c[1] ? c[1] - 1e-6 : q;   // (told: the DAW's last word, not the clock run on)
         }
-        /** The notes the DAW's place lights: the score's as written, the parts this page's mixer turns off marked Z —
-         *  lit nowhere, as when the page plays itself (owner's decision 2026-11-29: the DAW's own mutes cannot be known
-         *  to a plugin; the page's mixer and the DAW start alike, from the score). At the score's own pace: no practice
-         *  tempo, no click, the DAW keeps the time. */
+        /** The notes the DAW's place lights: the score's as written, the page's own list (the parts its mixer turns off
+         *  marked Z, lit as every other — followAlong: every part lights, sounding or not, owner's decision 2026-11-29).
+         *  At the score's own pace: no practice tempo, no click, the DAW keeps the time. */
         function dawNotes() {
             if (!window.LysSynth || !window.LysSynth.practiceNotes || !rawNotes) return rawNotes;
             return window.LysSynth.practiceNotes(rawNotes, rawParts, rawBeats, Object.assign({}, eff(), { speed: 1, click: false, mix: rawMix }), rawExtra, true, false);
@@ -3741,9 +3740,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             // The rests (E) are the editor's text's alone: lit there while they last, not on the score
             // (owner's request 2026-11-17).
-            const onScore = notes.filter(n => !n.E && !n.Z);
-            // …and a part turned off lights nothing of its own, but its notes light the bar while nothing
-            // else sounds — the recording alone, every part off (owner's request 2026-11-17).
+            // Every part's notes light where the music is, sounding or not — a part turned off here, one the DAW mutes,
+            // one the score leaves out (owner's decision 2026-11-29: what lights is then foreseeable; a part unmuted in
+            // Cubase stayed dark, Lily#'s mixer having it off. Until then a part turned off lit nothing of its own,
+            // owner's request 2026-11-17).
+            const onScore = notes.filter(n => !n.E);
+            // (the parts turned off, Z, light the bar while nothing else sounds — the recording alone, every part off:
+            // with every part lit, a cursor of their own that only lights the bar when the others are silent)
             const quietCursor = relay ? null : new Cursor(notes.filter(n => n.Z && !n.E).map(n => ({ t: n.T - offset, d: n.D, s: n.S, o: n.O || 0, m: mOf(n) })));
             const cursor = new Cursor(onScore.map(n => ({ t: n.T - offset, d: n.D, s: relay ? n.R : n.S, o: n.O || 0, m: relay ? -1 : mOf(n) })));
             const restCursor = relay ? null : new Cursor(notes.filter(n => n.E).map(n => ({ t: n.T - offset, d: n.D, s: n.S, o: n.O || 0, m: mOf(n) })));
