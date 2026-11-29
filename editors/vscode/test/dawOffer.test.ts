@@ -1,0 +1,27 @@
+import { describe, it } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+import { installedDaw as find } from '../src/dawFind';
+
+const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'dawOffer.ts'), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+const installedDaw = (platform: string, env: Record<string, string>, files: string[], dirs: Record<string, string[]>) =>
+    find(platform, env, async p => files.includes(p), async d => dirs[d] ?? []);
+
+describe('the plug button for a user with a DAW and no Suonatore', () => {
+    const env = { ProgramFiles: 'C:\\Program Files' };
+    it('finds REAPER or Cubase where their installers put them', async () => {
+        assert.equal(await installedDaw('win32', env, ['C:\\Program Files\\REAPER (x64)\\reaper.exe'], {}), 'REAPER');
+        assert.equal(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Cubase 16', 'Activation Manager'] }), 'Cubase');
+        assert.equal(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Activation Manager'] }), null);
+    });
+    it('is shown on a .lys only while the context says so, and is not Suonatore\'s own', () => {
+        const item = pkg.contributes.menus['editor/title'].find((m: { command: string }) => m.command === 'lilysharp.offerSuonatore');
+        assert.equal(item.when, 'resourceLangId == lilysharp && lilysharp.offerSuonatore');
+        assert.match(src, /getExtension\(SUONATORE_ID\) !== undefined;\s*daw = has \? null/);
+        const command = pkg.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.offerSuonatore');
+        assert.equal(command.icon, '$(plug)');
+    });
+});

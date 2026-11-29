@@ -702,6 +702,12 @@
     ],
     "commands": [
       {
+        "command": "lilysharp.offerSuonatore",
+        "category": "Lily#",
+        "title": "Play This Score in a DAW (Suonatore)",
+        "icon": "$(plug)"
+      },
+      {
         "command": "lilysharp.openFirstSong",
         "category": "Lily#",
         "title": "Open a First Song to Sing"
@@ -1237,6 +1243,10 @@
       ],
       "commandPalette": [
         {
+          "command": "lilysharp.offerSuonatore",
+          "when": "lilysharp.offerSuonatore"
+        },
+        {
           "command": "lilysharp.newScore"
         },
         {
@@ -1767,6 +1777,11 @@
         { "command": "lilysharp.showScan", "group": "1_scan@3" }
       ],
       "editor/title": [
+        {
+          "command": "lilysharp.offerSuonatore",
+          "when": "resourceLangId == lilysharp && lilysharp.offerSuonatore",
+          "group": "navigation"
+        },
         {
           "command": "lilysharp.openPreviewToSide",
           "when": "resourceLangId == lilysharp",

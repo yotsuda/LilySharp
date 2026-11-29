@@ -51,6 +51,7 @@ import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { stemsApi } from './stems';
 import { linkApi } from './link';
+import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
 import { renderAudioFiles } from './audioRender';
@@ -860,6 +861,9 @@ export function activate(context: vscode.ExtensionContext) {
             }
         })
     );
+
+    // The plug button for a user with a DAW and no Suonatore (dawOffer.ts).
+    registerSuonatoreOffer(context);
 
     // Register preview commands
     context.subscriptions.push(
