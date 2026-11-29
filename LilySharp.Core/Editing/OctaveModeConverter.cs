@@ -412,9 +412,15 @@ public static class OctaveModeConverter
                     {
                         // Back at concert pitch a header's key that is now the file's own says
                         // nothing (the way back from the key this rewrite gives a respelled part).
-                        int from = key.Span.Start;
-                        while (from > 0 && source[from - 1] == ' ') from--;
-                        mine.Add(new Edit(from, key.Span.End, ""));
+                        int from = key.Span.Start, until = key.Span.End;
+                        while (from > 0 && source[from - 1] is ' ' or '\t') from--;
+                        // A key alone on its line (the one HeaderInsertion gives a part holding its
+                        // own sections) goes with its line.
+                        int after = until;
+                        while (after < source.Length && source[after] is ' ' or '\t') after++;
+                        if ((from == 0 || source[from - 1] == '\n') && after < source.Length && source[after] is '\r' or '\n')
+                            until = source[after] == '\r' && after + 1 < source.Length && source[after + 1] == '\n' ? after + 2 : after + 1;
+                        mine.Add(new Edit(from, until, ""));
                     }
                     else
                         mine.Add(new Edit(tonic.PitchToken.Span.Start, tonic.PitchToken.Span.End, to.Name));
@@ -473,8 +479,12 @@ public static class OctaveModeConverter
         }
         return null;
 
+        // The part's music: a part cell in a section, or a section written in the part's own
+        // declaration (`part sx { instrument soprano-sax  section A { … } }` — owner's report
+        // 2026-11-29: those notes were left unrespelled and the switch refused).
         static bool InPart(SyntaxNode node, PartDeclarationSyntax part)
-            => BlockOf(node) is { } block && block.PartName.Text == part.Name.Text;
+            => BlockOf(node) is { } block ? block.PartName.Text == part.Name.Text
+                : node.IsInside<SectionDeclarationSyntax>() && BlockOwner(node) == part;
     }
 
     /// <summary>The chord track an entry is written in, or null.</summary>
@@ -547,6 +557,16 @@ public static class OctaveModeConverter
     /// the braces added when the header has none.</summary>
     private static Edit HeaderInsertion(string source, PartDeclarationSyntax part, string property)
     {
+        // A part holding its own sections takes the property on a line of its own before the first,
+        // indented as it is: after the music it would be read only once the music is over.
+        if (part.DescendantNodes<SectionDeclarationSyntax>().FirstOrDefault() is { } section)
+        {
+            int at = section.Span.Start, lineStart = at;
+            while (lineStart > 0 && source[lineStart - 1] is ' ' or '\t') lineStart--;
+            return lineStart > 0 && source[lineStart - 1] == '\n'
+                ? new Edit(lineStart, lineStart, source[lineStart..at] + property + (source.Contains("\r\n") ? "\r\n" : "\n"))
+                : new Edit(at, at, property + " ");
+        }
         int close = part.Span.End - 1;
         return source[close] == '}'
             ? new Edit(close, close, (source[close - 1] == ' ' ? "" : " ") + property + " ")

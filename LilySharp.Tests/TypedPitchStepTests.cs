@@ -118,6 +118,22 @@ public class TypedPitchStepTests
         Assert.Equal(OctaveModeConverter.SoundSignature(book), OctaveModeConverter.SoundSignature(text));
     }
 
+    // A part that holds its own sections (owner's report 2026-11-29, "My Life" for soprano sax): its
+    // notes are its music too — they were left unrespelled and the switch refused. The key it gets
+    // goes before the music, and the way back gives the file again.
+    [Fact]
+    public void ASopranoSaxophoneHoldingItsOwnSections_IsRespelled_AndBack()
+    {
+        const string book = "key d major\npitch concert\n\npart melody {\n  instrument soprano-sax\n"
+            + "  section A { r4 b'8 a~ a4. d8~ | d1 | d8 d d d d4 c8 c~ | c8 bes r2. }\n}\n\nform { A }\n\nscore sax {\n  staff melody\n}\n";
+        var (text, said) = StepAt(book, "pitch concert", +1);
+        Assert.StartsWith("pitch written: ", said);
+        Assert.Contains("  instrument soprano-sax\n  key e major\n  section A { r4 cis''8 b~ b4. e8~ | e1 | e8 e e e e4 d8 d~ | d8 c r2. }\n}", text);
+        Assert.Equal(OctaveModeConverter.SoundSignature(book), OctaveModeConverter.SoundSignature(text));
+        var (concert, _) = StepAt(text, "pitch written", -1);
+        Assert.Equal(book, concert);
+    }
+
     [Fact]
     public void AChromaticTransposersOwnPitch_RespellsThatPartAlone()
     {
