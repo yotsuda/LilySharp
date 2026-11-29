@@ -61,7 +61,7 @@ export async function ffmpegRuns(program: string): Promise<boolean> {
  * none behind. Throws with the server's or ffmpeg's own words when either fails.
  */
 export async function writeVideos(jobs: readonly AudioJob[], bankPath: string, ffmpeg: string,
-    drawFrames: DrawFrames): Promise<void> {
+    drawFrames: DrawFrames, sound?: (wav: string) => Promise<void>): Promise<void> {
     const folders: string[] = [];
     try {
         for (const job of jobs) {
@@ -74,7 +74,8 @@ export async function writeVideos(jobs: readonly AudioJob[], bankPath: string, f
                 throw new Error(`the pictures of ${path.basename(job.OutputPath)} were not drawn: ${frames.Error ?? 'no list came back'}`);
             }
             const wav = path.join(frames.WorkDirectory, 'sound.wav');
-            await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Recording: job.Recording }], bankPath, 'wav');
+            // (`sound`: a DAW's own, recorded from the score's quarter 0 — link.ts DawPlayer.capture — in place of the synth's)
+            if (sound) { await sound(wav); } else { await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Recording: job.Recording }], bankPath, 'wav'); }
             const lead = frames.Lead ?? 0;
             fs.mkdirSync(path.dirname(job.OutputPath), { recursive: true });
             const failure = await run(ffmpeg, videoArgs(frames.Frames, wav, job.OutputPath, lead, lead + seconds));

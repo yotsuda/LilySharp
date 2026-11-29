@@ -38,6 +38,7 @@ import { wavSoundFont } from './soundFont';
 import { leftToTheInstrument, SungVoiceDto, sungKey, unsingableReason, voiceOnWarp } from './singerCore';
 import { engineSaid, singerFailureText } from './singerCore';
 import { timeWarp } from './recordingCore';
+import { dawPlayerOf } from './link';
 
 export interface ExportDeps {
     getClient: () => LanguageClient | undefined;
@@ -296,6 +297,39 @@ export async function exportPreview(
         if (!soundFont) {
             return;
         }
+    }
+
+    // A DAW plays this file and can record itself (link.ts DawPlayer.capture — Cubase with Suonatore Capture on its Stereo
+    // Out): the MP4 has the DAW's own sound under the lit notes (owner's request 2026-11-30), the notes as written (the DAW
+    // plays the score's tempo, every part — no practice menu), and the DAW is played through, start to end, to record it.
+    const daw = video ? dawPlayerOf(uri) : undefined;
+    if (daw?.capture && ffmpeg && soundFont) {
+        const player = daw;
+        const failed = (why: string) => vscode.window.showErrorMessage(`Lily#: the MP4 was not written — ${why}`);
+        try {
+            const response = await vscode.window.withProgress({
+                location: vscode.ProgressLocation.Notification, cancellable: true,
+                title: `Lily#: the MP4 with ${player.name}'s sound`,
+            }, async (progress, token) => {
+                const cancel = new AbortController();
+                token.onCancellationRequested(() => cancel.abort());
+                const answer = await client!.sendRequest<ExportResponse>('lilysharp/export', {
+                    textDocument: { uri }, format, outputPath, todoMarks, playbackOnly: true, renderName: renderName || null, mixName: null,
+                });
+                if (!answer.Success || !answer.Playbacks) { return answer; }
+                if (answer.Playbacks.length !== 1) { throw new Error(`${player.name} plays one score; export this one score alone.`); }
+                let done = 0;
+                await writeVideos(answer.Playbacks, soundFont!, ffmpeg!, drawFramesFor({ textDocument: { uri } }), wav =>
+                    player.capture!(wav, (text, fraction) => { progress.report({ message: text, increment: Math.max(0, fraction - done) * 100 }); done = Math.max(done, fraction); }, cancel.signal));
+                return answer;
+            });
+            if (!response.Success) { void failed(response.Error ?? 'the export failed'); return; }
+            const choice = await vscode.window.showInformationMessage(`Exported to ${response.OutputPath} (with ${player.name}'s sound).`, 'Open File', 'Reveal in Explorer');
+            if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === 'Reveal in Explorer') { revealInFileManager(outputPath); }
+        } catch (err) {
+            void failed(err instanceof Error ? err.message : String(err));
+        }
+        return;
     }
 
     try {

@@ -87,6 +87,11 @@ export interface DawPlayer {
     /** Pause where it plays, or go on from the pause (the preview's Pause). */
     pause?(): void;
     stop(): void;
+    /** The DAW's own sound for an MP4 (owner's request 2026-11-30: Cubase connected, Export → MP4 has Cubase's sound under
+     *  the lit notes): it plays the song from its start to its end and writes what is heard into `wav`, the WAV's first
+     *  sample the score's quarter 0. `progress` says how far; `cancel` stops it. Rejects with words for the user (Cubase
+     *  stopped, sent elsewhere, the recording effect not set up). */
+    capture?(wav: string, progress: (text: string, fraction: number) => void, cancel: AbortSignal): Promise<void>;
 }
 
 const dawPlayers = new Map<string, DawPlayer>();
