@@ -26,7 +26,12 @@ describe('the link on the exports', () => {
     const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
 
     it('is spread into what activate returns, beside the stems', () => {
-        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*\}\),/);
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*\}\),/);
+    });
+
+    it('gives the preview\'s sound font, so that a DAW plays the score with the same sound', () => {
+        assert.match(link, /soundFont: \(\) => deps\.soundFont\(\),/);
+        assert.match(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'soundFont.ts'), 'utf8'), /export function previewSoundFontPath\(extensionUri: vscode\.Uri\): string \| undefined \{\s*return soundFontFile\(extensionUri\)\?\.file\.fsPath;/);
     });
 
     it('follows the DAW: its place goes to the .lys\'s preview, which lights the notes there and sounds nothing', () => {

@@ -61,6 +61,9 @@ export interface LinkApi {
      *  `q` in quarter notes from the start, `bpm` the DAW's tempo there; null or not playing ends it.
      *  Told again and again while the DAW plays (a few times a second); the preview runs on between. */
     follow(lys: vscode.Uri, at: { playing: boolean; q: number; bpm: number } | null): void;
+    /** The sound font the preview plays (its file), so that a DAW plays the score with the same sound;
+     *  undefined when it plays none. It changes with the setting lilysharp.playback.soundFont. */
+    soundFont(): string | undefined;
 }
 
 export interface LinkDeps {
@@ -70,6 +73,8 @@ export interface LinkDeps {
     whenReady: () => Promise<void>;
     /** Posts to the .lys's preview, if one is open. */
     postToPreview: (lys: vscode.Uri, message: object) => void;
+    /** The preview's sound font, as a path. */
+    soundFont: () => string | undefined;
 }
 
 /** The exports' link, and what keeps onDidChangeSong told; the listeners go with the context. */
@@ -95,6 +100,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
             deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm } : { type: 'dawPosition', playing: false });
         },
+        soundFont: () => deps.soundFont(),
     };
 }
 

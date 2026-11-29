@@ -57,7 +57,7 @@ import { renderAudioFiles } from './audioRender';
 import { PlaybackMix, PracticeState, mixLevels, practiceSummary } from './webview/playbackCore';
 import { writeVideos } from './videoExport';
 import { registerSinging, deactivateSinging, installCantoria, upgradeCantoria, checkCantoriaUpgrade, firstSongFile, hearSinger, stepSingerAt, renderer, disposeSinger, menuVoices, missingVoices, followVoices, forgetVoices, pageReloaded, prepareVoices, candidateVoices } from './singing';
-import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls } from './soundFont';
+import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls, previewSoundFontPath } from './soundFont';
 import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
 import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
 import { useAiEntryHost, aiTransformWholeScore, aiTransformFromScore, askAiInChat, noteSelectionEnd } from './aiEntry';
@@ -1478,6 +1478,7 @@ export function activate(context: vscode.ExtensionContext) {
         ...linkApi({
             context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
             postToPreview: (lys, message) => void previewPanels.get(lys.toString())?.webview.postMessage(message),
+            soundFont: () => previewSoundFontPath(context.extensionUri),
         }),
     };
 }

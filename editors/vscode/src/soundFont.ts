@@ -47,6 +47,12 @@ function synthRoot(extensionUri: vscode.Uri): vscode.Uri {
  *  neither: the preview then plays its oscillator patches.
  *  Owner's decisions: no font in THIS package (2026-10-12), and a good one from the start in a
  *  package of its own (2026-11-11). */
+/** The sound font the preview plays, as a path (for the exports' link: a DAW's Suonatore plays the score
+ *  through the same font — docs/daw-link-design.md §4); undefined when it plays none. */
+export function previewSoundFontPath(extensionUri: vscode.Uri): string | undefined {
+    return soundFontFile(extensionUri)?.file.fsPath;
+}
+
 function soundFontFile(extensionUri: vscode.Uri): { file: vscode.Uri; root: vscode.Uri } | null {
     const setting = vscode.workspace.getConfiguration('lilysharp').get<string>('playback.soundFont', '').trim();
     if (setting) {
