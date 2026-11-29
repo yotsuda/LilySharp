@@ -185,7 +185,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             min-height: 0;
             padding: 20px;
             display: flex;
-            justify-content: center;
+            justify-content: safe center;
             align-items: flex-start;
             overflow: auto;
             /* The scrollbar's room kept whether it shows or not: fitted to the width, a score about
@@ -223,8 +223,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         #svgContainer rect.bar-staff.selected {
             fill: rgba(0, 120, 215, 0.22);
         }
+        /* As wide as the score: held to the pane, the zoomed score ran out of it and the pane's
+           right padding (the dark margin) was not scrolled to (owner's report 2026-11-30). Wider
+           than the pane, it starts at the left (safe center), its left part never out of reach. */
         .container {
-            max-width: 100%;
+            flex: none;
         }
         #svgContainer {
             transform-origin: top left;
