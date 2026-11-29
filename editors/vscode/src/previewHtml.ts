@@ -3619,7 +3619,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 return;
             }
             if (!message.playing || typeof message.q !== 'number') { dawFollowEnd(); return; }
-            const now = performance.now(), qps = (message.bpm || 120) / 60;
+            const qps = (message.bpm || 120) / 60;
+            // When the DAW was there (message.at, the system clock's ms), on this page's clock: the word's way here
+            // — the plugin's sending, Suonatore, Lily#, this page — made the lit notes late (owner's report 2026-11-29).
+            // A time not within the last second is not believed (another machine's clock, a word held up).
+            const age = typeof message.at === 'number' ? Date.now() - message.at : -1;
+            const now = performance.now() - (age >= 0 && age < 1000 ? age : 0);
             if (!dawFollow) {
                 dawPending = { q: message.q, at: now, qps };
                 if (!pendingDawFollow) {

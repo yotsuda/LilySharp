@@ -59,8 +59,10 @@ export interface LinkApi {
     onDidChangeSong: vscode.Event<vscode.Uri>;
     /** Where the DAW plays (§6): the .lys's preview lights the notes there, as when it plays itself —
      *  `q` in quarter notes from the start, `bpm` the DAW's tempo there; null or not playing ends it.
-     *  Told again and again while the DAW plays (a few times a second); the preview runs on between. */
-    follow(lys: vscode.Uri, at: { playing: boolean; q: number; bpm: number } | null): void;
+     *  Told again and again while the DAW plays (a few times a second); the preview runs on between.
+     *  `at`, when known: when the DAW was at `q` (the system clock's ms since 1970, as Date.now) — the preview
+     *  places `q` then, not when the word reached it (owner's report 2026-11-29: the lit notes a little late). */
+    follow(lys: vscode.Uri, at: { playing: boolean; q: number; bpm: number; at?: number } | null): void;
     /** The sound font the preview plays (its file), so that a DAW plays the score with the same sound;
      *  undefined when it plays none. It changes with the setting lilysharp.playback.soundFont. */
     soundFont(): string | undefined;
@@ -98,7 +100,8 @@ export function linkApi(deps: LinkDeps): LinkApi {
         onDidChangeSong: changed.event,
         follow: (lys, at) => {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
-            deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm } : { type: 'dawPosition', playing: false });
+            const when = playing && typeof at!.at === 'number' && Number.isFinite(at!.at) ? { at: at!.at } : {};
+            deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm, ...when } : { type: 'dawPosition', playing: false });
         },
         soundFont: () => deps.soundFont(),
     };
