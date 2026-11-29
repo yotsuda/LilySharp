@@ -15,4 +15,9 @@ describe('the notes the DAW\'s place lights', () => {
     it('change at once when a part is turned on or off', () => {
         assert.match(page, /function postPracticeState\(\) \{[\s\S]{0,900}if \(dawFollow && rawNotes\) followAlong\(dawNotes\(\), 0, dawClock, true\);/);
     });
+    it('start at the DAW\'s first word with the notes in hand, the ones asked for taking their place', () => {
+        // (owner's report 2026-11-29: Cubase from the start, a sung score — the first bar went unlit while the
+        // follow waited for the notes it asked for)
+        assert.match(page, /if \(!dawFollow\) \{[\s\S]{0,700}if \(rawNotes && rawBeats && rawBeats\.length >= 2 && typeof rawBeats\[0\]\.Q === 'number'\) dawFollowStart\(\);\s*pendingDawFollow = true;\s*requestPlay\(\);/);
+    });
 });

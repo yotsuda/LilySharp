@@ -3622,7 +3622,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const now = performance.now(), qps = (message.bpm || 120) / 60;
             if (!dawFollow) {
                 dawPending = { q: message.q, at: now, qps };
-                if (!pendingDawFollow) { pendingDawFollow = true; requestPlay(); }
+                if (!pendingDawFollow) {
+                    // The notes in hand (an earlier play's) start the follow now, and the ones asked for take
+                    // their place when they come (dawFollowStart, keepPlace): asked first, the follow waited
+                    // for them and the first bar went unlit (owner's report 2026-11-29, Cubase, a sung score).
+                    if (rawNotes && rawBeats && rawBeats.length >= 2 && typeof rawBeats[0].Q === 'number') dawFollowStart();
+                    pendingDawFollow = true;
+                    requestPlay();
+                }
                 return;
             }
             const next = dawRetime(dawFollow, message.q, qps, now);
