@@ -3008,6 +3008,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             return end;
         }
+        const VOICE_TAIL_S = 0.12;   // (how much earlier a cut stretch of the voice ends: the next consonant's room — startVoices)
         function startVoices(ctx, when, listTime, room) {
             stopVoices();
             const sounding = soundingVoices();
@@ -3038,9 +3039,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 for (const cue of window.LysSynth.withVoiceLead(cues, lead, v.pre || 0, room || 0)) {
                     const src = ctx.createBufferSource();
                     src.buffer = v.buffer;
-                    src.connect(out);
-                    if (cue.duration === undefined) { src.start(when + cue.at, cue.offset); }
-                    else { src.start(when + cue.at, cue.offset, cue.duration); }
+                    // A stretch cut before the voice ends (a loop's round, the A-B bars) ends VOICE_TAIL_S early, faded: a singer
+                    // starts the next syllable's consonant before its beat, and its s, sung to the cut, came before the next
+                    // round's first syllable — レ heard as セ at every round but the first (owner's report 2026-11-29).
+                    const cut = cue.duration !== undefined && cue.offset + cue.duration < v.buffer.duration - 0.01;
+                    const duration = cut ? Math.max(0.02, cue.duration - Math.min(VOICE_TAIL_S, cue.duration * 0.25)) : cue.duration;
+                    if (cut) {
+                        const fade = ctx.createGain();
+                        const end = when + cue.at + duration;
+                        fade.gain.setValueAtTime(1, Math.max(when + cue.at, end - 0.02));
+                        fade.gain.linearRampToValueAtTime(0, end);
+                        fade.connect(out);
+                        src.connect(fade);
+                    } else src.connect(out);
+                    if (duration === undefined) { src.start(when + cue.at, cue.offset); }
+                    else { src.start(when + cue.at, cue.offset, duration); }
                     src.voiceKey = key;     // which voice sings here, for one that replaces it (joinVoice)
                     voiceSources.push(src);
                 }
