@@ -134,6 +134,12 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     リストを訊き（音は出さない）、DAW の四分音符を拍の位置（`PlaybackBeat.Q`・`secondsOfQ`）で楽譜の秒に直した時計で、いつもの
     「鳴っている所を光らせる」（`followAlong`）を回す。メッセージの間は DAW のテンポで進める・0.5 拍より飛んだら（ループ・シーク）探し直す・
     1.5 秒何も来なければやめる・プレビュー自身の ▶ が優先・追従中に直した楽譜は新しい音符で続ける。網（`secondsOfQ`・exports）。
+  - **オーナーの報告（同日）「REAPER から再生すると、光る音符が飛ばされる」**への直し 2 つ: (1) DAW が前面で VS Code が裏のあいだ、ブラウザーは
+    ページのタイマーを約 1 秒に 1 回へ間引く＝追従中も拡張に「再生中」（`playState`）と言い、拡張の 50 ms の合図（followTicker）で光らせる。
+    (2) DAW は聞こえる音より先に、まとまって計算する（REAPER の先読み）＝届く位置が先へ飛んでは止まる。届いた位置に飛びつくと、その間の
+    音符を飛ばす＝時計は今の所から続け、速さを最大 ±25% 変えて 0.5 秒で追いつく（`dawRetime`・戻らない・飛ばない）。1 拍より大きい差だけ
+    頭出し・ループとしてすぐ合わせる。Claude の環境では症状が出なかった（VS Code の窓が見えたまま・届く位置の揺れは ±0.035 拍）＝
+    オーナーの環境での確かめを待つ。測り方は Lab `sessions/p1426/suonatore-follow`（`told.json`・`lit.json`・合図の数・最長の間隔）。
   - Suonatore: コマンド「Set Up REAPER for This Score」（パートごとのトラック・Suonatore に `.lys`／score／パートを状態で書く・音源・
     score に無いパートはミュート・テンポの地図・マーカー・1 回の取り消し・2 回目は作ったトラックを残す）。テンポの照合はプラグインでなく
     拡張で（プラグインの transport と楽譜の地図を比べ、違えばステータスバーに小節つきで・押すと準備をやり直す）。詳細は Suonatore の `docs/DESIGN.md` §3.4。

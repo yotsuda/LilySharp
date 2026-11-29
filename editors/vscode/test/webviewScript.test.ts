@@ -891,3 +891,32 @@ describe('the preview puts the DAW\'s place in the score\'s seconds', () => {
     });
 });
 
+
+// Following the DAW (owner's report 2026-11-29: notes skipped, unlit): the place the DAW tells leaps and
+// stalls (it computes ahead in bursts); the clock meets it by its pace, never by a leap or a step back, and
+// only a real jump moves it at once.
+describe('the preview\'s clock meets the DAW\'s place without leaping', () => {
+    const ctx = { DAW_JUMP_Q: 1, DAW_SLEW_S: 0.5, DAW_RATE_RANGE: 0.25 };
+    const retime = pageFunction('dawRetime', ctx) as (c: { q: number; at: number; qps: number }, q: number, qps: number, now: number) => { q: number; at: number; qps: number; jumped: boolean };
+    const clock = { q: 4, at: 1000, qps: 2 };   // at 1 s it was at 4, two quarters a second
+    it('goes on from where it is, faster to catch up a place told ahead', () => {
+        const r = retime(clock, 4.6, 2, 1100);   // it is at 4.2; the DAW says 4.6
+        assert.equal(r.jumped, false);
+        assert.ok(Math.abs(r.q - 4.2) < 1e-9);   // no leap
+        assert.equal(r.qps, 2.5);                // at most a quarter faster
+    });
+    it('slower, never back, for a place told behind', () => {
+        const r = retime(clock, 4.1, 2, 1100);   // at 4.2; the DAW says 4.1
+        assert.ok(Math.abs(r.q - 4.2) < 1e-9);
+        assert.ok(r.qps < 2 && r.qps >= 1.5);
+    });
+    it('the same pace when it agrees', () => {
+        const r = retime(clock, 4.2, 2, 1100);
+        assert.ok(Math.abs(r.qps - 2) < 1e-9);
+    });
+    it('moves at once for a seek or a loop', () => {
+        const r = retime(clock, 0, 2, 1100);
+        assert.deepEqual([r.q, r.at, r.qps, r.jumped], [0, 1100, 2, true]);
+    });
+});
+

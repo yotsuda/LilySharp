@@ -3576,11 +3576,25 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // DAW's place in quarter notes, run on between its messages at its tempo and put in the score's
         // seconds by the beats' places (PlaybackBeat.Q). Nothing sounds here. The page's own Play wins:
         // while it plays, the DAW is not followed. No word for 1.5 s (the DAW stopped, or Suonatore went):
-        // it ends. A jump (a loop, a seek) walks the notes again from the new place.
+        // it ends. A jump (a loop, a seek) walks the notes again from the new place; a smaller difference is
+        // met by the clock's pace, never by a leap (dawRetime).
         var dawFollow = null;          // { q, at, qps, beats, timer } while the DAW is followed
         var dawPending = null;         // the place told while the notes are on their way
         var pendingDawFollow = false;  // a playback list asked for, for the DAW's follow
-        const DAW_SILENT_MS = 1500, DAW_JUMP_Q = 0.5;
+        const DAW_SILENT_MS = 1500, DAW_JUMP_Q = 1, DAW_SLEW_S = 0.5, DAW_RATE_RANGE = 0.25;
+        /** The clock told a new place (owner's report 2026-11-29: notes skipped, unlit): a DAW computes ahead
+         *  of what is heard, in bursts (REAPER's anticipative processing), so the place it tells leaps forward
+         *  and stalls; snapped to, the clock leapt over notes. It goes on from where it is instead, a little
+         *  faster or slower (at most DAW_RATE_RANGE) to meet the DAW's place within DAW_SLEW_S — never back,
+         *  never over a note — and only a real jump (a seek, a loop; more than DAW_JUMP_Q) moves it at once.
+         *  clock: { q, at, qps } (its place at the time at, in ms, and its pace, quarters a second). */
+        function dawRetime(clock, q, qps, now) {
+            const here = clock.q + (now - clock.at) / 1000 * clock.qps;
+            const error = q - here;
+            if (Math.abs(error) > DAW_JUMP_Q) return { q, at: now, qps, jumped: true };
+            const rate = Math.min(1 + DAW_RATE_RANGE, Math.max(1 - DAW_RATE_RANGE, 1 + error / (qps * DAW_SLEW_S)));
+            return { q: here, at: now, qps: qps * rate, jumped: false };
+        }
         function secondsOfQ(beats, q) {
             if (q <= beats[0].Q) return beats[0].T + (q - beats[0].Q) * ((beats[1].T - beats[0].T) / ((beats[1].Q - beats[0].Q) || 1));
             for (let i = 1; i < beats.length; i++) {
@@ -3603,11 +3617,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 if (!pendingDawFollow) { pendingDawFollow = true; requestPlay(); }
                 return;
             }
-            const jumped = Math.abs(dawQNow() - message.q) > DAW_JUMP_Q;
-            dawFollow.q = message.q; dawFollow.at = now; dawFollow.qps = qps;
+            const next = dawRetime(dawFollow, message.q, qps, now);
+            dawFollow.q = next.q; dawFollow.at = next.at; dawFollow.qps = next.qps;
             clearTimeout(dawFollow.timer);
             dawFollow.timer = setTimeout(dawFollowEnd, DAW_SILENT_MS);
-            if (jumped && rawNotes) followAlong(rawNotes, 0, dawClock);
+            if (next.jumped && rawNotes) followAlong(rawNotes, 0, dawClock);
         }
         /** The notes came (playbackData): the follow starts, or goes on with the edited text's notes. */
         function dawFollowStart() {
@@ -3625,6 +3639,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             stopPlayback();
             dawFollow = { q: p.q, at: p.at, qps: p.qps, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
             followAlong(rawNotes, 0, dawClock);
+            // The DAW is in front while it plays and VS Code behind it, where the browser runs this page's
+            // timers about once a second — notes were skipped, unlit (owner's report 2026-11-29). Said to be
+            // playing, the host ticks the follow-along every 50 ms (its followTicker), as for the page's own Play;
+            // the stop (dawFollowEnd → stopPlayback → setPlayUi(false)) says it ended.
+            playStateSaid = true;
+            vscode.postMessage({ type: 'playState', playing: true });
         }
         function dawFollowEnd() {
             dawPending = null;
