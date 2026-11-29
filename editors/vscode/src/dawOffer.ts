@@ -1,5 +1,5 @@
 // The plug button for a user who has a DAW but not Suonatore (owner's request 2026-11-29): Suonatore DAW
-// Bridge plays a score in REAPER or Cubase (docs/daw-link-design.md). With Suonatore installed, its own plug
+// Bridge plays a score in Cubase or REAPER (docs/daw-link-design.md). With Suonatore installed, its own plug
 // button is the one shown and this one is not — never two. The DAWs are looked for where their installers put
 // them and where Windows says they were installed (dawRegistry.ts), as Suonatore looks (its daws.ts), off the
 // extension's start (asynchronous), and again when an extension is installed or removed and when the window comes

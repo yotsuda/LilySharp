@@ -7,7 +7,7 @@ import * as path from 'node:path';
 const fileThere = (p: string): Promise<boolean> => fs.promises.access(p).then(() => true, () => false);
 const listDir = (dir: string): Promise<string[]> => fs.promises.readdir(dir).catch(() => []);
 
-/** The DAWs Suonatore works with that are installed here, by name: REAPER, Cubase (each that is; every one, not the
+/** The DAWs Suonatore works with that are installed here, by name: Cubase, REAPER (each that is; every one, not the
  *  first alone — owner's report 2026-11-30: with both, the offer named REAPER alone). */
 export async function installedDaws(platform: string = process.platform, env: NodeJS.ProcessEnv = process.env,
     exists: (p: string) => Promise<boolean> = fileThere, list: (dir: string) => Promise<string[]> = listDir,
@@ -25,5 +25,5 @@ export async function installedDaws(platform: string = process.platform, env: No
     const cubase = (platform === 'win32' && cubaseIn(await list(path.join(programFiles, 'Steinberg'))))
         || (platform === 'darwin' && cubaseIn(await list('/Applications')))
         || await any(programs.cubase ?? []);
-    return [...(reaper ? ['REAPER'] : []), ...(cubase ? ['Cubase'] : [])];
+    return [...(cubase ? ['Cubase'] : []), ...(reaper ? ['REAPER'] : [])];   // (in the alphabet's order: owner's request 2026-11-30)
 }

@@ -16,7 +16,7 @@ describe('the plug button for a user with a DAW and no Suonatore', () => {
         assert.deepEqual(await installedDaw('win32', env, ['C:\\Program Files\\REAPER (x64)\\reaper.exe'], {}), ['REAPER']);
         assert.deepEqual(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Cubase 16', 'Activation Manager'] }), ['Cubase']);
         // Both: both named (owner's report 2026-11-30: the offer named REAPER alone).
-        assert.deepEqual(await installedDaw('win32', env, ['C:\\Program Files\\REAPER (x64)\\reaper.exe'], { 'C:\\Program Files\\Steinberg': ['Cubase 16'] }), ['REAPER', 'Cubase']);
+        assert.deepEqual(await installedDaw('win32', env, ['C:\\Program Files\\REAPER (x64)\\reaper.exe'], { 'C:\\Program Files\\Steinberg': ['Cubase 16'] }), ['Cubase', 'REAPER']);
         assert.deepEqual(await installedDaw('win32', env, [], { 'C:\\Program Files\\Steinberg': ['Activation Manager'] }), []);
         // …and where Windows says it was installed, a folder of the user's choosing.
         assert.deepEqual(await find('win32', env, async p => p === 'D:\\DAW\\Cubase 16\\Cubase 16.exe', async () => [], Promise.resolve({ reaper: [], cubase: ['D:\\DAW\\Cubase 16\\Cubase 16.exe'] })), ['Cubase']);
