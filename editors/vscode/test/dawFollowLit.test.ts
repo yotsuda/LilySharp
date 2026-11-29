@@ -38,4 +38,9 @@ describe('the notes the DAW\'s place lights', () => {
         assert.ok(run({ ...follow, cycle: null }, 200) > 16, 'no loop: on past it');
         assert.match(page, /dawFollow\.cycle = cycle; dawFollow\.told = message\.q;/);
     });
+    it('leave no timer of a walk before running on: a loop\'s turn walks again with no stop between', () => {
+        // (owner's report 2026-11-29: each turn left a timer whose cursor stood at the old place, taking the ticks'
+        // turn; the notes lit later and later)
+        assert.match(page, /function followAlong\(notes, offset, elapsed, keepPlace\) \{[\s\S]{0,900}if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{/);
+    });
 });

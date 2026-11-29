@@ -938,7 +938,7 @@ describe('An edit heard while it plays', () => {
         assert.match(live, /followAlong\(playingNotes, playOffset, playClock, true\)/);
         const follow = /function followAlong\(notes, offset, elapsed, keepPlace\) \{([^]*?)\n {8}\}/.exec(page)?.[1] ?? '';
         // (keeping its place: the old tick stopped, nothing of the view's state reset)
-        assert.match(follow, /if \(keepPlace\) \{\s*if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*\} else \{\s*if \(!relay\) follow\.start\(\);\s*followSystemDocTop = null;/);
+        assert.match(follow, /if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{\s*if \(!relay\) follow\.start\(\);\s*followSystemDocTop = null;/);
         assert.match(follow, /const tick = \(\) => \{\s*if \(followHeld && performance\.now\(\) < followHeld\) return;/);
     });
 });

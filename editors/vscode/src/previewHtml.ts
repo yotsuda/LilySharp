@@ -3716,9 +3716,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const relay = notes.some(n => n.R !== undefined);
             relaying = relay;
             followHeld = false;   // (the notes in hand are the text's now)
-            if (keepPlace) {
-                if (playheadTimer) { clearInterval(playheadTimer); playheadTimer = null; }
-            } else {
+            // The last walk's timer goes, whatever comes: following a DAW walks again at every loop's turn and seek with
+            // no stop between, and each left its timer running — a cursor stuck at the old place, taking the ticks'
+            // 25 ms turn from the new one, so the notes lit later and later (owner's report 2026-11-29, Cubase loops).
+            if (playheadTimer) { clearInterval(playheadTimer); playheadTimer = null; }
+            if (!keepPlace) {
                 if (!relay) follow.start();
                 followSystemDocTop = null; followSystemOffset = null; followTopTarget = null; pageTopSystem = null;   // a new Play finds its place anew
                 followStaff = relay ? -1 : followStaffOfCaret();
