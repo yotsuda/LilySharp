@@ -188,6 +188,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             justify-content: center;
             align-items: flex-start;
             overflow: auto;
+            /* The scrollbar's room kept whether it shows or not: fitted to the width, a score about
+               as tall as the pane went in and out of needing it with every picture, and its width
+               with it — wider, taller, a scrollbar; narrower, shorter, none (owner's report
+               2026-11-30: a held Ctrl+Shift+Up on the tempo shook the preview, zoomed in and out). */
+            scrollbar-gutter: stable;
             /* The sheet is dragged to scroll (installDragScroll): an open hand over it, a closed
                one while it moves, and the pointer over what a click jumps to. */
             cursor: grab;
