@@ -54,6 +54,9 @@ export interface StemsOptions {
     score?: string;
     /** Leave the recording beside the chart out. */
     withoutRecording?: boolean;
+    /** The voices alone: no part is rendered through the sound font (a DAW's Suonatore plays the parts
+     *  itself and takes the voices as audio — docs/daw-link-design.md §1). */
+    voicesOnly?: boolean;
     signal?: AbortSignal;
     /** A stem made: how many of how many. */
     onProgress?(p: { stem: string; done: number; total: number }): void;
@@ -143,10 +146,10 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
     // singJobs moves the whole file later when a first consonant would come before its start (Lead);
     // a stem says where it starts instead, so the timeline's 0 stays the score's or the recording's.
     const lead = sung.Lead ?? 0;
-    const soundFont = await wavSoundFont(deps.context);
-    if (!soundFont) { throw new Error('Lily# renderStems: no sound font to play the parts through'); }
-    const fontStamp = (() => { try { const s = fs.statSync(soundFont); return `${soundFont}|${s.mtimeMs}|${s.size}`; } catch { return soundFont; } })();
-    const parts = notesByPart(sung.Notes, sung.Parts);
+    const soundFont = options.voicesOnly ? undefined : await wavSoundFont(deps.context);
+    if (!soundFont && !options.voicesOnly) { throw new Error('Lily# renderStems: no sound font to play the parts through'); }
+    const fontStamp = !soundFont ? '' : (() => { try { const s = fs.statSync(soundFont); return `${soundFont}|${s.mtimeMs}|${s.size}`; } catch { return soundFont; } })();
+    const parts = options.voicesOnly ? [] : notesByPart(sung.Notes, sung.Parts);
     const voices = sung.Voices ?? [];
     // Silent (its file's "silent", docs/accompaniment-design.md): the stems on its seconds, it not among them.
     const heard = !!(warp && recording && !recording.silent);
@@ -161,7 +164,7 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
         stopped();
         const file = path.join(storage.fsPath, stemFileName(part.notes, fontStamp));
         if (!fs.existsSync(file)) {
-            const [left, right] = await renderPartSound(part.notes, soundFont);
+            const [left, right] = await renderPartSound(part.notes, soundFont!);
             fs.writeFileSync(file, floatWav(left, right, WAV_SAMPLE_RATE));
         }
         made({ kind: 'part', name: part.name, file, at: -lead });

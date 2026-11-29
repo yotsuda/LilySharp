@@ -51,3 +51,15 @@ describe('the link on the exports', () => {
         assert.match(link, /setTimeout\(\(\) => \{ timers\.delete\(key\); changed\.fire\(uri\); \}, LINK_SETTLE_MS\)/);
     });
 });
+
+// The voices alone (docs/daw-link-design.md §1): a DAW's Suonatore plays the parts itself and takes the
+// voices as audio, so renderStems can leave the parts unrendered.
+describe('the stems for a DAW: the voices alone', () => {
+    const stems = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stems.ts'), 'utf8');
+    it('renders no part and needs no sound font with voicesOnly', () => {
+        assert.match(stems, /voicesOnly\?: boolean;/);
+        assert.match(stems, /const soundFont = options\.voicesOnly \? undefined : await wavSoundFont\(deps\.context\);/);
+        assert.match(stems, /const parts = options\.voicesOnly \? \[\] : notesByPart\(sung\.Notes, sung\.Parts\);/);
+    });
+});
+
