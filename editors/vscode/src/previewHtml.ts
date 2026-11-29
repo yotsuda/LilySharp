@@ -3262,7 +3262,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function paintPlayStale(playing) {
             const playBtn = document.getElementById('playBtn');
             playBtn.classList.toggle('stale', playing && scoreUnreadable);
-            playBtn.title = !playing ? 'Play from the A flag (Space while stopped)'
+            playBtn.title = dawPlayerName ? 'Play in ' + dawPlayerName + ' (from the A flag)'
+                : !playing ? 'Play from the A flag (Space while stopped)'
                 : scoreUnreadable ? 'Playing the last version of the text that could be read (the text as it is now cannot be) — press to play again from the A flag'
                 : 'Playing — press to play again from the A flag';
         }
@@ -7427,7 +7428,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     break;
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
-                    { const pb = document.getElementById('playBtn'); if (pb.dataset.title === undefined) pb.dataset.title = pb.title; pb.title = dawPlayerName ? 'Play in ' + dawPlayerName + ' (from the A flag)' : pb.dataset.title; }
+                    paintPlayStale(playingNow());
                     { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = dawPlayerName ? "Playing in " + dawPlayerName + ": its mixer sets what you hear. These faders set the exports (WAV, MP3, MP4) and the score's mix." : ''; }
                     break;
                 case 'highlightPosition':
