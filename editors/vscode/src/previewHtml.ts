@@ -3659,7 +3659,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // — the plugin's sending, Suonatore, Lily#, this page — made the lit notes late (owner's report 2026-11-29).
             // A time not within the last second is not believed (another machine's clock, a word held up).
             const age = typeof message.at === 'number' ? Date.now() - message.at : -1;
-            const now = performance.now() - (age >= 0 && age < 1000 ? age : 0);
+            // …and the DAW computes ahead of what is heard (message.lead, ms: REAPER's anticipative FX, Cubase's ASIO-Guard):
+            // the place is heard that much later (owner's report 2026-11-29: REAPER 0.2 s ahead, the first notes never lit).
+            const lead = typeof message.lead === 'number' && message.lead >= 0 && message.lead < 2000 ? message.lead : 0;
+            const now = performance.now() - (age >= 0 && age < 1000 ? age : 0) + lead;
             const cycle = typeof message.cycleStart === 'number' && typeof message.cycleEnd === 'number' && message.cycleEnd > message.cycleStart ? [message.cycleStart, message.cycleEnd] : null;
             if (!dawFollow) {
                 dawPending = { q: message.q, at: now, qps, cycle };
