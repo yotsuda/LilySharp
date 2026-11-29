@@ -59,4 +59,9 @@ describe('the notes the DAW\'s place lights', () => {
         assert.ok(Math.abs(qOf(beats, 8.571428) - 16) < 1e-5);
         assert.ok(Math.abs(qOf(beats, 8.571428 + 60 / 109) - 17) < 1e-5);
     });
+    it('make Stop live while the DAW that plays the file plays, and Pause stop it', () => {
+        // (owner's report 2026-11-29: REAPER started from Play, Stop stayed grey)
+        assert.match(page, /vscode\.postMessage\(\{ type: 'playState', playing: true \}\);[\s\S]{0,300}if \(dawPlayerName\) setPlayUi\(true\);/);
+        assert.match(page, /getElementById\('pauseBtn'\)\.addEventListener\('click', \(\) => \{[\s\S]{0,200}if \(dawPlayerName && dawFollow\) \{ vscode\.postMessage\(\{ type: 'dawStop' \}\); return; \}/);
+    });
 });

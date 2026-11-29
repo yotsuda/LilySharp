@@ -3705,6 +3705,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // the stop (dawFollowEnd → stopPlayback → setPlayUi(false)) says it ended.
             playStateSaid = true;
             vscode.postMessage({ type: 'playState', playing: true });
+            // A DAW that plays this file for Play (dawPlayerName): Stop is live while it plays, and stops it (owner's report
+            // 2026-11-29: REAPER started from Play and Stop stayed grey). Another DAW is stopped there, not here.
+            if (dawPlayerName) setPlayUi(true);
         }
         function dawFollowEnd() {
             dawPending = null;
@@ -4305,6 +4308,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         });
         // Pause (§1 3): playing, held where it is; paused, on from there. A does not move.
         document.getElementById('pauseBtn').addEventListener('click', () => {
+            // (a DAW playing the file for Play: Pause stops it — the DAW keeps its own place, from which its Play goes on)
+            if (dawPlayerName && dawFollow) { vscode.postMessage({ type: 'dawStop' }); return; }
             if (paused) {
                 const p = paused;
                 paused = null;
