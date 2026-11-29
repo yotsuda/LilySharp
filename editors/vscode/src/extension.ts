@@ -1723,6 +1723,16 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     message.ended === true);
                 return;
             }
+            if (message.type === 'dawFollowTrace') {
+                // What following a DAW did (previewHtml.ts dawTrace), the last time only: for when it goes wrong.
+                if (Array.isArray(message.rows)) {
+                    const file = vscode.Uri.joinPath(context.globalStorageUri, 'logs', 'daw-follow.jsonl');
+                    void vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(context.globalStorageUri, 'logs'))
+                        .then(() => vscode.workspace.fs.writeFile(file, Buffer.from(message.rows.map((r: unknown) => JSON.stringify(r)).join('\n') + '\n', 'utf8')))
+                        .then(undefined, () => undefined);
+                }
+                return;
+            }
             if (message.type === 'playState') {
                 // Not logged: every Play and every stop.
                 if (message.playing) {

@@ -3582,6 +3582,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var dawFollow = null;          // { q, at, qps, beats, timer } while the DAW is followed
         var dawPending = null;         // the place told while the notes are on their way
         var pendingDawFollow = false;  // a playback list asked for, for the DAW's follow
+        // What following the DAW did, for when it goes wrong on the owner's machine (2026-11-29: the lit notes late,
+        // and later in some parts than others): each word told ['p', ms, q, its age in ms, jumped, the clock's q just
+        // before] and each change lit ['l', ms, the clock's seconds, the ticks so far, [[pos, the note's
+        // seconds]…]]. Given to the host when the follow ends (dawFollowTrace), which writes it to a file.
+        var dawTrace = null;
         const DAW_SILENT_MS = 1500, DAW_JUMP_Q = 1, DAW_SLEW_S = 0.5, DAW_RATE_RANGE = 0.25;
         /** The clock told a new place (owner's report 2026-11-29: notes skipped, unlit): a DAW computes ahead
          *  of what is heard, in bursts (REAPER's anticipative processing), so the place it tells leaps forward
@@ -3646,7 +3651,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 }
                 return;
             }
+            const before = dawQNow();
             const next = dawRetime(dawFollow, message.q, qps, now);
+            if (dawTrace && dawTrace.length < 20000) dawTrace.push(['p', Math.round(performance.now()), message.q, Math.round(age), next.jumped ? 1 : 0, Math.round(before * 1000) / 1000]);
             dawFollow.q = next.q; dawFollow.at = next.at; dawFollow.qps = next.qps; dawFollow.cycle = cycle; dawFollow.told = message.q;
             clearTimeout(dawFollow.timer);
             dawFollow.timer = setTimeout(dawFollowEnd, DAW_SILENT_MS);
@@ -3666,6 +3673,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             dawPending = null;
             if (!p) return;
             stopPlayback();
+            dawTrace = [['start', Math.round(performance.now()), p.q, Math.round(performance.now() - p.at)]];
             dawFollow = { q: p.q, at: p.at, qps: p.qps, cycle: p.cycle || null, told: p.q, beats, timer: setTimeout(dawFollowEnd, DAW_SILENT_MS) };
             followAlong(dawNotes(), 0, dawClock);
             // The DAW is in front while it plays and VS Code behind it, where the browser runs this page's
@@ -3680,6 +3688,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!dawFollow) return;
             clearTimeout(dawFollow.timer);
             dawFollow = null;
+            if (dawTrace) { vscode.postMessage({ type: 'dawFollowTrace', rows: dawTrace }); dawTrace = null; }
             if (playClock === null) stopPlayback();
         }
 
@@ -3783,6 +3792,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 if (!r.changed) return;
                 clearHighlights();
                 const painted = highlightPositions(r.sounding);
+                if (dawTrace && dawFollow && dawTrace.length < 20000) dawTrace.push(['l', Math.round(now), Math.round(playedTo * 1000) / 1000, tickWatch.ticks, r.sounding.map(x => [x.pos, Math.round(x.t * 1000) / 1000])]);
                 if (r.sounding.length > 0) {
                     lastHighlightPos = r.sounding[0].pos;
                 }
