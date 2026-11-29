@@ -64,4 +64,9 @@ describe('the notes the DAW\'s place lights', () => {
         assert.match(page, /vscode\.postMessage\(\{ type: 'playState', playing: true \}\);[\s\S]{0,300}if \(dawPlayerName\) setPlayUi\(true\);/);
         assert.match(page, /getElementById\('pauseBtn'\)\.addEventListener\('click', \(\) => \{[\s\S]{0,200}if \(dawPlayerName && dawFollow\) \{ vscode\.postMessage\(\{ type: 'dawStop' \}\); return; \}/);
     });
+    it('say in the mixer, while a DAW plays the file for Play, that its mixer sets what is heard', () => {
+        // (owner's decision 2026-11-29: the faders kept — they set the exports and the score's mix — and said so)
+        assert.match(page, /<div id="dawMixNote" class="mnote" hidden><\/div>/);
+        assert.match(page, /note\.hidden = !dawPlayerName; note\.textContent = dawPlayerName \? "Playing in " \+ dawPlayerName \+ ": its mixer sets what you hear\. These faders set the exports \(WAV, MP3, MP4\) and the score's mix\."/);
+    });
 });

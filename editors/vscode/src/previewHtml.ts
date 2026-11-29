@@ -726,6 +726,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          All, the fader — usable folded. -->
     <div id="practicePanel" class="range-panel practice-panel mixer-panel" hidden>
         <button type="button" id="practiceClose" class="panel-close" title="Close" aria-label="Close">×</button>
+        <!-- A DAW plays the file for Play (dawPlayer): what is heard is its mixer's; these faders still set the exports and
+             the file's mix (owner's decision 2026-11-29: the faders kept, said so). -->
+        <div id="dawMixNote" class="mnote" hidden></div>
         <!-- Tempo: one line, never folded (owner's decision 2026-11-19: folded, the line showed all of it). -->
         <div class="mgroup">
             <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="150" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="clickBtn" class="toggle" aria-pressed="false" title="A click on every beat, the bar's first louder">Metronome</button><button type="button" id="countInBtn" class="toggle" aria-pressed="false" title="One bar of clicks before the music starts">Count-in</button></div>
@@ -7360,6 +7363,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
                     { const pb = document.getElementById('playBtn'); if (pb.dataset.title === undefined) pb.dataset.title = pb.title; pb.title = dawPlayerName ? 'Play in ' + dawPlayerName + ' (from the A flag)' : pb.dataset.title; }
+                    { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = dawPlayerName ? "Playing in " + dawPlayerName + ": its mixer sets what you hear. These faders set the exports (WAV, MP3, MP4) and the score's mix." : ''; }
                     break;
                 case 'highlightPosition':
                     editorCaret = { pos: message.position, tokenStart: message.tokenStart, caret: message.caret };
