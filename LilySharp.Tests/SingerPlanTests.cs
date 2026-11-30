@@ -238,6 +238,37 @@ public class SingerPlanTests
         }
     }
 
+    /// <summary><c>cantoria sing --json</c>'s one line (Cantoria's reply to Lily#'s request 3,
+    /// 2026-12-01): sung, its <c>said</c>; not, its <c>problem</c>; a failure that wrote no answer,
+    /// a problem of no kind.</summary>
+    [Fact]
+    public void Sing_ReadsTheProgramsAnswer_AsData()
+    {
+        string dir = Directory.CreateTempSubdirectory("lilysharp-sing-").FullName;
+        try
+        {
+            var sung = new CantoriaProgram(FakeCantoria(dir,
+                """{"wav":"v.wav","said":[{"kind":"not-in-dictionary","notes":[4,9],"message":"x does not sing …"},{"kind":"unknown-setting","name":"t","message":"y"}]}""", 0));
+            Assert.Null(sung.Sing("score.json", "v.wav"));
+            Assert.Equal(["not-in-dictionary", "unknown-setting"], sung.Said.Select(s => s.Kind));
+            Assert.Equal([4, 9], sung.Said[0].Notes);
+
+            var failed = new CantoriaProgram(FakeCantoria(dir,
+                """{"error":"e","problem":{"kind":"no-sound","notes":[12],"phoneme":"yeo","written":"pp yeo","message":"e"}}""", 1));
+            var why = failed.Sing("score.json", "v.wav")!;
+            Assert.Equal(("no-sound", "yeo", "pp yeo"), (why.Kind, why.Phoneme, why.Written));
+            Assert.Empty(failed.Said);
+
+            var silent = new CantoriaProgram(FakeCantoria(dir, "", 1)).Sing("score.json", "v.wav")!;
+            Assert.Equal("", silent.Kind);
+            Assert.EndsWith(" exited with code 1", silent.Message);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     [Fact]
     public void AProgramThatFails_OrNoProgramAtAll_IsOneSentence()
     {

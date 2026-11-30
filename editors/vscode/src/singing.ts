@@ -30,7 +30,7 @@ import { PracticeState, VOICE_LEAD_S, voiceEntries } from './webview/playbackCor
 import { CantoriaExtensionBackend, RenderedVoice, VoiceRenderer } from './singer';
 import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerGoesOnToSings, singerLineOf, singerSettingSlot, singMarkSlot, singersWritten, singParameterDetail, singProblems, SingSettingDto, SingParameter, SingProgress, CANTORIA_EXTENSION_ID, PREPARE_IDLE_MS, EngineWatch, prepareAllowanceMs, PrepareMode, PrepareQueue, StageClock, SungVoiceDto, sungKey, VOICE_RENDER_FIRST_RATE, VoiceSampleQueue, byVoiceId, cantoriaApiOf, fitsGender, learnRenderRate, prepareModeOf, afterSingerWord, voiceMenuKey, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, VoiceGuide, singerLanguageColumn, singerValueAt, singsLanguage, stepVoice, sungSeconds, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger, unsingableGuide, unsingableReason } from './singerCore';
 import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
-import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, vocoderMissing, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
+import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
 import { TimeWarp, timeWarp, warpKey } from './recordingCore';
 
 export interface SingingDeps {
@@ -414,7 +414,8 @@ function samples(): VoiceSampleQueue {
             outputChannel.appendLine(`singer: the sample of ${id} was not sung: ${String(e)}`);
             // A DiffSinger voice taken from the list that has no vocoder: said with the way to one,
             // once a session for each such voice (owner's request 2026-11-18).
-            if (vocoderMissing(e)) { offerVoiceSetup(noVocoderGuide(String(e), parseVoiceSampleKey(id).id)); }
+            const problem = engineProblem(e);
+            if (problem.kind === 'no-vocoder') { offerVoiceSetup(noVocoderGuide(problem.message, parseVoiceSampleKey(id).id)); }
         });
 }
 

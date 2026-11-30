@@ -453,7 +453,7 @@ public static class ScoreExport
             string? place = voice.WarningAt is { } at ? Audio.SingerFailure.PlaceOf(tree.GetRoot(), tree.Text, at) : null;
             foreach (var w in voice.Warnings)
                 warnings.Add($"{voice.Part}: {Audio.SingerFailure.WithPlace(w, place)}");
-            var (sound, error) = (default(Audio.MonoAudio), default(string));
+            var (sound, error) = (default(Audio.MonoAudio), default(Audio.EngineSaid));
             Audio.SingingEngine sangBy = singer;
             string name = singer.Name;
             if (plan?.Of(voice) is { } planned)
@@ -482,7 +482,7 @@ public static class ScoreExport
                     sangBy = singer.WithVoice(named);
                     (sound, error) = sangBy.Sing(voice, Audio.WavRenderer.DefaultSampleRate);
                     if (sound == null)
-                        warnings.Add($"{voice.Part}: the singer \"{named}\" could not sing ({error}); singing with the default voice");
+                        warnings.Add($"{voice.Part}: the singer \"{named}\" could not sing ({error?.Message}); singing with the default voice");
                 }
                 else if (voice.Singer is { } role)
                     warnings.Add($"{voice.Part}: the singer \"{role}\" is a role, which the command line does not cast; singing with the default voice");
@@ -502,16 +502,17 @@ public static class ScoreExport
                 // A syllable the voice has no sound for is the place to look, before the first one that is not kana.
                 if (Audio.SingerFailure.UnsungAt(error, voice) is { } noSoundAt)
                     place = Audio.SingerFailure.PlaceOf(tree.GetRoot(), tree.Text, noSoundAt) ?? place;
-                warnings.Add(Audio.SingerFailure.Sentence(who, error, place));
+                warnings.Add(Audio.SingerFailure.Sentence(who, error, place, voice));
                 continue;
             }
-            // A voice that sang, and left notes silent (a syllable its dictionary has no entry
-            // for): what the engine said of them, with where the first one stands.
-            foreach (string said in sangBy.Said)
+            // A voice that sang, and had something to say of the score (a syllable its dictionary
+            // has no entry for, left silent; a setting it does not take): each, with where the
+            // first note it is about stands.
+            foreach (var said in sangBy.Said)
             {
-                string? silentPlace = Audio.SingerFailure.SilentAt(said, voice) is [int first, ..]
+                string? saidPlace = Audio.SingerFailure.FirstAt(said, voice) is { } first
                     ? Audio.SingerFailure.PlaceOf(tree.GetRoot(), tree.Text, first) : null;
-                warnings.Add($"{voice.Key ?? voice.Part}: {Audio.SingerFailure.WithPlace(said, silentPlace)}");
+                warnings.Add($"{voice.Key ?? voice.Part}: {Audio.SingerFailure.WithPlace(said.Message, saidPlace)}");
             }
             sang.Add((voice, sound, name));
         }

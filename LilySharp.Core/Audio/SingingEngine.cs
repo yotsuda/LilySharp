@@ -28,6 +28,31 @@ using LilySharp.Core.Midi;
 namespace LilySharp.Core.Audio;
 
 /// <summary>
+/// One thing a singing engine says of a score, as data (Cantoria's <c>said</c> and <c>problem</c>,
+/// its docs/design.md §4.1; Lily#'s request 3, 2026-11-30): its <see cref="Kind"/> (a name that
+/// never changes; empty for a failure that came with no kind, a program that could not be run),
+/// the <see cref="Notes"/> it is about by their place in the score sent — the voice's notes, one
+/// for one (<see cref="SungScoreJson"/>) — the fields Lily# reads, and the sentence.
+/// </summary>
+public sealed record EngineSaid(string Kind, IReadOnlyList<int> Notes, string Message, string? Phoneme = null, string? Written = null)
+{
+    /// <summary>A failure of no kind: only its sentence.</summary>
+    public static EngineSaid Of(string message) => new("", [], message);
+
+    /// <summary>The object <paramref name="e"/> as Cantoria writes it, or null where it is not one.</summary>
+    public static EngineSaid? Read(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("kind", out var kind) || kind.ValueKind != JsonValueKind.String)
+            return null;
+        string? Text(string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var notes = e.TryGetProperty("notes", out var n) && n.ValueKind == JsonValueKind.Array
+            ? n.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Number && x.TryGetInt32(out _)).Select(x => x.GetInt32()).ToList()
+            : [];
+        return new(kind.GetString()!, notes, Text("message") ?? "", Text("phoneme"), Text("written"));
+    }
+}
+
+/// <summary>
 /// What sings a part's words for <c>lysc wav --singer</c>: a program given a sung score (a
 /// JSON file, docs/singing-design.md §3) that writes a WAV whose first sample is the score's
 /// zero. <see cref="CantoriaProgram"/> is the one shipped; a test stands another in. Nothing
@@ -41,18 +66,18 @@ public abstract class SingingEngine
 
     /// <summary>
     /// Sings the score written at <paramref name="scoreJsonPath"/> into <paramref name="outputWavPath"/>.
-    /// Answers null when the WAV is there, else one sentence saying why not — the export then
-    /// leaves the instrument in the voice's place and says so in its warnings.
+    /// Answers null when the WAV is there, else why not (<see cref="EngineSaid"/>) — the export
+    /// then leaves the instrument in the voice's place and says so in its warnings.
     /// </summary>
-    public abstract string? Sing(string scoreJsonPath, string outputWavPath);
+    public abstract EngineSaid? Sing(string scoreJsonPath, string outputWavPath);
 
     /// <summary>
-    /// What the engine had to say of the score it last SANG: the sentences about notes it left
-    /// silent (<see cref="SingerFailure.SilentPattern"/> — a syllable its voice's dictionary has
-    /// no entry for; owner's report 2026-11-19, Moon-on-the-River.lys: 岸 under diffsinger/TIGER
-    /// was a silent note and nothing said so). Empty for an engine that says nothing.
+    /// What the engine had to say of the score it last SANG: a syllable its voice's dictionary has
+    /// no entry for, left silent (owner's report 2026-11-19, Moon-on-the-River.lys: 岸 under
+    /// diffsinger/TIGER was a silent note and nothing said so), a setting it does not take. Empty
+    /// for an engine that says nothing.
     /// </summary>
-    public IReadOnlyList<string> Said { get; protected set; } = [];
+    public IReadOnlyList<EngineSaid> Said { get; protected set; } = [];
 
     /// <summary>This engine singing in the voice <paramref name="voice"/> (<c>engine/name</c>), for a
     /// part the file names a singer of; an engine with one voice is itself.</summary>
@@ -71,9 +96,9 @@ public abstract class SingingEngine
     /// Sings <paramref name="voice"/> and reads the sound back: the score written as Cantoria's
     /// JSON (<see cref="SungScoreJson"/>) under a folder of its own in the temp directory, the
     /// engine run, the WAV decoded (<see cref="WavReader"/>) and the folder removed. An engine
-    /// that fails answers its sentence in <c>Error</c> and no sound.
+    /// that fails answers why in <c>Error</c> and no sound.
     /// </summary>
-    public (MonoAudio? Sound, string? Error) Sing(SungVoice voice, int sampleRate)
+    public (MonoAudio? Sound, EngineSaid? Error) Sing(SungVoice voice, int sampleRate)
     {
         string dir = Path.Combine(Path.GetTempPath(), "lilysharp-sing", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -82,26 +107,26 @@ public abstract class SingingEngine
             string json = Path.Combine(dir, "score.json");
             string wav = Path.Combine(dir, "voice.wav");
             File.WriteAllText(json, SungScoreJson.Write(voice, sampleRate), new UTF8Encoding(false));
-            string? error;
+            EngineSaid? error;
             try
             {
                 error = Sing(json, wav);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
-                return (null, e.Message);
+                return (null, EngineSaid.Of(e.Message));
             }
             if (error != null)
                 return (null, error);
             if (!File.Exists(wav))
-                return (null, $"{Name} wrote no WAV");
+                return (null, EngineSaid.Of($"{Name} wrote no WAV"));
             try
             {
                 return (WavReader.Read(File.ReadAllBytes(wav)), null);
             }
             catch (InvalidDataException e)
             {
-                return (null, $"{Name}'s WAV could not be read: {e.Message}");
+                return (null, EngineSaid.Of($"{Name}'s WAV could not be read: {e.Message}"));
             }
         }
         finally
@@ -113,7 +138,7 @@ public abstract class SingingEngine
 
 /// <summary>
 /// The <c>cantoria</c> command line (<c>C:\MyProj\cantoria</c>; Apache-2.0, the owner's, never
-/// linked): <c>cantoria sing score.json -o voice.wav [--voice engine/name]</c>. Where its
+/// linked): <c>cantoria sing score.json -o voice.wav [--voice engine/name] --json</c>. Where its
 /// engines and voices are is its own configuration (its environment, its
 /// <c>cantoria.json</c>), as the Cantoria extension's settings are for the preview; the
 /// user names the voice here as <c>engine/name</c> (<c>neutrino/MERROW</c>,
@@ -152,21 +177,44 @@ public sealed class CantoriaProgram : SingingEngine
         return null;
     }
 
-    public override string? Sing(string scoreJsonPath, string outputWavPath)
+    /// <summary>
+    /// <c>cantoria sing … --json</c>: its answer is one line of JSON on stdout, as <c>serve</c>'s —
+    /// sung, <c>said</c> (absent when it has nothing to say); not, <c>problem</c> (Cantoria's reply
+    /// to Lily#'s request 3, 2026-12-01). What it says is read off that data, never its stderr's
+    /// wording; a failure that wrote no answer (a program that died) is its last stderr line.
+    /// </summary>
+    public override EngineSaid? Sing(string scoreJsonPath, string outputWavPath)
     {
         string[] arguments = Voice != null
-            ? ["sing", scoreJsonPath, "-o", outputWavPath, "--voice", Voice]
-            : ["sing", scoreJsonPath, "-o", outputWavPath];
-        var (exit, _, err) = Run(arguments);
-        // Its lines are "cantoria: …": the ones about silent notes are kept, without the program's name.
-        Said = exit == 0
-            ? [.. err.Split('\n').Select(l => l.Trim()).Where(l => Regex.IsMatch(l, SingerFailure.SilentPattern, RegexOptions.CultureInvariant))
-                .Select(l => Regex.Replace(l, @"^cantoria:\s*", "", RegexOptions.CultureInvariant))]
+            ? ["sing", scoreJsonPath, "-o", outputWavPath, "--voice", Voice, "--json"]
+            : ["sing", scoreJsonPath, "-o", outputWavPath, "--json"];
+        var (exit, output, err) = Run(arguments);
+        var answer = Answer(output);
+        Said = exit == 0 && answer is { } sung && sung.TryGetProperty("said", out var said) && said.ValueKind == JsonValueKind.Array
+            ? [.. said.EnumerateArray().Select(EngineSaid.Read).OfType<EngineSaid>()]
             : [];
         if (exit == 0)
             return null;
-        // Its last line is the sentence ("cantoria: …"); a silent failure gets the exit code.
-        return LastLine(err) ?? $"{Path.GetFileName(Program)} exited with code {exit}";
+        if (answer is { } failed && failed.TryGetProperty("problem", out var problem) && EngineSaid.Read(problem) is { } why)
+            return why;
+        return EngineSaid.Of(LastLine(err) ?? $"{Path.GetFileName(Program)} exited with code {exit}");
+    }
+
+    /// <summary>The last line of <paramref name="output"/> that is a JSON object, or null.</summary>
+    private static JsonElement? Answer(string output)
+    {
+        foreach (var line in output.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith('{')).Reverse())
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                return doc.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        return null;
     }
 
     /// <summary>

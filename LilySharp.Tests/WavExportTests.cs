@@ -183,7 +183,7 @@ public sealed class WavExportTests : IDisposable
     [Fact]
     public void AVoiceTheEngineCannotSing_LeavesTheInstrument_AndIsSaid()
     {
-        var singer = new FakeSinger { Error = "no voice installed" };
+        var singer = new FakeSinger { Error = new("failed", [], "no voice installed") };
         var (bytes, result) = Export(SungBook(), singer);
 
         Assert.True(Peak(bytes, 0.0, 1.0) > 1000, "the instrument stands in");
@@ -196,7 +196,7 @@ public sealed class WavExportTests : IDisposable
     public void AnEngineMessageLilySharpKnows_IsSaidInPlainWords_WithWhereToLook()
     {
         // The owner's alto: NEUTRINO's "Failed to load phrase data", and a syllable that is not kana.
-        var singer = new FakeSinger { Error = "Failed to load phrase data" };
+        var singer = new FakeSinger { Error = new("phrase-failed", [], "Failed to load phrase data") };
         string book = SungBook().Replace("か き く け", "か Wheee く け");
         var (_, result) = Export(book, singer);
 
@@ -212,7 +212,7 @@ public sealed class WavExportTests : IDisposable
         // Session 1375 (Cantoria's request 1): the file wrote the syllable's phonemes and the voice
         // has no "ax" - other words are not the remedy, its own symbols are. Cantoria's own words.
         string said = "diffsinger/V has no sound for \"く\" (note 2 at 1.1 s): its phonemes are written \"k ax\", and its duration model has no phoneme \"ax\" (C:\\v\\dsdur\\phonemes.json)";
-        var (_, result) = Export(SungBook(), new FakeSinger { Error = said });
+        var (_, result) = Export(SungBook(), new FakeSinger { Error = new("no-sound", [2], said, Phoneme: "ax", Written: "k ax") });
 
         Assert.Contains(result.Warnings, w => w.StartsWith("melody (singer sings verse on melody, line 5) is not sung: the phonemes written on the syllable \"く\" are not all the voice's own: it has no \"ax\" - write its own symbols in the [/…/] there, or give the singer line another voice. Its instrument plays instead. Look first at line 4 (section A, bar 1). The engine said: diffsinger/V has no sound for", StringComparison.Ordinal));
     }
@@ -223,7 +223,7 @@ public sealed class WavExportTests : IDisposable
         // Owner's report 2026-11-19 (Moon-on-the-River.lys): the engine named a phoneme and a file
         // of the voice. Cantoria now names the syllable and its note (DiffSingerSinger.NoSoundFor).
         string said = "diffsinger/V has no sound for \"く\" (note 2 at 1.1 s): its dictionary spells it \"k u\", and its pitch model has no phoneme \"u\" (C:\\v\\dspitch\\phonemes.txt). Write other words there, or take another voice";
-        var (_, result) = Export(SungBook(), new FakeSinger { Error = said });
+        var (_, result) = Export(SungBook(), new FakeSinger { Error = new("no-sound", [2], said, Phoneme: "u") });
 
         Assert.Contains(result.Warnings, w => w.StartsWith("melody (singer sings verse on melody, line 5) is not sung: the voice has no sound for the syllable \"く\" (its models were not taught a phoneme the syllable needs): write other words there, or give the singer line another voice. Its instrument plays instead. Look first at line 4 (section A, bar 1). The engine said: diffsinger/V has no sound for", StringComparison.Ordinal));
     }
@@ -235,20 +235,20 @@ public sealed class WavExportTests : IDisposable
         // a silent note in a voice that sang, and nothing said so. Cantoria says it with the voice
         // (DiffSingerSinger.NotInDictionary), and the export passes it on with where the note stands.
         string said = "fake/voice does not sing \"く\" (note 2 at 1.3 s): the syllable is not in its dictionary (dsdict-zh.yaml), and its note is silent. Write other words there, or take another voice";
-        var (_, result) = Export(SungBook(), new FakeSinger { Says = [said] });
+        var (_, result) = Export(SungBook(), new FakeSinger { Says = [new("not-in-dictionary", [2], said)] });
 
         Assert.Contains($"melody: {said} — the first at line 4 (section A, bar 1)", result.Warnings);
         Assert.Contains(result.Notes, n => n.StartsWith("Voice:", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void TheNotesLeftSilent_AreTheVoicesOwn_EachOne()
+    public void TheFirstNoteOfAThingSaid_IsTheVoicesOwn_OrNone()
     {
         var voice = new LilySharp.Core.Midi.SungVoice("m", "zh",
             [new(0, 1, 60, "岸", false, false, 10), new(1, 1, 62, "边", false, false, 14), new(2, 1, 64, "村", false, false, 18)], []);
-        Assert.Equal([10, 18], SingerFailure.SilentAt("diffsinger/V does not sing \"岸\" (note 0 at 0.3 s), \"村\" (note 2 at 2.3 s), \"岸\" (note 9 at 9 s), \"岸\" (note 1 at 1.3 s): these syllables …", voice));
-        Assert.Empty(SingerFailure.SilentAt("diffsinger/V has no sound for \"岸\" (note 0 at 0.3 s): …", voice));
-        Assert.Empty(SingerFailure.SilentAt(null, voice));
+        Assert.Equal(18, SingerFailure.FirstAt(new("not-in-dictionary", [2, 0], "…"), voice));
+        Assert.Null(SingerFailure.FirstAt(new("not-in-dictionary", [9], "…"), voice));
+        Assert.Null(SingerFailure.FirstAt(new("unknown-setting", [], "…"), voice));
     }
 
     [Fact]
@@ -256,10 +256,21 @@ public sealed class WavExportTests : IDisposable
     {
         var voice = new LilySharp.Core.Midi.SungVoice("m", "zh",
             [new(0, 1, 60, "我", false, false, 10), new(1, 1, 62, null, true, false, 14), new(2, 1, 64, "思", false, false, 18)], []);
-        Assert.Equal(18, SingerFailure.UnsungAt("diffsinger/V has no sound for \"思\" (note 2 at 2 s): …", voice));
-        Assert.Null(SingerFailure.UnsungAt("diffsinger/V has no sound for \"思\" (note 0 at 0 s): …", voice));   // another syllable there: other notes were sent
-        Assert.Null(SingerFailure.UnsungAt("diffsinger/V has no sound for \"思\" (note 7 at 9 s): …", voice));
-        Assert.Null(SingerFailure.UnsungAt("Failed to load phrase data", voice));
+        Assert.Equal(18, SingerFailure.UnsungAt(new("no-sound", [2], "…"), voice));
+        Assert.Null(SingerFailure.UnsungAt(new("no-sound", [7], "…"), voice));
+        Assert.Null(SingerFailure.UnsungAt(new("phrase-failed", [2], "Failed to load phrase data"), voice));
+        Assert.Null(SingerFailure.UnsungAt(null, voice));
+    }
+
+    [Fact]
+    public void WhatCantoriaWrites_IsRead()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""{"kind":"no-sound","notes":[12,3],"phoneme":"yeo","written":"pp yeo ng","message":"m"}""");
+        var said = EngineSaid.Read(doc.RootElement)!;
+        Assert.Equal(("no-sound", "m", "yeo", "pp yeo ng"), (said.Kind, said.Message, said.Phoneme, said.Written));
+        Assert.Equal([12, 3], said.Notes);
+        using var none = System.Text.Json.JsonDocument.Parse("""{"message":"no kind"}""");
+        Assert.Null(EngineSaid.Read(none.RootElement));
     }
 
     [Theory]
@@ -276,14 +287,13 @@ public sealed class WavExportTests : IDisposable
     }
 
     [Fact]
-    public void AnEngineMessageLilySharpDoesNotKnow_IsShownAsItIs()
+    public void AKindLilySharpHasNoWordsFor_IsShownAsTheEngineSaidIt()
     {
-        Assert.Null(SingerFailure.Cause("the acoustic model wants energy"));
+        Assert.Null(SingerFailure.Cause(new("failed", [], "the acoustic model wants energy")));
         Assert.Equal("alt is not sung; its instrument plays instead. The engine said: the acoustic model wants energy",
-            SingerFailure.Sentence("alt", " the acoustic model wants energy\n"));
-        Assert.Equal("the engine took too long and was given up", SingerFailure.Cause("neutrino_client.exe did not finish within 600 s"));
-        Assert.Equal("the engine's program did not start", SingerFailure.Cause("neutrino_server.exe did not become ready within 60 s"));
-        Assert.Equal("the engine is not running", SingerFailure.Cause("VOICEVOX did not answer at http://127.0.0.1:50021/: is it running? (refused)"));
+            SingerFailure.Sentence("alt", EngineSaid.Of(" the acoustic model wants energy\n")));
+        Assert.Equal("the engine took too long and was given up", SingerFailure.Cause(new("engine-timeout", [], "neutrino_client.exe did not finish within 600 s")));
+        Assert.Equal("the engine's program did not start", SingerFailure.Cause(new("engine-not-started", [], "VOICEVOX is not answering at http://127.0.0.1:50021/")));
     }
 
     // ---- Who sings is asked first (Audio.SingerPlan, owner's decisions 2026-11-13) ----
@@ -424,9 +434,9 @@ internal sealed class FakeSinger : SingingEngine
     public float Amplitude { get; init; } = 0.5f;
     /// <summary>Seconds of sound before the beat (the first syllable's consonant), within the lead.</summary>
     public double Consonant { get; init; }
-    public string? Error { get; init; }
+    public EngineSaid? Error { get; init; }
     /// <summary>What it says of the score it sang (<see cref="SingingEngine.Said"/>): the notes it left silent.</summary>
-    public string[] Says { init => Said = value; }
+    public EngineSaid[] Says { init => Said = value; }
     public string? ScoreJson { get; private set; }
     /// <summary>What it answers when asked who would sing (<c>cantoria plan --json</c>'s text);
     /// null: an engine with no plan.</summary>
@@ -450,7 +460,7 @@ internal sealed class FakeSinger : SingingEngine
         return this;
     }
 
-    public override string? Sing(string scoreJsonPath, string outputWavPath)
+    public override EngineSaid? Sing(string scoreJsonPath, string outputWavPath)
     {
         ScoreJson = File.ReadAllText(scoreJsonPath);
         if (Error != null)

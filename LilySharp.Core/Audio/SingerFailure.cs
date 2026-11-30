@@ -31,106 +31,65 @@ namespace LilySharp.Core.Audio;
 /// own message, as it gave it, at the end. LILYSHARP-OWN.
 /// </summary>
 /// <remarks>
-/// The editor says the same causes (<c>editors/vscode/src/singerCore.ts</c>,
-/// <c>singerFailureCause</c>), but reads them off Cantoria's data (its <c>said</c> and
-/// <c>problem</c>, by kind). This class still reads <c>cantoria sing</c>'s sentences: the command
-/// line gives no data yet (docs/singing-design.md, "What the engine says, as data"). When it
-/// does, the patterns here go and the causes are chosen by kind, as there.
+/// Read off Cantoria's data, never its wording (<see cref="EngineSaid"/>; <c>cantoria sing
+/// --json</c>; docs/singing-design.md, "What the engine says, as data"). The editor says the same
+/// causes (<c>editors/vscode/src/singerCore.ts</c>, <c>singerFailureCause</c>).
 /// </remarks>
 public static class SingerFailure
 {
     /// <summary>
-    /// The messages Lily# can put a plain cause to. Kept small: a message that is not here is
-    /// shown as the engine said it. Each is a text the engine was SEEN or READ to give
-    /// (Cantoria's <c>NeutrinoSinger</c>, <c>VoicevoxSinger</c>; NEUTRINO's own "Failed to load
-    /// phrase data", which it answered to a phrase that began on a note with no syllable).
+    /// The plain cause of <paramref name="problem"/> by its kind, or null for a kind Lily# has no
+    /// words of its own for (its sentence is then shown as the engine said it). A syllable the
+    /// voice has no sound for (owner's report 2026-11-19, Moon-on-the-River.lys) is named by the
+    /// voice's own note; its phonemes written by the file (<c>병[/pp.yeo/]</c>, session 1375) have
+    /// another remedy than other words. The editor's <c>singerFailureCause</c> says the same.
     /// </summary>
-    private static readonly (string Pattern, string Cause)[] Causes =
-    [
-        ("Failed to load phrase data",
-            "NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)"),
-        (@"did not start|did not become ready|before it was ready",
-            "the engine's program did not start"),
-        (@"did not finish within|gave no answer in",
-            "the engine took too long and was given up"),
-        ("did not answer at",
-            "the engine is not running"),
-        // Cantoria's DiffSingerSinger.NoSoundFor (owner's report 2026-11-19, Moon-on-the-River.lys:
-        // TIGER's dictionary spells 思 "s iz" and its pitch model has no "iz" - the warning named a
-        // phoneme and a file of the voice, and no word of the song). $1 is the syllable.
-        // FIRST the syllable whose phonemes the file wrote (`병[/pp.yeo/]`, session 1375): the
-        // voice lacks a symbol the writer chose, and other words are not the remedy. $2 is the symbol.
-        ("has no sound for \"([^\"]+)\" \\(note \\d+[^)]*\\): its phonemes are written \"[^\"]*\", and .*?has no phoneme \"([^\"]+)\"",
-            "the phonemes written on the syllable \"$1\" are not all the voice's own: it has no \"$2\" - write its own symbols in the [/…/] there, or give the singer line another voice"),
-        (UnsungPattern,
-            "the voice has no sound for the syllable \"$1\" (its models were not taught a phoneme the syllable needs): write other words there, or give the singer line another voice"),
-    ];
-
-    /// <summary>What Cantoria says of a syllable a voice has no sound for: the syllable, and its
-    /// note among the voice's notes, from 0.</summary>
-    private const string UnsungPattern = "has no sound for \"([^\"]+)\" \\(note (\\d+)";
-
-    /// <summary>The plain cause of <paramref name="engineMessage"/>, or null for a message Lily# does not know.
-    /// A <c>$1</c> in a cause is what its pattern caught (the syllable), a <c>$2</c> its second catch.</summary>
-    public static string? Cause(string? engineMessage)
+    public static string? Cause(EngineSaid? problem, Midi.SungVoice? voice = null)
     {
-        if (string.IsNullOrWhiteSpace(engineMessage))
-            return null;
-        foreach (var (pattern, cause) in Causes)
-            if (Regex.Match(engineMessage, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m)
-                return cause.Replace("$1", m.Groups[1].Value, StringComparison.Ordinal).Replace("$2", m.Groups[2].Value, StringComparison.Ordinal);
-        return null;
+        switch (problem?.Kind)
+        {
+            case "phrase-failed":
+                return "NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)";
+            case "engine-not-started":
+                return "the engine's program did not start";
+            case "engine-timeout":
+                return "the engine took too long and was given up";
+            case "no-sound":
+                string syllable = voice != null && NoteOf(problem.Notes, voice) is { } n && voice.Notes[n].Lyric is { } l
+                    ? $"the syllable \"{l}\"" : "a syllable";
+                return problem.Written != null && problem.Phoneme != null
+                    ? $"the phonemes written on {syllable} are not all the voice's own: it has no \"{problem.Phoneme}\" - write its own symbols in the [/…/] there, or give the singer line another voice"
+                    : $"the voice has no sound for {syllable} (its models were not taught a phoneme the syllable needs): write other words there, or give the singer line another voice";
+            default:
+                return null;
+        }
     }
 
-    /// <summary>
-    /// The source offset of the note under the syllable the engine says the voice has no sound
-    /// for (<see cref="UnsungPattern"/>), or null: for another message, for a note the voice does
-    /// not have, and where that note's syllable is not the one named (the engine was sent other
-    /// notes than these).
-    /// </summary>
-    public static int? UnsungAt(string? engineMessage, Midi.SungVoice voice)
-    {
-        if (engineMessage == null
-            || Regex.Match(engineMessage, UnsungPattern, RegexOptions.CultureInvariant) is not { Success: true } m
-            || !int.TryParse(m.Groups[2].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int note)
-            || note >= voice.Notes.Count
-            || voice.Notes[note].Lyric != m.Groups[1].Value)
-            return null;
-        return voice.Notes[note].SourcePos;
-    }
+    /// <summary>The first of <paramref name="notes"/> (places in the score sent: the voice's own
+    /// notes, one for one) that is the voice's, or null.</summary>
+    private static int? NoteOf(IReadOnlyList<int> notes, Midi.SungVoice voice)
+        => notes.Count > 0 && notes[0] >= 0 && notes[0] < voice.Notes.Count ? notes[0] : null;
 
-    /// <summary>What Cantoria says, with a voice it SANG, of the syllables its dictionary has no
-    /// entry for and it left silent (its <c>DiffSingerSinger.NotInDictionary</c>): `… does not sing
-    /// "岸" (note 46 at 57.25 s), …`. The editor's <c>silentSyllables</c> reads the same words.</summary>
-    public const string SilentPattern = " does not sing \"";
+    /// <summary>The source offset of the note under the syllable the voice has no sound for
+    /// (<c>no-sound</c>), or null: another kind, or a note the voice does not have.</summary>
+    public static int? UnsungAt(EngineSaid? problem, Midi.SungVoice voice)
+        => problem?.Kind == "no-sound" && NoteOf(problem.Notes, voice) is { } n ? voice.Notes[n].SourcePos : null;
 
-    /// <summary>
-    /// The source offsets of the notes <paramref name="said"/> says the voice left silent, in its
-    /// order; a note the voice does not have, or whose syllable is another, is left out. Empty
-    /// for any other sentence.
-    /// </summary>
-    public static IReadOnlyList<int> SilentAt(string? said, Midi.SungVoice voice)
-    {
-        var found = new List<int>();
-        if (said == null || !said.Contains(SilentPattern, StringComparison.Ordinal))
-            return found;
-        foreach (Match m in Regex.Matches(said, "\"([^\"]+)\" \\(note (\\d+) at", RegexOptions.CultureInvariant))
-            if (int.TryParse(m.Groups[2].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int note)
-                && note < voice.Notes.Count && voice.Notes[note].Lyric == m.Groups[1].Value)
-                found.Add(voice.Notes[note].SourcePos);
-        return found;
-    }
+    /// <summary>The source offset of the first note a thing said is about (a syllable left silent,
+    /// a setting out of range there), or null where it is about no note of the voice.</summary>
+    public static int? FirstAt(EngineSaid said, Midi.SungVoice voice)
+        => NoteOf(said.Notes, voice) is { } n ? voice.Notes[n].SourcePos : null;
 
     /// <summary>
     /// The sentence: <paramref name="who"/> (the voice, with its singer line where known) is not
-    /// sung, why in plain words when the message is known, where to look first
-    /// (<paramref name="place"/>, or null), and the engine's message verbatim at the end.
+    /// sung, why in plain words when the kind is known, where to look first
+    /// (<paramref name="place"/>, or null), and the engine's sentence verbatim at the end.
     /// </summary>
-    public static string Sentence(string who, string? engineMessage, string? place = null)
+    public static string Sentence(string who, EngineSaid? problem, string? place = null, Midi.SungVoice? voice = null)
     {
-        string said = string.IsNullOrWhiteSpace(engineMessage) ? "nothing" : engineMessage.Trim();
+        string said = string.IsNullOrWhiteSpace(problem?.Message) ? "nothing" : problem.Message.Trim();
         string look = place == null ? "" : $" Look first at {place}.";
-        return Cause(engineMessage) is { } cause
+        return Cause(problem, voice) is { } cause
             ? $"{who} is not sung: {cause}. Its instrument plays instead.{look} The engine said: {said}"
             : $"{who} is not sung; its instrument plays instead.{look} The engine said: {said}";
     }

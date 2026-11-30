@@ -197,9 +197,11 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   score sent (the voice's notes, one for one: `cantoriaScore`), its fields, the `message`. Never
   the sentence's wording: `singerCore.ts` (`singerFailureCause` by kind, `unsungSyllable` and
   `silentSyllables` by `notes`, `missingWrittenPhoneme` by `written`). A kind Lily# has no words
-  for shows its `message`; Lily#'s own give-up is an `engine-timeout` of its own making. ⚠️ Core's
-  `lysc wav --singer` still reads `cantoria sing`'s stderr sentences (`Audio.SingerFailure`): the
-  command line gives no data yet (asked of Cantoria in the same request file, §7).
+  for shows its `message`; Lily#'s own give-up is an `engine-timeout` of its own making. Core's
+  `lysc wav --singer` reads the same data off `cantoria sing … --json`'s one stdout line
+  (`Audio.EngineSaid`, `Audio.SingerFailure` by kind; Cantoria's reply of 2026-12-01, §8), and a
+  DiffSinger voice with no vocoder is `no-vocoder`. Only Cantoria's `plan` still answers in
+  sentences (its reasons, `unsingableIn`), where a vocoder's want is known by its words.
 - **Kanji with a reading** (owner's decision 2026-11-08, session 1138): the reading is glued to
   the word in the syllable — `漢[かん]` prints 漢 and sings かん, `大[おお]空[ぞら]` prints 大空
   and sings おおぞら (`Music.LyricReading`; GRAMMAR.md `LyricText`). One row, one place: the file

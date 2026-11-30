@@ -221,11 +221,9 @@ export function unsingableIn(answer: SingerPlanAnswer | undefined, voices: reado
 
 /** Whether why an engine did not sing (engineProblem) is that what is installed cannot sing these
  *  WORDS — a voice that does not sing their language (`language`) — or that a DiffSinger voice has
- *  no vocoder (a failure of no kind of its own, known by its sentence), and not that a render went
- *  wrong: its sentence then. */
+ *  no vocoder (`no-vocoder`, Cantoria 2026-12-01), and not that a render went wrong: its sentence then. */
 export function unsingableReason(problem: Said): string | undefined {
-    const text = problem.message.trim();
-    return problem.kind === 'language' || vocoderMissing(text) ? text.replace(/\.$/, '') : undefined;
+    return problem.kind === 'language' || problem.kind === 'no-vocoder' ? problem.message.trim().replace(/\.$/, '') : undefined;
 }
 
 /** Whether what Cantoria said of a voice is that a DiffSinger voice has no vocoder to sing with

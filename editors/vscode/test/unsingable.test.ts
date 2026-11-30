@@ -142,8 +142,10 @@ describe('what is said of a line nobody can sing', () => {
 
         // From the score's own singing (Cantoria's plan, or what its sing refused with): the same
         // guide, in the place of the one that only names the page.
-        assert.equal(unsingableReason({ kind: 'failed', message: NO_VOCODER }), NO_VOCODER);
-        assert.equal(unsingableReason(engineProblem(new Error(NO_VOCODER))), NO_VOCODER);
+        // (Cantoria's `no-vocoder`, 2026-12-01: by its kind, not its sentence)
+        assert.equal(unsingableReason({ kind: 'no-vocoder', named: 'nsf', message: NO_VOCODER }), NO_VOCODER);
+        assert.equal(unsingableReason({ kind: 'failed', message: NO_VOCODER }), undefined);
+        assert.equal(unsingableReason(engineProblem(Object.assign(new Error(NO_VOCODER), { problem: { kind: 'no-vocoder', message: NO_VOCODER } }))), NO_VOCODER);
         const sung = unsingableGuide(NO_VOCODER);
         assert.match(sung.message, /^Lily#: a DiffSinger voice cannot sing yet: it has no vocoder of its own/);
         assert.deepEqual(sung.actions, actions);
@@ -151,7 +153,7 @@ describe('what is said of a line nobody can sing', () => {
 
     it('the list\'s sample that was not sung for want of a vocoder offers the guide', () => {
         const ext = extensionSource();
-        assert.match(ext, /if \(vocoderMissing\(e\)\) \{ offerVoiceSetup\(noVocoderGuide\(String\(e\), parseVoiceSampleKey\(id\)\.id\)\); \}/);
+        assert.match(ext, /const problem = engineProblem\(e\);\s+if \(problem\.kind === 'no-vocoder'\) \{ offerVoiceSetup\(noVocoderGuide\(problem\.message, parseVoiceSampleKey\(id\)\.id\)\); \}/);
     });
 });
 
