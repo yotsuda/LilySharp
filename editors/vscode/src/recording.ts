@@ -230,7 +230,9 @@ export async function sendRecording(panel: vscode.WebviewPanel, chart: vscode.Ur
         return;
     }
     if ('error' in rec) {
-        post({ error: `${path.basename(file.fsPath)}: ${rec.error}` });
+        // The file named with the line, a link that opens it there (owner's request 2026-11-30).
+        const at = `${path.basename(file.fsPath)}${rec.line ? `:${rec.line}` : ''}`;
+        post({ error: `${at}: ${rec.error}`, errorAt: { name: at, file: file.toString(), line: rec.line ?? 1, says: rec.error } });
         return;
     }
     const shown = path.basename(audio!.fsPath);

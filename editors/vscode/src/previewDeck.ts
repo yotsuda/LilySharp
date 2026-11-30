@@ -426,6 +426,7 @@ export const DECK_CSS = `
             background-color: #121315; color: #d8dde3; border: 1px solid #000; border-radius: 3px;
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
         }
+        #practicePanel .rec-status .rec-file { color: ${LED_BLUE}; }
         #practicePanel .flevel, #practicePanel .plevel, #practicePanel .tval {
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT}; opacity: 1;
             text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);

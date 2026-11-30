@@ -19,7 +19,7 @@ import * as assert from 'node:assert/strict';
 import {
     RECORDING_DEFAULTS, Recording, ScoreBeat, audioPathFor, recordingPlan, audioReader, barAt, chartForRecording, lineUp, newRecording, parseRecording,
     CopySource, chartPathFor, copiedRecordingText, rebasedParts, shownPartOrder, sourceForCopy,
-    audioRef, recordingPathFor, recordingSecondAt, resolveAudio, samePath, scoreBars, scoreTimeAt, serializeRecording, timeWarp, unwarpTime, warpBeats, warpNotes, warpTime, workForRename,
+    audioRef, jsonLineOf, recordingPathFor, recordingSecondAt, resolveAudio, samePath, scoreBars, scoreTimeAt, serializeRecording, timeWarp, unwarpTime, warpBeats, warpNotes, warpTime, workForRename,
 } from '../src/recordingCore';
 
 // Orecchiante's own example (SIDECAR.md), cut to its first bars.
@@ -70,8 +70,32 @@ describe('the file beside a chart', () => {
     });
 
     it('refuses a file with no format number', () => {
-        assert.deepEqual(parseRecording(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] })), { error: '"orecchiante" is not a format number' });
+        assert.deepEqual(parseRecording(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] })), { error: 'no "orecchiante" format number', line: 1 });
+        assert.deepEqual(parseRecording(JSON.stringify({}, null, 2)), { error: 'no "orecchiante" format number', line: 1 });
         assert.equal(ok(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 0, end: 2 }] })).pickup, false);
+    });
+
+    // Owner's request 2026-11-30: the mixer names the line the error is about.
+    it('says the line an error is about', () => {
+        const lineOf = (o: unknown) => (parseRecording(JSON.stringify(o, null, 2)) as { line?: number }).line;
+        assert.equal(lineOf({ dettato: 2, audio: 'x.wav', bars: [] }), 2);   // missing: where it is written, the first item
+        assert.equal(lineOf({ orecchiante: 2, bars: [] }), 1);               // another item missing: the object's line
+        assert.equal(lineOf({ audio: 'x.wav', orecchiante: 'two', bars: [] }), 3);
+        assert.equal(lineOf({ orecchiante: 9, audio: 'x.wav', bars: [] }), 2);
+        assert.equal(lineOf({ orecchiante: 2, duration: 1, audio: '', bars: [] }), 4);
+        // bars[1] begins at its `{`: "bars": [ on line 4, bar 0 on lines 5-8, bar 1 on line 9.
+        assert.equal(lineOf({ orecchiante: 2, audio: 'x.wav', bars: [{ start: 2, end: 4 }, { start: 1, end: 2 }] }), 9);
+        assert.equal((parseRecording('{\n  "orecchiante": 2,\n  "audio": "x.wav"\n  "bars": []\n}') as { line?: number }).line, 4);
+    });
+
+    it('finds an item of a JSON text by its path', () => {
+        const text = '{\n  "a": { "b": [1, {"c": "x\\"y"}, 3] },\n  "d": [\n    5,\n    6\n  ]\n}';
+        assert.equal(jsonLineOf(text, ['a']), 2);
+        assert.equal(jsonLineOf(text, ['d']), 3);
+        assert.equal(jsonLineOf(text, ['d', 1]), 5);
+        assert.equal(jsonLineOf(text, ['a', 'b', 2]), 2);
+        assert.equal(jsonLineOf(text, ['z']), undefined);
+        assert.equal(jsonLineOf(text, ['d', 7]), undefined);
     });
 
     it('refuses a newer format, an empty audio, and bars out of order', () => {

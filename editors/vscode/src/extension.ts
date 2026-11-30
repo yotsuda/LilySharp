@@ -2191,6 +2191,21 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     );
                     vscode.window.showTextDocument(targetEditor.document, targetEditor.viewColumn);
                 }
+            } else if (message.type === 'openRecordingFile') {
+                // The mixer's error about the file beside the chart, its name clicked: that file,
+                // at the line the error is about (owner's request 2026-11-30). The file is the
+                // chart's own, worked out here — not a path the page hands over.
+                const chart = vscode.Uri.parse(uri);
+                if (chart.scheme === 'file') {
+                    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(recordingPathFor(chart.fsPath)));
+                    const line = Math.max(0, Math.min(doc.lineCount - 1, (Number(message.line) || 1) - 1));
+                    // The whole line selected, in the middle of the editor: a caret alone at a line's
+                    // start near the top did not show that it went anywhere (owner's report 2026-11-30).
+                    const range = doc.lineAt(line).range;
+                    const editor = await vscode.window.showTextDocument(doc, { preview: false });
+                    editor.selection = new vscode.Selection(range.start, range.end);
+                    editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+                }
             } else if (message.type === 'selectRender') {
                 selectedRenders.set(uri, message.renderName);
                 // ...through previewDocument, so a preview whose editor tab was closed

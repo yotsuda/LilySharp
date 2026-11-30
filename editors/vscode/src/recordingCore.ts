@@ -366,41 +366,124 @@ function baseOf(p: string): string {
     return s.slice(s.lastIndexOf('/') + 1);
 }
 
-/** Reads the file beside a chart. An error says why it cannot be used, in words for the user. */
-export function parseRecording(text: string): Recording | { error: string } {
+/** Why the file beside a chart cannot be used, in words for the user, and the line of the file
+ *  it is about (1-based; an item missing is the object's, line 1 — the format number the first
+ *  item's, where it is written — owner's request 2026-11-30: the line said, the file a link to it). */
+export interface RecordingError {
+    error: string;
+    line?: number;
+}
+
+/**
+ * The line (1-based) of an item of a JSON text that parses: `["bars", 3]` is the fourth bar's
+ * `{`, `["audio"]` the key `"audio"`. Undefined when the text holds no such item. A small scanner
+ * of its own: JSON.parse says nothing of where a value stood.
+ */
+export function jsonLineOf(text: string, path: readonly (string | number)[]): number | undefined {
+    let i = 0;
+    const ws = () => { while (i < text.length && ' \t\r\n'.includes(text[i])) { i++; } };
+    const str = () => { i++; while (i < text.length && text[i] !== '"') { i += text[i] === '\\' ? 2 : 1; } i++; };
+    const skip = (): void => {
+        ws();
+        const c = text[i];
+        if (c === '"') { str(); return; }
+        if (c === '{' || c === '[') {
+            const close = c === '{' ? '}' : ']';
+            i++; ws();
+            while (i < text.length && text[i] !== close) {
+                if (c === '{') { str(); ws(); i++; }   // the key and its colon
+                skip(); ws();
+                if (text[i] === ',') { i++; ws(); }
+            }
+            i++;
+            return;
+        }
+        while (i < text.length && !' \t\r\n,]}'.includes(text[i])) { i++; }
+    };
+    const lineAt = (at: number) => text.slice(0, at).split('\n').length;
+    ws();
+    for (let s = 0; s < path.length; s++) {
+        const step = path[s], last = s === path.length - 1;
+        if (typeof step === 'string') {
+            if (text[i] !== '{') { return undefined; }
+            i++; ws();
+            let found = false;
+            while (i < text.length && text[i] !== '}') {
+                const keyAt = i;
+                str();
+                let key: unknown;
+                try { key = JSON.parse(text.slice(keyAt, i)); } catch { return undefined; }
+                ws(); i++; ws();   // the colon
+                if (key === step) {
+                    if (last) { return lineAt(keyAt); }
+                    found = true;
+                    break;
+                }
+                skip(); ws();
+                if (text[i] === ',') { i++; ws(); }
+            }
+            if (!found) { return undefined; }
+        } else {
+            if (text[i] !== '[') { return undefined; }
+            i++; ws();
+            for (let n = 0; n < step; n++) {
+                if (text[i] === ']') { return undefined; }
+                skip(); ws();
+                if (text[i] === ',') { i++; ws(); }
+            }
+            if (text[i] === ']' || i >= text.length) { return undefined; }
+            if (last) { return lineAt(i); }
+        }
+    }
+    return undefined;
+}
+
+/** Reads the file beside a chart. An error says why it cannot be used, in words for the user, and
+ *  the line it is about. */
+export function parseRecording(text: string): Recording | RecordingError {
     let raw: unknown;
     try {
         raw = JSON.parse(text);
     } catch (e) {
-        return { error: `not JSON: ${(e as Error).message}` };
+        // V8 says where: "(line 5 column 3)", or "at position 52".
+        const said = (e as Error).message;
+        const line = /\(line (\d+) column \d+\)/.exec(said)?.[1];
+        const at = /at position (\d+)/.exec(said)?.[1];
+        return { error: `not JSON: ${said}`, line: line ? Number(line) : at ? text.slice(0, Number(at)).split('\n').length : undefined };
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        return { error: 'not a JSON object' };
+        return { error: 'not a JSON object', line: 1 };
     }
     const o = raw as Record<string, unknown>;
+    const lineOf = (...path: (string | number)[]) => jsonLineOf(text, path) ?? 1;
     const format = o.orecchiante;
+    if (format === undefined) {
+        // At the file's first item: where Orecchiante writes the number (SIDECAR.md).
+        const first = Object.keys(o)[0];
+        return { error: `no "orecchiante" format number`, line: first !== undefined ? lineOf(first) : 1 };
+    }
     if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) {
-        return { error: `"orecchiante" is not a format number` };
+        return { error: `"orecchiante" is not a format number`, line: lineOf('orecchiante') };
     }
     if (format > RECORDING_FORMAT) {
-        return { error: `format ${format} is newer than this Lily# reads (${RECORDING_FORMAT}) — update Lily#` };
+        return { error: `format ${format} is newer than this Lily# reads (${RECORDING_FORMAT}) — update Lily#`, line: lineOf('orecchiante') };
     }
     // The file name beside the chart, the way to the recording from the chart's folder, or the
     // whole path (resolveAudio; Orecchiante's request 6).
     if (typeof o.audio !== 'string' || o.audio.trim() === '') {
-        return { error: `"audio" must name the recording` };
+        return { error: `"audio" must name the recording`, line: lineOf('audio') };
     }
     if (!Array.isArray(o.bars)) {
-        return { error: `"bars" is missing` };
+        return { error: `"bars" is missing`, line: lineOf('bars') };
     }
     const bars: RecordingBar[] = [];
     for (let i = 0; i < o.bars.length; i++) {
         const b = o.bars[i] as Record<string, unknown>;
         if (!b || typeof b.start !== 'number' || typeof b.end !== 'number' || !(b.end > b.start)) {
-            return { error: `bar ${i}: "start" and "end" must be seconds, "end" after "start"` };
+            return { error: `bar ${i}: "start" and "end" must be seconds, "end" after "start"`, line: lineOf('bars', i) };
         }
         if (i > 0 && b.start < bars[i - 1].start) {
-            return { error: `bar ${i} starts before the bar before it` };
+            return { error: `bar ${i} starts before the bar before it`, line: lineOf('bars', i) };
         }
         bars.push(b.byHand === true ? { start: b.start, end: b.end, byHand: true } : { start: b.start, end: b.end });
     }

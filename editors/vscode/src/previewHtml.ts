@@ -651,7 +651,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* The recording's panel (docs/recording-design.md): its file name and what it is doing. */
         .practice-panel .rec-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .practice-panel .rec-silent { font-style: italic; opacity: 0.8; }
-        .practice-panel .rec-status { font-size: 11px; opacity: .8; padding-top: 4px; max-width: 300px; }
+        /* As wide as the panel, never wider (width 0, at least all of it: the panel's own width is
+           its rows', the status wraps inside it — owner's report 2026-11-30: held to 300px it broke
+           a file's name in two); the file's name, a link, in one piece. */
+        .practice-panel .rec-status { font-size: 11px; opacity: .8; padding-top: 4px; width: 0; min-width: 100%; }
+        .practice-panel .rec-status .rec-file { white-space: nowrap; color: var(--vscode-textLink-foreground, #3794ff); text-decoration: underline; cursor: pointer; }
         .practice-panel .rec-status:empty { display: none; }
         .practice-panel input[type="range"]:disabled { opacity: .4; }
         .range-panel table { border-collapse: collapse; }
@@ -6246,8 +6250,25 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const row = document.querySelector(recording ? '#recOctRow .tempo' : '#partsReset').closest('.tempo');
             row.appendChild(document.getElementById('resetAll'));
         }
-        function recStatus(text) {
-            document.getElementById('recStatus').textContent = text || '';
+        /** The recording's status line. An error about the file beside the chart names it with the
+         *  line as a link that opens it there (owner's request 2026-11-30); the name never breaks. */
+        function recStatus(text, at) {
+            const el = document.getElementById('recStatus');
+            el.textContent = '';
+            if (at && at.name) {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.className = 'rec-file';
+                link.textContent = at.name;
+                link.title = 'Open it at line ' + at.line;
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    vscode.postMessage({ type: 'openRecordingFile', line: at.line });
+                });
+                el.append(link, ': ' + (at.says || ''));
+                return;
+            }
+            el.textContent = text || '';
         }
         function signed(n) { return n > 0 ? '+' + n : String(n); }
         function showRecording() {
@@ -6478,7 +6499,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const same = recording && recording.chart === m.chart && recording.name === m.name;
             const fresh = !recording;
             const before = recording;
-            recording = { chart: m.chart, name: m.name || '', bars: m.bars || [], pickup: !!m.pickup, ready: same ? recording.ready : false, error: m.error || null,
+            recording = { chart: m.chart, name: m.name || '', bars: m.bars || [], pickup: !!m.pickup, ready: same ? recording.ready : false, error: m.error || null, errorAt: m.errorAt || null,
                 // Its parts by name (§8); loaded when recordingParts comes (after the sound).
                 parts: Array.isArray(m.parts) ? m.parts : [], partsLoaded: same ? before.partsLoaded : null, partsError: same ? before.partsError : null };
             // Another recording: its own octave, as kept the last time (recording.ts), else as recorded.
@@ -6503,7 +6524,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const barsSaid = recording.bars.length > 0 ? '' : 'No bars placed yet: the recording plays alone';
             if (m.error) {
                 recording.ready = false;
-                recStatus(m.error);
+                recStatus(m.error, m.errorAt);
             } else if (m.preparing) {
                 recStatus('Decoding the recording…');
             } else if (m.bytes) {
@@ -6582,7 +6603,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             renderRecParts();
             if (recOn && recording && !recording.ready) {
-                recStatus(recording.error || 'The recording is still loading — it sounds from the next Play once it is ready');
+                recStatus(recording.error || 'The recording is still loading — it sounds from the next Play once it is ready', recording.errorAt);
             }
             showRecording();
             if (!playClock && recPlayer && recPlayer.playing) {
