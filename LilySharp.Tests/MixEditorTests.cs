@@ -111,7 +111,14 @@ public class MixEditorTests
     {
         string doc = "mix m {\n  melody volume -3dB\n  bass pan 10R\n}\n" + Body + Score;
         Assert.StartsWith("mix m {\n  melody volume -3dB pan 40L\n  bass pan 10R\n}\n", Write(doc, Part("melody"), null, -0.4));
-        Assert.StartsWith("mix m {\n  melody volume -3dB\n  bass pan 10R volume +1dB\n}\n", Write(doc, Part("bass"), 1, null));
+        // …but a volume goes before a pan, so a row reads `volume … pan …` whichever fader moved first
+        // (owner's request 2026-12-01).
+        Assert.StartsWith("mix m {\n  melody volume -3dB\n  bass volume +1dB pan 10R\n}\n", Write(doc, Part("bass"), 1, null));
+        string audio = "mix m {\n  audio pan 27R\n}\n" + Body + Score;
+        Assert.StartsWith("mix m {\n  audio volume -6dB pan 27R\n}\n", Write(audio, new MixLine(MixLineKind.Recording, ""), -6, null));
+        // (a row written by hand in the other order keeps it: values are rewritten where they stand)
+        string byHand = "mix m {\n  bass pan 10R volume +1dB\n}\n" + Body + Score;
+        Assert.StartsWith("mix m {\n  bass pan 20R volume -2dB\n}\n", Write(byHand, Part("bass"), -2, 0.2));
         // Both at once: the one written is replaced, the other added.
         Assert.StartsWith("mix m {\n  melody volume -9dB pan 5R\n  bass pan 10R\n}\n", Write(doc, Part("melody"), -9, 0.05));
     }
@@ -607,8 +614,9 @@ public class MixEditorTests
             var own = Ask(null);
             Assert.Null(own.Error);
             var edit = Assert.Single(own.Edits);
-            Assert.Equal(" volume -9dB", edit.NewText);
-            Assert.Equal(text.IndexOf("10L", StringComparison.Ordinal) + 3, edit.Start);
+            // (before the row's pan: `m volume -9dB pan 10L`)
+            Assert.Equal("volume -9dB ", edit.NewText);
+            Assert.Equal(text.IndexOf("pan 10L", StringComparison.Ordinal), edit.Start);
         }
         finally
         {

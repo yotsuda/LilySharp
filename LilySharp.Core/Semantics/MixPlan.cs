@@ -254,6 +254,11 @@ public static class MixPlanReader
         /// <summary>Where the row's <c>pan</c> value stands, as <see cref="VolumeValue"/>.</summary>
         public TextSpan? PanValue { get; init; }
 
+        /// <summary>Where the row's (last) <c>pan</c> word starts: a volume added to a row that
+        /// writes only a pan goes before it, so a row reads <c>volume … pan …</c> whichever was set
+        /// first (owner's request 2026-12-01). Null when the row writes no pan.</summary>
+        public int? PanKey { get; init; }
+
         /// <summary>Where the row's <c>on</c> or <c>off</c> stands (the last, when it writes two);
         /// null when it writes neither.</summary>
         public TextSpan? SwitchWord { get; init; }
@@ -413,6 +418,7 @@ public static class MixPlanReader
             var strip = new MixStrip();
             bool any = false;
             TextSpan? volumeAt = null, panAt = null;
+            int? panKeyAt = null;
             int rowEnd = words[i - 1].Span.End;
             TextSpan? switchAt = null;
             while (i < words.Count && IsRowWord(words[i].Text))
@@ -445,6 +451,8 @@ public static class MixPlanReader
                     continue;
                 }
                 read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Setting, line, key.Text));
+                if (key.Text == PanKey)
+                    panKeyAt = key.Span.Start;
                 if (i >= words.Count || IsRowWord(words[i].Text))
                 {
                     // (no value: where one would stand)
@@ -474,7 +482,7 @@ public static class MixPlanReader
                 found.Add(new Problem(span, DiagnosticCodes.MixRowBadWord,
                     $"The row '{line}' sets nothing. A row is a line and its settings: {line} volume -3dB pan 20L.",
                     IsError: false));
-            rows.Add(new Row(line, span, strip) { VolumeValue = volumeAt, PanValue = panAt, SwitchWord = switchAt, Start = head.Span.Start, End = rowEnd });
+            rows.Add(new Row(line, span, strip) { VolumeValue = volumeAt, PanValue = panAt, PanKey = panKeyAt, SwitchWord = switchAt, Start = head.Span.Start, End = rowEnd });
         }
         return rows;
     }

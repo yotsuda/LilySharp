@@ -105,6 +105,17 @@ public static class MixEditor
             }
             if (pending.Count == 0)
                 continue;
+            // A row reads `volume … pan …` whichever fader moved first (owner's request 2026-12-01):
+            // a volume added to a row that writes a pan goes before its pan; anything else after the
+            // row's last word.
+            if (rows.Count > 0 && pending.FindIndex(p => p.Key == MixPlanReader.VolumeKey) is int v and >= 0
+                && rows.LastOrDefault(r => r.PanKey != null) is { PanKey: int panKey })
+            {
+                edits.Add(new Edit(panKey, panKey, Settings([pending[v]]) + " "));
+                pending.RemoveAt(v);
+            }
+            if (pending.Count == 0)
+                continue;
             if (rows.Count > 0)
                 edits.Add(new Edit(rows[^1].End, rows[^1].End, " " + Settings(pending)));
             else
