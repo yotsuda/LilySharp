@@ -772,7 +772,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             <!-- (outside the fold: Recording folded hides its parts; its octave and its status stay — owner's
                  request 2026-11-17. The octave alone is left of Speed and pitch — owner's decision 2026-11-19:
                  the tempo is the Tempo group's, and the file's own tuning is not used.) -->
-            <div class="prow moctrow" id="recOctRow"><span class="plbl">Octave</span><span class="tempo"><button type="button" id="recOctDown" title="An octave down">−</button><span id="recOctValue" class="tval">0</span><button type="button" id="recOctUp" title="An octave up">+</button></span></div>
+            <div class="prow moctrow" id="recOctRow"><span class="plbl">Octave</span><span class="tempo"><button type="button" id="recOctDown" title="An octave down" aria-label="An octave down"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8"/></svg></button><span id="recOctValue" class="tval">0</span><button type="button" id="recOctUp" title="An octave up" aria-label="An octave up"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg></button></span></div>
             <div id="recStatus" class="rec-status" role="status"></div>
         </div>
     </div>
@@ -3122,6 +3122,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             rangeBtn.setAttribute('aria-pressed', String(!rangePanel.hidden));
             if (rangePanel.hidden) return;
             raisePanel(rangePanel);
+            fitPanelHeight(rangePanel);
             if (rangePanel.dataset.moved) clampPanel(rangePanel);
             else rangePanel.style.top = (document.querySelector('.toolbar').getBoundingClientRect().bottom + 6) + 'px';
             if (!rangeParts && !rangeError) rangeBody.textContent = 'Reading the ranges…';
@@ -6080,6 +6081,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const b = practiceBtn.getBoundingClientRect();
             practicePanel.hidden = false;
             raisePanel(practicePanel);
+            fitPanelHeight(practicePanel);
             if (practicePanel.dataset.moved) clampPanel(practicePanel);
             else {
                 practicePanel.style.top = (document.querySelector('.toolbar').getBoundingClientRect().bottom + 6) + 'px';
@@ -6135,6 +6137,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // lower edge, behind which it goes (owner's request 2026-11-02), so it can always be taken
         // back. Once moved it stays where it was put, also when opened again.
         const PANEL_KEEP = 48;
+        // As tall as the room under the header, 6px kept at the foot (owner's report 2026-11-30: held
+        // to 60% of the preview, the mixer with Score and Audio both open cut Octave off); taller
+        // than that, it scrolls. Set when it opens and as the preview is resized.
+        function fitPanelHeight(panel) {
+            if (panel.hidden) return;
+            const under = document.querySelector('.toolbar').getBoundingClientRect().bottom;
+            panel.style.maxHeight = Math.max(160, window.innerHeight - under - 12) + 'px';
+        }
         function clampPanel(panel) {
             if (panel.hidden || !panel.dataset.moved) return;
             const r = panel.getBoundingClientRect();
@@ -6195,7 +6205,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         installPanelDrag(rangePanel);
         installPanelDrag(practicePanel);
-        window.addEventListener('resize', () => { clampPanel(rangePanel); clampPanel(practicePanel); });
+        window.addEventListener('resize', () => {
+            fitPanelHeight(rangePanel); fitPanelHeight(practicePanel);
+            clampPanel(rangePanel); clampPanel(practicePanel);
+        });
 
         // ---- The recording beside the chart (docs/recording-design.md) ----------------------
         // The extension sends 'recording' when the chart has a file beside it (or no longer has):

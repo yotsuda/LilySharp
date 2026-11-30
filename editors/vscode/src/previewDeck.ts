@@ -263,17 +263,9 @@ const WOOD_CSS = `
         :root.deck-walnut #rangePanel .note { color: #e2cfb3; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
         /* The words burnt in light on the wood, a shadow under them so they read on its grain. */
         :root.deck-walnut #deck label, :root.deck-walnut #deck #pageCount,
-        :root.deck-walnut #practicePanel .mlabel, :root.deck-walnut #practicePanel button.mfold {
+        :root.deck-walnut #practicePanel .mlabel, :root.deck-walnut #practicePanel button.mfold, :root.deck-walnut #practicePanel .plbl {
             color: #f3e2c8; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
         }
-        /* A key that cannot be pressed stays solid, only darker (owner's report 2026-11-30: faded
-           by opacity as on the metal, the wood showed through it). */
-        :root.deck-walnut #deck button:disabled, :root.deck-walnut #practicePanel button:disabled,
-        :root.deck-walnut #deck input:disabled {
-            opacity: 1; filter: brightness(0.7);
-        }
-        :root.deck-walnut #deck button:disabled, :root.deck-walnut #practicePanel button:disabled { color: #5d6268; }
-        :root.deck-walnut #deck input:disabled { color: #3f7f8f; }
         :root.deck-walnut #deck .sep { background: linear-gradient(90deg, #2a170b 50%, rgba(255, 220, 180, 0.18) 50%); }
         :root.deck-walnut #practicePanel .mgroup + .mgroup { border-top-color: #2a170b; box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.15); }
         /* (the faders' scales as on the metal: brightening the track alone left "-inf" and "+6",
@@ -326,7 +318,16 @@ export const DECK_CSS = `
             box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
             transform: translateY(1px);
         }
-        #deck button:disabled { opacity: 0.4; }
+        /* A key that cannot be pressed — a part not heard, a fader not in use — stays solid, only
+           darker, in every skin (owner's reports 2026-11-30: faded by opacity, the panel's metal or
+           wood showed through it). */
+        #deck button:disabled, #practicePanel button:disabled:not(.mfold), #deck input:disabled,
+        #practicePanel .pline.unheard button.pname {
+            opacity: 1; filter: brightness(0.7);
+        }
+        #deck button:disabled, #practicePanel button:disabled:not(.mfold) { color: #5d6268; }
+        #deck input:disabled { color: #3f7f8f; }
+        #practicePanel input[type="range"]:disabled { opacity: 1; filter: brightness(0.55); }
         #deck button:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
         /* Pressed in and lit: sunk, its icon an LED of its own colour. */
         #deck button.toggle[aria-pressed="true"],
@@ -397,7 +398,8 @@ export const DECK_CSS = `
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
         #practicePanel .mgroup + .mgroup { border-top: 1px solid #0b0c0d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
-        #practicePanel .mlabel, #practicePanel button.mfold {
+        /* (the Audio group's Octave too — owner's report 2026-11-30: bold and white, it stood apart) */
+        #practicePanel .mlabel, #practicePanel button.mfold, #practicePanel .plbl {
             color: #9aa3ad; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 0 #000;
         }
         #practicePanel button:not(.mfold):not(.panel-close) {
@@ -508,6 +510,14 @@ export const DECK_CSS = `
         /* (the groups' names in capitals: MASTER the longest since RECORDING became AUDIO, owner's
            decision 2026-11-30 — the column as wide as it, with the fold mark before SCORE and AUDIO) */
         #practicePanel .mtitle { width: 6.6em; white-space: nowrap; }
+        #practicePanel .plbl { opacity: 1; padding-top: 0; font-weight: 600; }
+        /* Octave's − and +: square keys, the sign in the middle of each (owner's requests 2026-11-30:
+           as text, the font's own glyphs stood off the middle) — drawn, not typed. */
+        #practicePanel #recOctDown, #practicePanel #recOctUp {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 24px; height: 22px; padding: 0; line-height: 0;
+        }
+        #practicePanel #recOctDown svg, #practicePanel #recOctUp svg { width: 12px; height: 12px; display: block; }
         #practicePanel .voice-badge { background: #1b1d20; }
         /* A fader: the cap in its slot, its scale under it — laid over the cap's travel, half a cap
            (6.5px) in from either end, so a mark is where the cap's centre line stands at that level. */
@@ -531,7 +541,7 @@ export const DECK_CSS = `
         #practicePanel input[type="range"].fader:hover::-webkit-slider-thumb { filter: brightness(1.08); }
         #practicePanel input[type="range"].fader:focus-visible { outline: none; }
         #practicePanel input[type="range"].fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px ${LED_BLUE}, 0 2px 3px rgba(0, 0, 0, 0.65); }
-        #practicePanel input[type="range"].fader:disabled { opacity: 0.4; cursor: default; }
+        #practicePanel input[type="range"].fader:disabled { cursor: default; }
         /* A pan: a knob, its arc lit from the middle to where it points. */
         .knob {
             position: relative; flex: 0 0 auto; width: 28px; height: 28px; display: inline-block;

@@ -569,7 +569,11 @@ describe('the preview\'s panels are dragged, and kept where they can be taken ba
         const source = extensionSource();
         assert.match(source, /installPanelDrag\(rangePanel\);\s*installPanelDrag\(practicePanel\);/);
         assert.match(source, /e\.target\.closest\('input, select, textarea'\)\) return;/);
-        assert.match(source, /window\.addEventListener\('resize', \(\) => \{ clampPanel\(rangePanel\); clampPanel\(practicePanel\); \}\);/);
+        // …each as tall as the room under the header, again on a resize (owner's report 2026-11-30).
+        assert.match(source, /window\.addEventListener\('resize', \(\) => \{\s*fitPanelHeight\(rangePanel\); fitPanelHeight\(practicePanel\);\s*clampPanel\(rangePanel\); clampPanel\(practicePanel\);\s*\}\);/);
+        assert.match(source, /fitPanelHeight\(practicePanel\);\s*if \(practicePanel\.dataset\.moved\)/);
+        assert.match(source, /fitPanelHeight\(rangePanel\);\s*if \(rangePanel\.dataset\.moved\)/);
+        assert.match(source, /panel\.style\.maxHeight = Math\.max\(160, window\.innerHeight - under - 12\) \+ 'px';/);
         assert.doesNotMatch(source, /recPanel/);   // (one panel: the mixer is in the practice panel, §6)
         // Opened again, a moved panel stays where it was put.
         assert.match(source, /if \(rangePanel\.dataset\.moved\) clampPanel\(rangePanel\);/);
