@@ -444,6 +444,27 @@
             ],
             "default": "auto",
             "description": "The score preview's color scheme. Takes effect immediately in open previews."
+          },
+          "lilysharp.preview.deck": {
+            "order": 3,
+            "type": "string",
+            "enum": [
+              "black",
+              "walnut",
+              "walnutCheeks"
+            ],
+            "enumItemLabels": [
+              "Black",
+              "Walnut",
+              "Walnut cheeks"
+            ],
+            "enumDescriptions": [
+              "Brushed black metal (the default).",
+              "The header and the mixer all walnut; the keys and the displays stay black.",
+              "Black metal between walnut cheeks at the two ends, as a synth's case."
+            ],
+            "default": "black",
+            "description": "The look of the preview's header and mixer. Takes effect immediately in open previews."
           }
         }
       },

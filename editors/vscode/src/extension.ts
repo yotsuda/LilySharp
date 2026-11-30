@@ -49,6 +49,7 @@ import { PreviewSession } from './previewSession';
 import { svgPostKey, pagesSummary, SvgPages, previewOnEditorShown, sourceGroupToReveal, newPreviewColumn, scoreGroupFor, sourceGroupToOpen, SourceTab, jumpOffsetFor, chordSpans, caretHighlight, soundingLight, SoundingSession, auditionBarRange, messageChanged } from './previewCore';
 import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
+import { DeckSkin, deckSkinOf } from './previewDeck';
 import { stemsApi } from './stems';
 import { dawPlayerOf, linkApi } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
@@ -851,6 +852,12 @@ export function activate(context: vscode.ExtensionContext) {
                 }
                 midiPlaybackPanel = undefined;
                 void midiOutRequest('lilysharp/midiOut/stop', {});
+            }
+            if (e.affectsConfiguration('lilysharp.preview.deck')) {
+                const skin = getDeckSkin();
+                for (const panel of previewPanels.values()) {
+                    panel.webview.postMessage({ type: 'setDeckSkin', skin });
+                }
             }
             if (!e.affectsConfiguration('lilysharp.preview.theme')) {
                 return;
@@ -2222,7 +2229,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
     outputChannel.appendLine('Setting webview HTML');
     panel.webview.html = getPreviewHtml(fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, getNonce(), getPreviewTheme(),
         textFontFaceCss(panel.webview, context.extensionUri), synthUrls(panel.webview, context.extensionUri),
-        midiOutputSetting());
+        midiOutputSetting(), getDeckSkin());
 
     // Then load content
     outputChannel.appendLine('Calling updatePreviewContent');
@@ -2701,6 +2708,11 @@ function getNonce(): string {
 function getPreviewTheme(): 'auto' | 'light' | 'dark' {
     const v = vscode.workspace.getConfiguration('lilysharp').get<string>('preview.theme', 'auto');
     return v === 'light' || v === 'dark' ? v : 'auto';
+}
+
+/** The preview deck's skin, the `lilysharp.preview.deck` setting (previewDeck.ts). */
+function getDeckSkin(): DeckSkin {
+    return deckSkinOf(vscode.workspace.getConfiguration('lilysharp').get<string>('preview.deck', 'black'));
 }
 
 /**

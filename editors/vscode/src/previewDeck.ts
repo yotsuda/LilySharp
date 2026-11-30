@@ -207,6 +207,96 @@ const LED_GREEN = '#57f28a';
 const LED_AMBER = '#ffbf3c';
 const LED_BLUE = '#4fb6ff';
 
+/**
+ * The deck's skin, the `lilysharp.preview.deck` setting (owner's decision 2026-11-30): `black`, the
+ * brushed metal above; `walnut`, the panels all walnut, the keys and the displays black as they
+ * are; `walnutCheeks`, the panels black between walnut cheeks at their two ends, as a synth's
+ * case. A class on <html> (deck-walnut, deck-walnutCheeks) — set before the body parses, as the
+ * colour scheme is — so the rules here win over the black ones by that class alone.
+ */
+export type DeckSkin = 'black' | 'walnut' | 'walnutCheeks';
+
+/** The setting's value as a skin: anything else is `black`. */
+export function deckSkinOf(value: unknown): DeckSkin {
+    return value === 'walnut' || value === 'walnutCheeks' ? value : 'black';
+}
+
+// Walnut: a dark grain stretched along the board and a fine light figure over a brown gradient —
+// drawn by the browser from a few lines of SVG (no picture file), each panel its own seed.
+function grain(w: number, h: number, seed: number): string {
+    return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+  <filter id='g' x='0' y='0' width='100%' height='100%'>
+    <feTurbulence type='fractalNoise' baseFrequency='0.004 0.11' numOctaves='4' seed='${seed}' stitchTiles='stitch'/>
+    <feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.05  0 0 0 0 0.02  0.9 0 0 0 -0.25'/>
+  </filter>
+  <filter id='f' x='0' y='0' width='100%' height='100%'>
+    <feTurbulence type='fractalNoise' baseFrequency='0.002 0.6' numOctaves='2' seed='${seed + 3}' stitchTiles='stitch'/>
+    <feColorMatrix values='0 0 0 0 1  0 0 0 0 0.85  0 0 0 0 0.6  0.25 0 0 0 -0.08'/>
+  </filter>
+  <rect width='100%' height='100%' filter='url(#g)'/><rect width='100%' height='100%' filter='url(#f)'/>
+</svg>`);
+}
+const WALNUT = 'linear-gradient(#7a4a2a, #5e3720 45%, #4a2a17)';
+const CHEEK_LEFT = 'linear-gradient(90deg, #6b3f23, #4a2a17)';
+const CHEEK_RIGHT = 'linear-gradient(90deg, #4a2a17, #6b3f23)';
+/** A cheek's width: the header's, the mixer's. */
+const CHEEK = 18;
+const PANEL_CHEEK = 16;
+
+const WOOD_CSS = `
+        /* ---- walnut: the panels all wood, the keys and the displays black. ---- */
+        :root.deck-walnut #deck {
+            background: ${grain(600, 120, 4)}, ${WALNUT};
+            border-bottom-color: #1c0f07;
+            box-shadow: inset 0 1px 0 rgba(255, 225, 190, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.55);
+        }
+        :root.deck-walnut #practicePanel, :root.deck-walnut #rangePanel {
+            background: ${grain(600, 600, 9)}, ${WALNUT};
+            border-color: #1c0f07; color: #f1e4d2;
+        }
+        /* The Range table on a black plate set in the wood, as the displays are: its cyan and blue
+           read as on the metal; the note under it burnt in light. */
+        :root.deck-walnut #rangePanel table {
+            background: #121315; border: 1px solid #000; border-radius: 3px;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 220, 180, 0.15);
+        }
+        :root.deck-walnut #rangePanel .note { color: #e2cfb3; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
+        /* The words burnt in light on the wood, a shadow under them so they read on its grain. */
+        :root.deck-walnut #deck label, :root.deck-walnut #deck #pageCount,
+        :root.deck-walnut #practicePanel .mlabel, :root.deck-walnut #practicePanel button.mfold {
+            color: #f3e2c8; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+        }
+        /* A key that cannot be pressed stays solid, only darker (owner's report 2026-11-30: faded
+           by opacity as on the metal, the wood showed through it). */
+        :root.deck-walnut #deck button:disabled, :root.deck-walnut #practicePanel button:disabled,
+        :root.deck-walnut #deck input:disabled {
+            opacity: 1; filter: brightness(0.7);
+        }
+        :root.deck-walnut #deck button:disabled, :root.deck-walnut #practicePanel button:disabled { color: #5d6268; }
+        :root.deck-walnut #deck input:disabled { color: #3f7f8f; }
+        :root.deck-walnut #deck .sep { background: linear-gradient(90deg, #2a170b 50%, rgba(255, 220, 180, 0.18) 50%); }
+        :root.deck-walnut #practicePanel .mgroup + .mgroup { border-top-color: #2a170b; box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.15); }
+        /* (the faders' scales as on the metal: brightening the track alone left "-inf" and "+6",
+           drawn on the input beside it, dimmer than the marks between them) */
+
+        /* ---- walnutCheeks: the metal between two walnut cheeks; the padding grows by a cheek, so
+           every control keeps its place inside. ---- */
+        :root.deck-walnutCheeks #deck {
+            padding-left: ${12 + CHEEK}px; padding-right: ${12 + CHEEK}px;
+            background:
+                ${grain(CHEEK, 120, 4)} left top / ${CHEEK}px 100% no-repeat, ${CHEEK_LEFT} left top / ${CHEEK}px 100% no-repeat,
+                ${grain(CHEEK, 120, 5)} right top / ${CHEEK}px 100% no-repeat, ${CHEEK_RIGHT} right top / ${CHEEK}px 100% no-repeat,
+                ${BRUSHED}, linear-gradient(#3b3f45, #2a2d32 48%, #1f2124 52%, #18191c);
+        }
+        :root.deck-walnutCheeks #practicePanel, :root.deck-walnutCheeks #rangePanel {
+            padding-left: ${8 + PANEL_CHEEK}px; padding-right: ${8 + PANEL_CHEEK}px;
+            background:
+                ${grain(PANEL_CHEEK, 600, 9)} left top / ${PANEL_CHEEK}px 100% no-repeat, ${CHEEK_LEFT} left top / ${PANEL_CHEEK}px 100% no-repeat,
+                ${grain(PANEL_CHEEK, 600, 10)} right top / ${PANEL_CHEEK}px 100% no-repeat, ${CHEEK_RIGHT} right top / ${PANEL_CHEEK}px 100% no-repeat,
+                ${BRUSHED}, linear-gradient(#2e3136, #1d1f22);
+        }
+`;
+
 export const DECK_CSS = `
         /* ---- The deck (previewDeck.ts): the header as a DAW's transport, dark in both schemes. ---- */
         #deck {
@@ -268,6 +358,9 @@ export const DECK_CSS = `
             border-radius: 3px;
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.07);
         }
+        /* The score's name lit as the mixer's names are (owner's request 2026-11-30: white, it stood apart). */
+        #deck #renderSelect { color: ${LED_BLUE}; text-shadow: 0 0 5px rgba(79, 182, 255, 0.7); }
+        #deck #renderSelect option { color: #d8dde3; text-shadow: none; }
         /* The bar and the time: an LCD, its digits lit. */
         #deck .where {
             padding: 2px 9px 2px 8px; min-height: 28px; box-sizing: border-box;
@@ -337,15 +430,16 @@ export const DECK_CSS = `
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT}; opacity: 1;
             text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);
         }
-        #practicePanel .panel-close { color: #c9ced6; }
         /* The top as tight as the foot (owner's request 2026-11-30, MEASURED: 27px above Metronome,
-           15px under the last row): the × takes no height of its own (its margins sum to none), its
-           top and the tempo row's both 8px down — Metronome's top on the ×'s — and the tempo row,
-           with the mix row's buttons under it, keeps 20px at its right for the ×. */
-        #practicePanel .panel-close { margin: 8px -6px -28px 8px; }
+           15px under the last row): the close key takes no height of its own (its margins sum to
+           none), its top and the tempo row's both 8px down — Metronome's top on its top — and the
+           tempo row, with the mix row's buttons under it, keeps 36px at its right for it — 16px
+           between Metronome and it (owner's request 2026-11-30: a little wider than the keys' own
+           gap). */
+        #practicePanel .panel-close { margin: 8px -6px -34px 8px; }
         #practicePanel .mgroup:has(> .mtempo) { padding-top: 8px; }
-        #practicePanel .mhead.mtempo { padding-right: 20px; }
-        #practicePanel #mixGroup .mcol { margin-right: 20px; }
+        #practicePanel .mhead.mtempo { padding-right: 36px; }
+        #practicePanel #mixGroup .mcol { margin-right: 36px; }
         /* The Score's and the Recording's heads, column for column (owner's request 2026-11-30): the
            group's on/off — Play, the recording's name — as wide as each other (the room the row
            leaves, shared alike: neither one's text widens it), All, the fader, its number, the knob.
@@ -470,7 +564,58 @@ export const DECK_CSS = `
            and the pan's value left where they are, and the same in every row (MASTER's too: its
            knob as far from its fader as every knob is from its own). */
         #practicePanel .knob { left: 10px; }
-`;
+
+        /* ---- The Range panel: the mixer's metal (owner's request 2026-11-30: "its style the
+           same"); the parts' names lit blue as the mixer's, the pitches and the tessitura on the
+           display's cyan, the chart's bars LEDs. ---- */
+        #rangePanel {
+            color-scheme: dark;
+            background: ${BRUSHED}, linear-gradient(#2e3136, #1d1f22);
+            color: #d3d8de;
+            border: 1px solid #000;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        #rangePanel th {
+            color: #9aa3ad; opacity: 1; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+            text-shadow: 0 1px 0 #000; padding-bottom: 5px;
+            border-bottom: 1px solid #0b0c0d; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        #rangePanel tr:nth-child(2) td { padding-top: 6px; }
+        #rangePanel td:first-child { color: ${LED_BLUE}; text-shadow: 0 0 5px rgba(79, 182, 255, 0.6); }
+        #rangePanel .pitch, #rangePanel td.tess > div {
+            font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT};
+            text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);
+        }
+        #rangePanel .where { color: #9aa3ad; opacity: 1; }
+        #rangePanel td.end:hover { background: rgba(255, 255, 255, 0.07); }
+        #rangePanel td.end.cur { background: rgba(79, 182, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 182, 255, 0.55); }
+        #rangePanel .tess-bar { fill: ${LED_BLUE}; opacity: 0.3; }
+        #rangePanel .tess-bar.in { opacity: 1; }
+        #rangePanel .tess-line { fill: ${LED_BLUE}; }
+        #rangePanel .tess-chart { filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.5)); }
+        #rangePanel .note { color: #7d848d; opacity: 1; }
+
+        /* ---- A panel's close: a key of the deck, not a small × (owner's request 2026-11-30), drawn
+           as the panel going back up into the header it came down from — a bar, a chevron rising
+           to it. ---- */
+        #practicePanel .panel-close, #rangePanel .panel-close {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 26px; height: 26px; padding: 0; line-height: 0; opacity: 1;
+            background: ${KEY} center / 100% 100%;
+            border: 1px solid #0b0c0e; border-radius: 3px; color: #c9ced6;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+        #practicePanel .panel-close:hover, #rangePanel .panel-close:hover { background: ${KEY_HOVER} center / 100% 100%; color: #fff; }
+        #practicePanel .panel-close:active, #rangePanel .panel-close:active {
+            background: ${KEY_DOWN} center / 100% 100%; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        #practicePanel .panel-close svg, #rangePanel .panel-close svg { width: 14px; height: 14px; display: block; }
+        #practicePanel .panel-close:focus-visible, #rangePanel .panel-close:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
+        /* (in the Range panel too it takes no height, its top on the table's: the table keeps 32px
+           at its right for it, as the mixer's tempo row does) */
+        #rangePanel .panel-close { margin: 0 -2px -26px 8px; }
+        #rangePanel table { margin-right: 32px; }
+${WOOD_CSS}`;
 
 export const DECK_JS = `
         // ---- A level fader's keys (previewDeck.ts): a press a dB, as the step keys' one press; the

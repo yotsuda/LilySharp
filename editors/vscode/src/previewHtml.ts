@@ -21,7 +21,7 @@
 
 import { PLAIN_TONES_JS } from './plainTones';
 import { FOLLOW_SCROLL_CSS, FOLLOW_SCROLL_JS } from './followScroll';
-import { DECK_CSS, DECK_JS } from './previewDeck';
+import { DECK_CSS, DECK_JS, DeckSkin } from './previewDeck';
 
 // How far past an item, in characters of the source, the caret may stand and still light it.
 const HIGHLIGHT_DISTANCE_THRESHOLD = 50;
@@ -38,7 +38,7 @@ export interface SynthUrls { script: string; processor: string; soundFont: strin
 export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource: string, nonce: string,
                         theme: 'auto' | 'light' | 'dark', textFontCss: string,
                         synth: SynthUrls = { script: '', processor: '', soundFont: '', stretch: '' },
-                        midiOutput: string = ''): string {
+                        midiOutput: string = '', deck: DeckSkin = 'black'): string {
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -55,6 +55,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const dark = mode === 'dark'
                 || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.classList.toggle('theme-dark', dark);
+            // The deck's skin (lilysharp.preview.deck, previewDeck.ts) the same way.
+            if ('${deck}' !== 'black') document.documentElement.classList.add('deck-${deck}');
         })();
         // The SoundFont synth's files (docs/playback-design.md): the worklet processor
         // and the sound font ('' = none, the page then plays its oscillator patches); and
@@ -727,12 +729,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
     </div>
     <div id="errorBanner" class="error-banner" role="alert"></div>
     <button id="followBtn" class="follow-btn" type="button" title="Scroll back to the notes sounding, and follow them again" hidden>↓ Follow</button>
-    <div id="rangePanel" class="range-panel" hidden><button type="button" id="rangeClose" class="panel-close" title="Close" aria-label="Close">×</button><div id="rangeBody"></div></div>
+    <div id="rangePanel" class="range-panel" hidden><button type="button" id="rangeClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button><div id="rangeBody"></div></div>
     <!-- Practice and the mixer in one panel (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a
          heading; Score and Recording folded or opened by their names (remembered), their heads — the on/off,
          All, the fader — usable folded. -->
     <div id="practicePanel" class="range-panel practice-panel mixer-panel" hidden>
-        <button type="button" id="practiceClose" class="panel-close" title="Close" aria-label="Close">×</button>
+        <button type="button" id="practiceClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button>
         <!-- A DAW plays the file for Play (dawPlayer): what is heard is its mixer's; these faders still set the exports and
              the file's mix (owner's decision 2026-11-29: the faders kept, said so). -->
         <div id="dawMixNote" class="mnote" hidden></div>
@@ -1007,6 +1009,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             document.documentElement.classList.toggle('theme-dark', dark);
         }
         darkScheme.addEventListener('change', () => applyTheme(themeMode));
+        // lilysharp.preview.deck: the skin's class on <html>, swapped when the setting changes.
+        function applyDeckSkin(skin) {
+            const root = document.documentElement;
+            root.classList.remove('deck-walnut', 'deck-walnutCheeks');
+            if (skin === 'walnut' || skin === 'walnutCheeks') root.classList.add('deck-' + skin);
+        }
 
         // Put an attribute back to the value the SVG shipped with: re-apply the
         // saved string, or drop the attribute entirely if it never had one.
@@ -7006,6 +7014,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             switch (message.type) {
                 case 'setTheme':
                     applyTheme(message.theme);
+                    break;
+                case 'setDeckSkin':
+                    applyDeckSkin(message.skin);
                     break;
                 case 'hideTodos':
                     hideTodos(message.keys || []);

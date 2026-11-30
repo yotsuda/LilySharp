@@ -33,8 +33,8 @@ describe('the preview\'s Range panel', () => {
     it('has a Range button and its panel, and the page script parses', () => {
         assert.match(html, /<button id="rangeBtn" class="toggle icon" type="button" aria-pressed="false" aria-label="Range"[^>]*><svg [^>]*>/);
         assert.match(html, /rangeBtn\.setAttribute\('aria-pressed', String\(!rangePanel\.hidden\)\);/);
-        // Its × at the top right, what it says under it (owner's request 2026-10-29).
-        assert.match(html, /<div id="rangePanel" class="range-panel" hidden><button type="button" id="rangeClose" class="panel-close" title="Close" aria-label="Close">×<\/button><div id="rangeBody"><\/div><\/div>/);
+        // Its close at the top right (owner's request 2026-10-29), a drawn key since 2026-11-30.
+        assert.match(html, /<div id="rangePanel" class="range-panel" hidden><button type="button" id="rangeClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg [^>]*>[\s\S]*?<\/svg><\/button><div id="rangeBody"><\/div><\/div>/);
         assert.match(html, /getElementById\('rangeClose'\)\.addEventListener\('click', \(\) => \{\s*rangePanel\.hidden = true;\s*rangeBtn\.setAttribute\('aria-pressed', 'false'\);/);
         assert.doesNotMatch(html, /rangePanel\.(textContent|appendChild)/);
         // The practice panel's × closes it.

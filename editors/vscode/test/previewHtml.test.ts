@@ -18,6 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as vm from 'node:vm';
 import { getPreviewHtml } from '../src/previewHtml';
+import { DeckSkin, deckSkinOf } from '../src/previewDeck';
 
 // Session 1295 (review F3, stage 1): the page stands in a file of its own that knows no VS Code,
 // so the text the webview is handed can be BUILT here — until then the tests could only read the
@@ -51,5 +52,46 @@ describe('the preview\'s page, built', () => {
         }
         // …and the big one is the page's: it is where the page tells the host it is ready.
         assert.match(inline[1], /vscode\.postMessage\(\{ type: 'webviewReady' \}\);\s*$/);
+    });
+});
+
+// Owner's decision 2026-11-30: the deck's skin, lilysharp.preview.deck — black, walnut, or black
+// between walnut cheeks — a class on <html> set before the body parses, swapped on a message.
+describe('the deck\'s skin', () => {
+    const build = (deck: DeckSkin) => getPreviewHtml('font://music', 'font://brace', 'csp://source', 'NONCE', 'dark', '',
+        undefined, '', deck);
+    /** The class the head script leaves on <html>, run as a browser would. */
+    function rootClasses(deck: DeckSkin): string[] {
+        const head = build(deck).match(/<script nonce="NONCE">([\s\S]*?)<\/script>/)![1];
+        const classes = new Set<string>();
+        const documentElement = { classList: {
+            toggle: (c: string, on: boolean) => { if (on) { classes.add(c); } else { classes.delete(c); } },
+            add: (c: string) => classes.add(c),
+        } };
+        vm.runInNewContext(head, { document: { documentElement }, window: { matchMedia: () => ({ matches: false }) } });
+        return [...classes].filter(c => c.startsWith('deck-'));
+    }
+
+    it('reads the setting, anything else black', () => {
+        assert.equal(deckSkinOf('walnut'), 'walnut');
+        assert.equal(deckSkinOf('walnutCheeks'), 'walnutCheeks');
+        assert.equal(deckSkinOf('black'), 'black');
+        assert.equal(deckSkinOf('maple'), 'black');
+        assert.equal(deckSkinOf(undefined), 'black');
+    });
+    it('is a class on <html> before the body: none for black', () => {
+        assert.deepEqual(rootClasses('black'), []);
+        assert.deepEqual(rootClasses('walnut'), ['deck-walnut']);
+        assert.deepEqual(rootClasses('walnutCheeks'), ['deck-walnutCheeks']);
+    });
+    it('has rules for each wood skin, and the page swaps it on setDeckSkin', () => {
+        const html = build('black');
+        assert.match(html, /:root\.deck-walnut #deck \{/);
+        // (the mixer and the Range panel alike — owner's request 2026-11-30)
+        assert.match(html, /:root\.deck-walnut #practicePanel, :root\.deck-walnut #rangePanel \{/);
+        assert.match(html, /:root\.deck-walnutCheeks #deck \{/);
+        assert.match(html, /:root\.deck-walnutCheeks #practicePanel, :root\.deck-walnutCheeks #rangePanel \{/);
+        assert.match(html, /\n\s*#rangePanel \{/);
+        assert.match(html, /case 'setDeckSkin':\s*applyDeckSkin\(message\.skin\);/);
     });
 });
