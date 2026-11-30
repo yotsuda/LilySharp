@@ -343,6 +343,11 @@ internal sealed class SvgDrawingContext : IDrawingContext
     private void MusicText(char glyph, double x, double y, double fontSize, Color? fill,
         bool pointerEventsNone, bool turned = false)
     {
+        if (Core.Svg.OwnGlyphs.Of(glyph) is { } own)
+        {
+            OwnGlyphPath(own, x, y, fontSize, fill, pointerEventsNone);
+            return;
+        }
         var (code, face) = MusicFont.Current.Drawn(glyph, _musicDesign);
         glyph = code;
         _sb.Append("  <text class=\"music\"");
@@ -367,6 +372,36 @@ internal sealed class SvgDrawingContext : IDrawingContext
         _sb.Append('>');
         AppendEscaped(glyph);
         _sb.Append("</text>").AppendLine();
+    }
+
+    /// <summary>Lily#'s own glyph (<see cref="Core.Svg.OwnGlyphs"/>) as one filled
+    /// <c>&lt;path&gt;</c> of class <c>music</c> where a font's glyph is a <c>&lt;text&gt;</c>, filled
+    /// non-zero (SVG's default).</summary>
+    private void OwnGlyphPath(Core.Svg.MusicGlyph glyph, double x, double y, double fontSize, Color? fill,
+        bool pointerEventsNone)
+    {
+        _sb.Append("  <path class=\"music\" d=\"");
+        foreach (var contour in Core.Svg.OwnGlyphs.Contours(glyph, x, y, fontSize))
+        {
+            _sb.Append("M ");
+            AppendPoint(contour[0]);
+            for (int i = 1; i < contour.Length; i += 3)
+            {
+                _sb.Append(" C ");
+                AppendPoint(contour[i]);
+                _sb.Append(' ');
+                AppendPoint(contour[i + 1]);
+                _sb.Append(' ');
+                AppendPoint(contour[i + 2]);
+            }
+            _sb.Append(" Z ");
+        }
+        _sb.Append('"');
+        if (pointerEventsNone)
+            _sb.Append(" pointer-events=\"none\"");
+        AppendFill(fill);
+        AppendSource();
+        _sb.Append("/>").AppendLine();
     }
 
     public void DrawGlyph(char glyph, double x, double y, double fontSize, Color? fill = null)

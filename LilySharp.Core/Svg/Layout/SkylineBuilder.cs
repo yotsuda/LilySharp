@@ -801,14 +801,14 @@ internal sealed class SkylineBuilder
     /// </remarks>
     private static (MusicGlyph Glyph, double AboveMiddle) ClefGlyph(ClefType clef) => clef switch
     {
-        ClefType.Bass or ClefType.Bass8Below => (MusicGlyph.FClef, 1.0),
+        ClefType.Bass or ClefType.Bass8Below => (MusicGlyphs.StyledClef(MusicGlyph.FClef), 1.0),
         ClefType.Alto => (MusicGlyph.CClef, 0.0),
         ClefType.Tenor => (MusicGlyph.CClef, 1.0),
         ClefType.Soprano => (MusicGlyph.CClef, -2.0),
         ClefType.MezzoSoprano => (MusicGlyph.CClef, -1.0),
         ClefType.Baritone => (MusicGlyph.CClef, 2.0),
         ClefType.Percussion => (MusicGlyph.UnpitchedPercussionClef1, 0.0),
-        _ => (MusicGlyph.GClef, -1.0),
+        _ => (MusicGlyphs.StyledClef(MusicGlyph.GClef), -1.0),
     };
 
     /// <remarks>

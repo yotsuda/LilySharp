@@ -148,7 +148,8 @@ internal sealed class MusicFontChain : MusicFont
         var g = (MusicGlyph) index;
         int owner = _owner[index];
         var font = _members[owner];
-        if (ReferenceEquals(font, EmmentalerMusicFont.Instance))
+        // Lily#'s own glyphs are Emmentaler's row by construction, not a glyph the fonts lack.
+        if (ReferenceEquals(font, EmmentalerMusicFont.Instance) && !Svg.OwnGlyphs.IsOwn(g))
             MusicFallbackLog.Note(this, g);
         return (font.Codepoint(g), owner * FaceStride + design);
     }

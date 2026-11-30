@@ -941,6 +941,10 @@ public sealed partial class LilySharpLanguageServer
         AfterLayoutOttavaLine,
         /// <summary><c>layout { restStyle |</c> — default / classical / z.</summary>
         AfterLayoutRestStyle,
+        /// <summary><c>layout { headStyle |</c> — default / old.</summary>
+        AfterLayoutHeadStyle,
+        /// <summary><c>layout { clefStyle |</c> — default / old.</summary>
+        AfterLayoutClefStyle,
         /// <summary><c>layout { tremoloBeams |</c> — gapped / joined.</summary>
         AfterLayoutTremoloBeams,
         /// <summary><c>layout { chordDiagrams |</c> — written / none / all.</summary>
@@ -1519,6 +1523,10 @@ public sealed partial class LilySharpLanguageServer
                 return CompletionContext.AfterLayoutOttavaLine;
             if (prevWord.Equals(RestStyleKey.Key, StringComparison.Ordinal))
                 return CompletionContext.AfterLayoutRestStyle;
+            if (prevWord.Equals(HeadStyleKey.Key, StringComparison.Ordinal))
+                return CompletionContext.AfterLayoutHeadStyle;
+            if (prevWord.Equals(ClefStyleKey.Key, StringComparison.Ordinal))
+                return CompletionContext.AfterLayoutClefStyle;
             if (prevWord.Equals(TremoloBeamsKey.Key, StringComparison.Ordinal))
                 return CompletionContext.AfterLayoutTremoloBeams;
             if (prevWord.Equals(ChordDiagramsKey.Key, StringComparison.Ordinal))

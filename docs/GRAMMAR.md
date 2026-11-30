@@ -1108,6 +1108,8 @@ LayoutEntry    = 'markTempo' , MarkArrangement
                | 'compressRests' , Boolean
                | 'ottavaLine' , ( 'dashed' | 'wave' )   (* an ottava's line: dashes and a hook (default), or a wave with no hook *)
                | 'restStyle' , ( 'default' | 'classical' | 'z' )   (* the shape of the quarter rest: the modern one (default), a mirrored eighth rest, or a z with a knob at each end *)
+               | 'headStyle' , ( 'default' | 'old' )   (* the shape of the half-note head: the modern one (default), or an old engraving's thick, tilted head with a thin slit *)
+               | 'clefStyle' , ( 'default' | 'old' )   (* the shape of the G and F clefs: the modern ones (default), or an old engraving's *)
                | 'tremoloBeams' , ( 'gapped' | 'joined' )   (* a two-note tremolo's beams: kept off the stems (default), or reaching both stems *)
                | 'voltaBracket' , VoltaLength        (* VoltaLength: 'all' | 'line' | Integer >= 1 — §6 StructureVolta *)
                | StyleKey , Number                     (* > 0, no unit *)
@@ -1362,6 +1364,24 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    \Score context of its \layout block. NOT HERE: LilyPond's mensural and neomensural
    styles, which change other durations and need another font's glyphs.
 
+   headStyle — which HALF-NOTE HEAD the score draws (Calamo request 34, built 2026-11-30).
+   'default' the modern head (noteheads.s1); 'old' a 19th-century engraver's, after the 1879
+   Schirmer print: a thick, steeply tilted oval whose hole is only a thin slit. LILYSHARP-OWN:
+   LilyPond has no such head (its NoteHead.style words are mensural heads), so the head is
+   Lily#'s own outline, in no font, and the twin writes nothing. The half and the dotted half
+   ALONE change; the whole note, the breve and a styled head (@notehead.…) keep theirs. The old
+   head is drawn into the modern head's box, with its advance and stem anchors, so nothing on
+   the page moves. A DISPLAY switch: the note's value, the MIDI and the MusicXML are untouched.
+
+   clefStyle — which G AND F CLEFS the score draws (Calamo request 34, built 2026-11-30).
+   'default' the modern clefs; 'old' a 19th-century engraver's, after the same print: the G
+   clef's lower curl (the ball under the staff) smaller, the F clef's two dots close together
+   near its body, and the small change F clef narrow and tall like a dagger. LILYSHARP-OWN, as
+   headStyle: Lily#'s own outlines, and the twin writes nothing. The line-start clefs, the
+   change clefs and a cue's clef change; the C, percussion and tab clefs, and an octave clef's
+   digit (placed as today), do not. Each old clef stands in the modern clef's box, advance and
+   skyline profile, so nothing on the page moves.
+
    tremoloBeams — how the beams of a TWO-NOTE TREMOLO ('repeat tremolo N { a b }') meet its
    stems (Calamo request 28, built 2026-11-19). 'gapped' (the default) is LilyPond's: the beams
    nearest the heads stop 0.8 short of each stem, so the figure is not read as an ordinary
@@ -1408,6 +1428,8 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
      voltaBracket line
      compressRests true
      restStyle z
+     headStyle old
+     clefStyle old
      tremoloBeams joined
    }
 *)

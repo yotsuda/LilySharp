@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 497 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **630** | |
+| `OWN` | 515 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **648** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（497 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（515 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -298,6 +298,9 @@
 - **`LilyPondExporter.PartFrame`** ⚠️ LILYSHARP-OWN: carrying AbsoluteBaseOctave is correct by construction. A degree
 ### `LilySharp.Core/LilyPond/LilyPondExporter.Form.cs`
 - **`LilyPondExporter.LooseSectionMusic`** somebody else. LILYSHARP-OWN — LilyPond has no section/part split to be loose in.
+### `LilySharp.Core/LilyPond/LilyPondExporter.Header.cs`
+- **`LilyPondExporter.EngravingStyleContextLines`** LilyPond has none like it, so the twin keeps its noteheads.s1 (LILYSHARP-OWN).
+- **`LilyPondExporter.EngravingStyleContextLines`** notations' clefs, so the twin keeps clefs.G / clefs.F (LILYSHARP-OWN).
 ### `LilySharp.Core/LilyPond/LilyPondExporter.Marks.cs`
 - **`LilyPondExporter.SplitAttachments`** LILYSHARP-OWN: `\once \override` rather than LilyPond's \arpeggioArrowUp, which stays
 - **`LilyPondExporter.SplitAttachments`** LILYSHARP-OWN: written after its own hairpin's start on one note, it spans that
@@ -512,6 +515,8 @@
 ### `LilySharp.Core/Semantics/ItemCapoValidator.cs`
 - **`ItemCapoValidator`** LILYSHARP-OWN, as the file's capo is (LilyPond's TabStaff has none). WHAT AN ITEM'S CAPO IS
 ### `LilySharp.Core/Semantics/LayoutPlan.cs`
+- **`HeadStyleKey`** LILYSHARP-OWN: LilyPond has no such head (its NoteHead.style words are
+- **`ClefStyleKey`** LILYSHARP-OWN: LilyPond has no such clefs (its Clef.glyph styles are other
 - **`ChordNameMode`** LILYSHARP-OWN: LilyPond 2.26 has no capo property on its ChordNames context (its
 - **`ChordListKey`** LILYSHARP-OWN: LilyPond has no such list; the twin writes a \markup line of
 - **`CompressRestsKey`** LILYSHARP-OWN: LilyPond's \compressMMRests leaves separately written rests
@@ -625,6 +630,8 @@
 ### `LilySharp.Core/Svg/Collector/TrailingMarks.cs`
 - **`TrailingMarks`** LILYSHARP-OWN: LilyPond prints none of them (the measurement above), for want of a column
 - **`TrailingMarks`** LILYSHARP-OWN in its form (an address is Lily#'s), LilyPond's in its result. Observed by
+### `LilySharp.Core/Svg/EmmentalerGlyphs.cs`
+- **`EmmentalerGlyphs.NoteheadHalfOld`** LILYSHARP-OWN: no font holds these characters. A private-use slot clear of Emmentaler's run
 ### `LilySharp.Core/Svg/EngravingDefaults.cs`
 - **`EngravingDefaults.StaffLinePositions`** ⚠️ LILYSHARP-OWN in the two- and four-line rows. LilyPond's own line-count N
 - **`EngravingDefaults.LedgerCapacity`** LILYSHARP-OWN: a buffer size, not a quantity — LilyPond's vector grows as it fills.
@@ -635,6 +642,11 @@
 - **`EngravingDefaults.NoteheadHalfHeight`** ⚠️ LILYSHARP-OWN: A NOMINAL HALF-HEAD, NOT THE GLYPH'S. LilyPond has no such constant —
 - **`EngravingDefaults.RestHeight`** ⚠️ LILYSHARP-OWN: ONE NOMINAL BOX FOR EVERY REST, WHICH LILYPOND DOES NOT HAVE. There a
 - **`EngravingDefaults.RepeatDotRadius`** a LILYSHARP-OWN divergence that had been measured and left because closing it redraws
+### `LilySharp.Core/Svg/EngravingStyle.cs`
+- **`HeadStyle`** LILYSHARP-OWN: LilyPond has no such head. Its NoteHead.style values
+- **`ClefStyle`** LILYSHARP-OWN: LilyPond's Clef.glyph styles are other notations' clefs
+- **`EngravingStyle.HeadStyle`** 2026-11-30). LILYSHARP-OWN.
+- **`EngravingStyle.ClefStyle`** 2026-11-30). LILYSHARP-OWN.
 ### `LilySharp.Core/Svg/Layout/ArpeggioEngraver.cs`
 - **`ArpeggioEngraver.HeldSpan`** LILYSHARP-OWN (Calamo request 32, 2026-11-20): LilyPond's arpeggio takes every head on
 - **`ArpeggioEngraver.WigglesBesideArrow`** LILYSHARP-OWN for a font whose arrow is not a wiggle tall (SMuFL's
@@ -795,6 +807,8 @@
 - **`MusicFont.SetsDynamicsInItsOwnGlyphs`** drawn as, so no Emmentaler book moves. LILYSHARP-OWN.
 - **`EmmentalerMusicFont.HandMeasured.NoteheadDoubleWholeWidth`** LILYSHARP-OWN: hand-tuned, and the only head width that is. ⚠️ NOT because LilyPond
 - **`EmmentalerMusicFont.HandMeasured.BreveAdvanceOverWhole`** LILYSHARP-OWN: the sM1 advance was never extracted either; 1.30 over the
+- **`EmmentalerMusicFont.EmmentalerDesign.VerticalSkylineQuads`** LILYSHARP-OWN: the old clefs (OwnGlyphs) stand in the modern clefs' boxes and seat
+- **`EmmentalerMusicFont.MetricsOf`** LILYSHARP-OWN: the old half head (OwnGlyphs) is drawn into the modern one's box, so it
 ### `LilySharp.Core/Svg/Layout/MusicMarkEngraver.cs`
 - **`MusicMarkEngraver.PlainTextFontSize`** tagged LILYSHARP-OWN on 2026-08-18 (session 203) with the four things the tag owes,
 - **`MusicMarkEngraver.TextStyleOf`** ⚠️ IT USED TO ANSWER BoldItalic, and session 203 tagged that LILYSHARP-OWN
@@ -962,6 +976,15 @@
 ### `LilySharp.Core/Svg/Model/TextSpannerItem.cs`
 - **`TextSpanFamily`** LILYSHARP-OWN: LilyPond has ONE text spanner per voice (lily/text-spanner-engraver.cc
 - **`TextSpannerItem.EndWithin`** its beat (owner's decision 2026-11-19). LILYSHARP-OWN for the same reason as the hairpin's:
+### `LilySharp.Core/Svg/MusicGlyph.cs`
+- **`MusicGlyph.GClefOld`** LILYSHARP-OWN: the old engraving's G and F clefs (OwnGlyphs; layout { clefStyle old }).
+- **`MusicGlyph.NoteheadHalfOld`** LILYSHARP-OWN: the old engraving's half head (OwnGlyphs; layout { headStyle old }).
+- **`MusicGlyphs.Table`** LILYSHARP-OWN, as the old half head below: in no font, drawn from OwnGlyphs' outlines.
+- **`MusicGlyphs.Table`** 2026-11-30). LILYSHARP-OWN: in no font — SMuFL has no such head and Emmentaler neither —
+- **`MusicGlyphs.HalfHead`** LILYSHARP-OWN: the whole note and the breve keep their heads (the print's request names the
+- **`MusicGlyphs.StyledClef`** LILYSHARP-OWN: the C, percussion and tab clefs answer themselves.
+### `LilySharp.Core/Svg/OwnGlyphs.cs`
+- **`OwnGlyphs`** LILYSHARP-OWN: no LilyPond counterpart. Such a glyph is still a with
 ### `LilySharp.Core/Syntax/StringLiteral.cs`
 - **`StringLiteral`** LILYSHARP-OWN: the owner's decision (2026-09-30) — Lily#'s strings follow C#'s grammar:
 ### `LilySharp.Core/Syntax/SyntaxNodes.Attachments.cs`

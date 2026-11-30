@@ -895,7 +895,7 @@ internal static class EngravingDefaults
     // The music font's full-size head advances (Emmentaler's hmtx). Existing call sites use
     // these names; new code should ask MusicFont.Current directly.
     public static double NoteheadWholeWidth => Layout.MusicFont.Current.FullSize.Advance(MusicGlyph.NoteheadWhole);
-    public static double NoteheadHalfWidth => Layout.MusicFont.Current.FullSize.Advance(MusicGlyph.NoteheadHalf);
+    public static double NoteheadHalfWidth => Layout.MusicFont.Current.FullSize.Advance(MusicGlyphs.HalfHead);
     public static double NoteheadBlackWidth => Layout.MusicFont.Current.FullSize.Advance(MusicGlyph.NoteheadBlack);
     /// <summary>The brevis head's width — a hand-measured row of the music font
     /// (<c>EmmentalerMusicFont.HandMeasured</c>: the extractor emits no brevis notehead, and

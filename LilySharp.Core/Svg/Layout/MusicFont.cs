@@ -700,6 +700,12 @@ internal sealed class EmmentalerMusicFont : MusicFont
         {
             MusicGlyph.GClef => ClefVerticalSkylineQuads("G"),
             MusicGlyph.FClef => ClefVerticalSkylineQuads("F"),
+            // LILYSHARP-OWN: the old clefs (OwnGlyphs) stand in the modern clefs' boxes and seat
+            // the modern clefs' profiles, so choosing them moves no staff — an approximation: their
+            // ink is near the modern clefs' but not traced (the G clef's smaller curl is reserved
+            // as the modern one's).
+            MusicGlyph.GClefOld => ClefVerticalSkylineQuads("G"),
+            MusicGlyph.FClefOld => ClefVerticalSkylineQuads("F"),
             // ⚠️ The percussion clef has no baked outline of its own and answers NONE: its seat
             // (SkylineBuilder.SeedClef) takes the glyph's ink box, two bars that fill it. It
             // answered the C clef's until session 871, which stood a line-start rehearsal mark
@@ -737,6 +743,14 @@ internal sealed class EmmentalerMusicFont : MusicFont
 
         MusicGlyph.NoteheadWhole => new(d.NoteheadWhole, d.NoteheadWholeOutline, d.NoteheadWholeAdvance),
         MusicGlyph.NoteheadHalf => new(d.NoteheadHalf, d.NoteheadHalfOutline, d.NoteheadHalfAdvance, d.NoteheadHalfStemAttachment, d.NoteheadHalfStemAttachmentDown),
+        // LILYSHARP-OWN: the old half head (OwnGlyphs) is drawn into the modern one's box, so it
+        // measures as noteheads.s1 — the same box, advance and stem anchors in every design.
+        MusicGlyph.NoteheadHalfOld => MetricsOf(MusicGlyph.NoteheadHalf, d),
+        // The old clefs (OwnGlyphs) likewise stand in the modern clefs' boxes.
+        MusicGlyph.GClefOld => MetricsOf(MusicGlyph.GClef, d),
+        MusicGlyph.GClefChangeOld => MetricsOf(MusicGlyph.GClefChange, d),
+        MusicGlyph.FClefOld => MetricsOf(MusicGlyph.FClef, d),
+        MusicGlyph.FClefChangeOld => MetricsOf(MusicGlyph.FClefChange, d),
         MusicGlyph.NoteheadBlack => new(d.NoteheadBlack, d.NoteheadBlackOutline, d.NoteheadBlackAdvance, d.NoteheadBlackStemAttachment, d.NoteheadBlackStemAttachmentDown),
         MusicGlyph.NoteheadXWhole => new(d.NoteheadCrossWhole, d.NoteheadCrossWholeOutline, d.NoteheadCrossWholeAdvance),
         MusicGlyph.NoteheadXHalf => new(d.NoteheadCrossHalf, d.NoteheadCrossHalfOutline, d.NoteheadCrossHalfAdvance, d.NoteheadCrossHalfStemAttachment, d.NoteheadCrossHalfStemAttachmentDown),

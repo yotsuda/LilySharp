@@ -520,6 +520,18 @@ public sealed partial class LilySharpLanguageServer
         ["z"] = "A z with a knob at each end, as in old French prints — LilyPond's z",
     };
 
+    private static readonly System.Collections.Generic.Dictionary<string, string> HeadStyleDetails = new()
+    {
+        ["default"] = "The modern half-note head (the default)",
+        ["old"] = "A 19th-century engraver's half-note head: a thick, steeply tilted oval with a thin slit",
+    };
+
+    private static readonly System.Collections.Generic.Dictionary<string, string> ClefStyleDetails = new()
+    {
+        ["default"] = "The modern G and F clefs (the default)",
+        ["old"] = "A 19th-century engraver's G and F clefs: a smaller lower curl, the F clef's dots close together",
+    };
+
     private static readonly System.Collections.Generic.Dictionary<string, string> TremoloBeamsDetails = new()
     {
         ["gapped"] = "The beams stop short of the stems — LilyPond's (the default)",
@@ -549,6 +561,14 @@ public sealed partial class LilySharpLanguageServer
     /// <summary>After <c>layout { restStyle</c>.</summary>
     internal static CompletionList GetRestStyleCompletions()
         => WordList(Core.Semantics.RestStyleKey.Words, RestStyleDetails);
+
+    /// <summary>After <c>layout { headStyle</c>.</summary>
+    internal static CompletionList GetHeadStyleCompletions()
+        => WordList(Core.Semantics.HeadStyleKey.Words, HeadStyleDetails);
+
+    /// <summary>After <c>layout { clefStyle</c>.</summary>
+    internal static CompletionList GetClefStyleCompletions()
+        => WordList(Core.Semantics.ClefStyleKey.Words, ClefStyleDetails);
 
     /// <summary>After <c>layout { tremoloBeams</c>.</summary>
     internal static CompletionList GetTremoloBeamsCompletions()
@@ -902,6 +922,8 @@ public sealed partial class LilySharpLanguageServer
         ["compressRests"] = "false",
         ["ottavaLine"] = "dashed",
         ["restStyle"] = "default",
+        ["headStyle"] = "default",
+        ["clefStyle"] = "default",
         ["tremoloBeams"] = "gapped",
     };
 
@@ -963,6 +985,8 @@ public sealed partial class LilySharpLanguageServer
         "minorChords" => "How a minor chord's root is spelled: upper (default) | lower",
         "ottavaLine" => "How an ottava's line is drawn: dashed (default, with a hook) | wave (no hook, as in old prints)",
         "restStyle" => "Which quarter rest is drawn: default | classical (a mirrored eighth rest) | z (an old French print's)",
+        "headStyle" => "Which half-note head is drawn: default | old (a 19th-century engraver's thick, tilted head with a thin slit)",
+        "clefStyle" => "Which G and F clefs are drawn: default | old (a 19th-century engraver's: a smaller lower curl, the F clef's dots close together)",
         "tremoloBeams" => "How a two-note tremolo's beams meet its stems: gapped (default) | joined (reaching both stems, as in old prints)",
         "chordDiagrams" => "The tuning written chord shapes draw on: guitar | ukulele | mandolin | … | none (default: the part's instrument, else guitar); add `capo N` for a capo, `all` to draw every chord, `{ … }` to list the chords that draw",
         "chordNames" => "What a chord name shows under a capo: shape (default, the pressed chord's) | sounding | both",

@@ -2350,6 +2350,8 @@ layout {
   minorChords lower        // a minor chord's root: upper (default) | lower
   ottavaLine wave          // an ottava's line: dashed with a hook (default) | wave with no hook, as in old prints
   restStyle z              // the quarter rest: default | classical (a mirrored eighth rest) | z (an old French print's)
+  headStyle old            // the half-note head: default | old (a 19th-century engraver's thick, tilted head with a thin slit)
+  clefStyle old            // the G and F clefs: default | old (a 19th-century engraver's: smaller lower curl, F clef's dots close together)
   tremoloBeams joined      // a two-note tremolo's beams: gapped (default, kept off the stems) | joined (reaching both stems, as in old prints)
   chordDiagrams all        // which chords draw a diagram: written (default: those with a written or listed shape) | none | all
   chordTuning ukulele      // the tuning for chords no fretted part owns: a tuning word (a fretted part: its own; unset: guitar)
@@ -2406,6 +2408,12 @@ layout {
   as a mirrored eighth rest, `z` as a z with a knob at each end (old French prints). Only the
   quarter rest's shape changes — not its value, not the other rests, not the MIDI or MusicXML;
   the spacing follows the glyph's own width, as LilyPond's does. There is no per-note form.
+- `headStyle old` draws every half and dotted-half head as a 19th-century engraver's: a thick,
+  steeply tilted oval with a thin slit. Lily#'s own shape (LilyPond has none; the twin keeps its
+  heads). The whole note keeps its head, nothing moves, and the MIDI and MusicXML are unchanged.
+- `clefStyle old` draws every G and F clef as the same engraver did: the G clef's lower curl
+  smaller, the F clef's dots close together, the small change F clef narrow like a dagger. The C,
+  percussion and tab clefs are unchanged; nothing moves; the twin keeps its clefs.
 - `chordDiagrams written` (the default) draws a diagram where a chord has a shape — written at
   it, or listed in the file's `chordShapes { }`; `all` makes EVERY chord name draw: its written
   or listed shape, else the usual one (LilyPond's predefined, else Lily#'s first; a chord with

@@ -3219,6 +3219,23 @@ and the MusicXML are unchanged. The twin writes `\override Beam.gap = #0`.
 
 **`minorChords`** — whether a chord with a **minor third** prints an uppercase root with
 its `m` (`upper`, the default and LilyPond's) or a lowercase root with the `m` dropped
+**`headStyle`** — which half-note head is drawn: `default` (the modern one) or `old` (a
+19th-century engraver's, after an 1879 print: a thick, steeply tilted oval whose hole is only a
+thin slit). The half and the dotted half alone change; the whole note, the breve and a styled
+head keep theirs. The old head stands in the modern head's box, with its stem at the same place,
+so nothing on the page moves. It is the whole score's; the value, the MIDI and the MusicXML are
+unchanged. Lily#'s own shape: LilyPond has no such head, so the twin writes nothing, and a SMuFL
+music font draws the same outline. `lysc --set headStyle=old` takes it too.
+
+**`clefStyle`** — which G and F clefs are drawn: `default` (the modern ones) or `old` (the same
+19th-century engraver's: the G clef's lower curl smaller, the F clef's two dots close together
+near its body, the small change F clef narrow and tall like a dagger). The line-start clefs, the
+change clefs and a cue's clef change; the C, percussion and tab clefs keep theirs, and an octave
+clef's 8 stays where it is. Each old clef stands in the modern clef's box, so nothing on the page
+moves. It is the whole score's; the MIDI and the MusicXML are unchanged. Lily#'s own shapes: the
+twin writes nothing, and a SMuFL music font draws the same outlines. `lysc --set clefStyle=old`
+takes it too.
+
 (`lower` = LilyPond's `chordNameLowercaseMinor`, which the twin writes on the `ChordNames`
 context). The test is the third, so a diminished chord lowercases too and a `sus` chord
 never does; the slash **bass** keeps its capital, as LilyPond's does. Measured with both

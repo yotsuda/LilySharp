@@ -914,11 +914,11 @@ internal static partial class SharedRenderer
             ? Music(MusicGlyphs.Clef(clefChange.NewClef))
             : clefChange.NewClef switch
             {
-                ClefType.Bass or ClefType.Bass8Below => Music(MusicGlyph.FClefChange),
+                ClefType.Bass or ClefType.Bass8Below => Music(MusicGlyphs.StyledClef(MusicGlyph.FClefChange)),
                 ClefType.Alto or ClefType.Tenor or ClefType.Soprano
                     or ClefType.MezzoSoprano or ClefType.Baritone => Music(MusicGlyph.CClefChange),
                 ClefType.Percussion => Music(MusicGlyph.FetaClefsPercussionChange),
-                _ => Music(MusicGlyph.GClefChange),
+                _ => Music(MusicGlyphs.StyledClef(MusicGlyph.GClefChange)),
             };
         // The glyph anchors on the line it names (ClefLineBelowTopLine, one home with the
         // line-start clef and the change column's spacing box).

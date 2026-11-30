@@ -52,6 +52,33 @@ public enum RestStyle
     Z,
 }
 
+/// <summary>Which half-note head a score draws (<c>layout { headStyle … }</c>,
+/// <see cref="Semantics.HeadStyleKey"/>; Calamo request #34, 2026-11-30).</summary>
+/// <remarks>LILYSHARP-OWN: LilyPond has no such head. Its <c>NoteHead.style</c> values
+/// (<c>baroque</c>, <c>mensural</c> …) are mensural heads, not a 19th-century engraver's.</remarks>
+public enum HeadStyle
+{
+    /// <summary>The modern half head, <c>noteheads.s1</c> (the default).</summary>
+    Default,
+    /// <summary>An old engraving's half head: a thick, steeply tilted oval whose hole is a thin
+    /// slit (<see cref="MusicGlyph.NoteheadHalfOld"/>, drawn from Lily#'s own outline).</summary>
+    Old,
+}
+
+/// <summary>Which G and F clefs a score draws (<c>layout { clefStyle … }</c>,
+/// <see cref="Semantics.ClefStyleKey"/>; Calamo request #34, 2026-11-30).</summary>
+/// <remarks>LILYSHARP-OWN: LilyPond's <c>Clef.glyph</c> styles are other notations' clefs
+/// (mensural, neomensural …), not a 19th-century engraver's.</remarks>
+public enum ClefStyle
+{
+    /// <summary>The modern clefs, <c>clefs.G</c> / <c>clefs.F</c> and their change clefs (the
+    /// default).</summary>
+    Default,
+    /// <summary>An old engraving's: the G clef with a smaller lower curl, the F clef with its dots
+    /// close together, its change clef narrow like a dagger (Lily#'s own outlines).</summary>
+    Old,
+}
+
 /// <summary>
 /// The line thicknesses and the stem length a score is engraved with — LilyPond's own
 /// properties, at LilyPond's defaults unless <c>lysc --set</c> says otherwise
@@ -188,6 +215,16 @@ public sealed record EngravingStyle
     /// LilyPond's <c>Rest.style</c> (<see cref="Semantics.RestStyleKey"/>,
     /// <see cref="MusicGlyphs.QuarterRest"/>; OMR request #26, 2026-11-12; built 2026-11-13).</summary>
     public RestStyle RestStyle { get; init; }
+
+    /// <summary><c>layout { headStyle old }</c>: which half-note head is drawn
+    /// (<see cref="Semantics.HeadStyleKey"/>, <see cref="MusicGlyphs.HalfHead"/>; Calamo request #34,
+    /// 2026-11-30). LILYSHARP-OWN.</summary>
+    public HeadStyle HeadStyle { get; init; }
+
+    /// <summary><c>layout { clefStyle old }</c>: which G and F clefs are drawn
+    /// (<see cref="Semantics.ClefStyleKey"/>, <see cref="MusicGlyphs.StyledClef"/>; Calamo request #34,
+    /// 2026-11-30). LILYSHARP-OWN.</summary>
+    public ClefStyle ClefStyle { get; init; }
 
     /// <summary><c>layout { tremoloBeams joined }</c>: a two-note tremolo's beams reach both
     /// stems — LilyPond's <c>Beam.gap</c> at 0 rather than 0.8

@@ -50,7 +50,14 @@ public class MusicFontTests
         {
             bool feta = e.SmuflName.StartsWith("feta.", StringComparison.Ordinal);
             // A feta. row has no SMuFL code point; every other row has one in SMuFL's PUA.
-            if (feta)
+            // Lily#'s own glyph (OwnGlyphs) is in no font: `lilysharp.` + the name Lily# gives it.
+            if (e.SmuflName.StartsWith("lilysharp.", StringComparison.Ordinal))
+            {
+                Assert.Equal(0, e.SmuflCodepoint);
+                Assert.Equal("lilysharp." + e.FetaName, e.SmuflName);
+                Assert.True(OwnGlyphs.IsOwn(e.Glyph));
+            }
+            else if (feta)
             {
                 Assert.Equal(0, e.SmuflCodepoint);
                 Assert.Equal("feta." + e.FetaName, e.SmuflName);

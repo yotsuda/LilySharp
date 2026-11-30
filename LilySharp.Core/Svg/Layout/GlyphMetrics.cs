@@ -198,10 +198,10 @@ internal static partial class GlyphMetrics
     // LILYPOND-REF: lily/clef.cc:29-52 — "_change" suffix glyphs are ~75% of full size
 
     /// <summary>G clef advance width (the font's <c>gClef</c> advance, kept for source compat).</summary>
-    public static double GClefWidth => MusicFont.Current.FullSize.Advance(MusicGlyph.GClef);
+    public static double GClefWidth => MusicFont.Current.FullSize.Advance(MusicGlyphs.StyledClef(MusicGlyph.GClef));
 
     /// <summary>F clef advance width.</summary>
-    public static double FClefWidth => MusicFont.Current.FullSize.Advance(MusicGlyph.FClef);
+    public static double FClefWidth => MusicFont.Current.FullSize.Advance(MusicGlyphs.StyledClef(MusicGlyph.FClef));
 
     /// <summary>C clef advance width.</summary>
     public static double CClefWidth => MusicFont.Current.FullSize.Advance(MusicGlyph.CClef);
@@ -221,10 +221,10 @@ internal static partial class GlyphMetrics
     // width from the spacing. They now ask the music font, which is a question put at use.
 
     /// <summary>G clef change width — <c>clefs.G_change</c> ink right edge.</summary>
-    public static double GClefChangeWidth => MusicFont.Current.FullSize.Box(MusicGlyph.GClefChange).Right;
+    public static double GClefChangeWidth => MusicFont.Current.FullSize.Box(MusicGlyphs.StyledClef(MusicGlyph.GClefChange)).Right;
 
     /// <summary>F clef change width — <c>clefs.F_change</c> ink right edge.</summary>
-    public static double FClefChangeWidth => MusicFont.Current.FullSize.Box(MusicGlyph.FClefChange).Right;
+    public static double FClefChangeWidth => MusicFont.Current.FullSize.Box(MusicGlyphs.StyledClef(MusicGlyph.FClefChange)).Right;
 
     /// <summary>C clef change width — <c>clefs.C_change</c> ink right edge.</summary>
     public static double CClefChangeWidth => MusicFont.Current.FullSize.Box(MusicGlyph.CClefChange).Right;
@@ -237,13 +237,13 @@ internal static partial class GlyphMetrics
     /// to G, as the width always did.
     /// </summary>
     /// <remarks>LILYPOND-REF: lily/clef.cc:29-52 Clef::calc_glyph_name — the "_change" suffix.</remarks>
-    public static BBox ClefChangeBBox(Model.ClefType clef) => MusicFont.Current.FullSize.Box(clef switch
+    public static BBox ClefChangeBBox(Model.ClefType clef) => MusicFont.Current.FullSize.Box(MusicGlyphs.StyledClef(clef switch
     {
         Model.ClefType.Bass or Model.ClefType.Bass8Below => MusicGlyph.FClefChange,
         Model.ClefType.Alto or Model.ClefType.Tenor or Model.ClefType.Soprano
             or Model.ClefType.MezzoSoprano or Model.ClefType.Baritone => MusicGlyph.CClefChange,
         _ => MusicGlyph.GClefChange,
-    });
+    }));
 
     /// <summary>
     /// The line-start clef's stencil BBox (LILC bbox, staff spaces, Y-up) — the ONE place a
@@ -795,7 +795,7 @@ internal static partial class GlyphMetrics
     public static BBox GetNoteheadBBox(MusicFontDesign font, int noteValue) => noteValue switch
     {
         1 => font.Box(MusicGlyph.NoteheadWhole),
-        2 => font.Box(MusicGlyph.NoteheadHalf),
+        2 => font.Box(MusicGlyphs.HalfHead),
         _ => font.Box(MusicGlyph.NoteheadBlack)
     };
 
@@ -944,7 +944,7 @@ internal static partial class GlyphMetrics
         // Breve: a hand row of the font (EmmentalerMusicFont.HandMeasured.BreveAdvanceOverWhole).
         0 => font.Advance(MusicGlyph.NoteheadDoubleWhole),
         1 => font.Advance(MusicGlyph.NoteheadWhole),
-        2 => font.Advance(MusicGlyph.NoteheadHalf),
+        2 => font.Advance(MusicGlyphs.HalfHead),
         _ => font.Advance(MusicGlyph.NoteheadBlack),
     };
 
@@ -988,7 +988,7 @@ internal static partial class GlyphMetrics
     public static (double X, double Y) GetNoteheadStemAttachment(
         MusicFontDesign font, int noteValue) => noteValue switch
     {
-        2 => font.StemUpAttachment(MusicGlyph.NoteheadHalf),
+        2 => font.StemUpAttachment(MusicGlyphs.HalfHead),
         _ => font.StemUpAttachment(MusicGlyph.NoteheadBlack),
     };
 
@@ -1048,7 +1048,7 @@ internal static partial class GlyphMetrics
             ? font.StemUpAttachment(MusicGlyphs.Notehead(style, noteValue))
             : font.StemDownAttachment(MusicGlyphs.Notehead(style, noteValue)),
         (_, true) => up
-            ? font.StemUpAttachment(MusicGlyph.NoteheadHalf) : font.StemDownAttachment(MusicGlyph.NoteheadHalf),
+            ? font.StemUpAttachment(MusicGlyphs.HalfHead) : font.StemDownAttachment(MusicGlyphs.HalfHead),
         (_, false) => up
             ? font.StemUpAttachment(MusicGlyph.NoteheadBlack) : font.StemDownAttachment(MusicGlyph.NoteheadBlack),
     };

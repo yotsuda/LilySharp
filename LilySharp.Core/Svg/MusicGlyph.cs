@@ -40,6 +40,8 @@ internal enum MusicGlyph : ushort
     GClef, GClefChange, FClef, FClefChange, CClef, CClefChange,
     UnpitchedPercussionClef1, FetaClefsPercussionChange,
     SixStringTabClef, FetaClefsTabChange,
+    // LILYSHARP-OWN: the old engraving's G and F clefs (OwnGlyphs; layout { clefStyle old }).
+    GClefOld, GClefChangeOld, FClefOld, FClefChangeOld,
 
     // ---- noteheads ----
     NoteheadDoubleWhole, NoteheadWhole, NoteheadHalf, NoteheadBlack,
@@ -49,6 +51,8 @@ internal enum MusicGlyph : ushort
     NoteheadSlashWhiteWhole, NoteheadSlashWhiteHalf, NoteheadSlashHorizontalEnds,
     NoteheadXWhole, NoteheadXHalf, NoteheadXBlack,
     NoteheadCircleX,
+    // LILYSHARP-OWN: the old engraving's half head (OwnGlyphs; layout { headStyle old }).
+    NoteheadHalfOld,
 
     // ---- rests ----
     RestMaxima, RestLonga, RestDoubleWhole, RestDoubleWholeLegerLine,
@@ -157,6 +161,12 @@ internal static class MusicGlyphs
         new(MusicGlyph.FetaClefsPercussionChange, "feta.clefs.percussion_change", 0, "clefs.percussion_change", EmmentalerGlyphs.PercussionClefChange),
         new(MusicGlyph.SixStringTabClef, "6stringTabClef", 0xE06D, "clefs.tab", EmmentalerGlyphs.TabClef),
         new(MusicGlyph.FetaClefsTabChange, "feta.clefs.tab_change", 0, "clefs.tab_change", EmmentalerGlyphs.TabClefChange),
+        // The old engraving's clefs of `layout { clefStyle old }` (Calamo request #34, 2026-11-30).
+        // LILYSHARP-OWN, as the old half head below: in no font, drawn from OwnGlyphs' outlines.
+        new(MusicGlyph.GClefOld, "lilysharp.clefs.G.old", 0, "clefs.G.old", EmmentalerGlyphs.GClefOld),
+        new(MusicGlyph.GClefChangeOld, "lilysharp.clefs.G_change.old", 0, "clefs.G_change.old", EmmentalerGlyphs.GClefChangeOld),
+        new(MusicGlyph.FClefOld, "lilysharp.clefs.F.old", 0, "clefs.F.old", EmmentalerGlyphs.FClefOld),
+        new(MusicGlyph.FClefChangeOld, "lilysharp.clefs.F_change.old", 0, "clefs.F_change.old", EmmentalerGlyphs.FClefChangeOld),
 
         // ---- noteheads ----
         new(MusicGlyph.NoteheadDoubleWhole, "noteheadDoubleWhole", 0xE0A0, "noteheads.sM1", EmmentalerGlyphs.NoteheadDoubleWhole),
@@ -186,6 +196,11 @@ internal static class MusicGlyphs
         new(MusicGlyph.NoteheadXHalf, "noteheadXHalf", 0xE0A8, "noteheads.s1cross", EmmentalerGlyphs.NoteheadCrossHalf),
         new(MusicGlyph.NoteheadXBlack, "noteheadXBlack", 0xE0A9, "noteheads.s2cross", EmmentalerGlyphs.NoteheadCrossBlack),
         new(MusicGlyph.NoteheadCircleX, "noteheadCircleX", 0xE0B3, "noteheads.s2xcircle", EmmentalerGlyphs.NoteheadXCircle),
+        // The old engraving's half head of `layout { headStyle old }` (Calamo request #34,
+        // 2026-11-30). LILYSHARP-OWN: in no font — SMuFL has no such head and Emmentaler neither —
+        // so its SMuFL column is `lilysharp.` + the feta-style name Lily# gives it, and the
+        // backends draw it from its own outline (OwnGlyphs).
+        new(MusicGlyph.NoteheadHalfOld, "lilysharp.noteheads.s1old", 0, "noteheads.s1old", EmmentalerGlyphs.NoteheadHalfOld),
 
         // ---- rests ----
         new(MusicGlyph.RestMaxima, "restMaxima", 0xE4E0, "rests.M3", EmmentalerGlyphs.RestMaxima),
@@ -493,6 +508,34 @@ internal static class MusicGlyphs
         _ => MusicGlyph.RestQuarter,
     };
 
+    /// <summary>The half-note head of the layout or render running on this thread: the modern one,
+    /// or the old engraving's that <c>layout { headStyle old }</c> asks for
+    /// (<see cref="EngravingStyle.HeadStyle"/>; Calamo request #34, 2026-11-30). The one place the
+    /// style is turned into a glyph — the renderer draws it (<see cref="Notehead(int)"/>) and every
+    /// reader of a half head's box, advance and stem anchor measures it (<c>GlyphMetrics</c>).
+    /// LILYSHARP-OWN: the whole note and the breve keep their heads (the print's request names the
+    /// half and the dotted half).</summary>
+    internal static MusicGlyph HalfHead => EngravingStyle.Current.HeadStyle switch
+    {
+        HeadStyle.Old => MusicGlyph.NoteheadHalfOld,
+        _ => MusicGlyph.NoteheadHalf,
+    };
+
+    /// <summary>The G or F clef of the layout or render running on this thread for the modern
+    /// <paramref name="clef"/>: itself, or the old engraving's that <c>layout { clefStyle old }</c>
+    /// asks for (<see cref="EngravingStyle.ClefStyle"/>; Calamo request #34, 2026-11-30). The one
+    /// place the style is turned into a glyph — the renderer draws what it answers and every reader
+    /// of a clef's box measures it (<see cref="Clef"/>, <c>GlyphMetrics</c>, the change column).
+    /// LILYSHARP-OWN: the C, percussion and tab clefs answer themselves.</summary>
+    internal static MusicGlyph StyledClef(MusicGlyph clef) => EngravingStyle.Current.ClefStyle != ClefStyle.Old ? clef : clef switch
+    {
+        MusicGlyph.GClef => MusicGlyph.GClefOld,
+        MusicGlyph.GClefChange => MusicGlyph.GClefChangeOld,
+        MusicGlyph.FClef => MusicGlyph.FClefOld,
+        MusicGlyph.FClefChange => MusicGlyph.FClefChangeOld,
+        _ => clef,
+    };
+
     /// <summary>
     /// Whether a rest of this note value at this staff position prints the cut of its
     /// glyph that carries a ledger line.
@@ -559,7 +602,7 @@ internal static class MusicGlyphs
     /// <summary>The plain notehead for a note value.</summary>
     public static MusicGlyph Notehead(int noteValue) => noteValue switch
     {
-        0 => MusicGlyph.NoteheadDoubleWhole, 1 => MusicGlyph.NoteheadWhole, 2 => MusicGlyph.NoteheadHalf,
+        0 => MusicGlyph.NoteheadDoubleWhole, 1 => MusicGlyph.NoteheadWhole, 2 => HalfHead,
         _ => MusicGlyph.NoteheadBlack,
     };
 
@@ -568,14 +611,14 @@ internal static class MusicGlyphs
     /// <remarks>LILYPOND-REF: lily/clef.cc:29-52 Clef::calc_glyph_name. One home for the choice
     /// the line-start draw, the cue clef and the clef box used to make three times (第858).
     /// A tab staff's clef is <see cref="MusicGlyph.SixStringTabClef"/>, drawn by the tab staff.</remarks>
-    public static MusicGlyph Clef(Model.ClefType clef) => clef switch
+    public static MusicGlyph Clef(Model.ClefType clef) => StyledClef(clef switch
     {
         Model.ClefType.Bass or Model.ClefType.Bass8Below => MusicGlyph.FClef,
         Model.ClefType.Alto or Model.ClefType.Tenor or Model.ClefType.Soprano
             or Model.ClefType.MezzoSoprano or Model.ClefType.Baritone => MusicGlyph.CClef,
         Model.ClefType.Percussion => MusicGlyph.UnpitchedPercussionClef1,
         _ => MusicGlyph.GClef,
-    };
+    });
 
     // LILYPOND-REF: lily/flag.cc Flag::glyph_name — "flags." + (up ? 'u' : 'd') + duration-log.
     /// <summary>The flag for a note value and stem direction; null for a note without one.</summary>

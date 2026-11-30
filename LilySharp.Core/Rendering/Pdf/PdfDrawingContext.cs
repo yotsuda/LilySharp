@@ -229,6 +229,21 @@ internal sealed class PdfDrawingContext : IDrawingContext
 
     public void DrawGlyph(char glyph, double x, double y, double fontSize, Color? fill = null)
     {
+        // Lily#'s own glyph (OwnGlyphs): its outline, filled non-zero, not a font's character.
+        if (Core.Svg.OwnGlyphs.Of(glyph) is { } own)
+        {
+            var path = new XGraphicsPath { FillMode = XFillMode.Winding };
+            foreach (var c in Core.Svg.OwnGlyphs.Contours(own, x, y, fontSize))
+            {
+                path.StartFigure();
+                for (int i = 1; i < c.Length; i += 3)
+                    path.AddBezier(X(c[i - 1].X), X(c[i - 1].Y), X(c[i].X), X(c[i].Y),
+                        X(c[i + 1].X), X(c[i + 1].Y), X(c[i + 2].X), X(c[i + 2].Y));
+                path.CloseFigure();
+            }
+            _gfx.DrawPath(new XSolidBrush(ToXColor(fill)), path);
+            return;
+        }
         // The FACE follows the music-face scope; the SIZE does not change with it — every
         // Emmentaler design's em is four of its own staff spaces (IDrawingContext.MusicFace).
         // A glyph the score's first music font lacks is another font's character in its face.

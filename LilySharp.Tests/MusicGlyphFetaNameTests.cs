@@ -67,6 +67,9 @@ public class MusicGlyphFetaNameTests
             // same file; their names are the characters', not feta's.
             if (e.EmmentalerCode < 0xE000)
                 continue;
+            // Lily#'s own glyphs are in no font (OwnGlyphs): the character is only their name.
+            if (OwnGlyphs.IsOwn(e.Glyph))
+                continue;
             checkedRows++;
             string? name = font.TryGetNominalGlyph(e.EmmentalerCode, out uint gid) && font.TryGetGlyphName(gid, out string n)
                 ? n : null;

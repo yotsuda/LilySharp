@@ -95,6 +95,8 @@ internal static class LayoutPlanReader
         VoltaBracketLength.Key => VoltaBracketLength.Words,
         OttavaLineKey.Key => OttavaLineKey.Words,
         RestStyleKey.Key => RestStyleKey.Words,
+        HeadStyleKey.Key => HeadStyleKey.Words,
+        ClefStyleKey.Key => ClefStyleKey.Words,
         TremoloBeamsKey.Key => TremoloBeamsKey.Words,
         _ => [],
     };
@@ -307,6 +309,14 @@ internal static class LayoutPlanReader
                 RestStyleKey.Key => ReadOneWord(plan, entry, span, found, RestStyleKey.Key,
                     RestStyleKey.Words, w => RestStyleKey.Find(w) is { } style
                         ? plan with { Style = plan.EngravingStyle with { RestStyle = style } } : null),
+                // Which half-note head is drawn — Lily#'s own (HeadStyleKey).
+                HeadStyleKey.Key => ReadOneWord(plan, entry, span, found, HeadStyleKey.Key,
+                    HeadStyleKey.Words, w => HeadStyleKey.Find(w) is { } style
+                        ? plan with { Style = plan.EngravingStyle with { HeadStyle = style } } : null),
+                // Which G and F clefs are drawn — Lily#'s own (ClefStyleKey).
+                ClefStyleKey.Key => ReadOneWord(plan, entry, span, found, ClefStyleKey.Key,
+                    ClefStyleKey.Words, w => ClefStyleKey.Find(w) is { } clefs
+                        ? plan with { Style = plan.EngravingStyle with { ClefStyle = clefs } } : null),
                 // Whether a two-note tremolo's beams reach the stems — LilyPond's Beam.gap
                 // (TremoloBeamsKey).
                 TremoloBeamsKey.Key => ReadOneWord(plan, entry, span, found, TremoloBeamsKey.Key,

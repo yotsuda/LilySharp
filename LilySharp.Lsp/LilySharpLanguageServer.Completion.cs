@@ -584,6 +584,8 @@ public sealed partial class LilySharpLanguageServer
             CompletionContext.AfterLayoutMinorChords => GetMinorChordCompletions(),
             CompletionContext.AfterLayoutOttavaLine => GetOttavaLineCompletions(),
             CompletionContext.AfterLayoutRestStyle => GetRestStyleCompletions(),
+            CompletionContext.AfterLayoutHeadStyle => GetHeadStyleCompletions(),
+            CompletionContext.AfterLayoutClefStyle => GetClefStyleCompletions(),
             CompletionContext.AfterLayoutTremoloBeams => GetTremoloBeamsCompletions(),
             CompletionContext.AfterLayoutChordDiagrams => GetChordDiagramCompletions(),
             CompletionContext.AfterLayoutChordTuning => GetChordTuningCompletions(),

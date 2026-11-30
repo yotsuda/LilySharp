@@ -570,13 +570,13 @@ internal static partial class SharedRenderer
         bool fClef = clef == ClefType.Bass8Below;
         // The clef's ink box, the glyph that was drawn (change clefs have their own; a cue
         // clef is the full glyph at the cue scale).
-        var box = MusicFont.Current.FullSize.Box((fClef, kind) switch
+        var box = MusicFont.Current.FullSize.Box(MusicGlyphs.StyledClef((fClef, kind) switch
         {
             (true, ClefModifierKind.Change) => MusicGlyph.FClefChange,
             (false, ClefModifierKind.Change) => MusicGlyph.GClefChange,
             (true, _) => MusicGlyph.FClef,
             (false, _) => MusicGlyph.GClef,
-        });
+        }));
         double glyphScale = kind == ClefModifierKind.Cue ? EngravingDefaults.CueScale : 1.0;
         // clef-alignments: the fraction of the clef's half-width the digit's centre sits
         // from the clef's centre — the car below, the cdr above.

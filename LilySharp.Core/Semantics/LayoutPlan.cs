@@ -379,6 +379,58 @@ public static class RestStyleKey
     };
 }
 
+/// <summary>
+/// <c>layout { headStyle default | old }</c>: which half-note head the score draws. <c>default</c>
+/// is the modern one; <c>old</c> a 19th-century engraver's — a thick, steeply tilted oval whose
+/// hole is a thin slit (Calamo request #34, 2026-11-30; the 1879 Schirmer print of Bargiel's
+/// Op. 41 No. 1).
+/// </summary>
+/// <remarks>LILYSHARP-OWN: LilyPond has no such head (its <c>NoteHead.style</c> words are
+/// mensural heads), so the twin writes nothing. A display switch like <see cref="RestStyleKey"/>:
+/// the note's value, its place in the bar, the MIDI and the MusicXML are the default's.</remarks>
+public static class HeadStyleKey
+{
+    /// <summary>The key as written in the block.</summary>
+    public const string Key = "headStyle";
+
+    /// <summary>The two words, the default first.</summary>
+    public static readonly IReadOnlyList<string> Words = ["default", "old"];
+
+    /// <summary>The style <paramref name="word"/> names, or null.</summary>
+    public static Svg.HeadStyle? Find(string word) => word switch
+    {
+        "default" => Svg.HeadStyle.Default,
+        "old" => Svg.HeadStyle.Old,
+        _ => null,
+    };
+}
+
+/// <summary>
+/// <c>layout { clefStyle default | old }</c>: which G and F clefs the score draws. <c>default</c>
+/// is the modern pair; <c>old</c> a 19th-century engraver's — the G clef's lower curl smaller, the
+/// F clef's dots close together, the small change F clef narrow like a dagger (Calamo request #34,
+/// 2026-11-30; the 1879 Schirmer print of Bargiel's Op. 41 No. 1).
+/// </summary>
+/// <remarks>LILYSHARP-OWN: LilyPond has no such clefs (its <c>Clef.glyph</c> styles are other
+/// notations'), so the twin writes nothing. The C, percussion and tab clefs, and an octave clef's
+/// digit, are unchanged. A display switch like <see cref="HeadStyleKey"/>.</remarks>
+public static class ClefStyleKey
+{
+    /// <summary>The key as written in the block.</summary>
+    public const string Key = "clefStyle";
+
+    /// <summary>The two words, the default first.</summary>
+    public static readonly IReadOnlyList<string> Words = ["default", "old"];
+
+    /// <summary>The style <paramref name="word"/> names, or null.</summary>
+    public static Svg.ClefStyle? Find(string word) => word switch
+    {
+        "default" => Svg.ClefStyle.Default,
+        "old" => Svg.ClefStyle.Old,
+        _ => null,
+    };
+}
+
 /// <summary>What a chord name shows in a score with a capo (the file's <c>capo N</c> line):
 /// the name of the shape the player presses, the sounding chord's name, or both.</summary>
 /// <remarks>

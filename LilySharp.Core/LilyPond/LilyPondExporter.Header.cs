@@ -93,6 +93,10 @@ public sealed partial class LilyPondExporter
         // `restStyle classical | z` — LilyPond's own words (Semantics.RestStyleKey). In \Score it
         // is every staff's Rest; the MultiMeasureRest is another grob and keeps its glyphs.
         Line(s.RestStyle != d.RestStyle, "Rest.style = #'" + Semantics.RestStyleKey.WordOf(s.RestStyle));
+        // `headStyle old` writes nothing: the head is Lily#'s own (Semantics.HeadStyleKey) and
+        // LilyPond has none like it, so the twin keeps its noteheads.s1 (LILYSHARP-OWN).
+        // `clefStyle old` likewise (Semantics.ClefStyleKey): LilyPond's Clef.glyph styles are other
+        // notations' clefs, so the twin keeps clefs.G / clefs.F (LILYSHARP-OWN).
         // `tremoloBeams joined` — the beams of a two-note tremolo reach its stems
         // (Semantics.TremoloBeamsKey). No other beam is gapped, so the \Score override moves none.
         Line(s.TremoloBeamsJoined, "Beam.gap = #0");

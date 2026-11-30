@@ -212,6 +212,14 @@ internal sealed class PngDrawingContext : IDrawingContext, IDisposable
 
     public void DrawGlyph(char glyph, double x, double y, double fontSize, Color? fill = null)
     {
+        // Lily#'s own glyph (OwnGlyphs): its outline, not a font's character.
+        if (Core.Svg.OwnGlyphs.Of(glyph) is { } own)
+        {
+            using var path = OwnGlyphPath(own, x, y, fontSize);
+            using var fillPaint = new SKPaint { Color = ToSKColor(fill), Style = SKPaintStyle.Fill, IsAntialias = true };
+            _canvas.DrawPath(path, fillPaint);
+            return;
+        }
         // The FACE follows the music-face scope; the SIZE does not change with it — every
         // Emmentaler design's em is four of its own staff spaces (IDrawingContext.MusicFace).
         // A glyph the score's first music font lacks is another font's character in its face.
@@ -311,6 +319,11 @@ internal sealed class PngDrawingContext : IDrawingContext, IDisposable
     /// the face <see cref="DrawGlyph"/> draws it in. For <c>lysc boxes</c>.</summary>
     internal SKRect MeasureGlyphInk(char glyph, double x, double y, double fontSize)
     {
+        if (Core.Svg.OwnGlyphs.Of(glyph) is { } own)
+        {
+            using var path = OwnGlyphPath(own, x, y, fontSize);
+            return path.TightBounds;
+        }
         var (code, face) = MusicFont.Current.Drawn(glyph, _musicDesign);
         glyph = code;
         var font = _fonts.GetFont(MusicFont.Current.FaceFamily(face), T(fontSize), FontStyle.Regular);
@@ -333,6 +346,21 @@ internal sealed class PngDrawingContext : IDrawingContext, IDisposable
             return r;
         float ax = X(x), ay = X(y);
         return new SKRect(ax + (r.Top - ay), ay - (r.Right - ax), ax + (r.Bottom - ay), ay - (r.Left - ax));
+    }
+
+    /// <summary>Lily#'s own glyph (<see cref="Core.Svg.OwnGlyphs"/>) as a non-zero path in this
+    /// context's pixels.</summary>
+    private SKPath OwnGlyphPath(Core.Svg.MusicGlyph glyph, double x, double y, double fontSize)
+    {
+        var path = new SKPath { FillType = SKPathFillType.Winding };
+        foreach (var c in Core.Svg.OwnGlyphs.Contours(glyph, x, y, fontSize))
+        {
+            path.MoveTo(X(c[0].X), X(c[0].Y));
+            for (int i = 1; i < c.Length; i += 3)
+                path.CubicTo(X(c[i].X), X(c[i].Y), X(c[i + 1].X), X(c[i + 1].Y), X(c[i + 2].X), X(c[i + 2].Y));
+            path.Close();
+        }
+        return path;
     }
 
     /// <summary>A glyph's OUTLINE box at the origin — tight. ⚠️ Not GetGlyphWidths' bounds:

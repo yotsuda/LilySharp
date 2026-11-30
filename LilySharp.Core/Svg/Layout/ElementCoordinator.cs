@@ -1261,14 +1261,14 @@ internal sealed class ElementCoordinator
                 var full = MusicFont.Current.FullSize;
                 (GlyphMetrics.BBox box, int line)? glyph = clef.NewClef switch
                 {
-                    ClefType.Bass or ClefType.Bass8Below => (full.Box(MusicGlyph.FClefChange), 2),
+                    ClefType.Bass or ClefType.Bass8Below => (full.Box(MusicGlyphs.StyledClef(MusicGlyph.FClefChange)), 2),
                     ClefType.Alto => (full.Box(MusicGlyph.CClefChange), 0),
                     ClefType.Tenor => (full.Box(MusicGlyph.CClefChange), 2),
                     ClefType.Soprano => (full.Box(MusicGlyph.CClefChange), -4),
                     ClefType.MezzoSoprano => (full.Box(MusicGlyph.CClefChange), -2),
                     ClefType.Baritone => (full.Box(MusicGlyph.CClefChange), 4),
                     ClefType.Percussion or ClefType.Tab => null,
-                    _ => (full.Box(MusicGlyph.GClefChange), -2),
+                    _ => (full.Box(MusicGlyphs.StyledClef(MusicGlyph.GClefChange)), -2),
                 };
                 if (glyph is not { } g)
                     return;

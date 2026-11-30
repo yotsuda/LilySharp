@@ -42,6 +42,26 @@ internal static partial class EmmentalerGlyphs
     public const char DynamicSforzando = 's';
     public const char DynamicZ = 'z';
 
+    // === Lily#'s own glyphs (OwnGlyphs) ===
+    // LILYSHARP-OWN: no font holds these characters. A private-use slot clear of Emmentaler's run
+    // (U+E0xx–U+E2xx) and of MusicFontChain's stand-ins; the backends draw the glyph from its
+    // outline in OwnGlyphs, so the slot is only the glyph's name on the way there.
+
+    /// <summary>The old engraving's half head (<c>layout { headStyle old }</c>).</summary>
+    public const char NoteheadHalfOld = '';
+
+    /// <summary>The old engraving's G clef (<c>layout { clefStyle old }</c>).</summary>
+    public const char GClefOld = '';
+
+    /// <summary>The old engraving's change G clef.</summary>
+    public const char GClefChangeOld = '';
+
+    /// <summary>The old engraving's F clef.</summary>
+    public const char FClefOld = '';
+
+    /// <summary>The old engraving's change F clef, narrow like a dagger.</summary>
+    public const char FClefChangeOld = '';
+
     // ===== Emmentaler's character for a choice MusicGlyphs makes =====
     // The dispatch itself is font-independent and lives in MusicGlyphs (第858). These answer
     // the EMMENTALER character for it — what the layout's Emmentaler-keyed tables are looked
