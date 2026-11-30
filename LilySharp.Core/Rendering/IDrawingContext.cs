@@ -337,9 +337,11 @@ public interface IDrawingContext
     /// to its end, from the system's top staff line to its bottom one — carrying the bar
     /// number the page prints (<c>data-bar</c>). A viewer finds a bar's place on the page by
     /// it (LilySharp-Omr proposal C2: the scan and the page side by side, bar by bar). Draws
-    /// nothing; static backends emit nothing.
+    /// nothing; static backends emit nothing. <paramref name="section"/> is the label the bar
+    /// opens, if any; <paramref name="played"/> the section the bar is played in (every bar of a
+    /// score playing two or more sections).
     /// </summary>
-    void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null) { }
+    void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null, string? played = null) { }
 
     /// <summary>
     /// In interactive SVG, an invisible box over one bar of one staff — the bar's X range, the

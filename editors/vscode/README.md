@@ -81,6 +81,11 @@ sections, the chord conversions on a chord; *Go to the Same Bar in Another Part�
 - **Lily#: Sections** — Join Sections, Split Section Here, Split Sections to Match a Part, Extract
   Phrase from Section, Regroup (by part ⇄ by section)
 
+In the preview, right-click a bar line: inside a section, *Split Section Here*; on the bar line
+between two sections (the left half of a section's first bar, the right half of its last),
+*Join Sections Here*, which joins the section before it with the one after it. Both work on
+sections written inside a part (`part melody { section A { … } }`, as a new score is written).
+
 To mend a chart read at half the bar's length, select its bars and choose *Join Bars in Pairs…*
 from the lightbulb: `C | D |` becomes `C D`, and the recording's bars in `<name>.orecchiante.json`
 are joined with them, so the recording still plays with the chart bar for bar.

@@ -276,6 +276,8 @@ describe('the chords of a score', () => {
         const groups = [...new Set(menu.map(m => m.group.split('@')[0]))].sort();
         assert.deepEqual(groups, ['1_edit', '2_playback', '3_sections', '4_marks', '5_view']);
         assert.equal(menu.find(m => m.command === 'lilysharp.previewSplitSectionHere')?.group, '3_sections@1');
+        // Join Sections Here right under it (owner's decision 2026-11-30), on the bar line between two sections only.
+        assert.equal(menu.find(m => m.command === 'lilysharp.previewJoinSections')?.group, '3_sections@2');
         assert.equal(menu.find(m => m.command === 'lilysharp.previewResolveAllTodos')?.group, '4_marks@2');
         const of = (c: string) => menu.find(m => m.command === c)?.group;
         // Owner's request 2026-10-29: the AI on the menu is the chat's; Lily#'s own Ask AI left it.

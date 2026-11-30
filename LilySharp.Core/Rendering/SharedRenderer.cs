@@ -142,6 +142,7 @@ internal static partial class SharedRenderer
         var fingeringsByPage = GroupFingeringsByPage(layout);
         var barNumbers = PrintedBarNumbers(score);
         var sectionLabels = score.PrimaryContentStaff.PrimaryVoice.Measures.Select(m => m.SectionLabel).ToArray();
+        var playedSections = PlayedSections(score, sectionLabels.Length);
         var barStarts = BarStartPositions(score);
         // The chords rows' symbols by bar, ONCE (the fingerings' reason above): each system's
         // box asked the whole array for its own.
@@ -246,7 +247,7 @@ internal static partial class SharedRenderer
                                 DrawSystem(score, layout, drawn, resolver, beamedItems, systemGc, flipBase);
                         // OUTSIDE the capture: a replayed system stands at other bar numbers
                         // once a bar is added before it, and its boxes must say so.
-                        DrawBarBoxes(drawn, barNumbers, sectionLabels, barStarts, systemGc, score.TextMetrics, rowChords);
+                        DrawBarBoxes(drawn, barNumbers, sectionLabels, playedSections, barStarts, systemGc, score.TextMetrics, rowChords);
                     }
                     finally
                     {
@@ -318,6 +319,24 @@ internal static partial class SharedRenderer
         return measures.IsDefaultOrEmpty
             ? ImmutableArray<int>.Empty
             : BarNumberEngraver.NumberMeasures(measures, measures[0].IsPickup ? -1 : 0);
+    }
+
+    /// <summary>The section each measure is played in, by measure index — the plays the collector
+    /// stamps (<see cref="LilySharp.Core.Svg.Collector.SectionPlays"/>: a play from its first timed item to the next
+    /// play's), whether the form shows its label or not; null where the score plays fewer than two.
+    /// The preview's Join Sections reads it off the bar boxes (data-sn).</summary>
+    private static string?[]? PlayedSections(MultiStaffScore score, int measures)
+    {
+        if (LilySharp.Core.Svg.Collector.SectionPlays.For(score) is not { } plays)
+            return null;
+        var names = new string?[measures];
+        for (int p = 0; p < plays.Count; p++)
+        {
+            int to = p + 1 < plays.Count ? plays.StartOf(p + 1) : measures;
+            for (int m = Math.Max(0, plays.StartOf(p)); m < to && m < measures; m++)
+                names[m] = plays.NameOf(p);
+        }
+        return names;
     }
 
     /// <summary>Where one staff's bar is written: <see cref="Start"/> its first note, rest or chord
@@ -416,7 +435,7 @@ internal static partial class SharedRenderer
     /// accidentals with it), one height for the whole row, with <see cref="RowBoxPad"/> round it.
     /// </remarks>
     private static void DrawBarBoxes(SystemLayout system, ImmutableArray<int> barNumbers, string?[] sectionLabels,
-        BarSource[][] barStarts, IDrawingContext gc,
+        string?[]? playedSections, BarSource[][] barStarts, IDrawingContext gc,
         ScoreTextMetrics fonts, Dictionary<int, List<ChordNameLayout>>? rowChords)
     {
         if (system.StaffGroups.IsDefaultOrEmpty)
@@ -439,7 +458,8 @@ internal static partial class SharedRenderer
             if (measure.MeasureIndex < barNumbers.Length)
                 gc.DrawBarBox(barNumbers[measure.MeasureIndex], measure.X, system.Y + top,
                     measure.Width, top - bottom, measure.MeasureIndex,
-                    measure.MeasureIndex < sectionLabels.Length ? sectionLabels[measure.MeasureIndex] : null);
+                    measure.MeasureIndex < sectionLabels.Length ? sectionLabels[measure.MeasureIndex] : null,
+                    playedSections != null && measure.MeasureIndex < playedSections.Length ? playedSections[measure.MeasureIndex] : null);
             foreach (var group in system.StaffGroups)
                 foreach (var staff in group.Staves)
                 {

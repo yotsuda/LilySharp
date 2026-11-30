@@ -452,7 +452,7 @@ internal sealed class SvgDrawingContext : IDrawingContext
         HitRect(x, y, width, height);
     }
 
-    public void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null)
+    public void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null, string? played = null)
     {
         // Interactive preview only, and no data-pos: it is not a click target, and the
         // highlight recolor must never find it.
@@ -476,6 +476,12 @@ internal sealed class SvgDrawingContext : IDrawingContext
         Attr("y", y);
         Attr("width", width);
         Attr("height", height);
+        // The section this bar is played in, labelled or not (data-sn; on every bar of a score that
+        // plays two or more sections): the preview's Join Sections finds the bar line between two
+        // sections by it (owner's decision 2026-11-30). After the box, where no reader of the bar's
+        // place looks.
+        if (!string.IsNullOrEmpty(played))
+            _sb.Append(" data-sn=\"").Append(EscapeAttr(played)).Append('"');
         _sb.Append(" fill=\"none\" pointer-events=\"none\"/>").AppendLine();
     }
 

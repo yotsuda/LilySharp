@@ -477,13 +477,8 @@ public sealed partial class LilySharpLanguageServer
     /// </summary>
     private static CodeAction? JoinSectionsAction(Document doc, Uri uri, int start, int end)
     {
-        if (start == end)
-        {
-            var head = doc.Tree.GetRoot().ChildNodes().OfType<SectionDeclarationSyntax>()
-                .FirstOrDefault(s => s.SectionKeyword.Span.Start <= start && start <= s.Name.Span.Start + s.Name.Span.Length);
-            if (head == null)
-                return null;
-        }
+        if (start == end && !LilySharp.Core.Editing.SectionJoiner.OnSectionHead(doc.Tree, start))
+            return null;
         if (LilySharp.Core.Editing.SectionJoiner.SectionsAt(doc.Tree, start, end) is not { } names)
             return null;
         string title = LilySharp.Core.Editing.SectionJoiner.Title(names) + "…";

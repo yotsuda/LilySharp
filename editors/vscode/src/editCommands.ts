@@ -69,6 +69,13 @@ export function registerEditCommands(context: vscode.ExtensionContext, deps: Edi
         }),
         vscode.commands.registerCommand('lilysharp.joinSections',
             (uri?: string, sections?: string[]) => joinSections(typeof uri === 'string' ? uri : undefined, Array.isArray(sections) ? sections : undefined)),
+        // The preview's right-click on the bar line between two sections (owner's decision 2026-11-30):
+        // the file it shows, the section before the line and the one after it, as the page names them.
+        vscode.commands.registerCommand('lilysharp.previewJoinSections', (m?: { lysJoinFirst?: string; lysJoinSecond?: string }) => {
+            const shown = [...previewPanels.entries()].find(([, p]) => p.active);
+            if (!shown || !m?.lysJoinFirst || !m.lysJoinSecond) { return; }
+            return joinSections(shown[0], [m.lysJoinFirst, m.lysJoinSecond], `Join Sections ${m.lysJoinFirst} and ${m.lysJoinSecond}`);
+        }),
         // From the code action on a selection (the document and the selection), or from the palette.
         vscode.commands.registerCommand('lilysharp.joinBars',
             (uri?: string, start?: number, end?: number) => joinBars(typeof uri === 'string' ? uri : undefined,
@@ -565,9 +572,10 @@ async function splitSectionsToMatch(uriArg?: string, sectionArg?: string) {
  * Join Sections (owner's request 2026-11-17): the sections named (the code action's), else the
  * ones the editor's selection touches — one: it and the next — become one section. The server
  * works the join out and checks the piece sounds as it did (lilysharp/joinSections); a refusal
- * says why. Applied as one edit (one undo).
+ * says why — under `caption` where one is given (the preview's: a menu cannot name the sections, the
+ * refusal does). Applied as one edit (one undo).
  */
-async function joinSections(uriArg?: string, sections?: string[]) {
+async function joinSections(uriArg?: string, sections?: string[], caption?: string) {
     const client = server();
     const editor = vscode.window.activeTextEditor;
     const doc = uriArg
@@ -589,7 +597,8 @@ async function joinSections(uriArg?: string, sections?: string[]) {
                     end: sel ? doc.offsetAt(sel.end) : 0,
                 }));
         if (!response.Success || response.NewText == null) {
-            const refusal = modalText(response.Error ?? 'The sections were not joined.');
+            const reason = response.Error ?? 'The sections were not joined.';
+            const refusal = caption ? { message: `Lily#: ${caption}`, detail: reason } : modalText(reason);
             await vscode.window.showWarningMessage(refusal.message, { modal: true, detail: refusal.detail });
             return;
         }

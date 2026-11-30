@@ -115,8 +115,8 @@ internal sealed class UnscaledXDrawingContext : IDrawingContext
     public void DrawHitRect(double x, double y, double width, double height)
         => _inner.DrawHitRect(X(x), y, width * _invScaleX, height);
 
-    public void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null)
-        => _inner.DrawBarBox(barNumber, X(x), y, width * _invScaleX, height, measureIndex, section);
+    public void DrawBarBox(int barNumber, double x, double y, double width, double height, int measureIndex = -1, string? section = null, string? played = null)
+        => _inner.DrawBarBox(barNumber, X(x), y, width * _invScaleX, height, measureIndex, section, played);
 
     public void DrawBarStaffBox(int sourcePosition, int from, int to, double x, double y, double width, double height, bool row = false)
         => _inner.DrawBarStaffBox(sourcePosition, from, to, X(x), y, width * _invScaleX, height, row);

@@ -212,6 +212,23 @@ public class BarStaffBoxTests
         Assert.Equal(new[] { "A", null, null, "B" }, bars.Select(b => b.Sec));
     }
 
+    // Every bar says the section it is played in (data-sn), its label shown or not: the preview's
+    // Join Sections finds the bar line between two sections by it (owner's decision 2026-11-30).
+    // A label is not a name (data-sec is the label, on the first bar alone); one section, none.
+    [Fact]
+    public void EveryBar_NamesTheSectionItIsPlayedIn()
+    {
+        static string?[] Played(string book) => Regex.Matches(SvgGenerator.Generate(SyntaxTree.Parse(book), SvgRenderOptions.Preview()),
+                @"<rect class=""bar-box""[^>]*?(?: data-sn=""([^""]*)"")? fill=""none""").Cast<Match>()
+            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : null).ToArray();
+        Assert.Equal(new[] { "A", "A", "A", "B" }, Played(Book));
+        Assert.Equal(new[] { "A", "A", "A", "B" }, Played(Book.Replace("form { A B }", "form { A \"Verse\" ~B }")));
+        // (the top staff resting through B, which it does not write: the bars are still B's)
+        Assert.Equal(new[] { "A", "A", "A", "B" }, Played(Book.Replace("rh { f'''1 | }", "")));
+        Assert.Equal(new[] { "A", "A", "A", "A", "A", "A" }, Played(Book.Replace("form { A B }", "form { A A }")));
+        Assert.Equal(new string?[] { null, null, null }, Played(Book.Replace("form { A B }", "form { A }")));
+    }
+
     [Fact]
     public void AnExportedPage_HasNone()
         => Assert.DoesNotContain("bar-staff", SvgGenerator.Generate(SyntaxTree.Parse(Book), SvgRenderOptions.Default));

@@ -2415,16 +2415,29 @@ the other.
 **Joining sections.** Sections declared one after another — a chart a transcription cut into
 many short sections — can be made one: put the caret on `section A` (or select from one
 section's head into another's) and choose **Join section A with B** / **Join sections A–C into
-A** from the lightbulb, or **Join Sections** from the editor's right-click menu. Each part's,
+A** from the lightbulb, or **Join Sections** from the editor's right-click menu — or, in the
+preview, right-click the bar line between two sections (the left half of a section's first bar,
+or the right half of its last, as the score plays them) and choose **Join Sections Here**, where
+inside a section **Split Section Here** stands. Each part's,
 chord row's and lyrics track's music runs on in the first section, and every form that played
 them in a row plays the first (`form { A B C }` becomes `form { A }`); a part a middle section
 does not write is given that section's bars of rest (`R*N |`). What a section boundary reset
 is written out at each join — the meter and key the later section opened in, the 4 its first
 note took when it wrote no length, and the octave marks that keep its first pitch where it
-sounded under relative octaves. It is refused, with the reason, where it cannot be done
-faithfully: a section written by part, a later section's header with more than `time` / `key`
+sounded under relative octaves. Sections written by part — `part melody { section A { … }
+section A2 { … } }`, as a new score is written, and a chords or lyrics track's — are joined in
+every part and track that writes them, one after another there, with a top-level `section` of
+the same names beside them; what Split Section Here wrote at the second half's head is taken
+back off where it is what runs on (a meter, key or clef the first half changed to, the running
+note value on its first note, its octave marks), so splitting a section and joining it again
+gives the text back. Where an earlier section's last bar line meets a later one opening with
+one, the two are one bar line — `| ` then `|: …` is `|: …`, `:|` then `|:` is `:|:` — so a
+section opening with a repeat joins on (side by side they would close an empty bar). It is
+refused, with the reason, where it cannot be done
+faithfully: a later section's header with more than `time` / `key`
 (a `partial`, a `tempo`), music ending inside a bar before a join, a meter, key or clef changed
-inside an earlier section's music, a chord row or words missing from a section before one that
+inside an earlier section's music (written by part: one the later section does not state again
+at its head), a chord row or words missing from a section before one that
 has them, or a form that plays a later section anywhere but right after the earlier ones. The
 rewrite is checked before it is applied — under every form every part sounds exactly as before
 and the words fall on the same notes — and applied as one edit.
@@ -3209,16 +3222,6 @@ is the whole score's; the value, the MIDI and the MusicXML are unchanged. The tw
 `restQuarterZ`. `lysc --set restStyle=z` takes it too. LilyPond's mensural styles are not
 offered.
 
-**`tremoloBeams`** — how a two-note tremolo's beams (`repeat tremolo 12 { a64 b }`) meet its
-stems: `gapped` (the default and LilyPond's: the beams stop short of the stems, so the figure
-is not read as an ordinary beam) or `joined` (the beams reach both stems, as in old prints,
-where the figure looks like two notes under a thick beam). A whole-note pair's beams then run
-from one head to the other. It is the whole score's; the notes' values, the spacing, the MIDI
-and the MusicXML are unchanged. The twin writes `\override Beam.gap = #0`.
-`lysc --set tremoloBeams=joined` takes it too.
-
-**`minorChords`** — whether a chord with a **minor third** prints an uppercase root with
-its `m` (`upper`, the default and LilyPond's) or a lowercase root with the `m` dropped
 **`headStyle`** — which half-note head is drawn: `default` (the modern one) or `old` (a
 19th-century engraver's, after an 1879 print: a thick, steeply tilted oval whose hole is only a
 thin slit). The half and the dotted half alone change; the whole note, the breve and a styled
@@ -3236,6 +3239,16 @@ moves. It is the whole score's; the MIDI and the MusicXML are unchanged. Lily#'s
 twin writes nothing, and a SMuFL music font draws the same outlines. `lysc --set clefStyle=old`
 takes it too.
 
+**`tremoloBeams`** — how a two-note tremolo's beams (`repeat tremolo 12 { a64 b }`) meet its
+stems: `gapped` (the default and LilyPond's: the beams stop short of the stems, so the figure
+is not read as an ordinary beam) or `joined` (the beams reach both stems, as in old prints,
+where the figure looks like two notes under a thick beam). A whole-note pair's beams then run
+from one head to the other. It is the whole score's; the notes' values, the spacing, the MIDI
+and the MusicXML are unchanged. The twin writes `\override Beam.gap = #0`.
+`lysc --set tremoloBeams=joined` takes it too.
+
+**`minorChords`** — whether a chord with a **minor third** prints an uppercase root with
+its `m` (`upper`, the default and LilyPond's) or a lowercase root with the `m` dropped
 (`lower` = LilyPond's `chordNameLowercaseMinor`, which the twin writes on the `ChordNames`
 context). The test is the third, so a diminished chord lowercases too and a `sus` chord
 never does; the slash **bass** keeps its capital, as LilyPond's does. Measured with both

@@ -422,6 +422,47 @@ describe('the preview no longer offers Play from Here', () => {
     });
 });
 
+// Join Sections on the preview's right-click (owner's decision 2026-11-30, the counterpart of Split
+// Section Here): only on the bar line between two sections — the left half of a section's first bar,
+// the right half of its last — and Split not offered there.
+describe('the preview offers Join Sections on the bar line between two sections', () => {
+    const joinAt = pageFunction('joinAt', {}) as (prev: string | null, sec: string | null, next: string | null, right: boolean) =>
+        { first: string; second: string } | null;
+    const plain = (j: unknown) => j === null ? null : JSON.parse(JSON.stringify(j));
+    it('joins the section before the line and the one after it', () => {
+        // The left half of B's first bar: A before it.
+        assert.deepEqual(plain(joinAt('A', 'B', 'B', false)), { first: 'A', second: 'B' });
+        // The right half of A's last bar: B after it.
+        assert.deepEqual(plain(joinAt('A', 'A', 'B', true)), { first: 'A', second: 'B' });
+        // A one-bar section: its left half joins it with the one before, its right half with the one after.
+        assert.deepEqual(plain(joinAt('A', 'B', 'C', false)), { first: 'A', second: 'B' });
+        assert.deepEqual(plain(joinAt('A', 'B', 'C', true)), { first: 'B', second: 'C' });
+    });
+    it('offers nothing inside a section, nor between two plays of the same one, nor at the piece\'s ends', () => {
+        assert.equal(joinAt('A', 'A', 'A', false), null);
+        assert.equal(joinAt('A', 'A', 'A', true), null);
+        assert.equal(joinAt('A', 'A', 'B', false), null);     // the left half of A's last bar
+        assert.equal(joinAt('A', 'B', 'B', true), null);      // the right half of B's first bar
+        assert.equal(joinAt('A', 'A', 'A', false), null);     // form { A A }: the second A's first bar
+        assert.equal(joinAt(null, 'A', 'A', false), null);    // the piece's first bar
+        assert.equal(joinAt('B', 'B', null, true), null);     // its last
+        assert.equal(joinAt(null, null, null, true), null);   // a score of one section: no data-sn
+    });
+    it('reads the sections off the bars\' data-sn by measure, and drops Split there', () => {
+        const source = extensionSource();
+        assert.match(source, /const m = measureOfStaffBox\(r\);\s*if \(m >= 0\) \{\s*const bars = abBars\(\);\s*const playedIn = k => \(bars\[k\] && bars\[k\]\.rect\.getAttribute\('data-sn'\)\) \|\| null;\s*ctxJoin = joinAt\(playedIn\(m - 1\), playedIn\(m\), playedIn\(m \+ 1\), rightHalf\);/);
+        assert.match(source, /if \(ctxJoin\) ctxCutAt = -1;[\s\S]{0,2000}lysCanCut: ctxCutAt >= 0,/);
+        assert.match(source, /lysCanJoin: ctxJoin !== null,\s*lysJoinFirst: ctxJoin \? ctxJoin\.first : '',\s*lysJoinSecond: ctxJoin \? ctxJoin\.second : '',/);
+        // The command: the shown file, the two names, a refusal under "Join Sections A and B".
+        assert.match(source, /registerCommand\('lilysharp\.previewJoinSections', \(m\?: \{ lysJoinFirst\?: string; lysJoinSecond\?: string \}\) => \{[\s\S]{0,300}return joinSections\(shown\[0\], \[m\.lysJoinFirst, m\.lysJoinSecond\], `Join Sections \$\{m\.lysJoinFirst\} and \$\{m\.lysJoinSecond\}`\);/);
+        const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+        const item = manifest.contributes.menus['webview/context'].find((m: { command: string }) => m.command === 'lilysharp.previewJoinSections');
+        assert.deepEqual(item, { command: 'lilysharp.previewJoinSections', when: "webviewId == 'lilysharpPreview' && lysCanJoin", group: '3_sections@2' });
+        assert.equal(manifest.contributes.menus.commandPalette.find((m: { command: string }) => m.command === 'lilysharp.previewJoinSections')?.when, 'false');
+        assert.equal(manifest.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.previewJoinSections')?.title, 'Join Sections Here');
+    });
+});
+
 // The page script's own function, taken out of the evaluated template.
 function pageFunction(name: string, context: Record<string, unknown>): unknown {
     const source = extensionSource();

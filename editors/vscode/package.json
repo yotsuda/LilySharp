@@ -1017,6 +1017,11 @@
         "title": "Split Section Here"
       },
       {
+        "command": "lilysharp.previewJoinSections",
+        "category": "Lily#",
+        "title": "Join Sections Here"
+      },
+      {
         "command": "lilysharp.joinSections",
         "category": "Lily#",
         "title": "Join Sections"
@@ -1283,6 +1288,10 @@
           "when": "false"
         },
         {
+          "command": "lilysharp.previewJoinSections",
+          "when": "false"
+        },
+        {
           "command": "lilysharp.removeAllOrMarks",
           "when": "editorLangId == lilysharp || activeWebviewPanelId == 'lilysharpPreview'"
         },
@@ -1530,6 +1539,11 @@
           "command": "lilysharp.previewSplitSectionHere",
           "when": "webviewId == 'lilysharpPreview' && lysCanCut",
           "group": "3_sections@1"
+        },
+        {
+          "command": "lilysharp.previewJoinSections",
+          "when": "webviewId == 'lilysharpPreview' && lysCanJoin",
+          "group": "3_sections@2"
         },
         {
           "command": "lilysharp.previewResolveTodo",

@@ -366,13 +366,13 @@ public static class SectionCutter
         return ends;
     }
 
-    private static SyntaxNode? FirstLeafAfter(SyntaxNode cell, int at)
+    internal static SyntaxNode? FirstLeafAfter(SyntaxNode cell, int at)
         => cell.DescendantNodes().FirstOrDefault(n => InkStart(n) >= at
             && (n is NoteSyntax or ChordSyntax || (n is RestSyntax r && !r.ToString().TrimStart().StartsWith('R'))));
 
     /// <summary>The note value written last before <paramref name="at"/> in the cell — what a note with
     /// none after it took — or null when none was (the 4 a section opens with).</summary>
-    private static string? RunningLength(string source, SyntaxNode cell, int at)
+    internal static string? RunningLength(string source, SyntaxNode cell, int at)
     {
         DurationSyntax? last = null;
         foreach (var n in cell.DescendantNodes())

@@ -7910,6 +7910,17 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             return null;
         }
+        // Join Sections on the right-click (owner's decision 2026-11-30, the counterpart of Split Section
+        // Here): only on the bar line BETWEEN two sections as the score plays them — the left half of a
+        // section's first bar (the bar before it is played in another section), or the right half of its
+        // last (the bar after it is). The sections are the bars' data-sn, the section each bar is played
+        // in (data-sec is a label, on a labelled section's first bar alone). The same section on both
+        // sides (a form playing A A) is no join; the first and the last bar of the piece have none.
+        function joinAt(prevSec, sec, nextSec, rightHalf) {
+            const other = rightHalf ? nextSec : prevSec;
+            if (!sec || !other || other === sec) return null;
+            return rightHalf ? { first: sec, second: other } : { first: other, second: sec };
+        }
         document.addEventListener('contextmenu', (e) => {
             const t = noteUnder(e);
             ctxNotePos = (t && t.hasAttribute && t.hasAttribute('data-pos'))
@@ -7947,20 +7958,34 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // bar line nearer the pointer — before the bar (its first note: data-start) or after it (the
             // end of its text, then on to its bar line: snap).
             let ctxCutAt = -1, ctxCutSnap = false;
+            // Where Join Sections joins (owner's decision 2026-11-30): the same half of the same bar, when
+            // that bar line stands between two sections (joinAt).
+            let ctxJoin = null;
             for (const r of document.querySelectorAll('rect.bar-staff')) {
                 const b = r.getBoundingClientRect();
                 if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) {
                     ctxBarRange = barNoteRange(r);
                     const span = (r.getAttribute('data-span') || '').split(' ').map(Number);
                     const start = parseInt(r.getAttribute('data-start'), 10);
-                    if (e.clientX - b.left > b.right - e.clientX) {
+                    const rightHalf = e.clientX - b.left > b.right - e.clientX;
+                    if (rightHalf) {
                         if (span.length === 2 && !isNaN(span[1])) { ctxCutAt = span[1]; ctxCutSnap = true; }
                     } else if (!isNaN(start)) {
                         ctxCutAt = start;
                     }
+                    // (measure indices run over the whole score, so a page or line break between the
+                    // two bars is nothing)
+                    const m = measureOfStaffBox(r);
+                    if (m >= 0) {
+                        const bars = abBars();
+                        const playedIn = k => (bars[k] && bars[k].rect.getAttribute('data-sn')) || null;
+                        ctxJoin = joinAt(playedIn(m - 1), playedIn(m), playedIn(m + 1), rightHalf);
+                    }
                     if (ctxBarRange) break;
                 }
             }
+            // Never both for one place: on the bar line between two sections Join, not Split.
+            if (ctxJoin) ctxCutAt = -1;
             let ctxAiKind = 'score', ctxAiFrom = -1, ctxAiTo = -1;
             if (ctxNotePos >= 0) {
                 ctxAiKind = 'note'; ctxAiFrom = ctxAiTo = ctxNotePos;
@@ -7989,6 +8014,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 lysCanCut: ctxCutAt >= 0,
                 lysCutAt: ctxCutAt,
                 lysCutSnap: ctxCutSnap,
+                lysCanJoin: ctxJoin !== null,
+                lysJoinFirst: ctxJoin ? ctxJoin.first : '',
+                lysJoinSecond: ctxJoin ? ctxJoin.second : '',
                 // The Stop button's enabled state is the playback flag that also
                 // covers the optimistic window between Play and the first events.
                 lysPlaying: playingNow()
