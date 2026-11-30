@@ -3164,7 +3164,7 @@ public class StepRequestTests
     // Each row's own, whichever line it is of.
     [InlineData("melody volume -3dB  bass volume -6‸dB pan 10R", +1, true, "melody volume -3dB  bass volume -5dB pan 10R")]
     [InlineData("voice melody volume +2‸dB  master pan 3L", -1, true, "voice melody volume +1dB  master pan 3L")]
-    [InlineData("recording volume -4dB  master pan 3‸L", -1, true, "recording volume -4dB  master pan 4L")]
+    [InlineData("audio volume -4dB  master pan 3‸L", -1, true, "audio volume -4dB  master pan 4L")]
     public void OnAMixRowsVolumeOrPan_TheKeysStepIt(string marked, int direction, bool semitone, string after)
     {
         var (response, stepped) = Step(Mixed(marked), direction, semitone: semitone);

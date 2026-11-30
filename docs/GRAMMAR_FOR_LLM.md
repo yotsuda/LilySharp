@@ -2295,7 +2295,7 @@ mix stage {                        // a mix: ALWAYS 'mix NAME {' — never 'mix 
   bass            volume +2dB
   chords harmony  volume -6dB              // a chord track's sound ('chords' alone: the unnamed track)
   voice melody    volume +1.5dB            // the voice that SINGS the part melody
-  recording       volume -4dB              // the recording beside the file
+  audio           volume -4dB              // the recording beside the file (NOT 'recording')
   master          pan C                    // everything together
 }
 mix quiet { melody volume -6dB  bass volume -4dB }   // a second mix; no score names it, which is fine
@@ -2306,7 +2306,7 @@ score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass 
 ```
 
 - A line is a PART's name (its instrument; the unnamed part is `part`), `chords NAME`,
-  `voice PART`, `recording` or `master`. It must be a line the file has (LYS9201); a row whose
+  `voice PART`, `audio` (the recording beside the file) or `master`. It must be a line the file has (LYS9201); a row whose
   part one score does not play is simply nothing in that score.
 - `volume` is a level in dB **glued to its unit, spelled `dB`**: `0dB` the written level, `-6dB`
   half, `+6dB` twice (the top of the fader), `-60dB` silence (the bottom). `-3 dB`, `-3db` and a
@@ -2327,7 +2327,7 @@ score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass 
 - `master volume` is the preview's alone (an exported file is set to its own level);
   `master pan` is heard in both.
 - ⚠️ `mix` is NOT a reserved word (a part may be named `mix`; a singer's setting is `mix.NAME`),
-  and the block's own words — `volume`, `pan`, `recording`, `master` — mean this only inside it.
+  and the block's own words — `volume`, `pan`, `audio`, `master` — mean this only inside it.
   No brace opens inside the block (LYS9202).
 
 ## Layout (`layout { … }`)

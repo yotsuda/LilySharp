@@ -75,7 +75,7 @@ public class MixBlockTests
     public void ARowIsALineAndItsSettings()
     {
         string source = "mix m {\n  melody volume -3dB pan 20L\n  bass volume +2.5dB\n  chords harmony pan 100R\n"
-            + "  voice melody volume 0dB\n  recording volume -60dB\n  master pan C volume 6dB\n}\n" + Body + Score;
+            + "  voice melody volume 0dB\n  audio volume -60dB\n  master pan C volume 6dB\n}\n" + Body + Score;
         Clean(source);
         var plan = PlanOf(source);
         Assert.Equal("m", plan.Name);
@@ -85,7 +85,7 @@ public class MixBlockTests
         Assert.Equal(new MixStrip(0, null), plan.Of(new MixLine(MixLineKind.Voice, "melody")));
         Assert.Equal(new MixStrip(-60, null), plan.Of(MixLine.Recording));
         Assert.Equal(new MixStrip(6, 0), plan.Of(MixLine.Master));
-        Assert.Equal(["melody", "bass", "chords harmony", "voice melody", "recording", "master"],
+        Assert.Equal(["melody", "bass", "chords harmony", "voice melody", "audio", "master"],
             plan.Rows.Select(r => r.Key.ToString()));
     }
 
@@ -537,5 +537,17 @@ public class MixBlockTests
         Assert.Contains("No part is named 'flute'", d.Message);
         Assert.Contains("bass, melody", d.Message);
         Assert.Equal("flute", ("mix m { flute volume -3dB }\n" + Body + Score).Substring(d.Span.Start, d.Span.Length));
+    }
+
+    // Owner's decision 2026-11-30: the recording's row is `audio` (the mixer's AUDIO); `recording`
+    // is not read — it is a part's name the file does not have, and the message says the word.
+    [Fact]
+    public void TheRecordingsRow_IsAudio_AndRecordingIsNoLongerRead()
+    {
+        Clean("mix m { audio volume -4dB pan 20R }\n" + Body + Score);
+        var d = Assert.Single(All("mix m { recording volume -4dB }\n" + Body + Score));
+        Assert.Equal(DiagnosticCodes.UnknownMixLine, d.Code);
+        Assert.Contains("No part is named 'recording'", d.Message);
+        Assert.Contains("audio", d.Message);
     }
 }

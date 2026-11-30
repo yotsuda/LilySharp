@@ -408,7 +408,10 @@ export function practisedJobs(jobs: readonly AudioJob[], practice: PracticeState
             outputChannel.appendLine(`recording: export: its bars do not line up with ${path.basename(job.OutputPath)}'s; written without it`
                 + ` (the score ends at ${job.BarEnd ?? '?'} s, ${job.Beats?.length ?? 0} beats; the recording places ${practice.recording.bars.length} bars)`);
         }
-        return { ...job, Notes: plan.notes, Lead: plan.lead, RecordingPlay: plan.recording };
+        // (the score's balance, the mixer's Score pan: the listener's, as its fader — renderAudioFiles)
+        const scorePan = practice?.scorePan;
+        return { ...job, Notes: plan.notes, Lead: plan.lead, RecordingPlay: plan.recording,
+            ...(typeof scorePan === 'number' && scorePan !== 0 ? { ScorePan: scorePan } : {}) };
     });
 }
 

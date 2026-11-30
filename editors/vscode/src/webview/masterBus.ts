@@ -75,6 +75,23 @@ export interface MasterBus {
 }
 
 const buses = new WeakMap<BaseAudioContext, MasterBus>();
+const scoreBuses = new WeakMap<BaseAudioContext, PanStage>();
+
+/**
+ * The score's bus of a context (the mixer's Score pan, owner's request 2026-11-30): the score's
+ * sound — the synth's lines and the sung voices — meets here before the master, and is placed as
+ * one. The stage scales the two channels (panGains), a balance: each line keeps its own place in
+ * it, the left ones lean further left. The recording does not come through it; it goes to the
+ * master beside it. In the middle it passes the sound untouched.
+ */
+export function scoreBus(ctx: BaseAudioContext): PanStage {
+    let bus = scoreBuses.get(ctx);
+    if (!bus) {
+        bus = panStage(ctx, masterBus(ctx).input);
+        scoreBuses.set(ctx, bus);
+    }
+    return bus;
+}
 
 /** The master of a context — one a context, made when first asked for: every sound of the page
  *  connects to its `input` rather than to the context's destination. */

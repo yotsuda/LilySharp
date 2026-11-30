@@ -20,6 +20,7 @@ import * as vm from 'node:vm';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { extensionSource } from './extensionSource';
+import { FADER_LAW, faderPlaceOfDb } from '../src/previewDeck';
 
 // Owner's request 2026-11-28: a fader is heard while it is dragged, at no cost — the level goes to
 // what sounds (the synth's lines, the voices' gains) and nothing is planned again. The preview's
@@ -115,6 +116,17 @@ describe('a fader dragged while the preview plays', () => {
         assert.equal(voiceGain.target, 1);
     });
 
+    // Owner's request 2026-11-30: the Score's head has a pan too — the listener's, on the score's bus.
+    it('tells the score\'s bus the Score\'s pan, beside the master the mix\'s', () => {
+        const { run, context, master } = page();
+        const score: number[] = [];
+        (context.window as { LysSynth: Record<string, unknown> }).LysSynth.scoreBus = () => ({ set: (p: number) => { score.push(p); } });
+        context.scorePan = -0.6;
+        run('tellMix()');
+        assert.deepEqual(score, [-0.6]);
+        assert.deepEqual(master.at(-1), [1, 0], 'the master stays the mix\'s');
+    });
+
     it('does nothing once the playback has stopped', () => {
         const { told, frames, run, context } = page();
         run('liveLevels()');
@@ -196,8 +208,12 @@ describe('a fader dragged while the preview plays', () => {
         assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPlace\(fader\.value\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
         assert.match(extension, /if \(audioCtx && \(kind === 'master' \|\| kind === 'recording'\)\) tellMix\(\);\s*liveLevels\(\);/);
         assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);\s*levelsChanged\(\);/);
-        assert.match(extension, /scoreLevel = Math\.min\(FADER_MAX, Math\.max\(0, Number\(scoreLevelSlider\.value\) \/ 100\)\);\s*liveLevels\(\);/);
-        assert.match(extension, /mixControls\('recording', '', 'Recording', recLevelSlider, document\.getElementById\('recLevelValue'\)\)/);
+        // (the score group's fader in dB on the same law since 2026-11-30: a place read as a whole dB, kept as a gain)
+        assert.match(extension, /scoreLevel = scoreLevelOfPlace\(scoreLevelSlider\.value\);\s*liveLevels\(\);/);
+        assert.match(extension, /function scoreLevelOfPlace\(p\) \{ const db = dbOfPlace\(p\); return db === 0 \? 1 : Math\.min\(FADER_MAX, gainOfDb\(db\)\); \}/);
+        assert.match(extension, /id="scoreLevelSlider" class="fader db" min="0" max="1000" step="1" value="820"/);
+        // (the group is called Audio since 2026-11-30; the strip's kind is still the recording's)
+        assert.match(extension, /mixControls\('recording', '', 'Audio', recLevelSlider, document\.getElementById\('recLevelValue'\)\)/);
         // The number says the mix's own level after the text changed, not the fader's whole percent
         // (owner's report 2026-11-28: -39dB in the text showed as -40dB, both 1 %).
         assert.match(extension, /shownDb = dbOfGain\(mixGainOf\(slot\)\);\s*fader\.value = String\(placeOfDb\(shownDb\)\);/);
@@ -341,7 +357,8 @@ describe('the file\'s mix under the preview\'s faders', () => {
             document: { getElementById: () => null },
         });
         new vm.Script([
-            'const MIX_QUIETEST_DB = -40, FADER_TOP = MIX_MAX_DB - MIX_QUIETEST_DB + 1;',
+            'const MIX_QUIETEST_DB = -40, FADER_TOP = 1000;',
+            'const FADER_LAW = [[-40, 0.04], [-30, 0.16], [-24, 0.26], [-18, 0.37], [-12, 0.5], [-6, 0.65], [0, 0.82], [6, 1]];',
             cut('function dbOfPlace(p)'), cut('function placeOfDb(db)'), cut('function dbOfGain(g)'), cut('function gainOfDb(db)'), cut('function sayDb(db)'),
             cut('function sayPan(p)'), cut('function voiceTrack(key)'), cut('function mixSlot(kind, track, make)'),
             cut('function setMixLive(kind, track, gain, pan)'), cut('function writeMix(kind, track, db, pan)'), cut('function takeMixInfo(info)'),
@@ -356,21 +373,27 @@ describe('the file\'s mix under the preview\'s faders', () => {
     };
 
     // Owner's request 2026-11-28: "フェーダーの目盛りも dB で刻む" — a notch a dB, as a step key's press.
-    it('a fader\'s place is a level in whole dB: 0 silence, then -40dB, a notch a dB, up to +6dB', () => {
+    // Owner's request 2026-11-30: the dB marks not evenly apart — a desk's law (previewDeck.ts FADER_LAW).
+    it('a fader\'s place is a level in whole dB on a desk\'s law: 0 silence, -40dB near it, 0dB at 82 %, +6dB at the top', () => {
         const { run } = hand({});
         const page = extensionSource();
-        // (the constants the test's script repeats are the page's own)
-        assert.match(page, /const MIX_QUIETEST_DB = -40, FADER_TOP = MIX_MAX_DB - MIX_QUIETEST_DB \+ 1;/);
-        assert.equal(run('FADER_TOP'), 47);
-        assert.deepEqual(run('[0, 1, 2, 21, 35, 38, 41, 42, 47, 60].map(dbOfPlace)'), [-60, -40, -39, -20, -6, -3, 0, 1, 6, 6]);
-        assert.deepEqual(run('[-60, -40, -39, -20, -6, 0, 6].map(placeOfDb)'), [0, 1, 2, 21, 35, 41, 47]);
-        // Every notch is the level it writes, and that level stands on it again (the step keys'
-        // -40dB → silence and back included).
-        assert.equal(run('(() => { for (let p = 0; p <= FADER_TOP; p++) if (placeOfDb(dbOfPlace(p)) !== p) return p; return null; })()'), null);
-        // A level between notches, or below the quietest, stands on the nearest audible one.
-        assert.deepEqual(run('[-3.4, -3.6, -45, -59.9, 9].map(placeOfDb)'), [38, 37, 1, 1, 47]);
-        // The recording's slider of the page's HTML is drawn on the same notches before it is wired.
-        assert.match(page, /id="recLevelSlider" class="fader" min="0" max="47" step="1" value="41">/);
+        // (the constants the test's script repeats are the page's own, and the law the deck draws its scale by)
+        assert.match(page, /const MIX_QUIETEST_DB = -40, FADER_TOP = 1000;/);
+        assert.ok(page.includes('const FADER_LAW = [[-40, 0.04], [-30, 0.16], [-24, 0.26], [-18, 0.37], [-12, 0.5], [-6, 0.65], [0, 0.82], [6, 1]];'));
+        assert.deepEqual(run('FADER_LAW'), FADER_LAW.map(p => [...p]));
+        assert.equal(run('FADER_TOP'), 1000);
+        assert.deepEqual(run('[0, 1, 40, 160, 500, 820, 1000, 1200].map(dbOfPlace)'), [-60, -40, -40, -30, -12, 0, 6, 6]);
+        assert.deepEqual(run('[-60, -40, -30, -12, -6, 0, 6].map(placeOfDb)'), [0, 40, 160, 500, 650, 820, 1000]);
+        // The marks get wider towards 0dB: -40 to -30 is 12 % of the travel, -6 to 0 is 17 %.
+        assert.ok(run('placeOfDb(0) - placeOfDb(-6)') > run('(placeOfDb(-30) - placeOfDb(-40)) / 10 * 6'));
+        // Every whole dB stands on a place that reads as it again (silence and the quietest included).
+        assert.equal(run('(() => { for (let d = -40; d <= 6; d++) if (dbOfPlace(placeOfDb(d)) !== d) return d; return dbOfPlace(placeOfDb(-60)) === -60 ? null : -60; })()'), null);
+        // …and the scale is drawn where the page puts the levels.
+        for (const d of [-40, -30, -12, 0, 6]) assert.equal(Math.round(faderPlaceOfDb(d) * 1000), run(`placeOfDb(${d})`));
+        // A level between notches stands on the nearest whole dB, below the quietest on the quietest.
+        assert.deepEqual(run('[-3.4, -3.6, -45, -59.9, 9].map(placeOfDb)'), [735, 707, 40, 40, 1000]);
+        // The recording's slider of the page's HTML is drawn on the same places before it is wired.
+        assert.match(page, /id="recLevelSlider" class="fader db" min="0" max="1000" step="1" value="820">/);
         assert.deepEqual(run('[-60, -6, 0, 6].map(gainOfDb).map(g => Math.round(g * 1000) / 1000)'), [0, 0.501, 1, 1.995]);
         // The number beside a fader says the text's level, read from its gain — every tenth exactly
         // (owner's report 2026-11-28: the text's -39dB showed as -40dB).
@@ -527,7 +550,9 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.match(extension, /Object\.assign\(\{\}, eff\(\), \{ speed: playBasis\.speed, mix: rawMix \}\)/);
         assert.match(extension, /const silenced = silentLines\(eff\(\)\) !== plannedSilent;\s*if \(sounds && !silenced && /);
         assert.match(extension, /mix: mixLevels\(pb\.Mix\) \?\? \{\}, mixInfo: mixInfoOf\(pb\.Mix\) \}\);/);
-        assert.match(extension, /limiter\.connect\(window\.LysSynth && window\.LysSynth\.masterBus \? window\.LysSynth\.masterBus\(ctx\)\.input : ctx\.destination\);/);
+        // (the voices through the score's bus — the Score's pan — which goes on to the master: masterBus.ts scoreBus)
+        assert.match(extension, /limiter\.connect\(window\.LysSynth && window\.LysSynth\.scoreBus \? window\.LysSynth\.scoreBus\(ctx\)\.input : ctx\.destination\);/);
+        assert.match(extension, /if \(L && L\.scoreBus && audioCtx\) L\.scoreBus\(audioCtx\)\.set\(scorePan\);/);
         assert.doesNotMatch(extension, /recPlayer\.setLevel\(recLevel\(\)\)/, 'the recording is told its fader times the mix (recHeard)');
     });
 });

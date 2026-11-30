@@ -50,8 +50,9 @@ export const PLAIN_TONES_JS = `        const PATCHES = [
             limiter.attack.value = 0.002;
             limiter.release.value = 0.12;
             master.connect(limiter);
-            // (to the page's master, where the file's mix sets everything's volume and place — where the synth's script is there)
-            limiter.connect(typeof window !== 'undefined' && window.LysSynth && window.LysSynth.masterBus ? window.LysSynth.masterBus(ctx).input : ctx.destination);
+            // (to the page's master, where the file's mix sets everything's volume and place — where the synth's script is there —
+            // through the score's bus, the mixer's Score pan)
+            limiter.connect(typeof window !== 'undefined' && window.LysSynth && window.LysSynth.scoreBus ? window.LysSynth.scoreBus(ctx).input : ctx.destination);
             return master;
         }
         function startOscillators(ctx, notes, offset, t0) {

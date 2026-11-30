@@ -1431,7 +1431,8 @@ MixRow         = MixLine , MixSetting , { MixSetting } ;
 MixLine        = PartRef                            (* a part's instrument *)
                | 'chords' , [ Identifier ]          (* a chord track's sound - alone, the unnamed track's *)
                | 'voice' , [ PartRef ]              (* the voice that sings the part - alone, the unnamed part's *)
-               | 'recording'                        (* the recording beside the file *)
+               | 'audio'                            (* the recording beside the file - the mixer's AUDIO;
+                                                       'recording' until 2026-11-30, not read now *)
                | 'master'                           (* everything together *)
                ;
 MixSetting     = 'volume' , Level

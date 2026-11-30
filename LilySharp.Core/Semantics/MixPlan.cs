@@ -31,7 +31,7 @@ public enum MixLineKind
     Chords,
     /// <summary>The voice that sings a part (<c>voice melody volume +2dB</c>).</summary>
     Voice,
-    /// <summary>The recording beside the file (<c>recording volume -4dB</c>).</summary>
+    /// <summary>The recording beside the file (<c>audio volume -4dB</c>).</summary>
     Recording,
     /// <summary>Everything together (<c>master volume -2dB</c>).</summary>
     Master,
@@ -51,7 +51,7 @@ public readonly record struct MixLine(MixLineKind Kind, string Name)
     public static readonly MixLine Master = new(MixLineKind.Master, "");
 
     /// <summary>The line as a row spells it: <c>melody</c>, <c>chords harmony</c>,
-    /// <c>voice melody</c>, <c>recording</c>, <c>master</c>.</summary>
+    /// <c>voice melody</c>, <c>audio</c>, <c>master</c>.</summary>
     public override string ToString() => Kind switch
     {
         MixLineKind.Part => Name,
@@ -85,7 +85,7 @@ public readonly record struct MixStrip(double? VolumeDb = null, double? Pan = nu
 public enum MixWordRole
 {
     /// <summary>A line's own word of the language: <c>voice</c>, <c>chords</c>,
-    /// <c>recording</c>, <c>master</c>, and <c>part</c> for the unnamed part.</summary>
+    /// <c>audio</c>, <c>master</c>, and <c>part</c> for the unnamed part.</summary>
     LineWord,
     /// <summary>The name a line is known by: a part's (<c>melody</c>, and after <c>voice</c>),
     /// a chord track's (after <c>chords</c>).</summary>
@@ -181,12 +181,12 @@ public sealed class MixPlan
 ///   melody          volume -3dB  pan 20L
 ///   chords harmony  volume -6dB
 ///   voice melody    volume +2dB
-///   recording       volume -4dB
+///   audio           volume -4dB
 ///   master          volume -1dB
 /// }
 /// </code>
 /// <para>A line is a part's name; <c>chords NAME</c> a chord track; <c>voice PART</c> the voice
-/// that sings the part; <c>recording</c>; <c>master</c>. The unnamed part and chord track are
+/// that sings the part; <c>audio</c> (the recording beside the file); <c>master</c>. The unnamed part and chord track are
 /// their keywords (<c>part</c>, <c>chords</c> alone), <c>voice</c> alone the unnamed part's
 /// voice. A setting is <c>volume</c> with a level in dB glued to its unit (<c>-3dB</c>,
 /// <c>+2.5dB</c>, <c>0dB</c>; <see cref="MixPlan.MinDb"/> to <see cref="MixPlan.MaxDb"/>, the
@@ -208,8 +208,10 @@ public static class MixPlanReader
     /// <summary>The setting that is a line's place between the speakers.</summary>
     public const string PanKey = "pan";
 
-    /// <summary>The line words that are not part names.</summary>
-    public const string VoiceWord = "voice", ChordsWord = "chords", RecordingWord = "recording", MasterWord = "master";
+    /// <summary>The line words that are not part names. The recording's is <c>audio</c> (owner's
+    /// decision 2026-11-30: the mixer calls its group AUDIO, as a DAW calls a track that plays a
+    /// sound file — it was <c>recording</c>, replaced outright, no old spelling read).</summary>
+    public const string VoiceWord = "voice", ChordsWord = "chords", RecordingWord = "audio", MasterWord = "master";
 
     /// <summary>The name of the unnamed part's line (its keyword, <c>part</c>), and of the
     /// unnamed chord track's (<c>chords</c>).</summary>
@@ -624,7 +626,8 @@ public static class MixPlanReader
 
     /// <summary><see cref="TrackOf"/> read backwards — the line a mixer's strip is: a
     /// <paramref name="kind"/> (<c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c>,
-    /// <c>master</c>, as a playback's answer spells them) and, for the first three, the track's
+    /// <c>master</c>, as a playback's answer spells them — the line's kind, not the row's word:
+    /// the recording's row is written <c>audio</c>) and, for the first three, the track's
     /// name (a part's strip whose track ends in <c> (chords)</c> is that chord track's; none is
     /// the unnamed one's). Null for a kind no mix has.</summary>
     public static MixLine? LineOf(string? kind, string? track)

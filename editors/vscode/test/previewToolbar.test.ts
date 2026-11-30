@@ -30,16 +30,23 @@ test('the metronome button is an icon button as the Range button is, with no arr
     assert.match(button('practiceBtn'), /class="toggle icon practice"/);
     assert.doesNotMatch(button('practiceBtn'), /caret/);
     assert.doesNotMatch(button('practiceBtn'), /▼|▾/);
-    assert.match(button('practiceBtn'), /<svg viewBox="0 0 16 16" fill="currentColor"/);
+    // (2026-11-30: drawn wider than tall — its faders lie sideways — at the icons' height)
+    assert.match(button('practiceBtn'), /<svg class="wide" viewBox="0 0 20 16" fill="currentColor"/);
     assert.doesNotMatch(source, /svg\.caret/);
 });
 
 // The panel is a mixer first (owner's request 2026-11-27): its button draws three faders — three
-// tracks, each with its knob at its own height — not the metronome it drew before.
-test('the mixer button draws three faders', () => {
+// tracks, each with its knob at its own place — not the metronome it drew before. Since 2026-11-30
+// they lie sideways, as the mixer's own faders do (owner's request).
+test('the mixer button draws three faders, lying sideways', () => {
     const svg = /<svg[^]*?<\/svg>/.exec(button('practiceBtn'))?.[0] ?? '';
-    assert.equal((svg.match(/<rect /g) ?? []).length, 6);
+    const rects = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => m.slice(1).map(Number));
+    assert.equal(rects.length, 6);
     assert.doesNotMatch(svg, /<path/);
+    // three tracks wider than tall, three knobs at three places along them
+    const tracks = rects.filter(([, , w, h]) => w > h * 4);
+    assert.equal(tracks.length, 3);
+    assert.equal(new Set(rects.filter(r => !tracks.includes(r)).map(([x]) => x)).size, 3);
 });
 
 // Rewind, Play, Stop and the first and last page drawn as the icons beside them, centred, not as text
@@ -53,10 +60,16 @@ test('rewind, play, stop and the first and last page are icons, centred in a but
     assert.match(source, /\.toolbar button\.drawn \{\s*display: inline-flex; align-items: center; justify-content: center;\s*height: 28px;/);
 });
 
-test('it keeps the tempo it plays at, and looks pressed while its menu is open', () => {
-    assert.match(button('practiceBtn'), /<span id="practiceSpeed"><\/span>/);
+// The tempo it plays at stood on the mixer's button until 2026-11-30; it is the header's display's
+// now (owner's decision: a DAW shows its tempo on its transport's display), amber, only while it is
+// not 100 %, and following the tempo's fader while it is dragged.
+test('it looks pressed while its menu is open; the practice tempo is on the display, not on it', () => {
+    assert.doesNotMatch(button('practiceBtn'), /practiceSpeed/);
     assert.match(source, /button\.practice\[aria-expanded="true"\] \{\s*background: #d6e6f8/);
-    assert.match(source, /#practiceSpeed:empty \{ display: none; \}/);
+    assert.match(source, /<span id="lengthInfo"[^>]*><\/span><span id="tempoTag" class="length tempo-tag" hidden><\/span><\/span>/);
+    assert.match(source, /tag\.hidden = percent === 100;/);
+    assert.match(source, /showTempoTag\(Math\.round\(practice\.speed \* 100\)\);/);
+    assert.match(source, /tempoSlider\.addEventListener\('input', \(\) => \{\s*document\.getElementById\('tempoValue'\)\.textContent = tempoSlider\.value \+ '%';\s*showTempoTag\(Number\(tempoSlider\.value\)\);/);
 });
 
 test('the two panels close alike: by the × and the button, not by a click beside them or a key', () => {

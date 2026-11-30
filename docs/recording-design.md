@@ -1,5 +1,7 @@
 # 録音を聴きながら直す（設計メモ）
 
+> ⚠️ **2026-11-30（オーナー決定）: 画面の語は Recording → Audio**。ミキサーのグループ AUDIO・mix の行 `audio`（`mix-engine-design.md` §4.18）に合わせ、コマンドの名前も **Convert Audio to Lily# (.lys)… (Preview)**・**Attach Audio…**・**Locate Audio…**・New Score の **Audio (MP3, WAV, …)…**・設定の節 **Audio**・ボタン **Play the Audio Too** に替えた（コマンド ID `lilysharp.convertRecording` などは不変）。下の本文の古い名前は当時のまま。
+
 Orecchiante の REQUESTS #4（2026-11-15・`C:\MyProj\Orecchiante\docs\repro\lilysharp-requests-2026-11-15-listening.md`）と、
 REQUESTS #1（録音を `.lys` に変換するメニュー）を 1 つの道にする設計。目標はオーナーが長年使っている
 Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（用途の中心はエレキベースの耳コピ）。

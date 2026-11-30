@@ -836,6 +836,11 @@ export interface PracticeState extends Practice {
      *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the
      *  exports mix it in as Play sounds it (§7, owner's report 2026-11-16). */
     recording?: RecordingAlong | null;
+    /** The mixer's Score pan (owner's request 2026-11-30): the score's sound — its instruments and
+     *  its voices, not the recording — moved between the speakers as one, −1 left to 1 right, by
+     *  panGains (a balance: each line keeps its own place in it). The listener's, as the Score's
+     *  fader: written in no file. Absent: 0. */
+    scorePan?: number;
 }
 
 /** What a page says of the recording it sounds with the score (PracticeState.recording). */

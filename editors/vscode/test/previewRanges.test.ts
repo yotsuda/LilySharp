@@ -72,7 +72,8 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /practiceOn = speedOn \|\| practice\.click \|\| practice\.countIn;/);
         // Pause is drawn (two bars), not the thin glyph (owner's report 2026-11-19).
         assert.match(html, /<button id="pauseBtn" class="toggle icon"[^>]*><svg [^>]*fill="currentColor"[^>]*><rect [^>]*\/><rect [^>]*\/><\/svg><\/button>/);
-        assert.match(html, /<input type="range" id="tempoSlider" class="fader" min="50" max="150" step="5" value="100"/);
+        // (50–200 % since 2026-11-30, owner's request)
+        assert.match(html, /<input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100"/);
         // The whole score round and round goes as it plays (its repeats kept): once is false.
         assert.match(html, /const list = spanOf\(playbackNotes, span, false\);/);
         // A loop's rounds laid out ahead, each whole bars long.
@@ -97,7 +98,8 @@ describe('the preview\'s Range panel', () => {
         // next round and a seek do not.
         // Tempo is one line, never folded (owner's decision 2026-11-19): its slider, Metronome and
         // Count-in themselves — no copies of them for a folded head, no Reset (a double-click is 100%).
-        assert.match(html, /<div class="mhead mtempo"><span class="mtitle mlabel">Tempo<\/span><input type="range" id="tempoSlider" class="fader" min="50" max="150" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%<\/span><button type="button" id="clickBtn" class="toggle" aria-pressed="false"[^>]*>Metronome<\/button><button type="button" id="countInBtn" class="toggle" aria-pressed="false"[^>]*>Count-in<\/button><\/div>/);
+        // (2026-11-30: the name, the slider and its number, then Count-in and Metronome drawn as keys)
+        assert.match(html, /<div class="mhead mtempo"><span class="mtitle mlabel">Tempo<\/span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%<\/span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in"[^>]*><svg[\s\S]*?<\/svg><\/button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome"[^>]*><svg[\s\S]*?<\/svg><\/button><\/div>/);
         assert.doesNotMatch(html, /data-fold="tempo"|data-mini|syncMinis|tempoReset|clickBtn\.textContent|countInBtn\.textContent/);
         assert.match(html, /resetOnDoubleClick\(tempoSlider, \(\) => \{ tempoSlider\.value = '100'; setSpeed\(100\); showPractice\(\); \}\);/);
         // (the count shows A meanwhile: loopEntry, where the music comes in)
@@ -223,7 +225,8 @@ describe('the preview\'s Range panel', () => {
         // "118 bars placed" line took room there): the bar lit while it plays, else the A flag's.
         // The two "/" one over the other (owner's request 2026-11-19): each its own cell of a grid.
         assert.match(html, /<span class="where"><span id="barNow" class="length"[^>]*hidden><\/span><span id="barSlash" class="length" hidden>\/<\/span><span id="barLast" class="length"[^>]*hidden><\/span><span id="posInfo"/);
-        assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto;/);
+        // (a fourth column since 2026-11-30: the practice tempo, over both lines — showTempoTag)
+        assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto auto;/);
         assert.match(html, /\.toolbar \.where #barNow \{ grid-area: 1 \/ 1; justify-self: end; \}/);
         assert.match(html, /\.toolbar \.where #posInfo \{ grid-area: 2 \/ 1; justify-self: end; \}/);
         assert.match(html, /now\.textContent = num\(Math\.min\(m, last\)\);/);
@@ -418,8 +421,9 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /mixerChanged = changed;\s*paintPracticeBtn\(\);\s*paintResetAll\(\);/);
         assert.match(html, /recApply\(\);\s*showMixerHead\(\);/);
         // The mixer button counts the recording's octave, fader, its parts' faders and on/off as changes
-        // (owner's report 2026-11-27: Octave +1, the panel closed, the button looked unchanged).
-        assert.match(html, /\|\| !!\(recording && recSettings\.octave !== 0\) \|\| Object\.keys\(recLevels \|\| \{\}\)\.length > 0\s*\|\| Object\.keys\(recPartLevels \|\| \{\}\)\.length > 0 \|\| \(recPartsOff \|\| \[\]\)\.length > 0;/);
+        // (owner's report 2026-11-27: Octave +1, the panel closed, the button looked unchanged) — and
+        // its parts' pans (2026-11-30).
+        assert.match(html, /\|\| !!\(recording && recSettings\.octave !== 0\) \|\| Object\.keys\(recLevels \|\| \{\}\)\.length > 0\s*\|\| Object\.keys\(recPartLevels \|\| \{\}\)\.length > 0 \|\| Object\.keys\(recPartPans \|\| \{\}\)\.length > 0 \|\| \(recPartsOff \|\| \[\]\)\.length > 0;/);
         assert.match(html, /paintResetAll\(\);\s*postPracticeState\(\);/);
         assert.match(html, />Reset All<\/button>/);
         assert.doesNotMatch(html, /fadersReset|Faders 100%<\/button>/);
@@ -435,11 +439,11 @@ describe('the preview\'s Range panel', () => {
 
     it('sounds the recording with the score, from the score\'s clock', () => {
         assert.doesNotMatch(html, /id="recBtn"/);
-        assert.match(html, /<div class="mgroup" id="mixRecGroup"[^>]*>[\s\S]{0,300}<button type="button" id="recOnBtn"[^>]*>[\s\S]{0,300}<input type="range" id="recLevelSlider" class="fader"/);   // (the mixer's recording group head: §1 2)
+        assert.match(html, /<div class="mgroup" id="mixRecGroup"[^>]*>[\s\S]{0,300}<button type="button" id="recOnBtn"[^>]*>[\s\S]{0,300}<input type="range" id="recLevelSlider" class="fader db"/);   // (the mixer's recording group head: §1 2)
         // The recording is the mixer's own group (docs/transport-mixer-design.md §1 1-2): its head holds its
         // on/off, its solo and its fader — no longer a line among the score's parts.
         assert.doesNotMatch(html, /toggle\('Recording', /);
-        assert.match(html, /<div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>\s*<div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true">Recording<\/button><button type="button" id="recOnBtn"[^>]*><span id="recName"><\/span><span id="recSilentNote" class="rec-silent" hidden> \(silent\)<\/span><\/button><button type="button" id="recAllBtn"[^>]*>All<\/button><input type="range" id="recLevelSlider"/);
+        assert.match(html, /<div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>\s*<div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true"[^>]*>Audio<\/button><button type="button" id="recOnBtn"[^>]*><span id="recName"><\/span><span id="recSilentNote" class="rec-silent" hidden> \(silent\)<\/span><\/button><button type="button" id="recAllBtn"[^>]*>All<\/button><input type="range" id="recLevelSlider"/);
         // Each group's head has two buttons (owner's request 2026-11-18): its on/off, which keeps the
         // lines' own on/off, and All.
         assert.match(html, /<button type="button" id="scoreOnBtn"[^>]*>Play<\/button><button type="button" id="scoreAllBtn"[^>]*>All<\/button><input type="range" id="scoreLevelSlider"/);

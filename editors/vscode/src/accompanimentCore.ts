@@ -81,8 +81,8 @@ export function guideItem(composeGuide: string, heading: string): string | undef
 /** What is said once an arrangement is accepted over a score whose recording is now silent. */
 export function silencedMessage(fileName: string): string {
     return `Lily#: ${fileName} has its own accompaniment now, so its recording is silent — its bars still time the music. `
-        + 'Turn it on again in the preview\'s mixer (Recording), or here.';
+        + 'Turn it on again in the preview\'s mixer (Audio), or here.';
 }
 
-/** That message's button. */
-export const PLAY_RECORDING_TOO = 'Play the Recording Too';
+/** That message's button. (The mixer's group is Audio since 2026-11-30: the button says the same word.) */
+export const PLAY_RECORDING_TOO = 'Play the Audio Too';

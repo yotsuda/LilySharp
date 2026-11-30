@@ -184,7 +184,7 @@ public sealed partial class LilySharpLanguageServer
     /// Inside <c>mix { ▮ }</c>, where a row's next word belongs: the settings the open row has
     /// not written (first — a row is its line and then these), then the lines the block has no
     /// row for yet: the file's parts, <c>chords</c> when it has chord tracks, <c>voice</c> when
-    /// something is sung, <c>recording</c>, <c>master</c>. Each re-opens the popup on what
+    /// something is sung, <c>audio</c> (the recording), <c>master</c>. Each re-opens the popup on what
     /// follows it.
     /// </summary>
     internal static CompletionList GetMixBlockCompletions(string text, int offset)
@@ -221,7 +221,7 @@ public sealed partial class LilySharpLanguageServer
         if (root.DescendantNodes<SingerDeclarationSyntax>().Any() || root.DescendantNodes<LyricsBlockSyntax>().Any())
             Line(MixPlanReader.VoiceWord, CompletionItemKind.Keyword, "The voice that sings a part: voice PART");
         if (!caret.Written.Contains(MixLine.Recording))
-            Line(MixPlanReader.RecordingWord, CompletionItemKind.Keyword, "The recording beside the file");
+            Line(MixPlanReader.RecordingWord, CompletionItemKind.Keyword, "The recording beside the file (the mixer's AUDIO)");
         if (!caret.Written.Contains(MixLine.Master))
             Line(MixPlanReader.MasterWord, CompletionItemKind.Keyword,
                 "Everything together — its volume is the preview's (an exported file sets its own level), its pan both's");
@@ -523,7 +523,7 @@ public sealed partial class LilySharpLanguageServer
             "**Line** `voice` — the voice that sings the file's one part.",
         MixLineKind.Voice => $"**Line** `voice {line.Name}` — the voice that sings the part `{line.Name}` "
             + $"(its instrument is the row `{line.Name}`).",
-        MixLineKind.Recording => "**Line** `recording` — the recording that plays beside the file.",
+        MixLineKind.Recording => "**Line** `audio` — the recording that plays beside the file (the mixer's AUDIO group).",
         _ => "**Line** `master` — everything together. Its `volume` is the preview's alone (an exported file sets "
             + "its own level); its `pan` is heard in both.",
     };

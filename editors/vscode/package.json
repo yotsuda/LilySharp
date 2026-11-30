@@ -566,7 +566,7 @@
       },
       {
         "id": "lilysharp.recordings",
-        "title": "Recordings",
+        "title": "Audio",
         "order": 6,
         "properties": {
           "lilysharp.recordings.fetchLyrics": {
@@ -578,7 +578,7 @@
               "Before a recording is converted without words beside it (`<name>.lrc`), ask whether to fetch them from LRCLIB (lrclib.net): the song's title, artist and length are sent, only when you choose to.",
               "Never ask and never fetch: a `<name>.lrc` you put beside the recording is still read."
             ],
-            "markdownDescription": "Whether **Convert Recording to Lily# (.lys)…** offers to fetch the song's words from LRCLIB before it converts. The chart then has the words under the sung line (Orecchiante 0.18.0 and later; Japanese and English words for now)."
+            "markdownDescription": "Whether **Convert Audio to Lily# (.lys)…** offers to fetch the song's words from LRCLIB before it converts. The chart then has the words under the sung line (Orecchiante 0.18.0 and later; Japanese and English words for now)."
           }
         }
       },
@@ -901,7 +901,7 @@
       {
         "command": "lilysharp.newScoreMenu",
         "category": "Lily#",
-        "title": "New Score (Blank, AI, Recording, Scan, MusicXML)…",
+        "title": "New Score (Blank, AI, Audio, Scan, MusicXML)…",
         "shortTitle": "Lily# Score (.lys)…"
       },
       {
@@ -912,7 +912,7 @@
       {
         "command": "lilysharp.attachRecording",
         "category": "Lily#",
-        "title": "Attach Recording…"
+        "title": "Attach Audio…"
       },
       {
         "command": "lilysharp.importImage",
@@ -922,7 +922,7 @@
       {
         "command": "lilysharp.convertRecording",
         "category": "Lily#",
-        "title": "Convert Recording to Lily# (.lys)… (Preview)"
+        "title": "Convert Audio to Lily# (.lys)… (Preview)"
       },
       {
         "command": "lilysharp.showScan",

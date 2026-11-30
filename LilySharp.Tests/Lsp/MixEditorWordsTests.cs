@@ -136,30 +136,30 @@ public class MixEditorWordsTests
     [Fact]
     public void AnEmptyBlock_OffersTheFilesLines()
     {
-        Assert.Equal(["melody", "bass", "chords", "voice", "recording", "master"], Offered("mix m { ‸ }\n" + Body + Score));
+        Assert.Equal(["melody", "bass", "chords", "voice", "audio", "master"], Offered("mix m { ‸ }\n" + Body + Score));
         // No chord track, nothing sung: neither word.
-        Assert.Equal(["m", "recording", "master"],
+        Assert.Equal(["m", "audio", "master"],
             Offered("mix x { ‸ }\npart m\nsection A { m { c'1 | } }\nform { A }\nscore { staff m }\n"));
         // The file's one part has no name: its row is `part`.
-        Assert.Equal(["part", "recording", "master"], Offered("mix m { ‸ }\nsection A { c'1 | }\nform { A }\n"));
+        Assert.Equal(["part", "audio", "master"], Offered("mix m { ‸ }\nsection A { c'1 | }\nform { A }\n"));
     }
 
     [Fact]
     public void AfterALine_ItsSettingsComeFirst_ThenTheLinesNotWrittenYet()
     {
-        Assert.Equal(["volume", "pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["volume", "pan", "off", "on", "bass", "chords", "voice", "audio", "master"],
             Offered("mix m { melody ‸ }\n" + Body + Score));
-        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "audio", "master"],
             Offered("mix m { melody volume -3dB ‸ }\n" + Body + Score));
         // Its switch once (owner's decision 2026-11-28), and not the master's or the recording's.
-        Assert.Equal(["volume", "pan", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["volume", "pan", "bass", "chords", "voice", "audio", "master"],
             Offered("mix m { melody off ‸ }\n" + Body + Score));
-        Assert.Equal(["volume", "pan", "melody", "bass", "chords", "voice", "recording"],
+        Assert.Equal(["volume", "pan", "melody", "bass", "chords", "voice", "audio"],
             Offered("mix m { master ‸ }\n" + Body + Score));
-        Assert.Equal(["bass", "chords", "voice", "recording"],
+        Assert.Equal(["bass", "chords", "voice", "audio"],
             Offered("mix m { melody volume -3dB pan 20L  master volume 0dB pan C ‸ }\n" + Body + Score));
         // A row further down is the same row's: a mix is cut by its words, not by its lines.
-        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "recording", "master"],
+        Assert.Equal(["pan", "off", "on", "bass", "chords", "voice", "audio", "master"],
             Offered("mix m {\n  melody volume -3dB\n  ‸\n}\n" + Body + Score));
         // The named track and the part a voice sings are lines like a part.
         Assert.Equal("volume", Offered("mix m { chords harmony ‸ }\n" + Body + Score)[0]);
@@ -314,7 +314,7 @@ public class MixEditorWordsTests
 
     private const string Mixed =
         "mix room { melody volume -6dB pan 20L  master volume 0dB }\n"
-        + "mix stage { melody volume -60dB  chords harmony pan C  voice melody volume +6dB  recording pan 100R }\n"
+        + "mix stage { melody volume -60dB  chords harmony pan C  voice melody volume +6dB  audio pan 100R }\n"
         + Body
         + "score { mix room  chords harmony  staff melody  staff bass }\n"
         + "score live { mix stage  staff melody }\n"
@@ -375,7 +375,7 @@ public class MixEditorWordsTests
         Assert.Contains("**Line** `chords harmony`", HoverAt(Mixed, "chords harmony pan", 1));
         Assert.Contains("**Line** `chords harmony`", HoverAt(Mixed, "harmony pan C", 1));
         Assert.Contains("**Line** `voice melody`", HoverAt(Mixed, "voice melody", 1));
-        Assert.Contains("**Line** `recording`", HoverAt(Mixed, "recording pan", 1));
+        Assert.Contains("**Line** `audio`", HoverAt(Mixed, "audio pan", 1));
         Assert.Contains("**Line** `master`", HoverAt(Mixed, "master volume", 1));
         Assert.Contains("the preview's alone", HoverAt(Mixed, "master volume", 1));
 
@@ -414,7 +414,7 @@ public class MixEditorWordsTests
     [Fact]
     public void Tokens_ABlockIsPaintedByItsWords()
     {
-        string block = "mix stage { melody volume -3.5dB pan 20L  chords harmony pan C  voice bass volume +6dB  recording volume 0dB  master pan 100R }";
+        string block = "mix stage { melody volume -3.5dB pan 20L  chords harmony pan C  voice bass volume +6dB  audio volume 0dB  master pan 100R }";
         string source = block + "\n" + Body + "score { mix stage  staff melody }\n";
         Clean(source);
         Assert.Equal(
@@ -423,7 +423,7 @@ public class MixEditorWordsTests
             ("melody", Part), ("volume", Keyword), ("-3.5dB", Number), ("pan", Keyword), ("20L", Number),
             ("chords", Keyword), ("harmony", Part), ("pan", Keyword), ("C", Number),
             ("voice", Keyword), ("bass", Part), ("volume", Keyword), ("+6dB", Number),
-            ("recording", Keyword), ("volume", Keyword), ("0dB", Number),
+            ("audio", Keyword), ("volume", Keyword), ("0dB", Number),
             ("master", Keyword), ("pan", Keyword), ("100R", Number),
         ], Tokens(source, block));
         // A score's reference is painted as the name it resolves to.

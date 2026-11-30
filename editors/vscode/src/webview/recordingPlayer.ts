@@ -104,6 +104,11 @@ export class RecordingPlayer {
     private partNames: string[] = [];
     /** Each part's level, as partNames: 0 off, 1 as recorded, up to 2 (its fader). */
     private partLevels: number[] = [];
+    /** Each part's place, as partNames: −1 left to 1 right, 0 in the middle (its knob — owner's
+     *  request 2026-11-30). A part is one channel (decodeParts makes it so), so this is a pan of
+     *  a mono sound, by the synth's law (panStage), as a voice's. */
+    private partPans: number[] = [];
+    private partPlaces: PanStage[] = [];
     private partsStretch: StretchNode | null = null;
     private partsStretchHas: AudioBuffer | null = null;
     private partsStretchChannels = 0;
@@ -123,7 +128,7 @@ export class RecordingPlayer {
         limiter.release.value = 0.1;
         this.gain.connect(limiter);
         limiter.connect(this.level);
-        // Its place (the file's mix: `recording pan`), then the page's master with everything else.
+        // Its place (the file's mix: `audio pan`), then the page's master with everything else.
         this.place = panStage(ctx, masterBus(ctx).input);
         this.level.connect(this.place.input);
     }
@@ -180,6 +185,7 @@ export class RecordingPlayer {
         this.parts = from.parts;
         this.partNames = from.partNames.slice();
         this.partLevels = from.partLevels.slice();
+        this.partPans = from.partPans.slice();
         this.partsFailed = from.partsFailed.slice();
         this.onPartsDecoded = from.onPartsDecoded;
         this.level.gain.value = from.level.gain.value;
@@ -201,6 +207,7 @@ export class RecordingPlayer {
         this.partSources = list.slice();
         this.partNames = list.map(p => p.name);
         this.partLevels = list.map(() => 1);
+        this.partPans = list.map(() => 0);
         return this.partNames;
     }
 
@@ -238,6 +245,7 @@ export class RecordingPlayer {
         }
         if (this.partSources !== sources) { return; }   // (other parts, or none, meanwhile)
         const level = new Map(this.partNames.map((n, i) => [n, this.partLevels[i] ?? 1]));
+        const place = new Map(this.partNames.map((n, i) => [n, this.partPans[i] ?? 0]));
         if (decoded.length > 0) {
             const length = Math.max(...decoded.map(d => d.data.length));
             const buffer = this.ctx.createBuffer(decoded.length, length, this.ctx.sampleRate);
@@ -246,6 +254,7 @@ export class RecordingPlayer {
         }
         this.partNames = decoded.map(d => d.name);
         this.partLevels = this.partNames.map(n => level.get(n) ?? 1);
+        this.partPans = this.partNames.map(n => place.get(n) ?? 0);
         this.partsFailed = failed;
         this.partSources = [];      // (the bytes are not needed again)
         this.onPartsDecoded?.(failed);
@@ -255,22 +264,28 @@ export class RecordingPlayer {
      * Each part's level by name (0 off, 1 as recorded, up to 2); a name not given is as recorded.
      * Takes effect at once while the parts play. True when what is to play has changed between
      * the parts and the recording itself while sounding — the caller plays it again from here.
+     * `pans`: each part's place by name (−1 left to 1 right); a name not given stands in the middle.
      */
-    setPartLevels(levels: Readonly<Record<string, number>>): boolean {
+    setPartLevels(levels: Readonly<Record<string, number>>, pans: Readonly<Record<string, number>> = {}): boolean {
         this.partLevels = this.partNames.map(n => {
             const v = levels[n];
             return typeof v === 'number' && Number.isFinite(v) ? Math.min(2, Math.max(0, v)) : 1;
         });
+        this.partPans = this.partNames.map(n => {
+            const v = pans[n];
+            return typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(-1, v)) : 0;
+        });
         this.partGains.forEach((g, i) => { g.gain.value = this.partLevels[i] ?? 1; });
+        this.partPlaces.forEach((s, i) => { s.set(this.partPans[i] ?? 0); });
         // Wanted for the first time: decoded from now, so the play that follows waits less.
         if (this.usesParts() && !this.parts) { void this.ensureParts(); }
         // (parts not decoded yet would play the recording again: no change until they are)
         return this.anchor !== null && (this.usesParts() && this.parts !== null) !== this.playingParts;
     }
 
-    /** Whether the parts play (a part off or not at 100 %), not the recording itself. */
+    /** Whether the parts play (a part off, not at 100 %, or off the middle), not the recording itself. */
     usesParts(): boolean {
-        return this.partNames.length > 0 && this.partLevels.some(l => l !== 1);
+        return this.partNames.length > 0 && (this.partLevels.some(l => l !== 1) || this.partPans.some(p => p !== 0));
     }
 
     private dropParts(): void {
@@ -281,15 +296,18 @@ export class RecordingPlayer {
         this.parts = null;
         this.partNames = [];
         this.partLevels = [];
+        this.partPans = [];
         this.partsStretchHas = null;
         void this.partsStretch?.dropBuffers();
         this.partsSplit?.disconnect();
         for (const g of this.partGains) { g.disconnect(); }
         this.partsSplit = null;
         this.partGains = [];
+        this.partPlaces = [];
     }
 
-    /** The parts' way in on the page's context: a splitter, a gain a channel, into the recording's gain. */
+    /** The parts' way in on the page's context: a splitter, a gain and a place a channel, into the
+     *  recording's gain. */
     private partsInput(): ChannelSplitterNode {
         const n = this.parts!.numberOfChannels;
         if (!this.partsSplit || this.partGains.length !== n) {
@@ -297,12 +315,16 @@ export class RecordingPlayer {
             for (const g of this.partGains) { g.disconnect(); }
             this.partsSplit = this.ctx.createChannelSplitter(n);
             this.partGains = [];
+            this.partPlaces = [];
             for (let c = 0; c < n; c++) {
                 const g = this.ctx.createGain();
                 g.gain.value = this.partLevels[c] ?? 1;
+                const place = panStage(this.ctx, this.gain);
+                place.set(this.partPans[c] ?? 0);
                 this.partsSplit.connect(g, c);
-                g.connect(this.gain);
+                g.connect(place.input);
                 this.partGains.push(g);
+                this.partPlaces.push(place);
             }
         }
         return this.partsSplit;
@@ -485,8 +507,10 @@ export class RecordingPlayer {
             for (let c = 0; c < parts.numberOfChannels; c++) {
                 const g = ctx.createGain();
                 g.gain.value = this.partLevels[c] ?? 1;
+                const place = panStage(ctx, gain);      // (and its place, as play has it)
+                place.set(this.partPans[c] ?? 0);
                 split.connect(g, c);
-                g.connect(gain);
+                g.connect(place.input);
             }
             into = split;
         }

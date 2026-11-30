@@ -1448,7 +1448,7 @@ score parts { layout chart  staff melody }   // this score's own</pre>
   bass            volume +2dB
   chords harmony  volume -6dB             // a chord track's sound
   voice melody    volume +1.5dB           // the voice that sings the part melody
-  recording       volume -4dB             // the recording beside the file
+  audio           volume -4dB             // the recording beside the file
   master          pan C                   // everything together
 }
 
@@ -1461,7 +1461,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
     <tr><td><code>pan</code></td><td><code>1L</code>–<code>100L</code> · <code>1R</code>–<code>100R</code> · <code>C</code></td><td>the line's place between the speakers: toward the left or the right (<code>100</code> is that speaker alone), or the middle</td></tr>
   </table>
   <p>A line is a part's name (the unnamed part is <code>part</code>), <code>chords NAME</code>,
-  <code>voice PART</code>, <code>recording</code> or <code>master</code>. The unit is glued to its
+  <code>voice PART</code>, <code>audio</code> (the recording beside the file) or <code>master</code>. The unit is glued to its
   number, as a paper length's is. Rows are cut by their words, not by lines, so a mix may stand
   on one line; a setting not written leaves the line as it is. A row naming no line of the file
   is an error, while a row whose part one score does not play is simply nothing in that score.</p>

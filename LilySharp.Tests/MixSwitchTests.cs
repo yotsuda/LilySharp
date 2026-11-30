@@ -103,7 +103,7 @@ public class MixSwitchTests
     }
 
     [Theory]
-    [InlineData("recording off", "The recording is turned on in the preview's mixer")]
+    [InlineData("audio off", "The recording is turned on in the preview's mixer")]
     [InlineData("master off", "The master is everything together")]
     [InlineData("master volume -2dB on", "'master' takes no 'on'")]
     public void TheRecordingAndTheMaster_TakeNoSwitch(string rows, string says)

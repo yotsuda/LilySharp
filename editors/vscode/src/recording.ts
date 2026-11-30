@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The recording beside a chart, in VS Code (docs/recording-design.md): "Attach Recording…" and the
+// The recording beside a chart, in VS Code (docs/recording-design.md): "Attach Audio…" (Recording until 2026-11-30) and the
 // file beside a chart following a rename. The decisions are recordingCore's; this is the glue.
 
 import * as vscode from 'vscode';
@@ -81,7 +81,7 @@ export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vsc
             }
             chart = vscode.Uri.joinPath(folder, pick);
         } else {
-            void vscode.window.showErrorMessage('Lily#: there is no chart (.lys) beside this recording — open the chart and run "Attach Recording…" there to choose it.');
+            void vscode.window.showErrorMessage('Lily#: there is no chart (.lys) beside this recording — open the chart and run "Attach Audio…" there to choose it.');
             return undefined;
         }
     } else {
@@ -95,7 +95,7 @@ export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vsc
             title: `Attach a recording to ${path.basename(chart.fsPath)}`,
             defaultUri: vscode.Uri.file(path.dirname(chart.fsPath)),
             canSelectMany: false,
-            filters: importFilters('Recordings', kinds),
+            filters: importFilters('Audio', kinds),
             openLabel: 'Attach',
         });
         if (!picked || picked.length === 0) {
@@ -352,7 +352,7 @@ const locateAsked = new Set<string>();
 function offerLocate(chart: vscode.Uri, lookedFor: string, key: string): void {
     if (locateAsked.has(key)) { return; }
     locateAsked.add(key);
-    const locate = 'Locate Recording…';
+    const locate = 'Locate Audio…';
     void vscode.window.showWarningMessage(
         `Lily#: the recording of ${path.basename(chart.fsPath)} cannot be found: ${lookedFor}.`, locate)
         .then(async choice => {
@@ -360,7 +360,7 @@ function offerLocate(chart: vscode.Uri, lookedFor: string, key: string): void {
             const kinds = [...WEBVIEW_AUDIO, ...serverAudio(platform)];
             const picked = await vscode.window.showOpenDialog({
                 title: `Where is ${path.basename(lookedFor)}?`, canSelectMany: false,
-                defaultUri: vscode.Uri.file(path.dirname(chart.fsPath)), filters: importFilters('Recordings', kinds), openLabel: 'Use This Recording',
+                defaultUri: vscode.Uri.file(path.dirname(chart.fsPath)), filters: importFilters('Audio', kinds), openLabel: 'Use This Audio',
             });
             if (!picked || picked.length === 0) { return; }
             const file = vscode.Uri.file(recordingPathFor(chart.fsPath));
@@ -479,7 +479,7 @@ async function chartCopied(chart: string, open: ReadonlyMap<string, string>): Pr
     let source = sourceForCopy(chart, sources);
     if (source === 'ambiguous') {
         const pick = await vscode.window.showQuickPick(
-            [...sources.map(s => ({ label: path.basename(s.chart), description: s.chart, detail: `Recording: ${s.audio}`, source: s })),
+            [...sources.map(s => ({ label: path.basename(s.chart), description: s.chart, detail: `Audio: ${s.audio}`, source: s })),
                 { label: 'No recording', description: '', detail: 'Leave the copy without one', source: undefined }],
             { title: `Lily#: ${path.basename(chart)} is a copy of more than one chart with a recording — which recording goes with it?` });
         source = pick?.source;

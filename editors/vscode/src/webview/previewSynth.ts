@@ -33,7 +33,7 @@ import {
     TrackSound, withTrackSounds,
     nextVoiceEntry, soundStart, strikeKey, strikeKeys, voiceBadge, voiceBar, voiceEntryEarly, voiceRound, voiceBarShown, voiceCues, voiceProgress, voiceRowProgress, voiceStillSinging, withVoiceLead,
 } from './playbackCore';
-import { masterBus, panStage } from './masterBus';
+import { masterBus, panStage, scoreBus } from './masterBus';
 import { RecordingPlayer } from './recordingPlayer';
 import { RECORDING_DEFAULTS, RECORDING_LIMITS, barAt, recordingPlan, recordingSecondAt, scoreBars, scoreTimeAt, timeWarp, unwarpTime, warpKey, warpBeats, warpNotes, warpTime } from '../recordingCore';
 
@@ -229,8 +229,9 @@ export class PreviewSynth {
         limiter.attack.value = 0.002;
         limiter.release.value = 0.12;
         this.master.connect(limiter);
-        // (to the page's master, where the file's mix sets everything's volume and place)
-        limiter.connect(masterBus(ctx).input);
+        // (to the page's master, where the file's mix sets everything's volume and place — through
+        // the score's bus, where the mixer's Score pan places the score's sound as one)
+        limiter.connect(scoreBus(ctx).input);
         // `init` is the synth alone. setSoundFont awaits it, so it must not await
         // setSoundFont back: until session 901's third build start() did, and the two
         // waited on each other for ever — the log stopped at "the worklet answered",
@@ -451,6 +452,7 @@ const api = {
     // The file's mix (docs/mix-engine-design.md §4): the page's master, and a line's place.
     masterBus,
     panStage,
+    scoreBus,       // (the score's sound placed as one: the mixer's Score pan)
     // The recording beside a chart (docs/recording-design.md).
     RecordingPlayer,
     RECORDING_DEFAULTS,

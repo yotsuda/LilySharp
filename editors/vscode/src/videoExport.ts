@@ -75,7 +75,7 @@ export async function writeVideos(jobs: readonly AudioJob[], bankPath: string, f
             }
             const wav = path.join(frames.WorkDirectory, 'sound.wav');
             // (`sound`: a DAW's own, recorded from the score's quarter 0 — link.ts DawPlayer.capture — in place of the synth's)
-            if (sound) { await sound(wav); } else { await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Recording: job.Recording }], bankPath, 'wav'); }
+            if (sound) { await sound(wav); } else { await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Recording: job.Recording, ScorePan: job.ScorePan }], bankPath, 'wav'); }
             const lead = frames.Lead ?? 0;
             fs.mkdirSync(path.dirname(job.OutputPath), { recursive: true });
             const failure = await run(ffmpeg, videoArgs(frames.Frames, wav, job.OutputPath, lead, lead + seconds));

@@ -1680,7 +1680,7 @@ mix stage {
   bass            volume +2dB
   chords harmony  volume -6dB
   voice melody    volume +1.5dB
-  recording       volume -4dB
+  audio           volume -4dB
   master          pan C
 }
 
@@ -1696,7 +1696,7 @@ A **row** is a line and its settings.
 | `melody` | The part's instrument (the unnamed part is `part`) |
 | `chords harmony` | The chord track's sound (`chords` alone: the unnamed track) |
 | `voice melody` | The voice that sings the part (`voice` alone: the unnamed part's) |
-| `recording` | The recording beside the file |
+| `audio` | The recording beside the file (the mixer's AUDIO group) |
 | `master` | Everything together |
 
 | Setting | Value |

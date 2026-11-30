@@ -1,0 +1,546 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * The preview's header and its mixer panel dressed as a DAW's deck (owner's request 2026-11-30:
+ * beside Cubase the preview looked poor — "the knobs, buttons and faders decorated with images").
+ *
+ * The deck is dark in both schemes, as a DAW's transport is: a brushed-metal panel, keys with a
+ * face, a lit LCD for the bar and the time, and in the mixer faders with a metal cap in a slot and
+ * the pans drawn as knobs. The pictures are SVG, inline as data: URLs (the CSP's img-src data:),
+ * so the page needs no file of the extension's for them and they are sharp at any zoom.
+ *
+ * Nothing here moves a control's place or size: the header keeps its 28px keys, so how it wraps
+ * when narrow (the separators' tidy) is as before. The rules hang on #deck and #practicePanel (an
+ * id each), so they win over the page's own class rules for the light and dark schemes.
+ *
+ * DECK_JS: makeKnob(input) wraps a pan's range input in its knob (the input stays inside it, on
+ * top and transparent: the keys, the focus, the double-click reset and the input/change events are
+ * still the input's), paintKnob(knob, value) turns it, dragKnob(input) lets a vertical (or
+ * sideways) drag turn it, Shift for fine steps, as a DAW's knob is turned.
+ */
+
+/** An SVG as a CSS url(). */
+function svgUrl(svg: string): string {
+    return `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s*\n\s*/g, ' ').trim())}")`;
+}
+
+// The panel: brushed metal, a fine noise stretched sideways, laid over the deck's gradient.
+const BRUSHED = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='96'>
+  <filter id='n' x='0' y='0' width='100%' height='100%'>
+    <feTurbulence type='fractalNoise' baseFrequency='0.003 0.85' numOctaves='2' seed='11' stitchTiles='stitch'/>
+    <feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.16 0 0 0 -0.045'/>
+  </filter>
+  <rect width='100%' height='100%' filter='url(#n)'/>
+</svg>`);
+
+// A key's face: a soft rubber-on-metal gradient with a gloss over its upper half.
+function keyFace(top: string, mid: string, bottom: string, gloss: number): string {
+    return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32' preserveAspectRatio='none'>
+  <defs>
+    <linearGradient id='f' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='${top}'/><stop offset='.5' stop-color='${mid}'/><stop offset='1' stop-color='${bottom}'/>
+    </linearGradient>
+    <linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#fff' stop-opacity='${gloss}'/><stop offset='1' stop-color='#fff' stop-opacity='0'/>
+    </linearGradient>
+  </defs>
+  <rect width='64' height='32' fill='url(#f)'/>
+  <rect width='64' height='15' fill='url(#g)'/>
+  <rect width='64' height='1' fill='#fff' fill-opacity='${gloss * 1.6}'/>
+</svg>`);
+}
+const KEY = keyFace('#50555d', '#363a40', '#26282c', 0.10);
+const KEY_HOVER = keyFace('#5d636c', '#40454c', '#2c2f34', 0.13);
+const KEY_DOWN = keyFace('#141517', '#1d1f22', '#26292d', 0.0);
+const KEY_AI = keyFace('#5b8cf0', '#3a6ad6', '#2a50a8', 0.18);
+const KEY_AI_HOVER = keyFace('#6c9af5', '#4677de', '#305ab5', 0.2);
+
+// The LCD: a dark teal glass, faint scan lines, and a reflection across its upper part.
+const LCD = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='36' viewBox='0 0 120 36' preserveAspectRatio='none'>
+  <defs>
+    <linearGradient id='s' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#0a1a1f'/><stop offset='1' stop-color='#06272e'/>
+    </linearGradient>
+    <pattern id='l' width='4' height='2' patternUnits='userSpaceOnUse'><rect width='4' height='1' fill='#000' fill-opacity='.22'/></pattern>
+    <linearGradient id='r' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0' stop-color='#fff' stop-opacity='.10'/><stop offset='.45' stop-color='#fff' stop-opacity='.03'/><stop offset='.46' stop-color='#fff' stop-opacity='0'/>
+    </linearGradient>
+  </defs>
+  <rect width='120' height='36' fill='url(#s)'/>
+  <rect width='120' height='36' fill='url(#l)'/>
+  <rect width='120' height='36' fill='url(#r)'/>
+</svg>`);
+
+/**
+ * The level faders' law, as a desk's (owner's request 2026-11-30: "dB の目盛りが等間隔に並んでいる
+ * のは違和感がある" — Cubase's fader gives the levels near 0dB the most travel and crams the quiet
+ * end): [dB, the place along the fader, 0 to 1]. Silence is the left end, -40dB (the quietest a
+ * line plays) a little right of it, 0dB at 82 % and +6dB at the right end; between two points the
+ * place goes evenly in dB. The page's dbOfPlace and placeOfDb read the same table (FADER_LAW
+ * there, a literal: previewLiveLevels.test.ts holds the two the same), and the scale drawn under
+ * the faders is set from it.
+ */
+export const FADER_LAW: ReadonlyArray<readonly [number, number]> = [
+    [-40, 0.04], [-30, 0.16], [-24, 0.26], [-18, 0.37], [-12, 0.5], [-6, 0.65], [0, 0.82], [6, 1],
+];
+
+// A fader's cap, for a sideways fader: a desk's black cap (owner's choice 2026-11-30, "A" of five
+// drawn for it — the aluminium one with ridges looked like no fader cap seen): black rubber lit from
+// above, its top dished, and the white index line ACROSS the travel, the line the level is read by.
+const FADER_CAP = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='13' height='16' viewBox='0 0 13 16'>
+  <defs>
+    <linearGradient id='a' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#55595f'/><stop offset='.5' stop-color='#2a2c30'/><stop offset='1' stop-color='#141517'/>
+    </linearGradient>
+    <linearGradient id='b' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#101113'/><stop offset='1' stop-color='#3a3d42'/>
+    </linearGradient>
+  </defs>
+  <rect x='.5' y='.5' width='12' height='15' rx='1.6' fill='url(#a)' stroke='#000'/>
+  <rect x='2' y='2.4' width='9' height='11.2' rx='1' fill='url(#b)' opacity='.85'/>
+  <rect x='6' y='.9' width='1.1' height='14.2' fill='#f4f4f4'/>
+</svg>`);
+
+// The fader's slot, the whole width of the track: its centre where the cap's centre runs (8px down).
+const FADER_SLOT = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='100' height='26' viewBox='0 0 100 26' preserveAspectRatio='none'>
+  <rect x='0' y='5.5' width='100' height='5' rx='1' fill='#050607'/>
+  <rect x='0' y='5.5' width='100' height='1.1' fill='#000'/>
+  <rect x='0' y='9.8' width='100' height='.7' fill='#fff' fill-opacity='.14'/>
+</svg>`);
+
+/**
+ * A fader's scale: a tick under the slot at each mark and its label under the tick, drawn over the
+ * cap's travel alone (the track lays it from half a cap in at either end) — its x in percent, so
+ * the picture is never stretched, whatever the fader's width. Marks with `minor` lose their label
+ * where the fader is narrow (the picture's own media query, on its own width).
+ */
+function faderScale(marks: ReadonlyArray<{ at: number; label: string; minor?: boolean; long?: boolean; dx?: number }>): string {
+    const ticks = marks.map(m => `<line x1='${(m.at * 100).toFixed(2)}%' x2='${(m.at * 100).toFixed(2)}%' y1='12.5' y2='${m.long ? 17 : 15.5}'/>`).join('');
+    const labels = marks.filter(m => m.label).map(m => {
+        const anchor = m.at <= 0.001 ? 'start' : m.at >= 0.999 ? 'end' : 'middle';
+        // (dx: a label nudged off its tick, where its neighbours crowd it)
+        return `<text x='${(m.at * 100).toFixed(2)}%' y='24.5'${m.dx ? ` dx='${m.dx}'` : ''} text-anchor='${anchor}'${m.minor ? ` class='minor'` : ''}>${m.label}</text>`;
+    }).join('');
+    return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='26'>
+  <style>text { font: 600 7px Consolas, Menlo, monospace; fill: #8b939d; } @media (max-width: 110px) { .minor { display: none; } }</style>
+  <g stroke='#7a828c' stroke-width='1'>${ticks}</g>${labels}
+</svg>`);
+}
+
+/** Where a level stands along a fader (FADER_LAW; silence, and below -40dB, at the left end). */
+export function faderPlaceOfDb(db: number): number {
+    const law = FADER_LAW;
+    if (db < law[0][0]) return 0;
+    for (let i = 1; i < law.length; i++) {
+        const [d0, p0] = law[i - 1], [d1, p1] = law[i];
+        if (db <= d1) return p0 + (p1 - p0) * (db - d0) / (d1 - d0);
+    }
+    return 1;
+}
+
+// The level faders: Cubase's marks, each where the law puts it; silence (∞) at the left end.
+const DB_SCALE = faderScale([
+    // (silence: its tick here, its "-inf" a picture of its own a little further left — DB_SILENCE)
+    { at: 0, label: '', long: true },
+    // (-30 has room again since "-inf" moved to the track's left end; +6's label is DB_TOP's, its tick here)
+    { at: 1, label: '' },
+    ...[-30, -24, -18, -12, -6, 0].map(db => ({
+        at: faderPlaceOfDb(db), label: db > 0 ? '+' + db : String(db), long: db === 0,
+        minor: db === -24 || db === -18,
+        // (-30 a pixel left of its tick: -24 stands close on its right — owner's request 2026-11-30)
+        dx: db === -30 ? -1 : undefined,
+    })),
+    // (-40 a tick alone: its label would stand on "-inf"'s)
+    ...[-40, -3, 3].map(db => ({ at: faderPlaceOfDb(db), label: '' })),
+]);
+// Silence's label, "-inf" as the number beside the fader says it (the ∞ sign was too small to
+// read): a picture of its own, laid 3px left of the track's end, on the input's own background (the
+// scale's pictures start half a cap in, and a track's background cannot reach past the track) —
+// owner's requests 2026-11-30: 3px in, then at the end, then a little further.
+const DB_SILENCE = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='20' height='26'>
+  <text x='0' y='24.5' style='font: 600 7px Consolas, Menlo, monospace; fill: #8b939d'>-inf</text>
+</svg>`);
+// …and the top's, "+6", as far right of the track's other end (owner's requests 2026-11-30: further right, then back left, 5px in from the end).
+const DB_TOP = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='16' height='26'>
+  <text x='16' y='24.5' text-anchor='end' style='font: 600 7px Consolas, Menlo, monospace; fill: #8b939d'>+6</text>
+</svg>`);
+// The tempo (50 to 200 % — owner's request 2026-11-30, it was 150) and the score's level (0 to
+// 200 %): even, they are percent. The tempo's ticks every 25 %, labelled every 50, 100 % long.
+const TEMPO_SCALE = faderScale([50, 75, 100, 125, 150, 175, 200].map(v => ({
+    at: (v - 50) / 150, label: v % 50 === 0 ? String(v) : '', long: v === 100,
+})));
+const PERCENT_SCALE = faderScale([0, 0.25, 0.5, 0.75, 1].map((at, i) => ({ at, label: String(50 * i), long: at === 0.5, minor: i % 2 === 1 })));
+
+// A knob, lit from above: its shadow, a knurled skirt, and a concave cap.
+const KNOB = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'>
+  <defs>
+    <radialGradient id='b' cx='.5' cy='.3' r='.75'>
+      <stop offset='0' stop-color='#6a7078'/><stop offset='.55' stop-color='#2e3136'/><stop offset='1' stop-color='#121417'/>
+    </radialGradient>
+    <linearGradient id='c' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#2a2d32'/><stop offset='1' stop-color='#5a6068'/>
+    </linearGradient>
+  </defs>
+  <circle cx='24' cy='26' r='19' fill='#000' fill-opacity='.55'/>
+  <circle cx='24' cy='24' r='19' fill='url(#b)' stroke='#08090a' stroke-width='1.2'/>
+  <circle cx='24' cy='24' r='17.2' fill='none' stroke='#a0a7b0' stroke-opacity='.33' stroke-width='2.6' stroke-dasharray='1.1 1.6'/>
+  <circle cx='24' cy='24' r='12.5' fill='url(#c)' stroke='#0b0c0e'/>
+  <ellipse cx='24' cy='17.5' rx='8.5' ry='4.2' fill='#fff' fill-opacity='.07'/>
+</svg>`);
+
+const LCD_TEXT = '#8fe9ff';
+const LED_GREEN = '#57f28a';
+const LED_AMBER = '#ffbf3c';
+const LED_BLUE = '#4fb6ff';
+
+export const DECK_CSS = `
+        /* ---- The deck (previewDeck.ts): the header as a DAW's transport, dark in both schemes. ---- */
+        #deck {
+            color-scheme: dark;
+            background: ${BRUSHED}, linear-gradient(#3b3f45, #2a2d32 48%, #1f2124 52%, #18191c);
+            border-bottom: 1px solid #000;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 2px 6px rgba(0, 0, 0, 0.55);
+        }
+        #deck label {
+            color: #9aa3ad; font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+            text-shadow: 0 1px 0 #000;
+        }
+        #deck .sep {
+            width: 2px; height: 26px; background: linear-gradient(90deg, #0b0c0d 50%, rgba(255, 255, 255, 0.09) 50%);
+        }
+        #deck button {
+            background: ${KEY} center / 100% 100%;
+            border: 1px solid #0b0c0e;
+            border-radius: 4px;
+            color: #c9ced6;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+            transition: color 0.12s, filter 0.12s;
+        }
+        #deck button:hover { background-image: ${KEY_HOVER}; color: #fff; }
+        #deck button:active:not(:disabled) {
+            background-image: ${KEY_DOWN};
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+            transform: translateY(1px);
+        }
+        #deck button:disabled { opacity: 0.4; }
+        #deck button:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
+        /* Pressed in and lit: sunk, its icon an LED of its own colour. */
+        #deck button.toggle[aria-pressed="true"],
+        #deck #playBtn.playing,
+        #deck button.practice[aria-expanded="true"] {
+            background-image: ${KEY_DOWN};
+            border-color: #000;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.07);
+            color: ${LED_BLUE};
+        }
+        #deck button.toggle[aria-pressed="true"] svg,
+        #deck #playBtn.playing svg,
+        #deck button.practice[aria-expanded="true"] svg {
+            filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 1px currentColor);
+        }
+        #deck #playBtn.playing { color: ${LED_GREEN}; }
+        #deck #playBtn.playing.stale { color: ${LED_AMBER}; box-shadow: inset 0 0 0 1px ${LED_AMBER}, inset 0 2px 5px rgba(0, 0, 0, 0.8); }
+        #deck #pauseBtn[aria-pressed="true"] { color: ${LED_AMBER}; }
+        #deck #playBtn:not(.playing) { color: #dfe7df; }
+        #deck #playBtn:not(.playing):hover { color: ${LED_GREEN}; }
+        /* The AI key: a blue cap, lit. */
+        #deck button.ai { background-image: ${KEY_AI}; color: #fff; border-color: #0f234f; }
+        #deck button.ai:hover { background-image: ${KEY_AI_HOVER}; }
+        #deck button.ai:active, #deck button.ai.pressed { background-image: ${KEY_AI}; filter: brightness(0.8); }
+        #deck select {
+            background-color: #121315;
+            color: #d8dde3;
+            border: 1px solid #000;
+            border-radius: 3px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+        /* The bar and the time: an LCD, its digits lit. */
+        #deck .where {
+            padding: 2px 9px 2px 8px; min-height: 28px; box-sizing: border-box;
+            background: ${LCD} center / 100% 100%;
+            border: 1px solid #000; border-radius: 3px;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        #deck .where .length {
+            font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font-size: 11.5px; letter-spacing: 0.04em;
+            color: ${LCD_TEXT}; text-shadow: 0 0 4px rgba(79, 216, 255, 0.55);
+        }
+        #deck .where #barNow, #deck .where #barSlash, #deck .where #barLast { color: #5fd0ef; opacity: 0.9; }
+        #deck .length { color: ${LCD_TEXT}; }
+        /* The practice tempo on the display: amber, as a level off its mark — the music is not at the score's tempo. */
+        #deck .where #tempoTag { color: ${LED_AMBER}; text-shadow: 0 0 4px rgba(255, 191, 60, 0.55); font-size: 12px; }
+        #deck #pageInput {
+            background: #0b1a1f; color: ${LCD_TEXT}; border: 1px solid #000; border-radius: 3px;
+            font-family: Consolas, 'Cascadia Mono', Menlo, monospace;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.07);
+            text-shadow: 0 0 4px rgba(79, 216, 255, 0.5);
+        }
+        #deck #pageCount { color: #9aa3ad; }
+        #deck .voice-badge { background: #1b1d20; }
+        /* Icons drawn wider than tall (the mixer's sideways faders, Repeat's arrows — owner's request
+           2026-11-30: a little longer side to side): their own width at the icons' 15px height. */
+        #deck button.icon svg.wide { width: 19px; }
+
+        /* ---- The mixer panel: the same metal, faders with caps, pans as knobs. ---- */
+        #practicePanel {
+            color-scheme: dark;
+            background: ${BRUSHED}, linear-gradient(#2e3136, #1d1f22);
+            color: #d3d8de;
+            border: 1px solid #000;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        #practicePanel .mgroup + .mgroup { border-top: 1px solid #0b0c0d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+        #practicePanel .mlabel, #practicePanel button.mfold {
+            color: #9aa3ad; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 0 #000;
+        }
+        #practicePanel button:not(.mfold):not(.panel-close) {
+            background: ${KEY} center / 100% 100%;
+            border: 1px solid #0b0c0e; border-radius: 3px; color: #c9ced6;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+        /* Hovered, the face lightens and the caption keeps its colour (owner's reports 2026-11-30: a
+           caption gone white read as a button turned on — Play, the recording's name, Metronome,
+           Count-in). */
+        #practicePanel button:not(.mfold):not(.panel-close):hover { background-image: ${KEY_HOVER}; }
+        /* Pressed in, it keeps its lit colour under the pointer too (owner's report 2026-11-30: the
+           Score's Play and the recording's name went white on hover): as specific as the hover rule
+           above and after it, so the hover only brightens it. */
+        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close) {
+            background-image: ${KEY_DOWN}; color: ${LED_BLUE}; border-color: #000;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+            text-shadow: 0 0 5px rgba(79, 182, 255, 0.7);
+        }
+        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close):hover { filter: brightness(1.25); }
+        #practicePanel button.msolo[aria-pressed="true"]:not(.mfold):not(.panel-close) { color: ${LED_AMBER}; text-shadow: 0 0 5px rgba(255, 191, 60, 0.7); }
+        /* (a part let out stays grey under the pointer, a little lighter) */
+        #practicePanel .parts button[aria-pressed="false"]:not(.mfold):not(.panel-close) { color: #7d848d; }
+        #practicePanel .parts button[aria-pressed="false"]:not(.mfold):not(.panel-close):hover { color: #a3aab3; }
+        #practicePanel select {
+            background-color: #121315; color: #d8dde3; border: 1px solid #000; border-radius: 3px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+        }
+        #practicePanel .flevel, #practicePanel .plevel, #practicePanel .tval {
+            font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT}; opacity: 1;
+            text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);
+        }
+        #practicePanel .panel-close { color: #c9ced6; }
+        /* The top as tight as the foot (owner's request 2026-11-30, MEASURED: 27px above Metronome,
+           15px under the last row): the × takes no height of its own (its margins sum to none), its
+           top and the tempo row's both 8px down — Metronome's top on the ×'s — and the tempo row,
+           with the mix row's buttons under it, keeps 20px at its right for the ×. */
+        #practicePanel .panel-close { margin: 8px -6px -28px 8px; }
+        #practicePanel .mgroup:has(> .mtempo) { padding-top: 8px; }
+        #practicePanel .mhead.mtempo { padding-right: 20px; }
+        #practicePanel #mixGroup .mcol { margin-right: 20px; }
+        /* The Score's and the Recording's heads, column for column (owner's request 2026-11-30): the
+           group's on/off — Play, the recording's name — as wide as each other (the room the row
+           leaves, shared alike: neither one's text widens it), All, the fader, its number, the knob.
+           The recording's All without parts keeps its room, unseen; the Score's number is as wide
+           as the dB ones. */
+        #practicePanel .mgroup[data-fold] > .mhead > button.toggle:not(.mall) { flex: 1 1 0; min-width: 0; max-width: none; }
+        #practicePanel #recAllBtn[hidden] { display: inline-block; visibility: hidden; }
+        /* The recording's parts are always the separation's six — vocal, guitar, piano, other, bass,
+           drums (owner, 2026-11-30): their buttons as wide as the longest of them, not the row's room. */
+        #practicePanel .rec-part-rows .pline button.pname { flex: 0 0 auto; width: 6em; min-width: 0; }
+        /* …and the whole line at the row's right, its fader, number, knob and place under the heads'
+           own (the same widths and gaps from the right edge), the name and S just before the fader
+           (owner's request 2026-11-30: the names stood far from their faders): the room left over
+           goes before the name. */
+        #practicePanel .rec-part-rows .pline button.pname { margin-left: auto; }
+        /* The level's number: as wide as "-12dB", close to its fader and closer to the knob (owner's
+           requests 2026-11-30: the gap between a fader and its knob was wide) — the row's 8px gaps
+           drawn in to 3px and 2px. */
+        /* (34px: the number shows while a fader moves — the knob keeps that room; silence is -∞.
+           Set by its fader, not by the knob: owner's report 2026-11-30, it read as the knob's.) */
+        #practicePanel .flevel.fdb, #practicePanel #scoreLevelValue, #practicePanel #tempoValue {
+            width: 34px; margin-left: -3px; margin-right: -4px; text-align: left;
+        }
+        #practicePanel .plevel { width: 29px; }
+        /* Every fader the same part (owner's request 2026-11-30: "as if built of the same physical
+           parts"): 148px, the tempo's too, each in the same column at the row's right — fader 148,
+           number 34, knob 28, place 29, with their gaps: 252px. The mix's row holds that column all
+           the same (.mcol), so its Save / Duplicate starts where the faders below start. */
+        #practicePanel input.fader { width: 148px; flex: 0 0 148px; min-width: 0; }
+        /* A level fader's "-inf" a little left of its track's end (owner's requests 2026-11-30): the
+           input 4px wider on the left, that 4px pulled back by a margin (the track, the thumb and
+           every column stay where they were), and the label drawn on the input's own background
+           there — a track's background cannot reach past the track. */
+        #practicePanel input[type="range"].fader.db {
+            box-sizing: border-box; width: 156px; flex: 0 0 156px; padding: 0 4px; margin: 0 -4px;
+            background: ${DB_SILENCE} 1px 0 / 20px 26px no-repeat, ${DB_TOP} right 6px top 0 / 16px 26px no-repeat;
+        }
+        #practicePanel .mcol { flex: 0 0 252px; width: 252px; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+        #practicePanel .mcol > button { flex: 0 0 auto; white-space: nowrap; }
+        /* TEMPO and MASTER: their names in the left column as every group's, their faders right after
+           them, where the buttons below start (owner's request 2026-11-30, after the names stood by
+           the faders and looked odd); the tempo's keys after its number. */
+        #practicePanel #masterStrip { flex: 0 0 auto; justify-content: flex-start; }
+        #practicePanel .mhead.mtempo > #countInBtn { margin-left: auto; }
+        /* Count-in and Metronome drawn (owner's request 2026-11-30: the words stood apart from the deck):
+           the metronome the header's mixer button once wore, beats leading into Play for the count-in;
+           square keys, lit as the header's toggles are. */
+        #practicePanel button.picto {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 36px; height: 26px; padding: 0; line-height: 0;
+        }
+        #practicePanel button.picto svg { width: 16px; height: 16px; display: block; }
+        #practicePanel button.picto[aria-pressed="true"] svg { filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 1px currentColor); }
+        /* The mix list as long as the tempo's fader and its number, so the buttons after it (Use in
+           This Score, Save / Duplicate) start where Count-in starts above (owner's request
+           2026-11-30): fader 148 + the number's 3px and 34px + Count-in's 6px. */
+        /* (2026-11-30, balanced: the tempo's two keys stand at the row's right end, as every row
+           ends there — so the list fills the room up to them, and Save / Duplicate sit in the keys'
+           80px, starting where Count-in starts.) */
+        #practicePanel #mixSelect { flex: 1 1 auto; width: auto; min-width: 6em; }
+        /* The mix's name lit as the lines' names are (owner's request 2026-11-30: white, it stood apart). */
+        #practicePanel #mixSelect { color: ${LED_BLUE}; text-shadow: 0 0 5px rgba(79, 182, 255, 0.7); }
+        #practicePanel #mixSelect option { color: #d8dde3; text-shadow: none; }
+        #practicePanel #mixGroup .mcol { flex: 0 0 80px; width: 80px; margin-left: 0; }
+        /* (the groups' names in capitals: MASTER the longest since RECORDING became AUDIO, owner's
+           decision 2026-11-30 — the column as wide as it, with the fold mark before SCORE and AUDIO) */
+        #practicePanel .mtitle { width: 6.6em; white-space: nowrap; }
+        #practicePanel .voice-badge { background: #1b1d20; }
+        /* A fader: the cap in its slot, its scale under it — laid over the cap's travel, half a cap
+           (6.5px) in from either end, so a mark is where the cap's centre line stands at that level. */
+        #practicePanel input[type="range"].fader {
+            -webkit-appearance: none; appearance: none; height: 26px; background: transparent; cursor: pointer;
+        }
+        #practicePanel input[type="range"].fader::-webkit-slider-runnable-track {
+            height: 26px; background: ${PERCENT_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
+        }
+        #practicePanel input[type="range"].fader.db::-webkit-slider-runnable-track {
+            background: ${DB_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
+        }
+        #practicePanel input[type="range"]#tempoSlider::-webkit-slider-runnable-track {
+            background: ${TEMPO_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
+        }
+        #practicePanel input[type="range"].fader::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 13px; height: 16px; border: none; border-radius: 2px;
+            background: ${FADER_CAP} center / 100% 100% no-repeat;
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.65);
+        }
+        #practicePanel input[type="range"].fader:hover::-webkit-slider-thumb { filter: brightness(1.08); }
+        #practicePanel input[type="range"].fader:focus-visible { outline: none; }
+        #practicePanel input[type="range"].fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px ${LED_BLUE}, 0 2px 3px rgba(0, 0, 0, 0.65); }
+        #practicePanel input[type="range"].fader:disabled { opacity: 0.4; cursor: default; }
+        /* A pan: a knob, its arc lit from the middle to where it points. */
+        .knob {
+            position: relative; flex: 0 0 auto; width: 28px; height: 28px; display: inline-block;
+            --a: 0deg; --from: 0deg; --len: 0deg;
+        }
+        .knob .knob-ring {
+            position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+            background:
+                conic-gradient(from var(--from), ${LED_BLUE} 0 var(--len), transparent 0),
+                conic-gradient(from -135deg, rgba(255, 255, 255, 0.13) 0 270deg, transparent 0);
+            -webkit-mask: radial-gradient(circle, transparent 11.4px, #000 11.9px, #000 13.4px, transparent 13.9px);
+            mask: radial-gradient(circle, transparent 11.4px, #000 11.9px, #000 13.4px, transparent 13.9px);
+            filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.6));
+        }
+        .knob .knob-face {
+            position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; pointer-events: none;
+            background: ${KNOB} center / 100% 100% no-repeat;
+        }
+        .knob .knob-pointer {
+            position: absolute; left: 13px; top: 6px; width: 2px; height: 7px; border-radius: 1px; pointer-events: none;
+            background: #eaf6ff; box-shadow: 0 0 3px rgba(150, 215, 255, 0.9);
+            transform-origin: 1px 8px; transform: rotate(var(--a));
+        }
+        .knob input.pan {
+            position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize;
+        }
+        .knob:focus-within .knob-face { filter: drop-shadow(0 0 2px ${LED_BLUE}); }
+        /* The knob in the middle of the room right of its fader, up to the panel's edge (owner's
+           request 2026-11-30: MEASURED, a part's row: fader's end 724, the panel's edge 858 — the
+           middle 791, the knob's centre 781): drawn 10px right of its place in the row, the number
+           and the pan's value left where they are, and the same in every row (MASTER's too: its
+           knob as far from its fader as every knob is from its own). */
+        #practicePanel .knob { left: 10px; }
+`;
+
+export const DECK_JS = `
+        // ---- A level fader's keys (previewDeck.ts): a press a dB, as the step keys' one press; the
+        // fader's places are finer than a dB now (FADER_LAW), so the input's own step would crawl. ----
+        function stepFaderByDb(fader) {
+            const STEPS = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 6, PageDown: -6 };
+            fader.addEventListener('keydown', e => {
+                const d = STEPS[e.key];
+                if (!d || e.ctrlKey || e.metaKey || e.altKey || fader.disabled) return;
+                e.preventDefault();
+                const db = dbOfPlace(fader.value);
+                // (below the quietest is silence, and up from silence the quietest: as the step keys go)
+                const next = db <= MIX_MIN_DB ? (d > 0 ? MIX_QUIETEST_DB : MIX_MIN_DB)
+                    : db + d < MIX_QUIETEST_DB ? MIX_MIN_DB : Math.min(MIX_MAX_DB, db + d);
+                if (next === db) return;
+                fader.value = String(placeOfDb(next));
+                fader.dispatchEvent(new Event('input'));
+                fader.dispatchEvent(new Event('change'));
+            });
+        }
+        // ---- The pans as knobs (previewDeck.ts) ----
+        /** The pan's input wrapped in its knob: the knob goes where the input went. */
+        function makeKnob(input) {
+            const knob = document.createElement('span');
+            knob.className = 'knob';
+            const ring = document.createElement('span'); ring.className = 'knob-ring';
+            const face = document.createElement('span'); face.className = 'knob-face';
+            const pointer = document.createElement('span'); pointer.className = 'knob-pointer';
+            knob.append(ring, face, pointer, input);
+            return knob;
+        }
+        /** Turned to the pan's value (-100 L .. 100 R): 135 degrees either way of the top. */
+        function paintKnob(knob, value) {
+            const v = Math.max(-100, Math.min(100, Number(value) || 0));
+            const a = v / 100 * 135;
+            knob.style.setProperty('--a', a + 'deg');
+            knob.style.setProperty('--from', Math.min(0, a) + 'deg');
+            knob.style.setProperty('--len', Math.abs(a) + 'deg');
+        }
+        /** Turned by a drag: up or right turns it right, a step a pixel and a half (Shift: fine).
+         *  The input's own press would jump it to where the pointer is on its narrow box, so the
+         *  press is the knob's; a second press soon after the first is the double-click reset's
+         *  (resetOnDoubleClick, which stopped it first). */
+        function dragKnob(input) {
+            let start = null;
+            input.addEventListener('pointerdown', e => {
+                if (e.button !== 0 || e.defaultPrevented || input.disabled) return;
+                e.preventDefault();
+                input.focus();
+                input.setPointerCapture(e.pointerId);
+                start = { x: e.clientX, y: e.clientY, v: Number(input.value), moved: false };
+            });
+            // (the mouse press behind the pointer press: kept from the input too)
+            input.addEventListener('mousedown', e => { if (start) e.preventDefault(); });
+            input.addEventListener('pointermove', e => {
+                if (!start) return;
+                const rate = e.shiftKey ? 0.3 : 1.5;
+                const v = Math.max(-100, Math.min(100, Math.round(start.v + ((e.clientX - start.x) - (e.clientY - start.y)) * rate)));
+                if (String(v) === input.value) return;
+                input.value = String(v);
+                start.moved = true;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            const end = () => {
+                if (!start) return;
+                const moved = start.moved;
+                start = null;
+                if (moved) input.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            input.addEventListener('pointerup', end);
+            input.addEventListener('pointercancel', end);
+        }
+`;

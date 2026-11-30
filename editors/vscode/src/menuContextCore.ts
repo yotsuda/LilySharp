@@ -109,7 +109,7 @@ export function newScoreStarts(onWindows: boolean, omrFound: boolean, orecchiant
         { label: 'From music you have' },
     ];
     if (onWindows || orecchianteFound) {
-        starts.push({ command: 'lilysharp.convertRecording', label: 'Recording (MP3, WAV, …)…', description: 'Preview',
+        starts.push({ command: 'lilysharp.convertRecording', label: 'Audio (MP3, WAV, …)…', description: 'Preview',
             detail: 'A chord chart heard by Orecchiante: tempo, bar lines, chords and sections' });
     }
     if (onWindows || omrFound) {

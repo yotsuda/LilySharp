@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// "Convert Recording to Lily# (.lys)… (Preview)" — Orecchiante is a Preview (owner's decision 2026-11-15;
+// "Convert Audio to Lily# (.lys)… (Preview)" (it said Recording until 2026-11-30) — Orecchiante is a Preview (owner's decision 2026-11-15;
 // Calamo's menu says "(Preview)" too since 2026-11-18): runs Orecchiante on a recording and opens the chart it writes,
 // with the file beside it (`x.orecchiante.json`) that the preview plays the recording by
 // (docs/recording-design.md §2). The menu shows on Windows whether or not Orecchiante is installed; run
@@ -100,7 +100,7 @@ export function registerOrecchianteContext(context: vscode.ExtensionContext, out
     const update = async () => {
         const where = await findOrecchiante();
         const line = where ? `Orecchiante reader (${where.source}${where.version ? ' ' + where.version : ''}): ${where.path}`
-            : 'Orecchiante reader: none (Convert Recording to Lily# (.lys)… (Preview) offers the extension)';
+            : 'Orecchiante reader: none (Convert Audio to Lily# (.lys)… (Preview) offers the extension)';
         if (line !== said) {
             said = line;
             output.appendLine(line);
@@ -213,7 +213,7 @@ async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion,
     }
     if (answer === never) {
         await setting.update('fetchLyrics', 'never', vscode.ConfigurationTarget.Global);
-        void vscode.window.showInformationMessage('Lily#: the words will not be offered again (the setting Recordings › Fetch Lyrics brings the question back).');
+        void vscode.window.showInformationMessage('Lily#: the words will not be offered again (the setting Audio › Fetch Lyrics brings the question back).');
         return true;
     }
     if (answer === without) {
@@ -376,8 +376,8 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
     }
     if (!uri) {
         const picked = await vscode.window.showOpenDialog({
-            title: 'Convert Recording to Lily# (.lys)', openLabel: 'Convert', canSelectMany: false,
-            filters: importFilters('Recordings', reader.inputs),
+            title: 'Convert Audio to Lily# (.lys)', openLabel: 'Convert', canSelectMany: false,
+            filters: importFilters('Audio', reader.inputs),
         });
         if (!picked || picked.length === 0) {
             return;
