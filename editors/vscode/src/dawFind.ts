@@ -2,7 +2,7 @@
 // Suonatore's daws.ts looks. Free of vscode, for the unit tests.
 
 import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as nodePath from 'node:path';
 
 const fileThere = (p: string): Promise<boolean> => fs.promises.access(p).then(() => true, () => false);
 const listDir = (dir: string): Promise<string[]> => fs.promises.readdir(dir).catch(() => []);
@@ -13,6 +13,8 @@ export async function installedDaws(platform: string = process.platform, env: No
     exists: (p: string) => Promise<boolean> = fileThere, list: (dir: string) => Promise<string[]> = listDir,
     registered: Promise<Record<string, string[]>> = Promise.resolve({})): Promise<string[]> {
     const programFiles = env.ProgramFiles ?? 'C:\\Program Files';
+    // (the platform asked about's separators, not this machine's: Windows' paths joined with / on a Linux CI matched nothing)
+    const path = platform === 'win32' ? nodePath.win32 : nodePath.posix;
     const any = async (paths: readonly string[]) => (await Promise.all(paths.map(exists))).some(Boolean);
     const reaperAt = platform === 'win32'
         ? [path.join(programFiles, 'REAPER (x64)', 'reaper.exe'), path.join(programFiles, 'REAPER', 'reaper.exe')]
