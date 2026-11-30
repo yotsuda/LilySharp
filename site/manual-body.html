@@ -1449,7 +1449,7 @@ score parts { layout chart  staff melody }   // this score's own</pre>
   chords harmony  volume -6dB             // a chord track's sound
   voice melody    volume +1.5dB           // the voice that sings the part melody
   audio           volume -4dB             // the recording beside the file
-  master          pan C                   // everything together
+  score           volume -2dB  pan 10R    // the score's sound as a whole
 }
 
 score        { staff melody  tab bass }                    // names no mix: as written
@@ -1461,7 +1461,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
     <tr><td><code>pan</code></td><td><code>1L</code>–<code>100L</code> · <code>1R</code>–<code>100R</code> · <code>C</code></td><td>the line's place between the speakers: toward the left or the right (<code>100</code> is that speaker alone), or the middle</td></tr>
   </table>
   <p>A line is a part's name (the unnamed part is <code>part</code>), <code>chords NAME</code>,
-  <code>voice PART</code>, <code>audio</code> (the recording beside the file) or <code>master</code>. The unit is glued to its
+  <code>voice PART</code>, <code>audio</code> (the recording beside the file) or <code>score</code> (the score's instruments and voices as a whole, over each line's own row). The unit is glued to its
   number, as a paper length's is. Rows are cut by their words, not by lines, so a mix may stand
   on one line; a setting not written leaves the line as it is. A row naming no line of the file
   is an error, while a row whose part one score does not play is simply nothing in that score.</p>
@@ -1473,8 +1473,8 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
   <p>The <a href="editor.html#practice">preview's mixer</a> writes these rows while the score
   sounds with a mix: a fader is its line's <code>volume</code>, the slider beside it its
   <code>pan</code>. With no mix its faders are the listener's own, until <b>Save</b> writes
-  them as a mix of a new name and names it in the score. <code>master volume</code>
-  is the preview's alone — an exported file is set to its own level — and a <code>.mid</code>
+  them as a mix of a new name and names it in the score. Its Master fader and knob are the listener's own,
+  written in no mix. A <code>.mid</code>
   file does not read the mix; <code>lysc wav</code> applies it where a Node.js is found (<code>--mix NAME</code> hears the mix of that name). <code>mix</code> is not a reserved word: a
   part may be named <code>mix</code>.</p>
 </section>

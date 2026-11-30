@@ -46,7 +46,8 @@ function reach(n: FakeNode, seen = new Set<FakeNode>()): Set<FakeNode> {
     return seen;
 }
 
-// Owner's request 2026-11-30: the mixer's Score pan — the score's sound placed as one.
+// Owner's decision 2026-12-01: the mix's `score` row — the score's sound set as one, its volume
+// and its place (the mixer's Score fader and knob).
 describe('the score\'s bus', () => {
     it('is one a context, and goes on to the master', () => {
         const ctx = fakeContext() as unknown as BaseAudioContext;
@@ -55,16 +56,19 @@ describe('the score\'s bus', () => {
         assert.ok(reach(bus.input as unknown as FakeNode).has(masterBus(ctx).input as unknown as FakeNode));
     });
 
-    it('scales the two channels by the synth\'s law: a balance, untouched in the middle', () => {
+    it('sets its volume, and scales the two channels by the synth\'s law: a balance, untouched in the middle', () => {
         const ctx = fakeContext() as unknown as BaseAudioContext;
         const bus = scoreBus(ctx);
-        // (its own two: input → split → left, right — the master's stage beyond it has two more)
-        const split = (bus.input as unknown as FakeNode).to.find(n => n.kind === 'split')!;
+        // (its own: the volume → the stage's input → split → left, right — the master's beyond it has more)
+        const volume = bus.input as unknown as FakeNode;
+        const split = volume.to[0].to.find(n => n.kind === 'split')!;
         const gains = split.to.filter(n => n.kind === 'gain');
         assert.equal(gains.length, 2);
-        bus.set(-0.6);
+        bus.set(0.5, -0.6);
+        assert.equal(volume.gain.target, 0.5);
         assert.deepEqual(gains.map(g => g.gain.target), panGains(-0.6));
-        bus.set(0);
+        bus.set(1, 0);
+        assert.equal(volume.gain.target, 1);
         assert.deepEqual(gains.map(g => g.gain.target), [1, 1]);
     });
 
@@ -73,5 +77,16 @@ describe('the score\'s bus', () => {
         assert.match(src('webview/previewSynth.ts'), /limiter\.connect\(scoreBus\(ctx\)\.input\);/);
         assert.match(src('webview/recordingPlayer.ts'), /panStage\(ctx, masterBus\(ctx\)\.input\)/);
         assert.match(src('plainTones.ts'), /window\.LysSynth\.scoreBus\(ctx\)\.input/);
+    });
+
+    // …and an export the same: the score's row on the notes and the voices, the recording mixed in
+    // after it; the server's Mix (or the strips of no mix) says it, and no master is written.
+    it('is the exports\' too: on the score\'s sound, before the recording', () => {
+        const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
+        const render = src('audioRender.ts');
+        assert.match(render, /for \(const voice of job\.Voices \?\? \[\]\) \{[\s\S]*?\}\s*[\s\S]{0,200}const score = mixLevels\(job\.Mix\)\?\.score;\s*setFile\(left, right, mixGain\(score\), mixPan\(score\)\);\s*[\s\S]{0,200}if \(job\.Recording\) \{\s*\[left, right\] = mixInStereo\(/);
+        assert.doesNotMatch(render, /master|ScorePan/);
+        assert.match(src('videoExport.ts'), /Recording: job\.Recording, Mix: job\.Mix \}\]/);
+        assert.doesNotMatch(src('exportPreview.ts'), /scorePan|ScorePan/);
     });
 });

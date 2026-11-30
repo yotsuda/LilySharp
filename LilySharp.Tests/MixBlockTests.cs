@@ -75,7 +75,7 @@ public class MixBlockTests
     public void ARowIsALineAndItsSettings()
     {
         string source = "mix m {\n  melody volume -3dB pan 20L\n  bass volume +2.5dB\n  chords harmony pan 100R\n"
-            + "  voice melody volume 0dB\n  audio volume -60dB\n  master pan C volume 6dB\n}\n" + Body + Score;
+            + "  voice melody volume 0dB\n  audio volume -60dB\n  score pan C volume 6dB\n}\n" + Body + Score;
         Clean(source);
         var plan = PlanOf(source);
         Assert.Equal("m", plan.Name);
@@ -84,8 +84,8 @@ public class MixBlockTests
         Assert.Equal(new MixStrip(null, 1), plan.Of(new MixLine(MixLineKind.Chords, "harmony")));
         Assert.Equal(new MixStrip(0, null), plan.Of(new MixLine(MixLineKind.Voice, "melody")));
         Assert.Equal(new MixStrip(-60, null), plan.Of(MixLine.Recording));
-        Assert.Equal(new MixStrip(6, 0), plan.Of(MixLine.Master));
-        Assert.Equal(["melody", "bass", "chords harmony", "voice melody", "audio", "master"],
+        Assert.Equal(new MixStrip(6, 0), plan.Of(MixLine.Score));
+        Assert.Equal(["melody", "bass", "chords harmony", "voice melody", "audio", "score"],
             plan.Rows.Select(r => r.Key.ToString()));
     }
 
@@ -360,14 +360,14 @@ public class MixBlockTests
     [Fact]
     public void ThePlaybackSaysTheMixTheScoreSoundsWith()
     {
-        string doc = "mix m { melody volume -6dB pan 20L  chords harmony volume -60dB  voice melody pan 10R  master volume +6dB }\n"
+        string doc = "mix m { melody volume -6dB pan 20L  chords harmony volume -60dB  voice melody pan 10R  score volume +6dB }\n"
             + "mix stage { bass volume -20dB }\n" + Body
             + "score { mix m  chords harmony  staff melody  staff bass }\nscore live { mix stage  staff melody  staff bass }\n";
         var mix = Playback(doc, null).Mix!;
         Assert.Equal("m", mix.Name);
         Assert.Equal("m", mix.Own);
         Assert.Equal(["m", "stage"], mix.Names);
-        Assert.Equal(["part", "chords", "voice", "master"], mix.Lines.Select(l => l.Kind));
+        Assert.Equal(["part", "chords", "voice", "score"], mix.Lines.Select(l => l.Kind));
         Assert.Equal(["melody", "harmony", "melody", ""], mix.Lines.Select(l => l.Name));
         // …and the tracks of the answer's Parts the lines are.
         Assert.Equal(["melody", "harmony (chords)", "melody", null], mix.Lines.Select(l => l.Track));
@@ -546,5 +546,31 @@ public class MixBlockTests
         Clean("mix m { audio volume -4dB pan 20R }\n" + Body + Score);
         var d = Assert.Single(All("mix m { flute volume -4dB }\n" + Body + Score));
         Assert.Contains("audio", d.Message);
+    }
+
+    // The score as a whole is the row `score` (owner's decision 2026-12-01: the mixer's SCORE group's
+    // fader and knob): in a declaration and in a score's own block over it, `score` the keyword
+    // notwithstanding; an unknown line's message names it among the line words.
+    [Fact]
+    public void TheScoresRow_IsScore()
+    {
+        Clean("mix m { score volume -3dB pan 10L }\n" + Body + Score);
+        Assert.Equal(new MixStrip(-3, -0.1), PlanOf("mix m { score volume -3dB pan 10L }\n" + Body + Score).Of(MixLine.Score));
+        string over = "mix m { score volume -3dB  melody pan 20L }\n" + Body
+            + "score { mix m { score volume -6dB }  staff melody  staff bass }\n";
+        Clean(over);
+        var plan = PlanOf(over);
+        Assert.Equal(new MixStrip(-6, null), plan.Of(MixLine.Score));
+        Assert.Equal(new MixStrip(null, -0.2), plan.Of(Part("melody")));
+        Assert.Contains("score", Assert.Single(All("mix m { flute volume -4dB }\n" + Body + Score)).Message);
+    }
+
+    // No `master` row: the word is a part's name like any other, and the file has no such part.
+    [Fact]
+    public void MasterIsNoRow()
+    {
+        var d = Assert.Single(All("mix m { master volume -3dB }\n" + Body + Score));
+        Assert.Equal(DiagnosticCodes.UnknownMixLine, d.Code);
+        Assert.Contains("No part is named 'master'", d.Message);
     }
 }

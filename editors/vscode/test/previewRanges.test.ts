@@ -425,7 +425,7 @@ describe('the preview\'s Range panel', () => {
         // kept on, the mixer button — which counts it on as a change — stayed pressed).
         const reset = /getElementById\('resetAll'\)\.addEventListener\('click', \(\) => \{([^]*?)\n {8}\}\);/.exec(html)?.[1] ?? '';
         for (const part of ['practice.speed = 1', 'practice.click = false', 'practice.countIn = false', 'scoreAll = false',
-            'practice.muted = []', 'solo.clear()', 'scoreLevel = 1', 'recOn = false', 'recPartsOff = []', 'recSettings.octave = 0', 'practiceChanged(oldSpeed)']) {
+            'practice.muted = []', 'solo.clear()', 'masterLevel = 1', 'masterPan = 0', 'recOn = false', 'recPartsOff = []', 'recSettings.octave = 0', 'practiceChanged(oldSpeed)']) {
             assert.ok(reset.includes(part), part);
         }
         assert.match(html, /\|\| Object\.keys\(practice\.voiceLevels\)\.length > 0 \|\| recOn\s*\|\|/);   // (what the mixer button counts)

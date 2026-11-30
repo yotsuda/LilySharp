@@ -158,7 +158,7 @@ public sealed partial class LilySharpLanguageServer
             Command = SuggestAgain("Suggest value"),
         }))
             yield return item;
-        // …and its switch, a word with no value: once a row, and not the recording's or the master's.
+        // …and its switch, a word with no value: once a row, and not the recording's or the score's.
         if (set.Contains(MixPlanReader.SwitchKey) || line is not { } of || !MixPlanReader.TakesSwitch(of))
             yield break;
         yield return new CompletionItem
@@ -184,7 +184,7 @@ public sealed partial class LilySharpLanguageServer
     /// Inside <c>mix { ▮ }</c>, where a row's next word belongs: the settings the open row has
     /// not written (first — a row is its line and then these), then the lines the block has no
     /// row for yet: the file's parts, <c>chords</c> when it has chord tracks, <c>voice</c> when
-    /// something is sung, <c>audio</c> (the recording), <c>master</c>. Each re-opens the popup on what
+    /// something is sung, <c>audio</c> (the recording), <c>score</c>. Each re-opens the popup on what
     /// follows it.
     /// </summary>
     internal static CompletionList GetMixBlockCompletions(string text, int offset)
@@ -211,7 +211,7 @@ public sealed partial class LilySharpLanguageServer
             if (!caret.Written.Contains(new MixLine(MixLineKind.Part, part))
                 // (a part named as a setting or a line's word cannot be a row)
                 && part is not (MixPlanReader.VolumeKey or MixPlanReader.PanKey or MixPlanReader.OnWord or MixPlanReader.OffWord or MixPlanReader.VoiceWord
-                    or MixPlanReader.ChordsWord or MixPlanReader.RecordingWord or MixPlanReader.MasterWord))
+                    or MixPlanReader.ChordsWord or MixPlanReader.RecordingWord))
                 Line(part, CompletionItemKind.Reference, "Part — its instrument's line");
         if (parts.Count == 0 && !caret.Written.Contains(new MixLine(MixLineKind.Part, MixPlanReader.UnnamedPart)))
             Line(MixPlanReader.UnnamedPart, CompletionItemKind.Keyword, "The file's one part — its instrument's line");
@@ -222,9 +222,9 @@ public sealed partial class LilySharpLanguageServer
             Line(MixPlanReader.VoiceWord, CompletionItemKind.Keyword, "The voice that sings a part: voice PART");
         if (!caret.Written.Contains(MixLine.Recording))
             Line(MixPlanReader.RecordingWord, CompletionItemKind.Keyword, "The recording beside the file (the mixer's AUDIO)");
-        if (!caret.Written.Contains(MixLine.Master))
-            Line(MixPlanReader.MasterWord, CompletionItemKind.Keyword,
-                "Everything together — its volume is the preview's (an exported file sets its own level), its pan both's");
+        if (!caret.Written.Contains(MixLine.Score))
+            Line(MixPlanReader.ScoreWord, CompletionItemKind.Keyword,
+                "The score's sound as a whole — its instruments and voices, everything but the recording (the mixer's SCORE)");
         return new CompletionList { Items = [.. items] };
     }
 
@@ -524,8 +524,8 @@ public sealed partial class LilySharpLanguageServer
         MixLineKind.Voice => $"**Line** `voice {line.Name}` — the voice that sings the part `{line.Name}` "
             + $"(its instrument is the row `{line.Name}`).",
         MixLineKind.Recording => "**Line** `audio` — the recording that plays beside the file (the mixer's AUDIO group).",
-        _ => "**Line** `master` — everything together. Its `volume` is the preview's alone (an exported file sets "
-            + "its own level); its `pan` is heard in both.",
+        _ => "**Line** `score` — the score's sound as a whole: its instruments and its singing voices, everything but "
+            + "the recording (the mixer's SCORE group), on top of each line's own row. Heard in the preview and in an exported file.",
     };
 
     private static string MixSwitchHover(MixWord word) => word.Value switch

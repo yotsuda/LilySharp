@@ -3277,8 +3277,8 @@ public class StepRequestTests
     [InlineData("melody volume -3dB pa‸n 20L", +1, true, "melody volume -3dB pan 19L")]
     // Each row's own, whichever line it is of.
     [InlineData("melody volume -3dB  bass volume -6‸dB pan 10R", +1, true, "melody volume -3dB  bass volume -5dB pan 10R")]
-    [InlineData("voice melody volume +2‸dB  master pan 3L", -1, true, "voice melody volume +1dB  master pan 3L")]
-    [InlineData("audio volume -4dB  master pan 3‸L", -1, true, "audio volume -4dB  master pan 4L")]
+    [InlineData("voice melody volume +2‸dB  score pan 3L", -1, true, "voice melody volume +1dB  score pan 3L")]
+    [InlineData("audio volume -4dB  score pan 3‸L", -1, true, "audio volume -4dB  score pan 4L")]
     public void OnAMixRowsVolumeOrPan_TheKeysStepIt(string marked, int direction, bool semitone, string after)
     {
         var (response, stepped) = Step(Mixed(marked), direction, semitone: semitone);
@@ -3325,9 +3325,9 @@ public class StepRequestTests
     {
         Assert.Equal("melody volume -3dB -> -2dB", Step(Mixed("melody volume -3‸dB"), +1, semitone: true).Response.Message);
         Assert.Equal("voice melody pan 20L -> 10L", Step(Mixed("voice melody pan 20‸L"), +1, semitone: false).Response.Message);
-        Assert.Equal("master volume -40dB -> -60dB (silent)", Step(Mixed("master volume -40‸dB"), -1, semitone: true).Response.Message);
-        Assert.Equal("master volume -39dB -> -40dB (the quietest; next is silent)", Step(Mixed("master volume -39‸dB"), -1, semitone: true).Response.Message);
-        Assert.Equal("master volume -60dB -> -40dB", Step(Mixed("master volume -60‸dB"), +1, semitone: true).Response.Message);
+        Assert.Equal("score volume -40dB -> -60dB (silent)", Step(Mixed("score volume -40‸dB"), -1, semitone: true).Response.Message);
+        Assert.Equal("score volume -39dB -> -40dB (the quietest; next is silent)", Step(Mixed("score volume -39‸dB"), -1, semitone: true).Response.Message);
+        Assert.Equal("score volume -60dB -> -40dB", Step(Mixed("score volume -60‸dB"), +1, semitone: true).Response.Message);
 
         // At an end the keys say so and change nothing.
         foreach (var (marked, direction, says) in new[]

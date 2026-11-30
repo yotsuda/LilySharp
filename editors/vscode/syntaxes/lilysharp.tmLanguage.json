@@ -566,7 +566,7 @@
                 {
                     "comment": "The lines that are words of the language; a part's name is the writer's.",
                     "name": "keyword.other.lilysharp",
-                    "match": "(?<![^\\s{}])(voice|chords|audio|master)(?![^\\s{}])"
+                    "match": "(?<![^\\s{}])(voice|chords|audio|score)(?![^\\s{}])"
                 }
             ]
         },

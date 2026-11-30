@@ -19,7 +19,7 @@ import * as assert from 'node:assert/strict';
 import { PlaybackNote, panGains, toEvents } from '../src/webview/playbackCore';
 import {
     MP3_FRAME, Mp3Encoder, OfflineSynth, RENDER_BLOCK, WAV_PEAK, WAV_TAIL_S,
-    MP3_ENCODER_DELAY, crc16, encodeMp3, fileLevel, frameCount, mixIn, mixInStereo, mp3Frames, panFile, renderNotes, toInt16, withGaplessTag,
+    MP3_ENCODER_DELAY, crc16, encodeMp3, fileLevel, frameCount, mixIn, mixInStereo, mp3Frames, renderNotes, setFile, toInt16, withGaplessTag,
 } from '../src/audioRenderCore';
 
 /** The server's pitch for a sustain-pedal change (PlaybackNote.PedalPitch; isPedal reads P < 0). */
@@ -101,7 +101,7 @@ describe('the WAV render', () => {
         assert.ok(told.every(t => Number(t.split(' ')[0]) <= firstOn), 'said before a note sounds');
     });
 
-    it('places a voice and the recording by the same law, and the master on the finished file', () => {
+    it('places a voice and the recording by the same law, and the score\'s row on the score\'s sound', () => {
         const [gl, gr] = panGains(-0.5);
         const voice = { sampleRate: rate, samples: new Float32Array([1, 1, 1, 1]) };
         const [l, r] = mixIn(new Float32Array(8), new Float32Array(8), voice, 0, rate, 0.5, -0.5);
@@ -115,12 +115,14 @@ describe('the WAV render', () => {
         assert.ok(Math.abs(rr[0] + 2 * Math.SQRT2) < 1e-6);
         const [ul, ur] = mixInStereo(new Float32Array(4), new Float32Array(4), track, rate);
         assert.equal(ul[0], 2); assert.equal(ur[0], -2);
-        // The master's place: the two channels of the file as it stands.
+        // The score's row on the sound so far: its volume and its place.
         const left = new Float32Array([0.5, 0.5]), right = new Float32Array([0.25, 0.25]);
-        panFile(left, right, 0);
-        assert.deepEqual([...left, ...right], [0.5, 0.5, 0.25, 0.25], 'the middle touches nothing');
-        panFile(left, right, -0.5);
+        setFile(left, right, 1, 0);
+        assert.deepEqual([...left, ...right], [0.5, 0.5, 0.25, 0.25], 'at 1 and in the middle it touches nothing');
+        setFile(left, right, 1, -0.5);
         assert.ok(Math.abs(left[0] - 0.5 * gl) < 1e-6 && Math.abs(right[0] - 0.25 * gr) < 1e-6);
+        setFile(left, right, 0.5, 0);
+        assert.ok(Math.abs(left[0] - 0.25 * gl) < 1e-6 && Math.abs(right[0] - 0.125 * gr) < 1e-6);
     });
 
     it('pauses between stretches of a long render', async () => {

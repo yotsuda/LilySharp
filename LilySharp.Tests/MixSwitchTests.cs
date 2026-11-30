@@ -104,13 +104,13 @@ public class MixSwitchTests
 
     [Theory]
     [InlineData("audio off", "The recording is turned on in the preview's mixer")]
-    [InlineData("master off", "The master is everything together")]
-    [InlineData("master volume -2dB on", "'master' takes no 'on'")]
-    public void TheRecordingAndTheMaster_TakeNoSwitch(string rows, string says)
+    [InlineData("score off", "The score's lines are each turned on or off")]
+    [InlineData("score volume -2dB on", "'score' takes no 'on'")]
+    public void TheRecordingAndTheScore_TakeNoSwitch(string rows, string says)
     {
         Assert.Contains(Said(Mix(rows)), s => s.StartsWith(DiagnosticCodes.MixRowBadWord) && s.Contains(says));
         var plan = PlanOf(Mix(rows));
-        Assert.Null(plan.Of(MixLine.Master).On);
+        Assert.Null(plan.Of(MixLine.Score).On);
         Assert.Null(plan.Of(MixLine.Recording).On);
     }
 
@@ -236,7 +236,7 @@ public class MixSwitchTests
         Assert.Equal(MixEditor.NothingToWriteIn, MixEditor.Switch(plain, ScoreOf(plain), null, [new(Part("bass"), true)]).Error);
         var named = SyntaxTree.Parse(Mix("bass off"));
 
-        Assert.Equal("'master' takes no on or off.", MixEditor.Switch(named, ScoreOf(named), null, [new(MixLine.Master, false)]).Error);
+        Assert.Equal("'score' takes no on or off.", MixEditor.Switch(named, ScoreOf(named), null, [new(MixLine.Score, false)]).Error);
     }
 
     [Fact]

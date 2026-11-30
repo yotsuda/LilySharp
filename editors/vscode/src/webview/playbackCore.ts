@@ -108,12 +108,13 @@ export interface MixLine {
 
 /** The file's mix as the page and the exports apply it (mixLevels): the instruments' lines by
  *  track name (PlaybackResponse.Parts — a chord track's is `NAME (chords)`), the voices by the
- *  part they sing, the recording beside the file, and everything together. */
+ *  part they sing, the recording beside the file, and the score's sound as a whole — everything but
+ *  the recording (the `score` row: the mixer's Score fader and knob). */
 export interface MixLevels {
     parts?: Readonly<Record<string, MixLine>>;
     voices?: Readonly<Record<string, MixLine>>;
     recording?: MixLine;
-    master?: MixLine;
+    score?: MixLine;
 }
 
 /** The mix as the server answers it (LilySharp.Core.Playback.PlaybackMix). */
@@ -126,7 +127,7 @@ export interface PlaybackMix {
  *  none of its rows names a line this score sounds. */
 export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null {
     const parts: Record<string, MixLine> = {}, voices: Record<string, MixLine> = {};
-    const out: { parts?: Record<string, MixLine>; voices?: Record<string, MixLine>; recording?: MixLine; master?: MixLine } = {};
+    const out: { parts?: Record<string, MixLine>; voices?: Record<string, MixLine>; recording?: MixLine; score?: MixLine } = {};
     for (const l of mix?.Lines ?? []) {
         const line: MixLine = {};
         if (typeof l.Gain === 'number' && Number.isFinite(l.Gain)) { line.gain = Math.max(0, l.Gain); }
@@ -136,9 +137,9 @@ export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null
         if ((l.Kind === 'part' || l.Kind === 'chords') && l.Track) { parts[l.Track] = line; out.parts = parts; }
         else if (l.Kind === 'voice' && l.Track) { voices[l.Track] = line; out.voices = voices; }
         else if (l.Kind === 'recording') { out.recording = line; }
-        else if (l.Kind === 'master') { out.master = line; }
+        else if (l.Kind === 'score') { out.score = line; }
     }
-    return out.parts || out.voices || out.recording || out.master ? out : null;
+    return out.parts || out.voices || out.recording || out.score ? out : null;
 }
 
 /** `mixLevels` read backwards: a mix by line as the server would answer it — the mixer's faders
@@ -154,7 +155,7 @@ export function mixOfLevels(levels: MixLevels | null | undefined): PlaybackMix {
     for (const [track, line] of Object.entries(levels?.parts ?? {})) { add('part', track, line); }
     for (const [track, line] of Object.entries(levels?.voices ?? {})) { add('voice', track, line); }
     add('recording', null, levels?.recording);
-    add('master', null, levels?.master);
+    add('score', null, levels?.score);
     return { Name: null, Lines: lines };
 }
 
@@ -219,8 +220,8 @@ export function underMixSwitches<T extends Practice>(practice: T, mix: MixLevels
  * What a place between the speakers multiplies the left and the right channel by — ONE law for
  * every kind of line: the synth's own for a channel's `pan` (measured, spessasynth_core 4.3.22,
  * Lab sessions/p1414/gain/gain.mjs: the middle changes nothing, a side all the way has the other
- * silent and its own 3.01 dB up, half way +2.32 and −5.33 dB), which the voices, the recording
- * and the master are given here: constant power, the middle at 1.
+ * silent and its own 3.01 dB up, half way +2.32 and −5.33 dB), which the voices, the recording,
+ * the score as a whole and the listener's master are given here: constant power, the middle at 1.
  */
 export function panGains(pan: number): [number, number] {
     const p = Number.isFinite(pan) ? Math.max(-1, Math.min(1, pan)) : 0;
@@ -836,11 +837,6 @@ export interface PracticeState extends Practice {
      *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the
      *  exports mix it in as Play sounds it (§7, owner's report 2026-11-16). */
     recording?: RecordingAlong | null;
-    /** The mixer's Score pan (owner's request 2026-11-30): the score's sound — its instruments and
-     *  its voices, not the recording — moved between the speakers as one, −1 left to 1 right, by
-     *  panGains (a balance: each line keeps its own place in it). The listener's, as the Score's
-     *  fader: written in no file. Absent: 0. */
-    scorePan?: number;
 }
 
 /** What a page says of the recording it sounds with the score (PracticeState.recording). */

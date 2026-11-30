@@ -62,8 +62,8 @@ public class PlaybackWireTests
     [Fact]
     public void AMixLineSendsOnlyTheSettingsWritten()
     {
-        Assert.Equal("{\"Kind\":\"master\",\"Name\":\"\"}", Wire(new PlaybackMixLine { Kind = "master" }));
-        Assert.Equal("{\"Kind\":\"master\",\"Name\":\"\"}", Newtonsoft.Json.JsonConvert.SerializeObject(new PlaybackMixLine { Kind = "master" }));
+        Assert.Equal("{\"Kind\":\"score\",\"Name\":\"\"}", Wire(new PlaybackMixLine { Kind = "score" }));
+        Assert.Equal("{\"Kind\":\"score\",\"Name\":\"\"}", Newtonsoft.Json.JsonConvert.SerializeObject(new PlaybackMixLine { Kind = "score" }));
         Assert.Equal(
             "{\"Kind\":\"part\",\"Name\":\"vn\",\"Track\":\"vn\",\"Volume\":-6.0,\"Gain\":0.5,\"Pan\":-0.2}",
             Wire(new PlaybackMixLine { Kind = "part", Name = "vn", Track = "vn", Volume = -6, Gain = 0.5, Pan = -0.2 }));

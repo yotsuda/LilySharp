@@ -851,7 +851,7 @@ describe('the preview means by a click on a chord the nearest head', () => {
 describe('the mixer\'s score group turned off', () => {
     const practice = { speed: 1, muted: ['bass'], voicesOff: [] as string[], extraOn: ['horn'], voicesOn: [] as string[], instrumentsOn: [] as string[],
         levels: {}, voiceLevels: {} };
-    const scope = (scoreOn: boolean, solo: string[], scoreAll = false) => ({ solo: new Set(solo), scoreLevel: 1, scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
+    const scope = (scoreOn: boolean, solo: string[], scoreAll = false) => ({ solo: new Set(solo), scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
         rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], levelIn: () => 1, Object });
     type Eff = () => typeof practice;
 
@@ -885,7 +885,7 @@ describe('the mixer\'s score group turned off', () => {
 describe('the mixer\'s All pressed in', () => {
     const practice = { speed: 1, muted: ['bass'], voicesOff: ['lead'], extraOn: [] as string[], voicesOn: [] as string[], instrumentsOn: [] as string[],
         levels: {}, voiceLevels: {} };
-    const scope = (scoreOn: boolean, solo: string[], scoreAll: boolean) => ({ solo: new Set(solo), scoreLevel: 1, scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
+    const scope = (scoreOn: boolean, solo: string[], scoreAll: boolean) => ({ solo: new Set(solo), scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
         rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], levelIn: () => 1, Object });
     type Eff = () => typeof practice;
 

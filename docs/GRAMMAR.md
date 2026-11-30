@@ -1443,7 +1443,7 @@ MixLine        = PartRef                            (* a part's instrument *)
                | 'chords' , [ Identifier ]          (* a chord track's sound - alone, the unnamed track's *)
                | 'voice' , [ PartRef ]              (* the voice that sings the part - alone, the unnamed part's *)
                | 'audio'                            (* the recording beside the file - the mixer's AUDIO *)
-               | 'master'                           (* everything together *)
+               | 'score'                            (* the score's sound as a whole: everything but the recording *)
                ;
 MixSetting     = 'volume' , Level
                | 'pan' , Place
@@ -1480,7 +1480,7 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
      level). 'on' - it sounds, in every score that sounds with the mix: ALSO a part the score
      does not sound (one not among its staves), a voice it does not sing, the instrument of a
      part it only sings. Neither written: as the score has it. They are a part's, a chord
-     track's and a voice's; the recording and the master take none (LYS9202).
+     track's and a voice's; the recording and the score take none (LYS9202).
    - A mix is shared by the file's scores: a row whose part a score does not sound is nothing
      there - unless the row turns the part 'on'. A row naming NO line of the file is an error
      (LYS9201).

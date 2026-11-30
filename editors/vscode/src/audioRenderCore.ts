@@ -173,10 +173,12 @@ export function mixInStereo(left: Float32Array, right: Float32Array, track: Reco
     return [left, right];
 }
 
-/** The master's place on a finished file (the mix's `master pan`): the two channels by panGains.
- *  Its volume is not the file's: a file is scaled as one to its own level (fileLevel). */
-export function panFile(left: Float32Array, right: Float32Array, pan: number): void {
-    const [gl, gr] = panGains(pan);
+/** A volume and a place laid on the sound so far — the mix's `score` row on the score's sound,
+ *  before the recording comes in: the two channels by the gain and panGains. */
+export function setFile(left: Float32Array, right: Float32Array, gain: number, pan: number): void {
+    const [pl, pr] = panGains(pan);
+    const g = Number.isFinite(gain) ? Math.max(0, gain) : 1;
+    const gl = g * pl, gr = g * pr;
     if (gl === 1 && gr === 1) { return; }
     for (let i = 0; i < left.length; i++) {
         left[i] *= gl;

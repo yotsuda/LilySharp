@@ -182,7 +182,7 @@ public class SectionJoinerTests
         form { A }
 
         mix mix1 {
-          master pan 43R volume +4dB
+          score pan 43R volume +4dB
           melody volume 0dB
         }
 

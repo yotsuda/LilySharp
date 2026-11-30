@@ -229,8 +229,8 @@ export class PreviewSynth {
         limiter.attack.value = 0.002;
         limiter.release.value = 0.12;
         this.master.connect(limiter);
-        // (to the page's master, where the file's mix sets everything's volume and place — through
-        // the score's bus, where the mixer's Score pan places the score's sound as one)
+        // (to the page's master, the listener's volume and place for everything — through the
+        // score's bus, where the mix's `score` row sets the score's sound as one)
         limiter.connect(scoreBus(ctx).input);
         // `init` is the synth alone. setSoundFont awaits it, so it must not await
         // setSoundFont back: until session 901's third build start() did, and the two
@@ -449,10 +449,10 @@ const api = {
     soundStart,
     nextVoiceEntry,
     voiceEntryEarly,
-    // The file's mix (docs/mix-engine-design.md §4): the page's master, and a line's place.
+    // The file's mix (docs/mix-engine-design.md §4): the page's master (the listener's), and a line's place.
     masterBus,
     panStage,
-    scoreBus,       // (the score's sound placed as one: the mixer's Score pan)
+    scoreBus,       // (the score's sound set as one: the mix's `score` row)
     // The recording beside a chart (docs/recording-design.md).
     RecordingPlayer,
     RECORDING_DEFAULTS,

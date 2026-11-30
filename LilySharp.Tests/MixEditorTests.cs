@@ -142,16 +142,25 @@ public class MixEditorTests
         Assert.Contains("\n  voice melody pan 10L\n}", Write(doc, new MixLine(MixLineKind.Voice, "melody"), null, -0.1));
         // (the recording's row is written `audio`; its kind in a strip is "recording")
         Assert.Contains("\n  audio volume +3dB\n}", Write(doc, MixLine.Recording, 3, null));
-        Assert.Contains("\n  master volume -1.5dB pan 2R\n}", Write(doc, MixLine.Master, -1.5, 0.02));
+        Assert.Contains("\n  score volume -1.5dB pan 2R\n}", Write(doc, MixLine.Score, -1.5, 0.02));
         // …and a preview's strip names its line by kind and track (the playback's own spelling).
         Assert.Equal(new MixLine(MixLineKind.Chords, "harmony"), MixPlanReader.LineOf("part", "harmony (chords)"));
         Assert.Equal(Part("melody"), MixPlanReader.LineOf("part", "melody"));
         Assert.Equal(new MixLine(MixLineKind.Voice, "melody"), MixPlanReader.LineOf("voice", "melody"));
         Assert.Equal(MixLine.Recording, MixPlanReader.LineOf("recording", null));
-        Assert.Equal(MixLine.Master, MixPlanReader.LineOf("master", ""));
+        Assert.Equal(MixLine.Score, MixPlanReader.LineOf("score", ""));
         Assert.Null(MixPlanReader.LineOf("reverb", "melody"));
-        foreach (var line in new[] { Part("melody"), new MixLine(MixLineKind.Chords, "harmony"), new MixLine(MixLineKind.Voice, "bass"), MixLine.Recording, MixLine.Master })
+        foreach (var line in new[] { Part("melody"), new MixLine(MixLineKind.Chords, "harmony"), new MixLine(MixLineKind.Voice, "bass"), MixLine.Recording, MixLine.Score })
             Assert.Equal(line, MixPlanReader.LineOf(line.Kind.ToString().ToLowerInvariant(), MixPlanReader.TrackOf(line)));
+    }
+
+    // The mixer's Score fader and knob write the row `score` (owner's decision 2026-12-01).
+    [Fact]
+    public void TheScoresRow_IsRewrittenInPlace_AndGivenWhatItLacks()
+    {
+        string doc = "mix m {\n  melody volume -3dB\n  score volume -2dB\n}\n" + Body + Score;
+        Assert.StartsWith("mix m {\n  melody volume -3dB\n  score volume -6dB\n}\n", Write(doc, MixLine.Score, -6, null));
+        Assert.StartsWith("mix m {\n  melody volume -3dB\n  score volume -2dB pan 15L\n}\n", Write(doc, MixLine.Score, null, -0.15));
     }
 
     [Fact]
@@ -389,7 +398,7 @@ public class MixEditorTests
     public void Save_WritesTheFadersAsAMixOfANewName_AndTheScoreNamesIt()
     {
         string doc = Body + Plain;
-        var saved = Save(doc, "", null, (Part("bass"), -6, null), (Part("melody"), null, 0.2), (MixLine.Master, null, null));
+        var saved = Save(doc, "", null, (Part("bass"), -6, null), (Part("melody"), null, 0.2), (MixLine.Score, null, null));
         Assert.Equal("mix1", saved.Name);
         Assert.True(saved.Used);
         string text = Apply(doc, saved);
@@ -516,12 +525,12 @@ public class MixEditorTests
             Strips =
             [
                 new LilySharp.Lsp.MixEditStrip { Kind = "part", Track = "bass", Volume = -6 },
-                new LilySharp.Lsp.MixEditStrip { Kind = "master", Pan = 0.1 },
+                new LilySharp.Lsp.MixEditStrip { Kind = "score", Pan = 0.1 },
                 new LilySharp.Lsp.MixEditStrip { Kind = "reverb", Volume = -1 },
             ],
         });
         Assert.Equal(("mix1", true), (saved.Name, saved.Used));
-        Assert.Equal(["mix mix1 {\n  bass volume -6dB\n  master pan 10R\n}\n", " mix mix1  "], saved.Edits.Select(e => e.NewText));
+        Assert.Equal(["mix mix1 {\n  bass volume -6dB\n  score pan 10R\n}\n", " mix mix1  "], saved.Edits.Select(e => e.NewText));
         // The playback hears no mix when (Default) is the one chosen, and says which is the score's own.
         var heard = server.GetPlayback(new LilySharp.Lsp.PlaybackParams { TextDocument = id, RenderName = "live", MixName = MixPlanReader.DefaultChoice }).Mix!;
         Assert.Null(heard.Name);
@@ -558,9 +567,11 @@ public class MixEditorTests
         Assert.Equal(doc.IndexOf('}'), edit.Start);
         Assert.Equal("-9dB", Assert.Single(Ask("part", "melody", -9, null).Edits).NewText);
         Assert.Contains("no line", Ask("reverb", "melody", -9, null).Error);
+        Assert.Equal("  score volume -3dB pan 10R ", Assert.Single(Ask("score", null, -3, 0.1).Edits).NewText);
+        Assert.Contains("no line", Ask("master", null, -3, null).Error);
         Assert.Contains("not found", server.MixEdit(new LilySharp.Lsp.MixEditParams
         {
-            TextDocument = new LilySharp.Lsp.Protocol.TextDocumentIdentifier { Uri = new Uri("file:///nowhere.lys") }, Kind = "master", Volume = -1,
+            TextDocument = new LilySharp.Lsp.Protocol.TextDocumentIdentifier { Uri = new Uri("file:///nowhere.lys") }, Kind = "score", Volume = -1,
         }).Error, StringComparison.OrdinalIgnoreCase);
     }
 

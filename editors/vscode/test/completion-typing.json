@@ -94,7 +94,7 @@
     "fonts>serif": "fonts { serif ‸ }\ntitle \"T\"\ntime 4/4\nkey c major\npart p { clef treble }\npart b { instrument bass }\nphrase riff { c'4 d' e' f' | }\nchords prog { section A { C1 | } }\nlyrics words { section A { la la la la } }\nsection A {\n  p { c'4 d' e' f' |  }\n  b { c4 d e f | }\n}\nform { A }\nscore { staff p  staff b }",
     "fonts>header": "fonts { header ‸ }\ntitle \"T\"\ntime 4/4\nkey c major\npart p { clef treble }\npart b { instrument bass }\nphrase riff { c'4 d' e' f' | }\nchords prog { section A { C1 | } }\nlyrics words { section A { la la la la } }\nsection A {\n  p { c'4 d' e' f' |  }\n  b { c4 d e f | }\n}\nform { A }\nscore { staff p  staff b }",
     "mix>audio": "mix { audio ‸ }\ntitle \"T\"\ntime 4/4\nkey c major\npart p { clef treble }\npart b { instrument bass }\nphrase riff { c'4 d' e' f' | }\nchords prog { section A { C1 | } }\nlyrics words { section A { la la la la } }\nsection A {\n  p { c'4 d' e' f' |  }\n  b { c4 d e f | }\n}\nform { A }\nscore { staff p  staff b }",
-    "mix>master": "mix { master ‸ }\ntitle \"T\"\ntime 4/4\nkey c major\npart p { clef treble }\npart b { instrument bass }\nphrase riff { c'4 d' e' f' | }\nchords prog { section A { C1 | } }\nlyrics words { section A { la la la la } }\nsection A {\n  p { c'4 d' e' f' |  }\n  b { c4 d e f | }\n}\nform { A }\nscore { staff p  staff b }"
+    "mix>score": "mix { score ‸ }\ntitle \"T\"\ntime 4/4\nkey c major\npart p { clef treble }\npart b { instrument bass }\nphrase riff { c'4 d' e' f' | }\nchords prog { section A { C1 | } }\nlyrics words { section A { la la la la } }\nsection A {\n  p { c'4 d' e' f' |  }\n  b { c4 d e f | }\n}\nform { A }\nscore { staff p  staff b }"
   },
   "words": [
     ["music", "c"],
@@ -828,7 +828,7 @@
     ["mix", "chords"],
     ["mix", "voice"],
     ["mix", "audio"],
-    ["mix", "master"],
+    ["mix", "score"],
     ["mix-volume", "0dB"],
     ["mix-pan", "C"],
     ["mix-pan", "20L"],
@@ -844,7 +844,7 @@
     ["score-mix-rows", "chords"],
     ["score-mix-rows", "voice"],
     ["score-mix-rows", "audio"],
-    ["score-mix-rows", "master"],
+    ["score-mix-rows", "score"],
     ["score-mix", "stage"],
     ["chords-body", "C"],
     ["chords-body", "Cmaj7"],
@@ -1363,13 +1363,13 @@
     ["mix>audio", "b"],
     ["mix>audio", "chords"],
     ["mix>audio", "voice"],
-    ["mix>audio", "master"],
-    ["mix>master", "volume"],
-    ["mix>master", "pan"],
-    ["mix>master", "p"],
-    ["mix>master", "b"],
-    ["mix>master", "chords"],
-    ["mix>master", "voice"],
-    ["mix>master", "audio"]
+    ["mix>audio", "score"],
+    ["mix>score", "volume"],
+    ["mix>score", "pan"],
+    ["mix>score", "p"],
+    ["mix>score", "b"],
+    ["mix>score", "chords"],
+    ["mix>score", "voice"],
+    ["mix>score", "audio"]
   ]
 }

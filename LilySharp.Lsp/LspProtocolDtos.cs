@@ -539,11 +539,11 @@ public class MixEditParams
     /// <summary>The faders as the listener left them, for a <c>save</c> with no mix heard; the
     /// lines a <c>switch</c> turns on or off.</summary>
     public MixEditStrip[]? Strips { get; set; }
-    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
+    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>score</c>.</summary>
     public string Kind { get; set; } = "";
     /// <summary>A part's line by its name among <see cref="PlaybackResponse.Parts"/> (a chord
     /// track's ends in <c> (chords)</c>), a voice's by the part it sings; none for the recording
-    /// and the master.</summary>
+    /// and the score.</summary>
     public string? Track { get; set; }
     /// <summary>The fader, in dB (<c>MixPlan.MinDb</c> to <c>MixPlan.MaxDb</c>; written to a tenth).</summary>
     public double? Volume { get; set; }

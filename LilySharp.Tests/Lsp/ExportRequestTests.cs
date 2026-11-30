@@ -268,7 +268,7 @@ public sealed class ExportRequestTests : IDisposable
     {
         var book = Book("mixed.lys", TwoScores.ReplaceLineEndings("\n").Replace(
             "score { staff melody }\nscore sub { form sub staff melody }",
-            "score { mix room staff melody }\nscore sub { mix stage form sub staff melody }\nmix room { melody volume -6dB }\nmix stage { melody pan 30L  master volume -3dB }"));
+            "score { mix room staff melody }\nscore sub { mix stage form sub staff melody }\nmix room { melody volume -6dB }\nmix stage { melody pan 30L  score volume -3dB }"));
         Assert.Contains("mix room staff melody", File.ReadAllText(book));
 
         var all = Server().Export(new ExportParams { Path = book, Format = "wav", All = true, OutputDirectory = Out, PlaybackOnly = true });
@@ -281,7 +281,7 @@ public sealed class ExportRequestTests : IDisposable
         Assert.Null(main.Pan);
         var stage = all.Playbacks[1].Mix!;
         Assert.Equal("stage", stage.Name);
-        Assert.Equal(new[] { "part", "master" }, stage.Lines.Select(l => l.Kind));
+        Assert.Equal(new[] { "part", "score" }, stage.Lines.Select(l => l.Kind));
         Assert.Equal(-0.3, stage.Lines[0].Pan!.Value, 6);
         Assert.Null(stage.Lines[0].Gain);
         Assert.Equal(-3.0, stage.Lines[1].Volume);

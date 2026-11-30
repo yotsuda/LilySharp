@@ -15,10 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // The preview page's last stretch of sound (docs/mix-engine-design.md §4): everything the page
-// sounds — the synth, the sung voices, the recording — goes to the speakers through ONE bus, where
-// the file's mix sets the master's volume and place; and the stage that places one line between
-// the speakers, which the voices and the recording stand behind (the synth places its own lines:
-// a channel's pan). Browser-only, as previewSynth.ts.
+// sounds — the synth, the sung voices, the recording — goes to the speakers through ONE bus, whose
+// volume and place are the listener's Master; the score's sound meets on a bus of its own before
+// it, set by the mix's `score` row; and the stage that places one line between the speakers, which
+// the voices and the recording stand behind (the synth places its own lines: a channel's pan).
+// Browser-only, as previewSynth.ts.
 /// <reference lib="dom" />
 
 import { panGains } from './playbackCore';
@@ -67,53 +68,60 @@ export function panStage(ctx: BaseAudioContext, out: AudioNode): PanStage {
     };
 }
 
-/** The page's master: where its sounds meet before the speakers. */
-export interface MasterBus {
+/** A bus: where sounds meet, set to a volume and a place as one. */
+export interface Bus {
     readonly input: AudioNode;
-    /** The mix's `master`: its gain (1 as it comes) and its place. */
+    /** Its gain (1 as it comes) and its place (−1 left to 1 right). */
     set(gain: number, pan: number): void;
 }
 
-const buses = new WeakMap<BaseAudioContext, MasterBus>();
-const scoreBuses = new WeakMap<BaseAudioContext, PanStage>();
+const buses = new WeakMap<BaseAudioContext, Bus>();
+const scoreBuses = new WeakMap<BaseAudioContext, Bus>();
+
+/** A volume, then a place, in front of `out`. */
+function bus(ctx: BaseAudioContext, out: AudioNode): Bus {
+    const volume = ctx.createGain();
+    const stage = panStage(ctx, out);
+    volume.connect(stage.input);
+    let said = 1;
+    return {
+        input: volume,
+        set(gain: number, pan: number): void {
+            const g = Number.isFinite(gain) ? Math.max(0, gain) : 1;
+            if (g !== said) {
+                said = g;
+                volume.gain.setTargetAtTime(g, ctx.currentTime, SETTLE_S);
+            }
+            stage.set(pan);
+        },
+    };
+}
 
 /**
- * The score's bus of a context (the mixer's Score pan, owner's request 2026-11-30): the score's
- * sound — the synth's lines and the sung voices — meets here before the master, and is placed as
- * one. The stage scales the two channels (panGains), a balance: each line keeps its own place in
- * it, the left ones lean further left. The recording does not come through it; it goes to the
- * master beside it. In the middle it passes the sound untouched.
+ * The score's bus of a context — the mix's `score` row, the mixer's Score fader and knob (owner's
+ * decision 2026-12-01): the score's sound — the synth's lines and the sung voices — meets here
+ * before the master, and is set as one. Its place scales the two channels (panGains), a balance:
+ * each line keeps its own place in it, the left ones lean further left. The recording does not
+ * come through it; it goes to the master beside it. At 1 and in the middle it passes the sound
+ * untouched.
  */
-export function scoreBus(ctx: BaseAudioContext): PanStage {
-    let bus = scoreBuses.get(ctx);
-    if (!bus) {
-        bus = panStage(ctx, masterBus(ctx).input);
-        scoreBuses.set(ctx, bus);
+export function scoreBus(ctx: BaseAudioContext): Bus {
+    let b = scoreBuses.get(ctx);
+    if (!b) {
+        b = bus(ctx, masterBus(ctx).input);
+        scoreBuses.set(ctx, b);
     }
-    return bus;
+    return b;
 }
 
 /** The master of a context — one a context, made when first asked for: every sound of the page
- *  connects to its `input` rather than to the context's destination. */
-export function masterBus(ctx: BaseAudioContext): MasterBus {
-    let bus = buses.get(ctx);
-    if (!bus) {
-        const volume = ctx.createGain();
-        const stage = panStage(ctx, ctx.destination);
-        volume.connect(stage.input);
-        let said = 1;
-        bus = {
-            input: volume,
-            set(gain: number, pan: number): void {
-                const g = Number.isFinite(gain) ? Math.max(0, gain) : 1;
-                if (g !== said) {
-                    said = g;
-                    volume.gain.setTargetAtTime(g, ctx.currentTime, SETTLE_S);
-                }
-                stage.set(pan);
-            },
-        };
-        buses.set(ctx, bus);
+ *  connects to its `input` rather than to the context's destination. Set by the mixer's Master
+ *  fader and knob, the listener's own (written in no mix). */
+export function masterBus(ctx: BaseAudioContext): Bus {
+    let b = buses.get(ctx);
+    if (!b) {
+        b = bus(ctx, ctx.destination);
+        buses.set(ctx, b);
     }
-    return bus;
+    return b;
 }

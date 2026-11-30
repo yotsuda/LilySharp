@@ -118,13 +118,13 @@ public class PlaybackBeat
 /// the file's <c>mix</c> sets of it. A setting not written is null and not sent.</summary>
 public class PlaybackMixLine
 {
-    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>master</c>.</summary>
+    /// <summary><c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c> or <c>score</c>.</summary>
     public string Kind { get; set; } = "";
-    /// <summary>The part or chord track as the row names it; empty for the recording and the master.</summary>
+    /// <summary>The part or chord track as the row names it; empty for the recording and the score.</summary>
     public string Name { get; set; } = "";
     /// <summary>The line's name among <see cref="PlaybackResponse.Parts"/> — a part's own, a
     /// chord track's with <c> (chords)</c> after it — or, of a voice, the part it sings; null for
-    /// the recording and the master.</summary>
+    /// the recording and the score.</summary>
     public string? Track { get; set; }
     public bool ShouldSerializeTrack() => Track != null;
     /// <summary>The fader in dB (<c>MixPlan.MinDb</c>, silence, to <c>MixPlan.MaxDb</c>).</summary>

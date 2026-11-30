@@ -27,13 +27,13 @@ describe('the strips of no mix, as a mix an export reads', () => {
             parts: { bass: { gain: 0.5, pan: -0.2 }, 'harmony (chords)': { pan: 1 } },
             voices: { melody: { gain: 0.25 } },
             recording: { gain: 2 },
-            master: { pan: 0.1 },
+            score: { pan: 0.1 },
         };
         assert.deepEqual(mixLevels(mixOfLevels(strips)), strips);
     });
 
     it('name no mix, and leave out a line nothing was moved on', () => {
-        const mix = mixOfLevels({ parts: { bass: {}, melody: { gain: 0 } }, master: {} });
+        const mix = mixOfLevels({ parts: { bass: {}, melody: { gain: 0 } }, score: {} });
         assert.equal(mix.Name, null);
         assert.deepEqual(mix.Lines, [{ Kind: 'part', Track: 'melody', Gain: 0, Pan: null }]);
         assert.deepEqual(mixOfLevels(null).Lines, []);

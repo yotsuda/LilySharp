@@ -378,7 +378,7 @@ one) with `--soundfont`, or once in the `LILYSHARP_SOUNDFONT` environment variab
 
 **The sound is the editor's.** `lysc wav` hands the notes the preview plays to the editor's own
 renderer — the preview's synth, with the file's [`mix`](SYNTAX_REFERENCE.md): each line's
-`volume` and `pan`, a sung voice placed by its `voice` row, the master's place — so the file is
+`volume` and `pan`, a sung voice placed by its `voice` row, the `score` row on the score's sound — so the file is
 what the editor's Export as WAV writes with no preview open. It reads a SoundFont 2 (`.sf2`), a
 compressed `.sf3` (MuseScore's) and a DLS bank (Windows' `gm.dls`). `--mix NAME` hears a named
 mix in place of the score's own; a name no mix of the file has is an error.

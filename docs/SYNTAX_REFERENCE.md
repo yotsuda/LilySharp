@@ -1681,7 +1681,7 @@ mix stage {
   chords harmony  volume -6dB
   voice melody    volume +1.5dB
   audio           volume -4dB
-  master          pan C
+  score           volume -2dB  pan 10R
 }
 
 score { mix stage  chords harmony  staff melody  staff bass }
@@ -1697,7 +1697,7 @@ A **row** is a line and its settings.
 | `chords harmony` | The chord track's sound (`chords` alone: the unnamed track) |
 | `voice melody` | The voice that sings the part (`voice` alone: the unnamed part's) |
 | `audio` | The recording beside the file (the mixer's AUDIO group) |
-| `master` | Everything together |
+| `score` | The score's sound as a whole — its instruments and voices, everything but the recording (the mixer's SCORE group), on top of each line's own row |
 
 | Setting | Value |
 |---------|-------|
@@ -1706,7 +1706,7 @@ A **row** is a line and its settings.
 | `off` | The line does not sound. A word with no value; the line's `volume` and `pan` are kept for when it is turned on again. |
 | `on` | The line sounds — also a part the score does not sound (one that is not among its staves), a voice it does not sing, and the instrument of a part it only sings. |
 
-`on` and `off` are a part's, a chord track's and a voice's (not the recording's or the master's).
+`on` and `off` are a part's, a chord track's and a voice's (not the recording's or the score's).
 A line with neither is as the score has it: its own parts sound, the file's other parts do not.
 
 ```
@@ -1756,8 +1756,8 @@ row naming no line of the file is an error.
 While a score sounds with a mix, the preview's mixer writes these rows — a fader is its
 line's `volume`, the slider beside it its `pan`, the line's own button its `on` or `off` — and its list tries any other of the file's
 mixes on the score shown. While it sounds with none, the faders are the listener's own until
-**Save** writes them as a mix of a new name (`mix1`) and names it in the score. `master volume` is
-the preview's alone (an exported file is set to its own level); `master pan` is heard in both.
+**Save** writes them as a mix of a new name (`mix1`) and names it in the score. The SCORE group's
+fader and knob are the `score` row; the Master fader and knob are the listener's own, written in no mix.
 A `.mid` file does not read the mix; `lysc wav` applies it where a Node.js is found (it then plays through the editor's renderer), and `lysc wav --mix NAME` hears the mix of that name in place of the score's own.
 
 `mix` is not a reserved word: a part may be named `mix` (`staff mix` renders it), and a

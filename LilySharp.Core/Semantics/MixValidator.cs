@@ -127,7 +127,7 @@ internal sealed class MixValidator : ISemanticValidator
                     : "'part' is the file's unnamed part, and its parts are named: write the part's name.")
                 + list;
         return $"No part is named '{line.Name}'" + (line.Kind == MixLineKind.Voice ? " for a voice to sing." : ".")
-            + " A row of a mix is a line - a part's name, chords NAME, voice PART, audio, master - and its settings "
+            + " A row of a mix is a line - a part's name, chords NAME, voice PART, audio, score - and its settings "
             + $"({string.Join(", ", MixPlanReader.Settings)})." + list;
     }
 

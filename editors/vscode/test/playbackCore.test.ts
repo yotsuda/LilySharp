@@ -478,13 +478,13 @@ describe('the file\'s mix under the practice menu', () => {
             { Kind: 'chords', Name: 'prog', Track: 'prog (chords)', Pan: 1 },
             { Kind: 'voice', Name: 'sop', Track: 'sop', Gain: 2 },
             { Kind: 'recording', Name: '', Gain: 0 },
-            { Kind: 'master', Name: '', Pan: 0.5 },
+            { Kind: 'score', Name: '', Pan: 0.5 },
             { Kind: 'part', Name: 'unsounded', Gain: 0.1 },       // a part this score does not sound: no track
             { Kind: 'part', Name: 'bare', Track: 'bare' },        // a row that sets nothing
         ] });
         assert.deepEqual(mix, {
             parts: { sop: { gain: 0.5, pan: -0.2 }, 'prog (chords)': { pan: 1 } },
-            voices: { sop: { gain: 2 } }, recording: { gain: 0 }, master: { pan: 0.5 },
+            voices: { sop: { gain: 2 } }, recording: { gain: 0 }, score: { pan: 0.5 },
         });
         assert.equal(mixLevels(null), null);
         assert.equal(mixLevels({ Lines: [] }), null);

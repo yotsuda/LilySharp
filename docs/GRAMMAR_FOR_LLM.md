@@ -2296,7 +2296,7 @@ mix stage {                        // a mix: ALWAYS 'mix NAME {' — never 'mix 
   chords harmony  volume -6dB              // a chord track's sound ('chords' alone: the unnamed track)
   voice melody    volume +1.5dB            // the voice that SINGS the part melody
   audio           volume -4dB              // the recording beside the file
-  master          pan C                    // everything together
+  score           volume -2dB  pan 10R     // the score's sound as a whole: everything but the recording
 }
 mix quiet { melody volume -6dB  bass volume -4dB }   // a second mix; no score names it, which is fine
 
@@ -2306,7 +2306,8 @@ score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass 
 ```
 
 - A line is a PART's name (its instrument; the unnamed part is `part`), `chords NAME`,
-  `voice PART`, `audio` (the recording beside the file) or `master`. It must be a line the file has (LYS9201); a row whose
+  `voice PART`, `audio` (the recording beside the file) or `score` (the score's instruments and voices as a whole,
+  over each line's own row). It must be a line the file has (LYS9201); a row whose
   part one score does not play is simply nothing in that score.
 - `volume` is a level in dB **glued to its unit, spelled `dB`**: `0dB` the written level, `-6dB`
   half, `+6dB` twice (the top of the fader), `-60dB` silence (the bottom). `-3 dB`, `-3db` and a
@@ -2324,10 +2325,9 @@ score lesson { mix stage { bass volume +6dB }  staff bass }  // stage, its bass 
   top level — it takes a name and a block (LYS9205); a top-level `mix NAME` without its block
   (LYS9208); a score's bare `mix` — it names its mix (LYS9209); a reference to no declared mix
   (LYS9206).
-- `master volume` is the preview's alone (an exported file is set to its own level);
-  `master pan` is heard in both.
+- The preview's Master fader and knob are the listener's own: no mix row writes them.
 - ⚠️ `mix` is NOT a reserved word (a part may be named `mix`; a singer's setting is `mix.NAME`),
-  and the block's own words — `volume`, `pan`, `audio`, `master` — mean this only inside it.
+  and the block's own words — `volume`, `pan`, `audio` — mean this only inside it (`score` is a keyword everywhere).
   No brace opens inside the block (LYS9202).
 
 ## Layout (`layout { … }`)

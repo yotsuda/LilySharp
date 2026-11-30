@@ -337,7 +337,7 @@ public static class ScoreExport
     /// the notes of a part a voice sings in its instrument's place (<see cref="SingTheSungParts"/>).
     /// A voice's lead before the score's 0 moves the notes and the voices later together
     /// (<see cref="Audio.WavRenderer.PrerollOf"/>), so the first consonant is heard. The mixing —
-    /// each line's volume and place, the master's place, the file's level — is the renderer's:
+    /// each line's volume and place, the score's as a whole, the file's level — is the renderer's:
     /// one implementation, the editor's.
     /// </remarks>
     private static ExportResult WavByTheEditorsRenderer(SyntaxTree tree, RenderSpec? spec, FormDeclarationSyntax? form,
@@ -366,7 +366,8 @@ public static class ScoreExport
         var mix = Semantics.MixPlanReader.Heard(root, spec, options.MixName);
         var voices = options.Singer != null
             ? SingTheSungParts(tree, spec, midi, options.Singer, notes, warnings,
-                silent: v => mix.Of(new Semantics.MixLine(Semantics.MixLineKind.Voice, v.Part)).Gain <= 0)
+                silent: v => mix.Of(new Semantics.MixLine(Semantics.MixLineKind.Voice, v.Part)).Gain <= 0
+                    || mix.Of(Semantics.MixLine.Score).Gain <= 0)
             : [];
         double preroll = Audio.WavRenderer.PrerollOf(voices);
 
