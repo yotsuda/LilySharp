@@ -1460,10 +1460,10 @@ public static partial class NoteStepper
     /// The order the step walks (K3 — the editor's own, NOT frozen in the language): the
     /// default first (<see cref="Music.ChordShapes.Default"/>: LilyPond's predefined shape, else
     /// the compiler's fallback), then Lily#'s maximal shapes in their order
-    /// (<see cref="Music.ChordVoicings"/>) — the normal rule's, or with
-    /// <paramref name="includeStretch"/> the stretch-inclusive rule's (owner's decision
-    /// 2026-09-28; the octave pair's on a shape since 2026-11-30, the semitone pair walking the
-    /// normal one) — each once, on
+    /// (<see cref="Music.ChordVoicings"/>) — the normal rule's; with
+    /// <paramref name="includeStretch"/> (the octave pair's on a shape, owner's decision
+    /// 2026-11-30) that same line with the stretch-inclusive rule's stretch shapes stepped in,
+    /// so the normal line is it less its stretch shapes — each once, on
     /// <see cref="StepTuning"/>. <paramref name="site"/> is an <c>@chord</c> or a row entry.
     /// </summary>
     /// <remarks>
@@ -1485,6 +1485,35 @@ public static partial class NoteStepper
         // Under a capo (the first score's, like the tuning) the shapes are the PRESSED chord's:
         // the sounding chord that many semitones down (ChordStructure.Pressed; 2026-09-29).
         var pressed = chord.Pressed(CapoOf(site), 0);
+        // The octave pair's line is the semitone pair's with the stretch shapes stepped in among
+        // them, each where the order puts it (owner's decision 2026-11-30): ONE line, the semitone
+        // pair skipping its stretch shapes, so a walk can change pairs anywhere and go on from
+        // where it is. (The stretch-inclusive rule's own bases would leave out a normal shape that
+        // is a muted copy of a stretch one — G7's 35340x beside 353407.)
+        if (includeStretch)
+        {
+            var (normalTuning, line) = ShapeOrder(site, chord, includeStretch: false, tuningWord);
+            void StepIn(ImmutableArray<int> shape)
+            {
+                if (!Music.ChordVoicings.IsStretch(shape) || line.Any(o => o.SequenceEqual(shape)))
+                    return;
+                int at = line.FindIndex(System.Math.Min(1, line.Count), o => Music.ChordVoicings.CompareInOrder(o, shape) > 0);
+                line.Insert(at < 0 ? line.Count : at, shape);
+            }
+            foreach (var b in Music.ChordVoicings.For(normalTuning, pressed, includeStretch: true).Bases)
+                StepIn(b);
+            // (an inversion's other shapes, as the normal line offers them)
+            if (pressed.BassStep != null)
+            {
+                var plainChord = pressed with { BassStep = null, BassAlter = null };
+                if (Music.ChordVoicings.TryTones(plainChord, out int plainTones, out _, out _)
+                    && Music.ChordVoicings.TryTones(pressed, out _, out _, out int bassTone)
+                    && (plainTones & (1 << bassTone)) != 0)
+                    foreach (var b in Music.ChordVoicings.For(normalTuning, plainChord, includeStretch: true).Bases)
+                        StepIn(b);
+            }
+            return (normalTuning, line);
+        }
         var order = new List<ImmutableArray<int>>();
         void Add(ImmutableArray<int> shape)
         {
@@ -1494,7 +1523,7 @@ public static partial class NoteStepper
         if (Music.ChordShapes.Default(tuningType, pressed) is { } first)
             Add(first.Frets);
         // On every tuning since 2026-09-29 (the ukulele's too: the rules less V4, K5 ⑥).
-        foreach (var b in Music.ChordVoicings.For(tuning, pressed, includeStretch).Bases)
+        foreach (var b in Music.ChordVoicings.For(tuning, pressed, includeStretch: false).Bases)
             Add(b);
         // A guitar's shapes on its four highest strings, the root not always lowest, as a band's
         // guitar plays while the bass has the root (owner's decision 2026-11-11): those no shape
@@ -1527,7 +1556,7 @@ public static partial class NoteStepper
                 && Music.ChordVoicings.TryTones(pressed, out _, out _, out int writtenBass)
                 && (plainAllowed & (1 << writtenBass)) != 0)
             {
-                foreach (var b in Music.ChordVoicings.For(tuning, plain, includeStretch).Bases)
+                foreach (var b in Music.ChordVoicings.For(tuning, plain, includeStretch: false).Bases)
                     Offer(b);
                 if (tuning.Count >= 6)
                     foreach (var shape in ChordVoicingFinder.OnStrings([.. tuning], upper, plain, plainAllowed, plainRequired, rootPc))

@@ -738,28 +738,55 @@ public class StepRequestTests
         Assert.True(on.Count > off.Count);
     }
 
-    /// <summary>The cycle differs: from x35346 Down is the normal order's next, xx5546 (on the upper
-    /// strings, since 2026-11-11), on Ctrl+Shift+Down, and the stretch shape 8xx546 on
-    /// Ctrl+Shift+PageDown with the caret on the shape, the status bar marking it a stretch.</summary>
+    /// <summary>The cycle differs: from xx5546 (on the upper strings, since 2026-11-11) Down is the
+    /// normal order's next on Ctrl+Shift+Down, and the stretch shape stepped in after it, 8xx546,
+    /// on Ctrl+Shift+PageDown with the caret on the shape, the status bar marking it a stretch.</summary>
     [Fact]
     public void TheStep_WalksTheOrderItsPairChooses()
     {
         var off = Cm7Order(includeStretch: false);
         var on = Cm7Order(includeStretch: true);
-        Assert.Equal("xx5546", off[off.IndexOf("x35346") + 1]);
-        Assert.Equal("8xx546", on[on.IndexOf("x35346") + 1]);
-        var (normal, normalAfter) = Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, semitone: true);
-        Assert.Equal(Guitar("c'1@chord(Cm7 xx5546)"), normalAfter);
-        Assert.Equal($"Cm7: shape {off.IndexOf("xx5546") + 1} of {off.Count} (xx5546)", normal.Message);
-        var (response, after) = Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, semitone: false);
+        var normalNext = off[off.IndexOf("xx5546") + 1];
+        Assert.Equal("8xx546", on[on.IndexOf("xx5546") + 1]);
+        var (normal, normalAfter) = Step(Guitar("c'1@chord(Cm7 xx5546‸)"), -1, semitone: true);
+        Assert.Equal(Guitar($"c'1@chord(Cm7 {normalNext})"), normalAfter);
+        Assert.Equal($"Cm7: shape {off.IndexOf(normalNext) + 1} of {off.Count} ({normalNext})", normal.Message);
+        var (response, after) = Step(Guitar("c'1@chord(Cm7 xx5546‸)"), -1, semitone: false);
         Assert.Equal(Guitar("c'1@chord(Cm7 8xx546)"), after);
         Assert.Equal($"Cm7: shape {on.IndexOf("8xx546") + 1} of {on.Count} (8xx546, stretch)", response.Message);
         // Back up on the octave pair: a shape of both orders, counted in the stretch-inclusive one.
         var (back, backAfter) = Step(Guitar("c'1@chord(Cm7 8xx546‸)"), +1, semitone: false);
-        Assert.Equal(Guitar("c'1@chord(Cm7 x35346)"), backAfter);
-        Assert.Equal($"Cm7: shape {on.IndexOf("x35346") + 1} of {on.Count} (x35346)", back.Message);
+        Assert.Equal(Guitar("c'1@chord(Cm7 xx5546)"), backAfter);
+        Assert.Equal($"Cm7: shape {on.IndexOf("xx5546") + 1} of {on.Count} (xx5546)", back.Message);
         // The caret on the name: the octave pair walks the key's sevenths, as before.
         Assert.Equal(Guitar("c'1@chord(Dm7)"), Step(Guitar("c'1@chord(Cm7‸ x35346)"), +1, semitone: false).After);
+    }
+
+    /// <summary>The two pairs walk ONE line (owner's decision 2026-11-30): the octave pair's is the
+    /// semitone pair's with the stretch shapes stepped in, so the semitone pair's is it less its
+    /// stretch shapes — the normal shapes the stretch-inclusive rule drops as muted copies of a
+    /// stretch shape (G7's 35340x beside 353407) included, and an inversion's other shapes.</summary>
+    [Theory]
+    [InlineData("Cm7")]
+    [InlineData("C")]
+    [InlineData("G7")]
+    [InlineData("D")]
+    [InlineData("Dm/A")]
+    [InlineData("C/D")]
+    public void TheNormalLine_IsTheStretchLineLessItsStretchShapes(string symbol)
+    {
+        var normal = Order(symbol, includeStretch: false);
+        var line = Order(symbol, includeStretch: true);
+        Assert.Equal(normal, line.Where(s => !LilySharp.Core.Music.ChordVoicings.IsStretch(Frets(s))).ToList());
+        Assert.True(line.Count > normal.Count, symbol);
+        if (symbol == "G7")
+            Assert.Contains("35340x", line);
+    }
+
+    private static int[] Frets(string spelled)
+    {
+        Assert.True(LilySharp.Core.Music.ChordShapes.TryRead(spelled, out var frets, out _), spelled);
+        return [.. frets];
     }
 
     /// <summary>Walked from the default to the end of the list, Ctrl+Shift+Down never lands on a

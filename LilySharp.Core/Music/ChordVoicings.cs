@@ -71,7 +71,9 @@ namespace LilySharp.Core.Music;
 /// then a setting), and the fallback's only when the normal
 /// rule finds nothing (<see cref="Fallback(IReadOnlyList{int}, ChordStructure)"/>). Each rule's
 /// bases are MAXIMAL WITHIN ITS OWN valid set: a base of the normal rule can be a muted copy
-/// of a stretch shape, so the normal bases are not the stretch-inclusive bases filtered.
+/// of a stretch shape, so the normal bases are not the stretch-inclusive bases filtered. (The
+/// editor's octave pair walks the normal line with the stretch shapes stepped in —
+/// <c>NoteStepper.ShapeOrder</c> — so its two pairs walk one line.)
 /// </para>
 /// <para>
 /// Reference numbers (standard tuning), reproduced from the owner's prototype

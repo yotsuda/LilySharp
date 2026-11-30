@@ -4001,7 +4001,9 @@ wider rule (G7's `35340x` is maximal without stretch, but grows into `353407` wi
 editor's `Ctrl+Shift+Up`/`Down` step through the order without stretch shapes, and a written
 stretch shape steps to the next (previous) shape by where it would sort; `Ctrl+Shift+PageUp`/`PageDown`
 with the caret on a shape step through the order with them (2026-11-30), and the status bar marks
-one — `Cm7: shape 7 of 53 (8xx546, stretch)`. The order is the editor's, NOT the language's: no
+one — `Cm7: shape 8 of 53 (8xx546, stretch)`. The two pairs walk ONE line: the PageUp/PageDown
+order is the Up/Down one with the stretch shapes stepped in where they sort (G7's `35340x` stays
+in it beside `353407`), so a walk can change pairs anywhere. The order is the editor's, NOT the language's: no
 source names a shape by its place in it, so it may be improved without moving any book's
 diagram.
 
@@ -4052,7 +4054,7 @@ its natural-minor sevenths; with no `key` written, C major. A shape the entry wr
 old chord. A root outside the key, or a Roman degree, steps nothing and says why. A named
 `@chord(…)`, `chord(…)` or `diagram(…)` walks the same way (2026-11-03) — unless the caret is ON
 one of its shapes (2026-11-30): then the pair steps that shape like `Ctrl+Shift+Up`/`Down`, but
-through the order WITH stretch shapes (`@chord(Cm7 x35346)` → `@chord(Cm7 8xx546)`, *shape 7 of 53
+through the order WITH stretch shapes (`@chord(Cm7 xx5546)` → `@chord(Cm7 8xx546)`, *shape 8 of 53
 (8xx546, stretch)*); on its name it still walks the sevenths. A shape with no name steps the
 same way with the caret on it; elsewhere on it the pair moves nothing.
 
