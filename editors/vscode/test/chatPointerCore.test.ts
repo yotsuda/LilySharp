@@ -89,12 +89,12 @@ describe('the pointer put in the chat', () => {
     });
     // Owner's requests 2026-10-29: the preview header's ✨ opens the chat, and so does Ctrl+I, in the
     // preview and in the editor.
-    it('is what the preview header\'s ✨ and Ctrl+I do, the selected bars with it', () => {
+    it('is what the preview header\'s ✨ and Ctrl+I do, about the file', () => {
         const ext = extensionSource();
         assert.match(ext, /<button id="aiTransformBtn" class="ai icon" type="button" title="Ask AI in Chat \(Ctrl\+I\)">✨<\/button>/);
         assert.match(ext, /aiTransformBtn\.addEventListener\('click', askInChat\);/);
-        assert.match(ext, /vscode\.postMessage\(\{ type: 'askAiInChat', startPos: aiRangeLo, endPos: aiRangeHi \}\);/);
-        assert.match(ext, /message\.type === 'askAiInChat'\) \{[\s\S]{0,600}?await askAiInChat\(doc,/);
+        assert.match(ext, /vscode\.postMessage\(\{ type: 'askAiInChat' \}\);/);
+        assert.match(ext, /message\.type === 'askAiInChat'\) \{[\s\S]{0,600}?await askAiInChat\(doc\);/);
         assert.match(ext, /e\.preventDefault\(\); askInChat\(\);/);
         assert.ok(!/aiSubmitSelection|'aiWholeScore'/.test(ext));
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
@@ -102,6 +102,32 @@ describe('the pointer put in the chat', () => {
         // …and it is seen to be pressed: sunk while held, and a moment after a quick click.
         assert.match(ext, /\.toolbar button\.ai:active, \.toolbar button\.ai\.pressed \{\s*box-shadow: inset/);
         assert.match(ext, /aiTransformBtn\.classList\.add\('pressed'\);/);
+    });
+    // Owner's decision 2026-11-30: the preview's score selection is gone, and with it Select This
+    // Bar and Clear Selection on its right-click — Ask AI in Chat… there hints the note or the bar
+    // under the pointer, and the editor's selection several bars.
+    it('has no score selection in the preview', () => {
+        const ext = extensionSource();
+        const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
+        for (const gone of ['lilysharp.previewSelectBar', 'lilysharp.previewClearSelection', 'lysHasSel']) {
+            assert.ok(!pkg.includes(gone), gone);
+        }
+        assert.doesNotMatch(ext, /aiRangeLo|aiRangeHi|aiSetSelection|aiClearSelection|lightSelectedBars|lysHasSel|ctxSelectBar|ctxClearSelection|ctxAiKind = 'selection'/);
+        assert.doesNotMatch(ext, /#svgContainer rect\.bar-staff\.selected/);
+        // The right-click's Ask AI hints the note, else the bar, under the pointer.
+        assert.match(ext, /let ctxAiKind = 'score', ctxAiFrom = -1, ctxAiTo = -1;\s*if \(ctxNotePos >= 0\) \{\s*ctxAiKind = 'note';[\s\S]{0,200}?\} else if \(ctxBarRange\) \{\s*ctxAiKind = 'bar';/);
+    });
+    // The same day: the preview's own Rewrite with AI doors (the note, the bar, the score) were on
+    // no menu, hidden from the palette and bound to no key — removed, with what only they used.
+    it('has no preview door of its own into Rewrite with AI', () => {
+        const ext = extensionSource();
+        const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
+        assert.ok(!pkg.includes('lilysharp.previewAiTransform'));
+        assert.doesNotMatch(ext, /previewAiTransform|aiTransformFromScore|aiTransformWholeScore|lysAiSelected/);
+        // Rewrite with AI… takes no options: the editor's selection, else the caret's line, else the file.
+        const transform = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
+        assert.match(transform, /registerCommand\('lilysharp\.aiTransform', \(\) => runAiTransform\(deps\)\)/);
+        assert.doesNotMatch(transform, /wholeScore|opts\?\.selected/);
     });
     it('is the file alone with no range, and its lines and bars with one', () => {
         assert.equal(chatPointer('Dusk.lys', text), 'Dusk.lys: ');

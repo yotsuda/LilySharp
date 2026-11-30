@@ -215,6 +215,190 @@ public class SectionCutterTests
         Assert.True(Regex.IsMatch(text, @"section A \{[\s\S]*lyrics words \{\s*\| \|\s*\}[\s\S]*section A2 \{[\s\S]*lyrics words \{\s*\| \|\s*\}"), text);
     }
 
+    // --- sections written by part (owner's report 2026-11-30: the New Score template could not be split) ---
+
+    /// <summary>The text with this file's line ends, whatever the checkout wrote, made `\n` — the
+    /// sections written by part keep the file's own (<see cref="AFileWithCrLf_KeepsItsLineEnds"/>).</summary>
+    private static string Lf(string text) => text.Replace("\r\n", "\n");
+
+    /// <summary>The New Score template: its one section is written inside its one part.</summary>
+    private static readonly string Template = Lf("""
+        title "Untitled"
+
+        tempo 100
+        time 4/4
+        key c major
+
+        part melody {
+          clef treble
+          section A { c'4 d e f | g2 g | c d | e f }
+        }
+
+        form { A }
+
+        score {
+          staff melody
+        }
+        """);
+
+    [Fact]
+    public void ASectionWrittenInAPart_IsCut_TheRestWrittenRightAfterIt()
+    {
+        string text = Cut(Template, "A", 2, "A2");
+        // (the running half note written on the second half's first note, and its octave kept)
+        Assert.Equal(Template
+            .Replace("  section A { c'4 d e f | g2 g | c d | e f }", "  section A { c'4 d e f | g2 g | }\n  section A2 { c''2 d | e f }")
+            .Replace("form { A }", "form { A A2 }"), text);
+    }
+
+    [Fact]
+    public void AFileWithCrLf_KeepsItsLineEnds()
+    {
+        string text = Cut(Template.Replace("\n", "\r\n"), "A", 2, "A2");
+        Assert.Contains("  section A { c'4 d e f | g2 g | }\r\n  section A2 { c''2 d | e f }\r\n}", text);
+        Assert.DoesNotMatch("(?<!\r)\n", text);
+    }
+
+    [Fact]
+    public void ASectionWrittenInAPart_ThePlace_AndItsLastBarWithNoBarLine()
+    {
+        var tree = SyntaxTree.Parse(Template);
+        Assert.Equal(("A", 2), SectionCutter.PlaceAt(tree, Template.IndexOf("| c d") + 1));
+        // (the last bar is closed by the brace, not a bar line: the caret on the bar line before it cuts)
+        Assert.Equal(("A", 3), SectionCutter.PlaceAt(tree, Template.IndexOf("| e f") + 1));
+        // Before the first bar line nothing is cut, but the caret is in section A (the refusal says so).
+        Assert.Null(SectionCutter.PlaceAt(tree, Template.IndexOf("d e f")));
+        Assert.Equal("A", SectionCutter.SectionAt(tree, Template.IndexOf("d e f")));
+        Assert.Null(SectionCutter.SectionAt(tree, Template.IndexOf("clef")));
+        string text = Cut(Template, "A", 3, "A2");
+        Assert.Contains("  section A { c'4 d e f | g2 g | c d | }\n  section A2 { e''2 f }", text);
+        // A section closed by a bar line: after it nothing is left to cut off.
+        string closed = Template.Replace("| e f }", "| e f | }");
+        Assert.Null(SectionCutter.PlaceAt(SyntaxTree.Parse(closed), closed.IndexOf("e f | }") + "e f |".Length));
+    }
+
+    [Fact]
+    public void TwoPartsWrittenByPart_AreCutTogether()
+    {
+        string src = Lf("""
+            time 4/4
+            part upper {
+              clef treble
+              section A {
+                c''4 d e f | g2 g |
+                a4 g f e | d1 |
+              }
+            }
+            part lower {
+              clef bass
+              section A { c1 | e1 | f1 | g1 | }
+            }
+            form { A A }
+            score { staff upper  staff lower }
+            """);
+        string text = Cut(src, "A", 2, "B");
+        // (a section written over lines: its second half too, at the same indents; a''4 keeps the a
+        // that followed g'' where it sounded)
+        Assert.True(text.Contains("""
+              section A {
+                c''4 d e f | g2 g |
+              }
+              section B {
+                a''4 g f e | d1 |
+              }
+            """.Replace("\r\n", "\n")), text);
+        Assert.True(text.Contains("  section A { c1 | e1 | }\n  section B { f1 | g1 | }"), text);
+        Assert.True(text.Contains("form { A B A B }"), text);
+    }
+
+    [Fact]
+    public void APartsSection_AndATopLevelChordRow_AreCutTogether()
+    {
+        string src = Lf("""
+            time 4/4
+            part melody {
+              clef treble
+              section A { c'4 d e f | g2 g | c d | e f | }
+            }
+            chords harmony { section A { C | G | F | C | } }
+            lyrics words { section A { la la la la | lo lo | li li | lu lu | } }
+            section A { chords top { C | G | F | C | } }
+            form { A }
+            score { chords top  chords harmony  staff melody  lyrics words on melody }
+            """);
+        string text = Cut(src, "A", 2, "A2");
+        // (a part's, a chords and a lyrics track's written by part, and the top-level section's chord row)
+        Assert.Contains("lyrics words { section A { la la la la | lo lo | } section A2 { li li | lu lu | } }", text);
+        Assert.True(text.Contains("section A { c'4 d e f | g2 g | }\n  section A2 { c''2 d | e f | }"), text);
+        Assert.True(text.Contains("chords harmony { section A { C | G | } section A2 { F | C | } }"), text);
+        Assert.True(text.Contains("section A { chords top { C | G | } }\nsection A2 { chords top { F | C | } }"), text);
+    }
+
+    [Fact]
+    public void AClefAndAMeterChangedInAPartsFirstHalf_AreRestated()
+    {
+        string src = Lf("""
+            time 4/4
+            part a {
+              clef treble
+              section A { c'1 | clef bass time 3/4 c,2. | e2. | g2. | }
+            }
+            form { A }
+            score { staff a }
+            """);
+        string text = Cut(src, "A", 3, "B");
+        // (the meter and the clef restated at the head of the new section; Cut checks g2. sounds where it did)
+        Assert.Contains("  section A { c'1 | clef bass time 3/4 c,2. | e2. | }\n  section B { time 3/4 clef bass g2. | }\n}", text);
+    }
+
+    [Fact]
+    public void APartWithNothingAfterTheCut_IsRefused_ByName()
+    {
+        string src = Lf("""
+            time 4/4
+            part upper { clef treble section A { c'1 | d1 | e1 | } }
+            part lower { clef bass section A { c1 | d1 | } }
+            form { A }
+            score { staff upper  staff lower }
+            """);
+        string? error = SectionCutter.Cut(src, "A", 2, "B").Error;
+        Assert.NotNull(error);
+        Assert.Contains("Part lower's section A has 2 bars, nothing after bar 2", error);
+        // Where both have a bar after the cut it is made — beside the first half, a part written on one line staying on one.
+        string text = Cut(src, "A", 1, "B");
+        Assert.Contains("part upper { clef treble section A { c'1 | } section B { d'1 | e1 | } }", text);
+        Assert.Contains("part lower { clef bass section A { c1 | } section B { d1 | } }", text);
+    }
+
+    /// <summary>The preview's right-click on the New Score template (owner's report 2026-11-30): a bar's
+    /// first note, or the end of its text snapped on past its bar line.</summary>
+    [Fact]
+    public void ThePreviewsPlace_CutsASectionWrittenInAPart()
+    {
+        var server = new LilySharp.Lsp.LilySharpLanguageServer(System.IO.Stream.Null, System.IO.Stream.Null);
+        var uri = new System.Uri("file:///cut-template.lys");
+        server.DidOpen(new LilySharp.Lsp.Protocol.DidOpenTextDocumentParams
+        {
+            TextDocument = new LilySharp.Lsp.Protocol.TextDocumentItem { Uri = uri, Text = Template, LanguageId = "lilysharp", Version = 1 },
+        });
+        LilySharp.Lsp.CutSectionResponse Ask(int offset, bool snap, string? name = null) => server.CutSectionAsync(new LilySharp.Lsp.CutSectionParams
+        {
+            TextDocument = new LilySharp.Lsp.Protocol.TextDocumentIdentifier { Uri = uri }, Offset = offset, Snap = snap, Name = name,
+        }, System.Threading.CancellationToken.None).Result;
+        // Before bar 3 (its first note, c): 2 bars before the cut.
+        var before = Ask(Template.IndexOf("c d |"), false);
+        Assert.Equal(("A", 2, "A2"), (before.Section, before.Bars, before.Suggested));
+        // After bar 1: the end of its text, snapped on past its bar line.
+        var after = Ask(Template.IndexOf("e f |") + "e f".Length, true);
+        Assert.Equal(("A", 1), (after.Section, after.Bars));
+        // Before the last bar, which no bar line closes.
+        Assert.Equal(("A", 3), (Ask(Template.IndexOf("e f }"), false).Section, Ask(Template.IndexOf("e f }"), false).Bars));
+        // The cut itself, named.
+        var done = Ask(Template.IndexOf("c d |"), false, "A2");
+        Assert.True(done.Success, done.Error);
+        Assert.Contains("section A2 { c''2 d | e f }", done.NewText);
+    }
+
     [Fact]
     public void CutThenJoined_IsTheSameMusic()
     {

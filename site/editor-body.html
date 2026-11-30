@@ -220,9 +220,9 @@
     in the score, and a selection highlights every note in it. Click a note, a tie, a slur, a
     clef or a key signature in the preview to jump to the text that wrote it, or a bar beside
     its notes to put the caret in that bar.</li>
-    <li><b>Bars can be selected for the AI.</b> Right-click <i>Select This Bar</i>: the bar is
-    lit pale blue and the AI takes it as its hint; <kbd>Esc</kbd> or <i>Clear Selection</i>
-    clears it. A plain drag scrolls the sheet, and <kbd>Ctrl</kbd>+wheel zooms it.</li>
+    <li><b>A note or a bar can be the AI's hint.</b> Right-click it and choose <i>Ask AI in
+    Chat…</i>; to hint several bars, select them in the editor. A plain drag scrolls the sheet,
+    and <kbd>Ctrl</kbd>+wheel zooms it.</li>
     <li><b>The header</b> holds, from the left: the picker for which <code>score</code> the
     preview shows, Export, ✨ <a href="#ai">Ask AI</a>, <a href="#range">Range</a>, ▶ and ⏹,
     the <a href="#practice">practice menu</a>, how long the score plays (<i>3:42</i>), and the
@@ -619,13 +619,16 @@
   <p>Say what to change, in words and in any language: <i>“add a bass line”</i>, <i>“make bar
   5 a fill”</i>, <i>“harmonize the melody in thirds”</i>, <i>“transpose up a fourth”</i>. Press
   <kbd>Ctrl+I</kbd> (<kbd>Cmd+I</kbd>) in the editor or the preview, click ✨ in the preview's
-  header, or right-click the score: the menu names what it will take as its hint — <i>Ask AI,
-  This Note as a Hint…</i>, <i>This Bar…</i>, <i>the Selection…</i>, or plain <i>Rewrite with AI…</i> off
-  the staves.</p>
+  header, or right-click a note or a bar on the score and choose <i>Ask AI in Chat…</i>:
+  Copilot's chat opens with the file — and the note or bar right-clicked, or the editor's
+  selection — in its input, unsent; finish the request and send. The chat reads the score as it
+  stands, and its proposal opens beside the score in the candidate panel below.
+  <i>Lily#: Rewrite with AI…</i> in the command palette asks Lily#'s own way, without the chat:
+  a box for the request, and the same candidate panel.</p>
   <ul>
     <li><b>A selection is a hint of where to look, not a fence.</b> Text selected in the
-    editor, or bars, a bar or a note on the score, says where; the whole score stays open to
-    change, so a harmony line can bring its new part and its score row with it. With nothing
+    editor, or the note or bar right-clicked on the score, says where; the whole score stays open
+    to change, so a harmony line can bring its new part and its score row with it. With nothing
     selected, the request is about the whole score.</li>
     <li><b>The model reads the whole file</b> — up to its input limit — with the Lily# grammar
     and the file's errors and warnings, and answers with edits: each a passage of the file and

@@ -68,16 +68,15 @@ context menu and command palette. Requires VS Code ≥ 1.90 (the `vscode.lm` API
 
 ## Score-side selection (M3)
 
-In the preview webview: **plain-click** a note to anchor (still jumps the editor),
-**shift-click** another to select the range. A floating "✨ Transform with AI" action
-appears (or `Ctrl+I` in the webview); it posts the selected notes' source offsets to
-the extension, which maps them to a text `Range`, sets that as the editor selection,
-and runs the same `lilysharp.aiTransform` command — one loop, whether the selection
-started in text or on the score (§6). Offset→range mapping lives in
-`aiTransformFromScore` / `noteSelectionEnd` in `extension.ts`; the end offset extends
-over the last note's token (chords `[...]`, duration, trailing `@annotations`).
-Known limitation: exotic last-note shapes beyond a simple note/chord may under- or
-over-extend the fragment end — the user still reviews on the score before applying.
+In the preview webview: **right-click** a note or a bar and choose **Ask AI in Chat…**
+(`lilysharp.previewAskAiInChat`). The page hands the note's source offset, or the bar's
+first and last note (`lysAiKind` / `lysAiFrom` / `lysAiTo` in the menu's context; off the
+staves, the whole score); the extension maps them to a text `Range`, makes it the editor's
+selection, and opens Copilot's chat with the file and that place in its input
+(`askAiInChat`, `chatPointerCore`). Several bars are hinted by selecting them in the
+editor. The end offset is extended over the last note's token by `noteSelectionEnd`
+(`aiEntry.ts`: chords `[...]`, duration, trailing `@annotations`). Known limitation: exotic
+last-note shapes beyond a simple note/chord may under- or over-extend the range end.
 
 ## Ghost-text completion (M4)
 

@@ -36,10 +36,16 @@ namespace LilySharp.Core.Editing;
 /// what ran on at the cut — the section's header <c>time</c> / <c>key</c>; a meter, key or clef the
 /// first half changed in a cell's music, restated at the head of that cell; the running note value,
 /// on a first note that wrote none; and, under relative octaves, the octave marks that keep its first
-/// pitch where it sounded. Refused with the reason: a section written by part, an inline repeat in
-/// it, words with no bar lines to cut by, a name already taken, a form playing the section with
-/// octave marks. Checked before it is offered, as the join is: it parses, no error is new, and under
-/// every form every part sounds as before and the words fall on the same notes.
+/// pitch where it sounded. A section written by part (<c>part p { section A { … } }</c>, as a new
+/// score is written; a chords or lyrics track's <c>section A { … }</c> likewise) is cut the same way
+/// in every part and track that writes it — the second half written right after the first, in the
+/// same part — and a top-level <c>section A</c> beside them (its chord rows, say) with them; a part
+/// with nothing after the cut is refused, naming it (owner's report 2026-11-30: the New Score
+/// template's <c>part melody { section A { … } }</c> could not be split at all). Refused with the
+/// reason: an inline repeat in it, words with no bar lines to cut by, a name already taken, a form
+/// playing the section with octave marks. Checked before it is offered, as the join is: it parses,
+/// no error is new, and under every form every part sounds as before and the words fall on the same
+/// notes.
 /// </remarks>
 public static class SectionCutter
 {
@@ -47,34 +53,45 @@ public static class SectionCutter
 
     private static Result Fail(string error) => new(null, null, error);
 
-    /// <summary>Where a caret cuts: the top-level section whose cell it is in, and how many of that
-    /// cell's bars stand before it (bars whose bar line is at or before the caret). Null where it
-    /// cuts nothing — outside a cell, before the first bar line, after the last.</summary>
+    /// <summary>Where a caret cuts: the section whose cell it is in — a top-level section's part
+    /// block, chord row or lyrics track, or a section written inside a part or a track — and how
+    /// many of that cell's bars stand before it (bars whose bar line is at or before the caret).
+    /// Null where it cuts nothing — outside a cell, before the first bar line, after the last
+    /// bar.</summary>
     public static (string Section, int Bars)? PlaceAt(SyntaxTree tree, int caret)
     {
-        foreach (var s in tree.GetRoot().ChildNodes().OfType<SectionDeclarationSyntax>())
+        foreach (var (s, node) in Places(tree.GetRoot()))
         {
             if (caret < InkStart(s) || caret > InkEnd(s))
                 continue;
-            foreach (var cell in Cells(s))
-            {
-                var (from, to) = BodyRange(cell.Node);
-                if (caret < from || caret > to)
-                    continue;
-                var ends = BarEnds(cell.Node);
-                int k = ends.Count(e => e <= caret);
-                return k > 0 && k < ends.Count ? (s.SectionName, k) : null;
-            }
-            return null;
+            var (from, to) = BodyRange(node);
+            if (caret < from || caret > to)
+                continue;
+            var ends = BarEnds(node);
+            int k = ends.Count(e => e <= caret);
+            // (a last bar written with no bar line after it is a bar to cut off too — the New Score
+            // template's `| e f }`)
+            return k > 0 && (k < ends.Count || HasMusicAfter(tree.Text, ends[k - 1], to)) ? (s.SectionName, k) : null;
         }
         return null;
     }
 
-    /// <summary>The top-level section whose text holds <paramref name="offset"/>, or null — for saying why
-    /// a caret there cuts nothing.</summary>
+    /// <summary>The section — top-level, or written inside a part or a track — whose text holds
+    /// <paramref name="offset"/>, or null: for saying why a caret there cuts nothing.</summary>
     public static string? SectionAt(SyntaxTree tree, int offset)
-        => tree.GetRoot().ChildNodes().OfType<SectionDeclarationSyntax>()
+        => tree.GetRoot().ChildNodes().OfType<SectionDeclarationSyntax>().Concat(TrackSections(tree.GetRoot()).Select(t => t.Node))
             .FirstOrDefault(s => InkStart(s) <= offset && offset <= InkEnd(s))?.SectionName;
+
+    /// <summary>Every cell a caret can cut in, with the section it is a cell of: a top-level
+    /// section's cells, and each section written by part (its own cell).</summary>
+    private static IEnumerable<(SectionDeclarationSyntax Section, SyntaxNode Cell)> Places(SyntaxNode root)
+    {
+        foreach (var s in root.ChildNodes().OfType<SectionDeclarationSyntax>())
+            foreach (var cell in Cells(s))
+                yield return (s, cell.Node);
+        foreach (var t in TrackSections(root))
+            yield return (t.Node, t.Node);
+    }
 
     /// <summary>A free name for the second half: <c>A2</c>, <c>A3</c>, … (an <c>A2</c> cut gives <c>A3</c>).</summary>
     public static string SuggestName(SyntaxTree tree, string section)
@@ -88,7 +105,8 @@ public static class SectionCutter
     }
 
     /// <summary>Cuts section <paramref name="section"/> after its first <paramref name="bars"/> bars; the
-    /// rest becomes section <paramref name="newName"/>, declared right after it.</summary>
+    /// rest becomes section <paramref name="newName"/>, declared right after it — after the top-level
+    /// section, and after each part's and track's own <c>section</c> written by part.</summary>
     public static Result Cut(string source, string section, int bars, string newName)
     {
         var tree = SyntaxTree.Parse(source);
@@ -100,20 +118,27 @@ public static class SectionCutter
         if (root.DescendantNodes<SectionDeclarationSyntax>().Any(s => s.SectionName == newName))
             return Fail($"There is a section {newName} already.");
         var s = root.ChildNodes().OfType<SectionDeclarationSyntax>().FirstOrDefault(x => x.SectionName == section);
-        if (s == null)
-            return Fail($"There is no section {section} written as a section of the score.");
+        var tracks = TrackSections(root).Where(t => t.Node.SectionName == section).ToList();
+        if (s == null && tracks.Count == 0)
+            return Fail($"There is no section {section}.");
+        if (bars <= 0)
+            return Fail($"Section {section} is cut after one of its bars — name a bar from 1 on.");
         foreach (var n in root.DescendantNodes<SectionDeclarationSyntax>())
-            if (n.Parent is not CompilationUnitSyntax && n.SectionName == section)
-                return Fail($"Section {section} is written inside a part or a track — split works on sections written as `section {section} {{ part {{ … }} }}`.");
+            if (n.SectionName == section && n != s && !tracks.Any(t => t.Node == n))
+                return Fail($"Section {section} is written where split cannot reach it ({Where(source, n)}) — split works on a section written at the top level (`section {section} {{ part {{ … }} }}`) or in a part or a track (`part p {{ section {section} {{ … }} }}`).");
 
         // ---- each cell cut at the bar ------------------------------------------------------
-        var cells = Cells(s).ToList();
+        // (a top-level section's cells, then each section written by part — its own cell)
+        var cells = new List<(SyntaxNode Node, string Label, CellKind Kind, bool Track)>();
+        if (s != null)
+            cells.AddRange(Cells(s).Select(c => (c.Node, c.Label, c.Kind, false)));
+        cells.AddRange(tracks.Select(t => ((SyntaxNode)t.Node, t.Label, t.Kind, true)));
         if (cells.Count == 0)
             return Fail($"Section {section} has nothing to cut.");
         var edits = new List<Edit>();
-        var seconds = new List<(string Head, string Text, SyntaxNode Cell, int ContentStart, int PrefixLength)>();
+        var seconds = new List<(string Head, string Text, SyntaxNode Cell, int ContentStart, int PrefixLength, bool Track)>();
         string? tiedAcross = null;   // a cell tying a note over the cut — the likely reason, if the check fails
-        foreach (var (node, label, kind) in cells)
+        foreach (var (node, label, kind, track) in cells)
         {
             if (node.DescendantNodes().OfType<SyntaxTokenNode>().Any(t => t.Kind is SyntaxKind.RepeatStartBar or SyntaxKind.RepeatBothBar))
                 return Fail($"{label} in section {section} writes an inline repeat (`|:`) — cut the section where no repeat is written, or by hand.");
@@ -121,13 +146,16 @@ public static class SectionCutter
             var (from, to) = BodyRange(node);
             if (kind == CellKind.Lyrics && ends.Count == 0 && source[from..to].Trim().Length > 0)
                 return Fail($"The words of {label} have no bar lines, so where they are cut cannot be told — mark their bars with `|` first.");
+            // A part's own section A with nothing after the cut: the new section would be missing
+            // from that part alone — not a cut at "the same bar" in every part.
+            if (track && kind == CellKind.Music && (ends.Count < bars || !HasMusicAfter(source, ends[bars - 1], to)))
+            {
+                int written = ends.Count + (ends.Count == 0 ? (source[from..to].Trim().Length > 0 ? 1 : 0) : HasMusicAfter(source, ends[^1], to) ? 1 : 0);
+                return Fail($"Part {label}'s section {section} has {written} bar{(written == 1 ? "" : "s")}, nothing after bar {bars} — every part's {section} is cut at the same bar. Cut at an earlier bar line, or write {label}'s bars after bar {bars} first.");
+            }
             if (ends.Count < bars)
                 continue;   // a cell that ends before the cut stays whole in the first half
-            int cut = ends[bars - 1];
-            // A line break written after the bar line stays with the first half.
-            var after = Regex.Match(source[cut..to], @"^\s*(break|pageBreak|noBreak)\b");
-            if (after.Success)
-                cut += after.Length;
+            int cut = CutAfter(source, ends[bars - 1], to);
             string rest = source[cut..to];
             if (rest.Trim().Length == 0)
                 continue;
@@ -159,14 +187,14 @@ public static class SectionCutter
             {
                 // (the `%` replaced by its bar; the bar's first pitch is the one to keep where it sounded)
                 text = writtenOut + text[1..];
-                seconds.Add((source[InkStart(node)..OpenBraceEnd(node)], prefix + text, node, runStart, prefix.Length));
+                seconds.Add((source[InkStart(node)..OpenBraceEnd(node)], prefix + text, node, runStart, prefix.Length, track));
             }
             else
             {
                 if (kind == CellKind.Music && FirstLeafAfter(node, cut) is { } leaf && LengthGap(leaf) is int gap
                     && RunningLength(source, node, cut) is { } length && length != "4")
                     text = source[contentStart..gap] + length + source[gap..to].TrimEnd();
-                seconds.Add((source[InkStart(node)..OpenBraceEnd(node)], prefix + text, node, contentStart, prefix.Length));
+                seconds.Add((source[InkStart(node)..OpenBraceEnd(node)], prefix + text, node, contentStart, prefix.Length, track));
             }
             // The first half keeps what stood before the cut, and the space before its brace.
             edits.Add(new Edit(cut, to, TrailingSpace(source, from, to)));
@@ -175,21 +203,41 @@ public static class SectionCutter
             return Fail($"Nothing of section {section} stands after bar {bars}.");
 
         // ---- the new section, after the first ---------------------------------------------------
-        bool oneLine = !source[InkStart(s)..InkEnd(s)].Contains('\n');
-        string indent = IndentOf(source, InkStart(cells[0].Node));
-        var header = BodyItems(s).Where(n => n is TimeSignatureSyntax or KeySignatureSyntax).Select(n => source[InkStart(n)..InkEnd(n)]).ToList();
-        var sb = new StringBuilder();
-        sb.Append(oneLine ? "\n" : "\n\n").Append(IndentOf(source, InkStart(s))).Append("section ").Append(newName).Append(" {");
-        foreach (var h in header)
-            sb.Append(oneLine ? " " : "\n" + indent).Append(h);
-        foreach (var (head, text, _, _, _) in seconds)
+        if (s != null)
         {
-            bool cellOneLine = !text.Contains('\n') && !text.Contains("//", StringComparison.Ordinal);
-            sb.Append(oneLine ? " " : "\n" + indent).Append(head);
-            sb.Append(cellOneLine ? " " + text + " }" : "\n" + indent + "  " + text + "\n" + indent + "}");
+            var header = BodyItems(s).Where(n => n is TimeSignatureSyntax or KeySignatureSyntax).Select(n => source[InkStart(n)..InkEnd(n)]).ToList();
+            var tops = seconds.Where(x => !x.Track).ToList();
+            if (tops.Count > 0 || header.Count > 0)
+            {
+                bool oneLine = !source[InkStart(s)..InkEnd(s)].Contains('\n');
+                string indent = Cells(s).FirstOrDefault() is { Node: { } first } ? IndentOf(source, InkStart(first)) : IndentOf(source, InkStart(s)) + "  ";
+                var sb = new StringBuilder();
+                sb.Append(oneLine ? "\n" : "\n\n").Append(IndentOf(source, InkStart(s))).Append("section ").Append(newName).Append(" {");
+                foreach (var h in header)
+                    sb.Append(oneLine ? " " : "\n" + indent).Append(h);
+                foreach (var (head, text, _, _, _, _) in tops)
+                {
+                    bool cellOneLine = !text.Contains('\n') && !text.Contains("//", StringComparison.Ordinal);
+                    sb.Append(oneLine ? " " : "\n" + indent).Append(head);
+                    sb.Append(cellOneLine ? " " + text + " }" : "\n" + indent + "  " + text + "\n" + indent + "}");
+                }
+                sb.Append(oneLine ? " }" : "\n" + IndentOf(source, InkStart(s)) + "}");
+                edits.Add(new Edit(InkEnd(s), InkEnd(s), sb.ToString()));
+            }
         }
-        sb.Append(oneLine ? " }" : "\n" + IndentOf(source, InkStart(s)) + "}");
-        edits.Add(new Edit(InkEnd(s), InkEnd(s), sb.ToString()));
+        // Written by part: each part's (each track's) new section right after its first half — on a
+        // line of its own where that stood on one, else beside it; on one line where it was written on one.
+        string nl = source.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        foreach (var (_, text, cell, contentStart, _, _) in seconds.Where(x => x.Track))
+        {
+            int at = InkStart(cell);
+            string secIndent = IndentOf(source, at);
+            bool ownLine = source.LastIndexOf('\n', Math.Max(0, at - 1)) + 1 + secIndent.Length == at;
+            bool oneLine = !source[at..InkEnd(cell)].Contains('\n');
+            string declared = (ownLine ? nl + secIndent : " ") + "section " + newName + " {"
+                + (oneLine ? " " + text + " }" : nl + IndentOf(source, contentStart) + text + nl + secIndent + "}");
+            edits.Add(new Edit(InkEnd(cell), InkEnd(cell), declared));
+        }
 
         // ---- the forms: each play of the section plays the two ----------------------------------
         int plays = 0;
@@ -209,19 +257,26 @@ public static class SectionCutter
 
         // ---- the relative frame: each second half's first pitch, where it sounded ------------------
         var pinned = new Dictionary<int, int>();
-        var after2 = SyntaxTree.Parse(candidate);
-        var made = after2.GetRoot().ChildNodes().OfType<SectionDeclarationSyntax>().FirstOrDefault(x => x.SectionName == newName);
-        if (made != null)
+        // (the new cells stand in the order their seconds were made: the top-level section's in its
+        // body, each part's and track's in the file's order)
+        var root2 = SyntaxTree.Parse(candidate).GetRoot();
+        var madeTop = root2.ChildNodes().OfType<SectionDeclarationSyntax>().FirstOrDefault(x => x.SectionName == newName) is { } made
+            ? Cells(made).Select(c => c.Node).ToList() : [];
+        var madeTracks = TrackSections(root2).Where(t => t.Node.SectionName == newName).Select(t => (SyntaxNode)t.Node).ToList();
+        int nextTop = 0, nextTrack = 0;
+        foreach (var (_, _, cell, contentStart, prefixLength, track) in seconds)
         {
-            var madeCells = Cells(made).ToList();
-            for (int i = 0; i < seconds.Count && i < madeCells.Count; i++)
-            {
-                var (_, _, cell, contentStart, _) = seconds[i];
-                var was = cell.DescendantNodes<PitchSyntax>().FirstOrDefault(p => p.Span.Start >= contentStart);
-                var now = madeCells[i].Node.DescendantNodes<PitchSyntax>().FirstOrDefault();
-                if (was != null && now != null)
-                    pinned[now.Span.Start] = was.Span.Start;
-            }
+            var list = track ? madeTracks : madeTop;
+            int i = track ? nextTrack++ : nextTop++;
+            if (i >= list.Count)
+                continue;
+            var was = cell.DescendantNodes<PitchSyntax>().FirstOrDefault(p => p.Span.Start >= contentStart);
+            // (past what is restated at its head: a `key d major` holds a pitch of its own)
+            int body = BodyRange(list[i]).Start;
+            while (body < candidate.Length && char.IsWhiteSpace(candidate[body])) body++;
+            var now = list[i].DescendantNodes<PitchSyntax>().FirstOrDefault(p => p.Span.Start >= body + prefixLength);
+            if (was != null && now != null)
+                pinned[now.Span.Start] = was.Span.Start;
         }
         candidate = Repin(source, candidate, pinned);
 
@@ -250,6 +305,40 @@ public static class SectionCutter
             }
     }
 
+    /// <summary>The sections written by part — each part's <c>section A { … }</c>, and a chords or
+    /// lyrics track's — each its own cell, in the file's order.</summary>
+    internal static IEnumerable<(SectionDeclarationSyntax Node, string Label, CellKind Kind)> TrackSections(SyntaxNode root)
+    {
+        foreach (var member in root.ChildNodes())
+            switch (member)
+            {
+                case PartDeclarationSyntax p:
+                    foreach (var sec in p.ChildNodes().OfType<SectionDeclarationSyntax>())
+                        yield return (sec, p.Name.Text, CellKind.Music);
+                    break;
+                case ChordPartBlockSyntax { HasSections: true, PartName: { } row } c:
+                    foreach (var sec in c.Sections)
+                        yield return (sec, "chords " + row, CellKind.Chords);
+                    break;
+                case LyricsBlockSyntax { HasSections: true } l:
+                    foreach (var sec in l.Sections)
+                        yield return (sec, l.NameToken is { } name ? "lyrics " + name.Text : "lyrics", CellKind.Lyrics);
+                    break;
+            }
+    }
+
+    /// <summary>Where a cut after the bar line ending at <paramref name="barEnd"/> falls: just after it,
+    /// or after a line break written after it — that stays with the first half.</summary>
+    private static int CutAfter(string source, int barEnd, int to)
+    {
+        var after = Regex.Match(source[barEnd..to], @"^\s*(break|pageBreak|noBreak)\b");
+        return after.Success ? barEnd + after.Length : barEnd;
+    }
+
+    /// <summary>Whether anything stands after the cut at that bar line, before the cell's closing brace.</summary>
+    private static bool HasMusicAfter(string source, int barEnd, int to)
+        => to > barEnd && source[CutAfter(source, barEnd, to)..to].Trim().Length > 0;
+
     /// <summary>The offsets just after each bar line written at the cell's own level (every bar line
     /// closes a bar: an empty bar's too).</summary>
     internal static List<int> BarEnds(SyntaxNode cell)
@@ -257,7 +346,7 @@ public static class SectionCutter
         // A lyrics cell's bars are its lyric measures, each closed by its own `|` (SameBarFinder.LyricLines):
         // no BarlineSyntax stands there. MEASURED (owner's report 2026-11-17, "03 Open Arms.lys", whose
         // words are `| | | …`): every cut was refused as "the words have no bar lines".
-        if (cell is LyricsBlockSyntax)
+        if (cell is LyricsBlockSyntax or SectionDeclarationSyntax { Parent: LyricsBlockSyntax })
             return [.. SameBarFinder.LyricLines(cell).Select(l => l.End)];
         var container = OpenBrace(cell)?.Parent ?? cell;
         var ends = new List<int>();

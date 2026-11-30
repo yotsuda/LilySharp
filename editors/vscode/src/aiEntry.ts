@@ -14,11 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The ways into the AI from a score: the notes picked on the preview (or the whole score) made
-// the editor's selection and handed to the transform command (aiTransform.ts), and Ask AI in
-// Chat, which puts the place the request is about in the chat's input (chatPointerCore.ts). It
-// stood in extension.ts until session 1298; the one thing it asks of the extension — a closed
-// score opened again beside its preview — comes through AiEntryDeps.
+// The way into the AI from a score: Ask AI in Chat, which puts the place the request is about —
+// the note or bar right-clicked on the preview, the editor's selection, else the file — in the
+// chat's input (chatPointerCore.ts). The one thing it asks of the extension — a closed score opened
+// again beside its preview — comes through AiEntryDeps.
 
 import * as vscode from 'vscode';
 import * as path from 'path';
@@ -64,54 +63,6 @@ async function showSource(doc: vscode.TextDocument, preserveFocus: boolean): Pro
         }
     }
     return vscode.window.showTextDocument(doc, { viewColumn, preserveFocus });
-}
-
-export async function aiTransformWholeScore(uri: string): Promise<void> {
-    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
-    if (!doc) {
-        vscode.window.showErrorMessage('Lily#: open the .lys file to change it with AI.');
-        return;
-    }
-    await showSource(doc, false);
-    await vscode.commands.executeCommand('lilysharp.aiTransform', { whole: true });
-}
-
-/**
- * M3 bridge: a note range selected on the score preview (start/end are the
- * `data-pos` source offsets of the first and last selected notes) is turned into a
- * text selection in the editor, then the shared `lilysharp.aiTransform` command runs
- * against it — so a score-origin selection drives the exact same transform loop as a
- * text selection (§6).
- */
-export async function aiTransformFromScore(uri: string, startPos: number, endPos: number, selected?: string): Promise<void> {
-    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
-    if (!doc) {
-        vscode.window.showErrorMessage('Lily#: open the .lys file to transform its notes.');
-        return;
-    }
-    const text = doc.getText();
-
-    // A grob's data-pos sits on its token's leading indentation; nudge the START
-    // forward over horizontal whitespace so the selection begins on the note itself.
-    let start = Math.max(0, Math.min(startPos, text.length));
-    while (start < text.length && (text[start] === ' ' || text[start] === '\t')) {
-        start++;
-    }
-    // The END data-pos is the LAST selected note's token start; extend it over that
-    // note (pitch + accidentals + octave marks + duration + dots) and any trailing
-    // @annotations so the replaced fragment ends cleanly after the note.
-    const end = noteSelectionEnd(text, endPos);
-
-    if (end <= start) {
-        vscode.window.showErrorMessage('Lily#: could not map the selected notes to a text range.');
-        return;
-    }
-
-    const range = new vscode.Range(doc.positionAt(start), doc.positionAt(end));
-    const editor = await showSource(doc, false);
-    editor.selection = new vscode.Selection(range.start, range.end);
-    editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
-    await vscode.commands.executeCommand('lilysharp.aiTransform', { selected });
 }
 
 /**

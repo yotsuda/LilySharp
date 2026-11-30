@@ -62,7 +62,7 @@ import { registerSinging, deactivateSinging, installCantoria, upgradeCantoria, c
 import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls, previewSoundFontPath } from './soundFont';
 import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
 import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
-import { useAiEntryHost, aiTransformWholeScore, aiTransformFromScore, askAiInChat, noteSelectionEnd } from './aiEntry';
+import { useAiEntryHost, askAiInChat, noteSelectionEnd } from './aiEntry';
 import { useMusicXmlImportHost, importMusicXml } from './musicXmlImport';
 import { NEW_SCORE_TEMPLATE, newScoreTemplateUri, uriExists, newScoreTemplate, newScoreTitleRange, applyScoreTemplate } from './newScore';
 import { registerEditCommands } from './editCommands';
@@ -1120,33 +1120,9 @@ export function activate(context: vscode.ExtensionContext) {
             return undefined;
         },
     });
-    // Ctrl+I's door in the preview's right-click menu (owner's request 2026-10-24): the score
-    // selection, else the note or the bar right-clicked, made the editor's selection, then the
-    // same transform (aiTransformFromScore).
-    // One door, four captions (owner's request 2026-10-25: the menu everywhere on the score, saying
-    // what it will change): the selection, the note or the bar right-clicked, or — off the staves
-    // — the whole score, as Ctrl+I on an empty line does in the editor.
-    const previewAi = async (m?: { lysAiKind?: string; lysAiFrom?: number; lysAiTo?: number; lysAiSelected?: string }) => {
-        const shown = [...previewPanels.entries()].find(([, p]) => p.active);
-        if (!shown || !m) {
-            return;
-        }
-        if (m.lysAiKind === 'score') {
-            await aiTransformWholeScore(shown[0]);
-            return;
-        }
-        if (!Number.isInteger(m.lysAiFrom) || m.lysAiFrom! < 0) {
-            return;
-        }
-        await aiTransformFromScore(shown[0], m.lysAiFrom!, m.lysAiTo ?? m.lysAiFrom!, m.lysAiSelected);
-    };
-    for (const id of ['lilysharp.previewAiTransform', 'lilysharp.previewAiTransformNote',
-        'lilysharp.previewAiTransformBar', 'lilysharp.previewAiTransformScore']) {
-        context.subscriptions.push(vscode.commands.registerCommand(id, previewAi));
-    }
-    // Ask AI in Chat (owner's request 2026-10-29): the same place the menu's Change … with AI
-    // works on — the selection, the note or the bar right-clicked, else the whole file — put in
-    // Copilot's chat input, unsent; from the editor, its selection, else the file.
+    // Ask AI in Chat (owner's request 2026-10-29): the note or the bar right-clicked on the score,
+    // else the whole file, put in Copilot's chat input, unsent; from the editor, its selection,
+    // else the file.
     context.subscriptions.push(
         vscode.commands.registerCommand('lilysharp.previewAskAiInChat', async (m?: { lysAiKind?: string; lysAiFrom?: number; lysAiTo?: number }) => {
             const shown = [...previewPanels.entries()].find(([, p]) => p.active);
@@ -1169,11 +1145,7 @@ export function activate(context: vscode.ExtensionContext) {
             await askAiInChat(editor.document, s.isEmpty ? undefined : editor.document.offsetAt(s.start),
                 s.isEmpty ? undefined : editor.document.offsetAt(s.end));
         }));
-    // The score's selection from its menu: the bar right-clicked selected (Shift+click or
-    // Shift+drag extends it), and the selection cleared.
     context.subscriptions.push(
-        vscode.commands.registerCommand('lilysharp.previewSelectBar', () => postToActivePreview('ctxSelectBar')),
-        vscode.commands.registerCommand('lilysharp.previewClearSelection', () => postToActivePreview('ctxClearSelection')),
         // Select Chord on a member right-clicked (owner's request 2026-10-27): the caret just past
         // the chord's ">" — where its octave marks and decorations go, and where the preview
         // lights it whole (chordAtCaret).
@@ -2216,13 +2188,11 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     updatePreviewContent(doc, panel, context);
                 }
             } else if (message.type === 'askAiInChat') {
-                // The header's ✨ and Ctrl+I (owner's requests 2026-10-29): Copilot's chat, the bars selected on
-                // the score as the pointer, else the file — put in its input, unsent.
+                // The header's ✨ and Ctrl+I (owner's requests 2026-10-29): Copilot's chat about the file,
+                // put in its input, unsent.
                 const doc = await previewDocument(uri);
                 if (doc) {
-                    const picked = Number.isInteger(message.startPos) && message.startPos >= 0;
-                    await askAiInChat(doc, picked ? message.startPos : undefined,
-                        picked ? noteSelectionEnd(doc.getText(), message.endPos ?? message.startPos) : undefined);
+                    await askAiInChat(doc);
                 }
             }
         },

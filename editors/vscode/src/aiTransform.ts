@@ -209,9 +209,7 @@ let pendingDecision: ((d: Decision) => void) | undefined;
 /** Registers the `lilysharp.aiTransform` command. */
 export function registerAiTransform(context: vscode.ExtensionContext, deps: AiTransformDeps): void {
     context.subscriptions.push(
-        // `selected` names what the preview handed over ("3 bars selected"), for the input box.
-        vscode.commands.registerCommand('lilysharp.aiTransform', (opts?: { whole?: boolean; selected?: string }) =>
-            runAiTransform(deps, opts?.whole === true, opts?.selected)),
+        vscode.commands.registerCommand('lilysharp.aiTransform', () => runAiTransform(deps)),
         // Composing is Copilot's chat's alone (owner's decision 2026-11-07: two composers, "Compose
         // with AI…" and "Compose with AI in Chat…", were hard to tell apart; the chat's, where the
         // model is picked and its thinking seen, stays).
@@ -1414,7 +1412,7 @@ async function runComposeInChat(deps: AiTransformDeps): Promise<void> {
 }
 
 /** The whole select→prompt→validate→render→apply transaction (§3/§4). */
-async function runAiTransform(deps: AiTransformDeps, wholeScore = false, selected?: string, asked?: string): Promise<void> {
+async function runAiTransform(deps: AiTransformDeps, asked?: string): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== 'lilysharp') {
         vscode.window.showErrorMessage('Lily#: open a .lys file and select what to transform.');
@@ -1431,15 +1429,11 @@ async function runAiTransform(deps: AiTransformDeps, wholeScore = false, selecte
     // A range is required — an empty selection uses the current line so Ctrl+I on a
     // single line "just works". On an EMPTY line with nothing selected, the whole score is the
     // range (owner's request 2026-10-24: "sometimes I want the AI to look at the whole score");
-    // it used to be refused there. The preview's "Ask AI…" off the staves asks for the
-    // whole score outright (wholeScore).
+    // it used to be refused there.
     let sel: vscode.Range = editor.selection;
     let whole = false;
-    let what = selected ?? 'The selected text';
-    if (wholeScore) {
-        whole = true;
-        sel = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
-    } else if (sel.isEmpty) {
+    let what = 'The selected text';
+    if (sel.isEmpty) {
         what = "The caret's line";
         sel = doc.lineAt(editor.selection.active.line).range;
         if (doc.getText(sel).trim().length === 0) {
@@ -1511,7 +1505,7 @@ async function runAiTransform(deps: AiTransformDeps, wholeScore = false, selecte
     } catch (err: any) {
         const failed = aiFailure('ask', String(err?.message ?? err), Date.now() - began);
         if (failed.retry && await vscode.window.showErrorMessage(failed.text, 'Try Again') === 'Try Again') {
-            await runAiTransform(deps, wholeScore, selected, instruction);
+            await runAiTransform(deps, instruction);
         } else if (!failed.retry) {
             vscode.window.showErrorMessage(failed.text);
         }

@@ -2438,10 +2438,14 @@ asked for; a free `A2`, `A3`, … offered), and every form plays the two where i
 (`form { A }` → `form { A A2 }`, `~A` → `~A ~A2`). What the new section would reset is written
 out at its head — the section's header `time` / `key`, a meter, key or clef changed earlier in a
 part's music, the running note value, the octave marks under relative octaves — and a run of bar
-repeats (`| % | %`) cut in its middle opens the new section with the repeated bar written out. It is
-refused, with the reason, for a section written by part, an inline repeat (`|:`) in it, words with
-no bar lines to cut by, a tie the new section would break, or a name already taken; and checked
-before it is applied, as the join is.
+repeats (`| % | %`) cut in its middle opens the new section with the repeated bar written out. A
+section written by part — `part melody { section A { … } }`, as a new score is written, and a chords
+or lyrics track's `section A { … }` — is cut the same way: every part's and track's `A` at the same
+bar, each second half written right after its first half in the same part (`section A { c'4 d e f |
+g2 g | }` then `section A2 { c''2 d | e f }`), together with a top-level `section A` beside them;
+a part whose `A` has nothing after that bar is refused, by name. It is refused, with the reason, for
+an inline repeat (`|:`) in the section, words with no bar lines to cut by, a tie the new section
+would break, or a name already taken; and checked before it is applied, as the join is.
 
 **Splitting the other parts to match.** When one part has cut a section into several
 (`part vn1 { section A { … 16 bars } section B { … 121 bars } }`) while the others still write

@@ -23,8 +23,8 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
   hand), redraws as you type, and follows whichever `.lys` is in front — the lock in its title
   bar keeps it on one file. Its pages stand apart as sheets of paper.
 - **Score and editor in step**: click a note or a bar to put the caret there; move the caret
-  and its note lights. `Shift+click` a bar or a note, `Shift+drag` across bars, or right-click
-  *Select This Bar* to select bars on the score (`Esc` clears).
+  and its note lights. Right-click a note or a bar and choose *Ask AI in Chat…* to hand it to
+  the chat as a hint; to hint several bars, select them in the editor.
 - **The header**: the score to show, Export (PDF, SVG, PNG, MIDI, MusicXML, LilyPond `.ly`,
   WAV through a SoundFont 2, VOCALOID `.vsqx`), ✨ Ask AI, Range, ▶ ⏹ and Repeat, the practice menu, the score's length, the pages.
   On a narrow pane the header's groups wrap onto the next row.
@@ -34,7 +34,8 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
 
 ### Playback and practice
 
-- **▶ plays the score**, or with bars selected, **those bars**, every part sounding there. The
+- **▶ plays the score** from the A flag (click a bar to move it), or with A-B on (`Shift+click` a
+  bar for B), **the bars A to B**, every part sounding there. The
   notes playing light as they sound. Hold `Alt+P` to hear the note under the caret; `Alt+M`
   plays its bar.
 - **The practice menu** (the metronome beside ⏹): the **tempo** on a slider, 50–150%; the **metronome**, a click on every beat, the bar's first louder; the **count-in**, one
@@ -47,14 +48,14 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
 Uses the language models VS Code offers — GitHub Copilot's, or another provider's.
 
 - **✨ Ask AI in Chat (`Ctrl+I`)**: the preview's ✨, Ctrl+I and the right-click menus open
-  Copilot's chat with the file, or the bars selected, in its input — say what to change and send. The chat reads the score as it
+  Copilot's chat with the file — or the note or bar right-clicked, or the editor's selection — in its input — say what to change and send. The chat reads the score as it
   stands, and its proposal opens beside the score to play and Accept or Reject.
 - **Compose with AI** (File > New File… → *Lily# Score (.lys)…* → *Compose with AI…*, or just ask
   in Copilot's chat): the chat composes a new piece into a new, unsaved score named after its
   title — never over the score that is open. Pick a strong model in the chat's model menu.
 - **Lily#: Rewrite with AI…** (the command palette): Lily#'s own, without the chat — say what to change ("add a bass
-  line", "make bar 5 a fill") and the AI rewrites the score. A selection — text in the editor, or bars, a bar or a note on the score
-  — is a hint of where to look; the whole score stays open to change. Every answer is compiled
+  line", "make bar 5 a fill") and the AI rewrites the score. The text selected in the editor is a
+  hint of where to look; the whole score stays open to change. Every answer is compiled
   and checked first, then shown **before** anything is written: the score as it is and as it
   would be, what changed in green, the AI's note on what it did, ▶ to hear it, *Ask Again…* to
   refine it, Accept or Reject.

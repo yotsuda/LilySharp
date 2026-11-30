@@ -987,43 +987,9 @@
         "title": "Arrange an Accompaniment…"
       },
       {
-        "command": "lilysharp.previewAiTransform",
-        "category": "Lily#",
-        "icon": "$(sparkle)",
-        "title": "Rewrite with AI, the Selection as a Hint…"
-      },
-      {
-        "command": "lilysharp.previewAiTransformNote",
-        "category": "Lily#",
-        "icon": "$(sparkle)",
-        "title": "Rewrite with AI, This Note as a Hint…"
-      },
-      {
-        "command": "lilysharp.previewAiTransformBar",
-        "category": "Lily#",
-        "icon": "$(sparkle)",
-        "title": "Rewrite with AI, This Bar as a Hint…"
-      },
-      {
-        "command": "lilysharp.previewAiTransformScore",
-        "category": "Lily#",
-        "icon": "$(sparkle)",
-        "title": "Rewrite with AI…"
-      },
-      {
-        "command": "lilysharp.previewSelectBar",
-        "category": "Lily#",
-        "title": "Select This Bar"
-      },
-      {
         "command": "lilysharp.previewSelectChord",
         "category": "Lily#",
         "title": "Select Chord"
-      },
-      {
-        "command": "lilysharp.previewClearSelection",
-        "category": "Lily#",
-        "title": "Clear Selection"
       },
       {
         "command": "lilysharp.previewResolveTodo",
@@ -1297,35 +1263,11 @@
           "command": "lilysharp.chooseMidiOutput"
         },
         {
-          "command": "lilysharp.previewAiTransform",
-          "when": "false"
-        },
-        {
-          "command": "lilysharp.previewAiTransformNote",
-          "when": "false"
-        },
-        {
-          "command": "lilysharp.previewAiTransformBar",
-          "when": "false"
-        },
-        {
           "command": "lilysharp.previewAskAiInChat",
           "when": "false"
         },
         {
-          "command": "lilysharp.previewAiTransformScore",
-          "when": "false"
-        },
-        {
-          "command": "lilysharp.previewSelectBar",
-          "when": "false"
-        },
-        {
           "command": "lilysharp.previewSelectChord",
-          "when": "false"
-        },
-        {
-          "command": "lilysharp.previewClearSelection",
           "when": "false"
         },
         {
@@ -1578,16 +1520,6 @@
           "command": "lilysharp.previewSelectChord",
           "when": "webviewId == 'lilysharpPreview' && lysOnChord",
           "group": "1_edit@2"
-        },
-        {
-          "command": "lilysharp.previewSelectBar",
-          "when": "webviewId == 'lilysharpPreview' && lysOnStaff",
-          "group": "1_edit@3"
-        },
-        {
-          "command": "lilysharp.previewClearSelection",
-          "when": "webviewId == 'lilysharpPreview' && lysHasSel",
-          "group": "1_edit@4"
         },
         {
           "command": "lilysharp.editBarsBesideScan",

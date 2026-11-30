@@ -57,9 +57,8 @@ describe('the preview\'s Range panel', () => {
     // and 2026-11-17: the A-B repeat retires the selected bars — the selection places A and B).
     it('plays the bars A to B, repeats while Repeat is on, and shows the length', () => {
         assert.match(html, /pendingSpan = abOn \? \{ ab: \[abFrom, abTo\] \} : null;/);
-        assert.doesNotMatch(html, /pendingSpan = aiRangeLo >= 0 \? selectedBarsSpan\(\) : null;/);
         assert.match(html, /window\.LysSynth\.playBarsWindow\(notes, span\.ab\[0\], span\.ab\[1\], true, bars\)/);
-        // ▶ keeps the selection lit: only a click on the sheet itself clears it.
+        // ▶ keeps the highlight: only a click on the sheet itself clears it.
         assert.match(html, /\} else if \(target && mainContent\.contains\(target\)\) \{\s*\/\/ Clicked empty space/);
         // Repeat is the header's button, after Stop (owner's decision 2026-11-19): the practice
         // panel's Loop group — the A-B button, its bar numbers, the eight kept ranges — is gone, A-B

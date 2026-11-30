@@ -224,11 +224,6 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* The bar the header's bar and time went to (showWhere), lit as the others and kept lit
            (owner's requests 2026-11-30: a fade went out and back on a bar lit already). */
         #svgContainer rect.bar-staff.shown { fill: rgba(0, 120, 215, 0.14); }
-        /* The bars a score selection covers (owner's request 2026-10-25: the bars lit, not the
-           notes — the editor's text is not selected, so lit notes would read as if it were). */
-        #svgContainer rect.bar-staff.selected {
-            fill: rgba(0, 120, 215, 0.22);
-        }
         /* As wide as the score: held to the pane, the zoomed score ran out of it and the pane's
            right padding (the dark margin) was not scrolled to (owner's report 2026-11-30). Wider
            than the pane, it starts at the left (safe center), its left part never out of reach. */
@@ -383,10 +378,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         :root.theme-dark .loading {
             color: #aaa;
         }
-        /* M3: floating "transform with AI" action, shown while a score note range
-           is selected. */
-        /* The header's AI door (owner's request 2026-10-25: always there; it names what it hands
-           the AI — the whole score, or the bars selected). */
+        /* The header's AI door (owner's request 2026-10-25: always there; it hands the AI the
+           whole score). */
         .toolbar button.ai {
             font-weight: 600;
             background: var(--vscode-button-background);
@@ -812,71 +805,17 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         const zoomInfo = document.getElementById('zoomInfo');
         const renderSelect = document.getElementById('renderSelect');
 
-        // --- M3: select a note range on the score to drive the AI transform. A plain
-        // click sets the anchor (and still jumps the editor); shift-click extends the
-        // selection from the anchor. The "Transform with AI" action then maps the
-        // selected source offsets to a text range in the editor (§6). ---
+        // The header's AI button is its emoji alone, "✨" (owner's request 2026-10-25), its tooltip
+        // "Ask AI in Chat (Ctrl+I)". It opens Copilot's chat about the file, as Ctrl+I does (owner's
+        // requests 2026-10-29). (The score's own selection, its hint, is gone — owner's decision
+        // 2026-11-30: the right-click Ask AI in Chat… hints the note or bar under the pointer, and
+        // the editor's selection several bars.)
         const aiTransformBtn = document.getElementById('aiTransformBtn');
-        let aiRangeLo = -1, aiRangeHi = -1;   // current score selection (source offsets)
-        function aiClearSelection() {
-            aiRangeLo = -1; aiRangeHi = -1;
-            lightSelectedBars();
-            askStoppedPosition();
-        }
-        function aiSetSelection(a, b) {
-            aiRangeLo = Math.min(a, b);
-            aiRangeHi = Math.max(a, b);
-            // The selection lights its BARS, not its notes (owner's request 2026-10-25): the
-            // editor's text is not selected, so lit notes would read as a selection there.
-            clearHighlights();
-            lastHighlightRanges = null;
-            lastHighlightPos = -1;
-            lightSelectedBars();
-            askStoppedPosition();   // the header's position: the selection's start while stopped
-        }
-        // Every bar whose written stretch (data-span) meets the selection [lo, hi] is lit; none
-        // when there is no selection. Re-run after a render replaces the boxes.
-        function lightSelectedBars() {
-            for (const r of svgContainer.querySelectorAll('rect.bar-staff.selected')) r.classList.remove('selected');
-            if (aiRangeLo >= 0) {
-                for (const r of svgContainer.querySelectorAll('rect.bar-staff[data-span]')) {
-                    const span = r.getAttribute('data-span').split(' ').map(Number);
-                    if (span.length === 2 && span[0] <= aiRangeHi && span[1] > aiRangeLo) r.classList.add('selected');
-                }
-            }
-            updateAiButton();
-        }
-        // What the selection is, for the head of the AI's input box (owner's request 2026-10-25:
-        // "N bars selected", as "Nothing is selected" heads it without one). Bars are counted by
-        // their box (rect.bar-box, one per bar of a system), so a bar of several staves counts once.
-        function selectedLabel() {
-            const boxes = Array.from(svgContainer.querySelectorAll('rect.bar-box'));
-            const bars = new Set();
-            for (const r of svgContainer.querySelectorAll('rect.bar-staff.selected')) {
-                const b = r.getBoundingClientRect();
-                const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
-                const box = boxes.find(x => {
-                    const c = x.getBoundingClientRect();
-                    return cx >= c.left && cx <= c.right && cy >= c.top && cy <= c.bottom;
-                });
-                bars.add(box ? box : r);
-            }
-            const n = bars.size;
-            return n === 0 ? 'The selection' : n === 1 ? '1 bar selected' : n + ' bars selected';
-        }
-        // The header's AI button is its emoji alone, "✨" (owner's request 2026-10-25); its tooltip
-        // names it in a few words, and with bars selected says they go with the request. It opens
-        // Copilot's chat, as Ctrl+I does (owner's requests 2026-10-29).
-        function updateAiButton() {
-            aiTransformBtn.title = aiRangeLo < 0
-                ? 'Ask AI in Chat (Ctrl+I)'
-                : 'Ask AI in Chat, about the selected bars (Ctrl+I)';
-        }
         function askInChat() {
             // Held sunk a moment, so a quick click is seen to land.
             aiTransformBtn.classList.add('pressed');
             setTimeout(() => aiTransformBtn.classList.remove('pressed'), 180);
-            vscode.postMessage({ type: 'askAiInChat', startPos: aiRangeLo, endPos: aiRangeHi });
+            vscode.postMessage({ type: 'askAiInChat' });
         }
         aiTransformBtn.addEventListener('click', askInChat);
 
@@ -1843,9 +1782,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
 
         // Drag the sheet to scroll it (owner request 2026-10-12). A press becomes a drag only
         // once the mouse has moved SLOP pixels, so a click on a note still jumps to the editor
-        // (or seeks, or extends the selection), and the click a drag ends with is swallowed
-        // here, in the capture phase, before the document's click handler sees it. Only the
-        // left button of a mouse with no modifier: shift-click selects, a touch or pen
+        // (or seeks), and the click a drag ends with is swallowed here, in the capture phase,
+        // before the document's click handler sees it. Only the left button of a mouse with
+        // no modifier: shift-click places the B flag, a touch or pen
         // scrolls natively, and a press on a scroll bar or a control is left alone.
         function installDragScroll(scroller, doc) {
             const SLOP = 4;
@@ -2401,7 +2340,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // shows, was too small to read and no CSS reaches it): the same words, in VS Code's
         // hover font and colours. A title — an attribute, or an SVG <title> child (the
         // tessitura chart's) — moves to data-tip when the pointer first comes over it, so the
-        // browser's never shows; one set again later (updateAiButton) moves again. A red microphone
+        // browser's never shows; one set again later moves again. A red microphone
         // says what went wrong at once, without the wait (owner's request 2026-11-09, session 1191).
         let refreshTip = () => {};
         (() => {
@@ -3124,8 +3063,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         let midiPlaying = false;    // the current playback is the server's, on the MIDI output
         let midiPlayPending = null; // a Play sent to the server, awaiting its start (generation, notes, offset)
         let playbackNotes = null;   // last received event list — enables click-to-seek
-        // A Play with bars selected plays them (owner's request 2026-10-25): the selection's
-        // source range, kept until the notes come. The header's loop plays the stretch (or the
+        // A Play with A-B on plays its bars: the A-B stretch, kept until the notes come. The
+        // header's loop plays the stretch (or the
         // whole score) round and round, its repeats ignored — loopList is what goes round.
         let pendingSpan = null;
         let loopOn = false;
@@ -7306,8 +7245,6 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             highlightNearestElement(lastHighlightPos, lastHighlightTokenStart);
                         }
                         lap('highlight');
-                        lightSelectedBars();
-                        lap('selection');
                         const settled = performance.now();
                         const chars = message.pages ? pagesChars(message.pages) : message.svg.length;
                         vscode.postMessage({ type: 'webviewPerf', text: 'update: ' + applied
@@ -7558,14 +7495,6 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     scale = 1;
                     updateZoom();
                     break;
-                case 'ctxSelectBar':
-                    // The bar the menu was opened on becomes the selection.
-                    if (ctxBarRange) aiSetSelection(ctxBarRange[0], ctxBarRange[1]);
-                    break;
-                case 'ctxClearSelection':
-                    aiClearSelection();
-                    clearHighlights();
-                    break;
                 case 'playbackData':
                     if (typeof message.seq === 'number' && message.seq !== playSeq) {
                         // A later request replaced it: not played — an audition's own answer aside.
@@ -7628,7 +7557,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         const a = pendingAudition; pendingAudition = null;
                         runAudition(a);
                     } else if ((pendingSpan || loopOn) && window.LysSynth && window.LysSynth.playSpan) {
-                        // The selected bars, where they first play — and, looping, the stretch
+                        // The A-B bars, where they first play — and, looping, the stretch
                         // (or the whole score) as written once, round and round.
                         rawNotes = message.notes; rawParts = message.parts || null; rawBeats = message.beats || null; rawBarEnd = message.barEnd || null; rawExtra = message.extra || null; rawSung = message.sung || null; rawPlayed = message.played || null;
                         if (pendingDawPlay) { pendingDawPlay = false; setPlayUi(false); dawPlayFromA(false); break; }   // (asked for to play in the DAW)
@@ -7877,11 +7806,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (m >= 0) setB(m, true);
                     return;
                 }
-                // Plain click: any prior score selection is dropped. The note's bar takes
-                // the A flag, where Play starts (the playing goes on from the note, seeking below).
+                // Plain click: the note's bar takes the A flag, where Play starts (the playing goes
+                // on from the note, seeking below).
                 { const b = barStaffAt(e.clientX, e.clientY); const m = b ? measureOfStaffBox(b) : -1; if (m >= 0) setA(m); }
-                aiRangeLo = -1; aiRangeHi = -1;
-                lightSelectedBars();
                 // During playback a click on a played note SEEKS there instead
                 // of jumping the editor (listening mode). Non-note grobs
                 // (barlines, marks) fall through to the normal click.
@@ -7907,7 +7834,6 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 const m = measureOfStaffBox(bar);
                 if (m >= 0) setA(m);
                 lastHighlightPos = -1;
-                aiClearSelection();
                 const box = bar.getBoundingClientRect();
                 const inBar = (copy) => {
                     const b = copy.getBoundingClientRect();
@@ -7925,10 +7851,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // Clicked empty space / a non-clickable grob: just drop the
                 // highlight. Don't move the editor cursor (no message sent), and
                 // forget the position so a re-render doesn't bring it back.
-                // Only on the sheet: a header button (▶ plays the selection — owner's report
-                // 2026-10-25) or a panel over the score keeps the selection.
+                // Only on the sheet: a header button or a panel over the score keeps it.
                 lastHighlightPos = -1;
-                aiClearSelection();
                 clearHighlights();
             }
         });
@@ -7939,7 +7863,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // data-vscode-context off the element chain in its own contextmenu
         // listener, so this one runs in the CAPTURE phase to get there first.
         let ctxNotePos = -1;
-        let ctxBarRange = null;   // the bar right-clicked, as its first and last note (ctxSelectBar)
+        let ctxBarRange = null;   // the bar right-clicked, as its first and last note (the AI's bar hint)
         let docHasScan = false;   // the file has an OMR side file (scanState, with each render)
         // The chords of the text, [its "<", its ">"] in order (chordSpans, with each render):
         // Select Chord on a member right-clicked puts the caret past the ">" (owner's request
@@ -8015,9 +7939,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 }
             }
             // What the menu's Change … with AI works on, and says it does (owner's requests
-            // 2026-10-24 and 2026-10-25: Ctrl+I's door on the score, everywhere on it): the score
-            // selection when there is one, else the note under the pointer, else the bar under
-            // it, else — off the staves — the whole score, as Ctrl+I on an empty line does.
+            // 2026-10-24 and 2026-10-25: Ctrl+I's door on the score, everywhere on it): the note
+            // under the pointer, else the bar under it, else — off the staves — the whole score,
+            // as Ctrl+I on an empty line does.
             ctxBarRange = null;
             // Where Split Section Here cuts (owner's decision 2026-11-17, the menus' reorganisation): the
             // bar line nearer the pointer — before the bar (its first note: data-start) or after it (the
@@ -8037,16 +7961,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (ctxBarRange) break;
                 }
             }
-            let ctxAiKind = 'score', ctxAiFrom = -1, ctxAiTo = -1, ctxAiSelected = '';
-            if (aiRangeLo >= 0) {
-                ctxAiKind = 'selection'; ctxAiFrom = aiRangeLo; ctxAiTo = aiRangeHi;
-                ctxAiSelected = selectedLabel();
-            } else if (ctxNotePos >= 0) {
+            let ctxAiKind = 'score', ctxAiFrom = -1, ctxAiTo = -1;
+            if (ctxNotePos >= 0) {
                 ctxAiKind = 'note'; ctxAiFrom = ctxAiTo = ctxNotePos;
-                ctxAiSelected = '1 note selected';
             } else if (ctxBarRange) {
                 ctxAiKind = 'bar'; ctxAiFrom = ctxBarRange[0]; ctxAiTo = ctxBarRange[1];
-                ctxAiSelected = '1 bar selected';
             }
             if (ctxBarAt < 0) ctxBarAt = ctxNotePos;
             const ctxChordEnd = ctxNotePos >= 0 ? chordEndAt(ctxNotePos) : -1;
@@ -8060,9 +7979,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 lysAiKind: ctxAiKind,
                 lysAiFrom: ctxAiFrom,
                 lysAiTo: ctxAiTo,
-                lysAiSelected: ctxAiSelected,
                 lysOnStaff: ctxBarRange !== null,
-                lysHasSel: aiRangeLo >= 0,
                 lysOnChord: ctxChordEnd >= 0,
                 lysChordEnd: ctxChordEnd,
                 lysBarTodo: ctxTodoStarts.length > 0,
@@ -8078,13 +7995,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             });
         }, true);
 
-        // M3 keyboard: Ctrl/Cmd+I asks the AI in Copilot's chat, as the header button does (owner's
-        // request 2026-10-29) — about the bars selected, else the file; Escape clears the selection.
+        // M3 keyboard: Ctrl/Cmd+I asks the AI in Copilot's chat about the file, as the header button
+        // does (owner's request 2026-10-29).
         window.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && (e.key === 'i' || e.key === 'I')) {
                 e.preventDefault(); askInChat();
-            } else if (e.key === 'Escape') {
-                if (aiRangeLo >= 0) { aiClearSelection(); clearHighlights(); }
             }
         });
 
