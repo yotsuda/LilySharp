@@ -75,7 +75,7 @@ public enum ClefStyle
     /// default).</summary>
     Default,
     /// <summary>An old engraving's: the G clef with a smaller lower curl, the F clef with its dots
-    /// close together, its change clef narrow like a dagger (Lily#'s own outlines).</summary>
+    /// close together, its change clef the same, smaller and as dark (Lily#'s own outlines).</summary>
     Old,
 }
 

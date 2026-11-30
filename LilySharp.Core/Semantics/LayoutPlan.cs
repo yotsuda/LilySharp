@@ -408,7 +408,7 @@ public static class HeadStyleKey
 /// <summary>
 /// <c>layout { clefStyle default | old }</c>: which G and F clefs the score draws. <c>default</c>
 /// is the modern pair; <c>old</c> a 19th-century engraver's — the G clef's lower curl smaller, the
-/// F clef's dots close together, the small change F clef narrow like a dagger (Calamo request #34,
+/// F clef's dots close together, the small change F clef the same, smaller and as dark (Calamo request #34,
 /// 2026-11-30; the 1879 Schirmer print of Bargiel's Op. 41 No. 1).
 /// </summary>
 /// <remarks>LILYSHARP-OWN: LilyPond has no such clefs (its <c>Clef.glyph</c> styles are other

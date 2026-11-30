@@ -376,11 +376,14 @@ internal sealed class SvgDrawingContext : IDrawingContext
 
     /// <summary>Lily#'s own glyph (<see cref="Core.Svg.OwnGlyphs"/>) as one filled
     /// <c>&lt;path&gt;</c> of class <c>music</c> where a font's glyph is a <c>&lt;text&gt;</c>, filled
-    /// non-zero (SVG's default).</summary>
+    /// non-zero (SVG's default). It carries its name, <c>data-glyph</c> — the feta-style name
+    /// <c>lysc boxes</c> gives it (<c>noteheads.s1old</c>) — as a <c>&lt;text&gt;</c> carries its
+    /// character: a reader of the picture (the OMR's ground truth, Calamo's note on request #34,
+    /// 2026-11-30) knows a path by it, where it has no code point to look up.</summary>
     private void OwnGlyphPath(Core.Svg.MusicGlyph glyph, double x, double y, double fontSize, Color? fill,
         bool pointerEventsNone)
     {
-        _sb.Append("  <path class=\"music\" d=\"");
+        _sb.Append("  <path class=\"music\" data-glyph=\"").Append(Core.Svg.MusicGlyphs.Of(glyph).FetaName).Append("\" d=\"");
         foreach (var contour in Core.Svg.OwnGlyphs.Contours(glyph, x, y, fontSize))
         {
             _sb.Append("M ");

@@ -72,8 +72,12 @@ internal static class OwnGlyphs
         // The change clef is the same pen drawing at the modern change clef's proportion of the
         // full one (clefs.G_change against clefs.G: 0.80 wide, 0.82 tall).
         [MusicGlyph.GClefChangeOld] = BuildGClefOld(0.80, 0.82),
-        [MusicGlyph.FClefOld] = BuildFClefOld(),
-        [MusicGlyph.FClefChangeOld] = BuildFClefChangeOld(),
+        [MusicGlyph.FClefOld] = BuildFClefOld(1),
+        // The change F clef is the full one made smaller with its pen's weight kept: the print's
+        // mid-bar F clef is as dark as the one at the line's start (Calamo's note on request #34,
+        // 2026-11-30 — a slimmer drawing read too light). The modern change clef is 0.80 of the
+        // full one each way (clefs.F_change against clefs.F).
+        [MusicGlyph.FClefChangeOld] = BuildFClefOld(0.80),
     };
 
     // ---- the old half head (layout { headStyle old }; Calamo request #34, 2026-11-30) ----
@@ -143,38 +147,22 @@ internal static class OwnGlyphs
     }
 
     /// <summary>The old F clef: the modern figure, its two dots closer together and nearer the
-    /// body.</summary>
-    private static (double X, double Y)[][] BuildFClefOld()
+    /// body. <paramref name="s"/> makes it smaller (the change clef) — the places, not the pen:
+    /// the stroke keeps its weight, the ball and the dots shrink half as much.</summary>
+    private static (double X, double Y)[][] BuildFClefOld(double s)
     {
         (double X, double Y, double W)[] spine =
         [
             (0.40, 0.28, 0.08), (0.72, 0.82, 0.10), (1.25, 0.98, 0.12), (1.74, 0.62, 0.19),
             (1.86, -0.12, 0.22), (1.62, -0.88, 0.16), (1.12, -1.52, 0.08), (0.36, -2.00, 0.02),
         ];
+        double r = (1 + s) / 2;
         return
         [
-            Stroke(spine),
-            Ellipse(0.38, 0.0, 0.33, 0.31, 0, reverse: false),
-            Ellipse(2.28, 0.33, 0.15, 0.15, 0, reverse: false),
-            Ellipse(2.28, -0.33, 0.15, 0.15, 0, reverse: false),
-        ];
-    }
-
-    /// <summary>The old change F clef — the print's small clef mid-bar: narrow and tall, like a
-    /// dagger, a slim hook with a thin tail, its two dots close together just right of it.</summary>
-    private static (double X, double Y)[][] BuildFClefChangeOld()
-    {
-        (double X, double Y, double W)[] spine =
-        [
-            (0.34, 0.22, 0.06), (0.60, 0.62, 0.08), (0.95, 0.72, 0.09), (1.22, 0.42, 0.13),
-            (1.25, -0.18, 0.15), (1.04, -0.84, 0.10), (0.66, -1.40, 0.05), (0.32, -1.68, 0.015),
-        ];
-        return
-        [
-            Stroke(spine),
-            Ellipse(0.32, 0.0, 0.25, 0.24, 0, reverse: false),
-            Ellipse(1.52, 0.21, 0.11, 0.11, 0, reverse: false),
-            Ellipse(1.52, -0.21, 0.11, 0.11, 0, reverse: false),
+            Stroke(spine.Select(k => (k.X * s, k.Y * s, k.W)).ToArray()),
+            Ellipse(0.38 * s, 0.0, 0.33 * r, 0.31 * r, 0, reverse: false),
+            Ellipse(2.28 * s, 0.33 * s, 0.15 * r, 0.15 * r, 0, reverse: false),
+            Ellipse(2.28 * s, -0.33 * s, 0.15 * r, 0.15 * r, 0, reverse: false),
         ];
     }
 

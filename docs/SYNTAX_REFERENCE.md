@@ -3232,7 +3232,7 @@ music font draws the same outline. `lysc --set headStyle=old` takes it too.
 
 **`clefStyle`** — which G and F clefs are drawn: `default` (the modern ones) or `old` (the same
 19th-century engraver's: the G clef's lower curl smaller, the F clef's two dots close together
-near its body, the small change F clef narrow and tall like a dagger). The line-start clefs, the
+near its body, the small change F clef the same clef made smaller, as dark). The line-start clefs, the
 change clefs and a cue's clef change; the C, percussion and tab clefs keep theirs, and an octave
 clef's 8 stays where it is. Each old clef stands in the modern clef's box, so nothing on the page
 moves. It is the whole score's; the MIDI and the MusicXML are unchanged. Lily#'s own shapes: the

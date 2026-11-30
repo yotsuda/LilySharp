@@ -2412,7 +2412,7 @@ layout {
   steeply tilted oval with a thin slit. Lily#'s own shape (LilyPond has none; the twin keeps its
   heads). The whole note keeps its head, nothing moves, and the MIDI and MusicXML are unchanged.
 - `clefStyle old` draws every G and F clef as the same engraver did: the G clef's lower curl
-  smaller, the F clef's dots close together, the small change F clef narrow like a dagger. The C,
+  smaller, the F clef's dots close together, the small change F clef the same clef made smaller, as dark. The C,
   percussion and tab clefs are unchanged; nothing moves; the twin keeps its clefs.
 - `chordDiagrams written` (the default) draws a diagram where a chord has a shape — written at
   it, or listed in the file's `chordShapes { }`; `all` makes EVERY chord name draw: its written

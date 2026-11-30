@@ -34,8 +34,8 @@ namespace LilySharp.Tests;
 /// <summary>
 /// <c>layout { clefStyle default | old }</c> and <c>lysc --set clefStyle=old</c> (Calamo request
 /// #34, 2026-11-30): which G and F clefs a score draws. <c>old</c> is a 19th-century engraver's —
-/// the G clef's lower curl smaller, the F clef's dots close together, the change F clef narrow like
-/// a dagger — Lily#'s own outlines (<see cref="OwnGlyphs"/>). Only the ink changes: each old clef
+/// the G clef's lower curl smaller, the F clef's dots close together, the change F clef the same made
+/// smaller, as dark — Lily#'s own outlines (<see cref="OwnGlyphs"/>). Only the ink changes: each old clef
 /// stands in the modern clef's box, so nothing on the page moves.
 /// </summary>
 /// <remarks>LILYSHARP-OWN: LilyPond has no such clefs; the twin writes nothing.</remarks>
@@ -186,6 +186,16 @@ public class ClefStyleTests
         int clefs = plain.Glyphs.Count(x => Pairs.Any(p => x.Glyph == Char(p.Modern)));
         Assert.Equal(clefs, OwnPaths(Svg(Book(Layout("old")))));
         Assert.Equal(0, OwnPaths(Svg(Book(""))));
+    }
+
+    /// <summary>Each old clef's path names its glyph, as <c>lysc boxes</c> does (Calamo's note on
+    /// request #34: the OMR's truth reads a path by it).</summary>
+    [Fact]
+    public void EachPath_NamesItsGlyph()
+    {
+        var names = Regex.Matches(Svg(Book(Layout("old"))), "<path class=\"music\" data-glyph=\"([^\"]+)\"")
+            .Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(["clefs.F.old", "clefs.F_change.old", "clefs.G.old", "clefs.G_change.old"], names);
     }
 
     /// <summary>Under a SMuFL font the old clefs are still Lily#'s outlines.</summary>

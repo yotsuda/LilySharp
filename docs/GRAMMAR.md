@@ -1376,7 +1376,7 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    clefStyle — which G AND F CLEFS the score draws (Calamo request 34, built 2026-11-30).
    'default' the modern clefs; 'old' a 19th-century engraver's, after the same print: the G
    clef's lower curl (the ball under the staff) smaller, the F clef's two dots close together
-   near its body, and the small change F clef narrow and tall like a dagger. LILYSHARP-OWN, as
+   near its body, and the small change F clef the same clef made smaller, as dark. LILYSHARP-OWN, as
    headStyle: Lily#'s own outlines, and the twin writes nothing. The line-start clefs, the
    change clefs and a cue's clef change; the C, percussion and tab clefs, and an octave clef's
    digit (placed as today), do not. Each old clef stands in the modern clef's box, advance and

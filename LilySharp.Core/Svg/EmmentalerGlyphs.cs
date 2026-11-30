@@ -59,7 +59,7 @@ internal static partial class EmmentalerGlyphs
     /// <summary>The old engraving's F clef.</summary>
     public const char FClefOld = '';
 
-    /// <summary>The old engraving's change F clef, narrow like a dagger.</summary>
+    /// <summary>The old engraving's change F clef: the old F clef made smaller, as dark.</summary>
     public const char FClefChangeOld = '';
 
     // ===== Emmentaler's character for a choice MusicGlyphs makes =====
