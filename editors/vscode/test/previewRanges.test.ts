@@ -138,7 +138,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /const playBtn = document\.getElementById\('playBtn'\);\s*playBtn\.disabled = false;/);
         assert.doesNotMatch(html, /getElementById\('playBtn'\)\.disabled = playing/);
         const play = html.slice(html.indexOf("getElementById('playBtn').addEventListener('click'"), html.indexOf("getElementById('stopBtn').addEventListener('click'"));
-        assert.match(play, /paused = null;\s*if \(playingNow\(\)\) stopPlayback\(\);/);
+        assert.match(play, /paused = null;\s*stoppedAt = null;[^\n]*\n\s*clearShownBar\(\);\s*if \(playingNow\(\)\) stopPlayback\(\);\s*showAFlag\(\);/);
         assert.match(play, /pendingStartBar = abOn \? -1 : Math\.max\(0, abFrom\);/);
         assert.match(play, /pendingSpan = abOn \? \{ ab: \[abFrom, abTo\] \} : null;/);
         assert.doesNotMatch(play, /caretStartPos\(\)/);
@@ -171,7 +171,16 @@ describe('the preview\'s Range panel', () => {
         const pause = html.slice(html.indexOf("getElementById('pauseBtn').addEventListener('click'"));
         assert.match(pause, /startPlayback\(p\.notes, p\.at, false, false, p\.countFix, p\.origin\);/);
         assert.match(pause, /notes: playingNotes, at: Math\.max\(0, playOffset \+ playClock\(\)\), origin: playOrigin,/);
-        assert.match(html, /function playingNow\(\) \{ return !document\.getElementById\('stopBtn'\)\.disabled && !paused; \}/);
+        assert.match(html, /function playingNow\(\) \{ return playUiOn && !paused; \}/);
+        // Stop stops THERE — the header keeps the bar and the time — and, stopped there, goes back to
+        // the A flag; Play goes back to it too (owner's decision 2026-11-30: Stop went back at once).
+        const stop = html.slice(html.indexOf("getElementById('stopBtn').addEventListener('click'"), html.indexOf("getElementById('rewindBtn')"));
+        assert.match(stop, /if \(!playUiOn && !paused && !\(recPlayer && recPlayer\.playing\)\) \{\s*if \(stoppedAt\) \{ stoppedAt = null; setPlayUi\(false\); askStoppedPosition\(\); showPosition\(\); showAFlag\(\); \}\s*return;\s*\}/);
+        assert.match(stop, /stoppedAt = \{ bar: typeof bar === 'number' \? bar : -1, seconds: [^}]*\};\s*setPlayUi\(false\);/);
+        assert.match(html, /stopBtn\.disabled = !playing && !paused && !stoppedAt;/);
+        assert.match(html, /if \(playingNow\(\) \|\| paused \|\| stoppedAt\) return;/);
+        assert.match(html, /: stoppedAt && stoppedAt\.bar >= 0 \? stoppedAt\.bar : Math\.max\(0, abFrom\);/);
+        assert.match(html, /if \(stoppedAt\) \{ stoppedAt = null; setPlayUi\(false\); \}\s*clearShownBar\(\);\s*showAb\(\);/);
         // A soloed line is heard though muted — its own mute, its group's All off (owner's decision
         // 2026-11-17: S is "listen to this").
         assert.match(html, /out\.muted = own\.muted\.filter\(n => !solo\.has\('part:' \+ n\)\)/);
@@ -223,7 +232,15 @@ describe('the preview\'s Range panel', () => {
         // …and over them the bar, "12 / 118" (owner's request 2026-11-19: the practice panel's
         // "118 bars placed" line took room there): the bar lit while it plays, else the A flag's.
         // The two "/" one over the other (owner's request 2026-11-19): each its own cell of a grid.
-        assert.match(html, /<span class="where"><span id="barNow" class="length"[^>]*hidden><\/span><span id="barSlash" class="length" hidden>\/<\/span><span id="barLast" class="length"[^>]*hidden><\/span><span id="posInfo"/);
+        // Clicked, it shows its place in the score (owner's decision 2026-11-30): a button to the keys.
+        assert.match(html, /<span class="where" role="button" tabindex="0" title="Show it in the score"><span id="barNow" class="length"[^>]*hidden><\/span><span id="barSlash" class="length" hidden>\/<\/span><span id="barLast" class="length"[^>]*hidden><\/span><span id="posInfo"/);
+        // …and the bar gone to lit a moment in pale blue, but while it plays (lit already).
+        assert.match(html, /function showWhere\(\) \{\s*if \(playingNow\(\) && !paused\) \{ follow\.resume\(\); return; \}\s*if \(paused && lastLitBar >= 0\) \{ showMeasure\(lastLitBar\); markShownBar\(lastLitBar\); return; \}\s*if \(stoppedAt && stoppedAt\.bar >= 0\) \{ showMeasure\(stoppedAt\.bar\); markShownBar\(stoppedAt\.bar\); return; \}\s*if \(abFlagEl\('A'\)\) showAFlag\(\);\s*else showMeasure\(Math\.max\(0, abFrom\)\);\s*markShownBar\(Math\.max\(0, abFrom\)\);/);
+        // (the bars' own pale blue, kept lit until the place changes — owner's requests 2026-11-30)
+        assert.match(html, /#svgContainer rect\.bar-staff\.shown \{ fill: rgba\(0, 120, 215, 0\.14\); \}/);
+        assert.doesNotMatch(html, /bar-shown/);
+        assert.match(html, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);/);
+        assert.match(html, /where\.addEventListener\('click', showWhere\);/);
         // (a fourth column: the practice tempo, over both lines — showTempoTag)
         assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto auto;/);
         assert.match(html, /\.toolbar \.where #barNow \{ grid-area: 1 \/ 1; justify-self: end; \}/);

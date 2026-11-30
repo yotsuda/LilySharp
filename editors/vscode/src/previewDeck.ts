@@ -369,6 +369,11 @@ export const DECK_CSS = `
             border: 1px solid #000; border-radius: 3px;
             box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
         }
+        /* (clicked, it shows its place in the score — owner's decision 2026-11-30: a pointer, and a
+           blue edge under it) */
+        #deck .where { cursor: pointer; }
+        #deck .where:hover { border-color: rgba(79, 182, 255, 0.6); }
+        #deck .where:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
         #deck .where .length {
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font-size: 11.5px; letter-spacing: 0.04em;
             color: ${LCD_TEXT}; text-shadow: 0 0 4px rgba(79, 216, 255, 0.55);

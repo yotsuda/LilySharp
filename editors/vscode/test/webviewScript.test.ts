@@ -738,6 +738,25 @@ describe('the preview keeps what sounds in view, every part together', () => {
         keep([note(firstOf2, 1160)], [note(firstOf2, 1190)]);
         assert.deepEqual(moves, [970]);
     });
+    // Owner's request 2026-11-30: a page gone to shows the pane's dark band over it, as the first does.
+    it('goes to a page with the band of the pane over it, and counts that page as the one shown', () => {
+        const pages = [{ top: 0, height: 100 }, { top: 102.5, height: 100 }, { top: 205, height: 100 }];
+        const at = (scale: number) => {
+            const context: Record<string, unknown> = { pages, pxPerSpace: 1, scale };
+            const pageScrollTop = pageFunction('pageScrollTop', context) as (i: number) => number;
+            return [0, 1, 2].map(pageScrollTop);
+        };
+        // The gap 2.5 spaces: 20px at 8px a space — all of it shown, as the first page's 20px of padding…
+        assert.deepEqual(at(8), [0, 820, 1640]);
+        // …10px at 4px a space: the gap only, the page before it out of sight.
+        assert.deepEqual(at(4), [0, 420, 830]);
+        for (const [scale, tops] of [[8, at(8)], [4, at(4)]] as const) {
+            tops.forEach((top, i) => {
+                const context: Record<string, unknown> = { pages, pxPerSpace: 1, scale, mainContent: { scrollTop: top } };
+                assert.equal((pageFunction('currentPageIndex', context) as () => number)(), i, `scale ${scale}, page ${i}`);
+            });
+        }
+    });
     it('leaves alone what is all in view', () => {
 
         const { keep, notes, scrolls } = follow();

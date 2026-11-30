@@ -110,6 +110,24 @@ describe('whether a Play\'s view follows the notes sounding', () => {
         assert.ok(!follow.follows(), 'in the view again, and still the user\'s to scroll');
     });
 
+    // Owner's decision 2026-11-30: the preview's bar and time, clicked while it plays, do what the button does.
+    it('follows again by resume(), as by the button', () => {
+        const { follow, button, fire, note } = page();
+        const resumed: unknown[][] = [];
+        follow.onResume = els => { resumed.push(els); };
+        follow.start();
+        follow.sounding([note]);
+        fire('s:wheel'); note.r = rect(40, 60); fire('s:scroll');
+        assert.ok(!follow.follows() && !button.hidden);
+        (follow as unknown as { resume(): void }).resume();
+        assert.ok(follow.follows());
+        assert.ok(button.hidden);
+        assert.deepEqual(resumed, [[note]]);
+        // Following already: brought to the notes all the same.
+        (follow as unknown as { resume(): void }).resume();
+        assert.deepEqual(resumed, [[note], [note]]);
+    });
+
     it('follows again by the button and with the next Play, not by itself', () => {
         const { follow, button, fire, note } = page();
         const resumed: unknown[][] = [];

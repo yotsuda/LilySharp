@@ -38,6 +38,7 @@
  *   sounding(els)  the elements sounding now (the button's arrow follows them)
  *   follows()      whether the page may move the view to them now
  *   auto(scroll)   runs a scroll of the page's own, which is not taken for the user's
+ *   resume()       back to the sounding notes, following again (what the button does)
  *   onResume       set by the page: called with the sounding elements when the button is pressed
  *
  * A scroll of the page's own is known by `auto`, and ends with the scroller's `scrollend` (or
@@ -112,12 +113,15 @@ export const FOLLOW_SCROLL_JS = `        function installFollowScroll(scroller, 
                     autoTimer = setTimeout(endAuto, 1500);
                     scroll();
                 },
+                // Back to the notes sounding and following them again: the button's press, also
+                // the preview's bar and time clicked (owner's decision 2026-11-30).
+                resume: function () {
+                    off = false;
+                    show();
+                    if (api.onResume) api.onResume(els);
+                },
             };
-            button.addEventListener('click', function () {
-                off = false;
-                show();
-                if (api.onResume) api.onResume(els);
-            });
+            button.addEventListener('click', function () { api.resume(); });
             return api;
         }
 `;

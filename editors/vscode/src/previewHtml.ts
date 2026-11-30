@@ -221,6 +221,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         #svgContainer rect.bar-staff.playing {
             fill: rgba(0, 120, 215, 0.14);
         }
+        /* The bar the header's bar and time went to (showWhere), lit as the others and kept lit
+           (owner's requests 2026-11-30: a fade went out and back on a bar lit already). */
+        #svgContainer rect.bar-staff.shown { fill: rgba(0, 120, 215, 0.14); }
         /* The bars a score selection covers (owner's request 2026-10-25: the bars lit, not the
            notes — the editor's text is not selected, so lit notes would read as if it were). */
         #svgContainer rect.bar-staff.selected {
@@ -714,12 +717,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         </span>
         <!-- Pause (docs/transport-mixer-design.md §1 3): where it plays, held; pressed again, on from there. -->
         <button id="pauseBtn" class="toggle icon" type="button" aria-pressed="false" title="Pause — pressed again, go on from there (Space)" aria-label="Pause" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.6" height="11" rx=".6"/><rect x="9.4" y="2.5" width="3.6" height="11" rx=".6"/></svg></button>
-        <button id="stopBtn" class="drawn" type="button" aria-label="Stop" title="Stop, back to the A flag" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx=".9"/></svg></button>
+        <button id="stopBtn" class="drawn" type="button" aria-label="Stop" title="Stop here (Play starts from the A flag)" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx=".9"/></svg></button>
         <!-- Repeat (owner's decision 2026-11-19: here, the practice panel's Loop group gone). -->
         <button id="loopBtn" class="toggle icon" type="button" aria-pressed="false" aria-label="Repeat" title="Repeat: play round and round — the bars A to B when A-B is on, else the whole score as it plays"><svg class="wide" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 7.2V6.4a2.2 2.2 0 0 1 2.2-2.2h11.6"/><path d="M14.4 2l2.2 2.2-2.2 2.2"/><path d="M17.2 8.8v.8a2.2 2.2 0 0 1-2.2 2.2H3.4"/><path d="M5.6 14l-2.2-2.2 2.2-2.2"/></svg></button>
         <button id="practiceBtn" class="toggle icon practice" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-label="Practice and mixer" title="Practice and mixer: tempo, the parts, the recording"><svg class="wide" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2.4" width="18" height="1.2" rx=".6"/><rect x="1" y="7.4" width="18" height="1.2" rx=".6"/><rect x="1" y="12.4" width="18" height="1.2" rx=".6"/><rect x="12" y="1.2" width="2.6" height="3.6" rx=".8"/><rect x="4" y="6.2" width="2.6" height="3.6" rx=".8"/><rect x="8.6" y="11.2" width="2.6" height="3.6" rx=".8"/></svg></button>
         <!-- The bar over the time (owner's request 2026-11-19): "Bar 12 / 118" over "0:21 / 4:38". -->
-        <span class="where"><span id="barNow" class="length" title="The bar playing — stopped, the A flag's bar, where Play starts" hidden></span><span id="barSlash" class="length" hidden>/</span><span id="barLast" class="length" title="The last bar printed" hidden></span><span id="posInfo" class="length" title="Where the playback stands, in the score's time" hidden></span><span id="posSlash" class="length" hidden>/</span><span id="lengthInfo" class="length" title="Length, as played"></span><span id="tempoTag" class="length tempo-tag" hidden></span></span>
+        <span class="where" role="button" tabindex="0" title="Show it in the score"><span id="barNow" class="length" title="The bar playing — stopped, the A flag's bar, where Play starts. Click: show it in the score" hidden></span><span id="barSlash" class="length" hidden>/</span><span id="barLast" class="length" title="The last bar printed" hidden></span><span id="posInfo" class="length" title="Where the playback stands, in the score's time. Click: show it in the score" hidden></span><span id="posSlash" class="length" hidden>/</span><span id="lengthInfo" class="length" title="Length, as played"></span><span id="tempoTag" class="length tempo-tag" hidden></span></span>
         </span>
         <span class="sep"></span>
         <span class="group">
@@ -945,8 +948,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             updatePageInfo();
         }
 
+        /** The page whose top edge is at the view's top or above it, with the band of the pane over
+         *  the page that pageScrollTop leaves (its top inside the first 20px, the pane's padding,
+         *  counts — a page the buttons went to is the page shown). */
         function currentPageIndex() {
-            const st = mainContent.scrollTop - 10;
+            const st = mainContent.scrollTop;
             let idx = 0;
             for (let i = 0; i < pages.length; i++) {
                 if (pages[i].top * pxPerSpace * scale <= st + 1) idx = i;
@@ -972,10 +978,17 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
         }
 
-        /** Where the view stands with page i at its top (the page buttons, a page turned while it plays). */
+        /** Where the view stands with page i at its top (the page buttons, a page turned while it
+         *  plays): the pane's dark band over it as over the first page — the first page's 20px of
+         *  padding, another page's gap above it up to that (owner's request 2026-11-30: only the
+         *  first page showed a margin above it; the gap is less than 20px when zoomed out, and the
+         *  page before it does not show). */
         function pageScrollTop(i) {
             i = Math.max(0, Math.min(pages.length - 1, i));
-            return i === 0 ? 0 : pages[i].top * pxPerSpace * scale + 20;
+            if (i === 0) return 0;
+            const k = pxPerSpace * scale;
+            const gap = Math.max(0, (pages[i].top - (pages[i - 1].top + pages[i - 1].height)) * k);
+            return pages[i].top * k + 20 - Math.min(20, gap);
         }
         function gotoPage(i) {
             mainContent.scrollTop = pageScrollTop(i);
@@ -1990,6 +2003,23 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 const mx = (k.left + k.right) / 2, my = (k.top + k.bottom) / 2;
                 if (mx >= column.left && mx <= column.right && my >= column.top - 1 && my <= column.bottom + 1) r.classList.add('playing');
             }
+        }
+        /** Printed bar m (a measure index) lit on every staff of its column, in the bars' own pale
+         *  blue, and kept lit — where the header's bar and time took the view — until the place
+         *  changes: Play, Stop, the A flag moved, another bar shown (owner's requests 2026-11-30). */
+        function markShownBar(m) {
+            clearShownBar();
+            const box = svgContainer.querySelector('rect.bar-box[data-m="' + m + '"]');
+            if (!box) return;
+            const column = box.getBoundingClientRect();
+            for (const r of svgContainer.querySelectorAll('rect.bar-staff:not([data-row])')) {
+                const k = r.getBoundingClientRect();
+                const mx = (k.left + k.right) / 2, my = (k.top + k.bottom) / 2;
+                if (mx >= column.left && mx <= column.right && my >= column.top - 1 && my <= column.bottom + 1) r.classList.add('shown');
+            }
+        }
+        function clearShownBar() {
+            for (const r of svgContainer.querySelectorAll('rect.bar-staff.shown')) r.classList.remove('shown');
         }
         let hoveredBar = null;
         function hoverBar(r) {
@@ -3272,7 +3302,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var paused = null;
         var playOrigin = undefined;     // the origin startPlayback was last given (a stretch's start, or 0)
         /** Whether something sounds now (not paused, not stopped). */
-        function playingNow() { return !document.getElementById('stopBtn').disabled && !paused; }
+        // Whether a Play is on (setPlayUi): playing or paused. (It was read off Stop's state until Stop
+        // stayed pressable after a stop mid-piece: stoppedAt.)
+        var playUiOn = false;
+        function playingNow() { return playUiOn && !paused; }
         var playStateSaid = false;
         // The text as it is now cannot be played (the last playback answer was an error: a note
         // half typed) — what sounds is the last version that could be read. While it plays, Play's
@@ -3300,11 +3333,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             // Play stays pressable while playing: pressed then, it plays again from the A flag. It is
             // lit while it plays (owner's choice 2026-11-17), Pause while paused.
+            playUiOn = !!playing;
             const playBtn = document.getElementById('playBtn');
             playBtn.disabled = false;
             playBtn.classList.toggle('playing', !!playing && !paused);
             paintPlayStale(!!playing && !paused);
-            document.getElementById('stopBtn').disabled = !playing && !paused;
+            // Stop: playing or paused, it stops there; stopped there, it goes back to the A flag
+            // (owner's decision 2026-11-30, as a DAW's Stop pressed again) — at the flag, nothing to do.
+            const stopBtn = document.getElementById('stopBtn');
+            stopBtn.disabled = !playing && !paused && !stoppedAt;
+            stopBtn.title = playing || paused ? 'Stop here (Play starts from the A flag)' : 'Back to the A flag';
             const pauseBtn = document.getElementById('pauseBtn');
             pauseBtn.disabled = !playing && !paused;
             pauseBtn.setAttribute('aria-pressed', String(!!paused));
@@ -3344,7 +3382,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         function showPosition() {
             const el = document.getElementById('posInfo');
-            const s = playingNow() ? playbackScoreSeconds() : paused && typeof paused.seconds === 'number' ? paused.seconds : stoppedSeconds;
+            const s = playingNow() ? playbackScoreSeconds() : paused && typeof paused.seconds === 'number' ? paused.seconds
+                : stoppedAt ? stoppedAt.seconds : stoppedSeconds;
             el.hidden = typeof s !== 'number' || !isFinite(s);
             el.textContent = el.hidden ? '' : clockText(s);
             document.getElementById('posSlash').hidden = el.hidden;
@@ -3360,7 +3399,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             let last = -1;
             for (const b of bars) if (b) last = b.m;
             const m = playingNow() ? (litBar >= 0 ? litBar : Math.max(0, abFrom))
-                : paused && lastLitBar >= 0 ? lastLitBar : Math.max(0, abFrom);
+                : paused && lastLitBar >= 0 ? lastLitBar
+                : stoppedAt && stoppedAt.bar >= 0 ? stoppedAt.bar : Math.max(0, abFrom);
             for (const e of [now, document.getElementById('barSlash'), end]) e.hidden = last < 0;
             if (last < 0) { now.textContent = end.textContent = ''; return; }
             const num = i => bars[i] && Number.isInteger(bars[i].bar) ? bars[i].bar : i + 1;
@@ -3388,8 +3428,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // (the score's seconds as the length counts them), else asked of the extension
         // (requestPositionTime → positionTime; a newer question makes an older answer stale, seq).
         var stoppedSeconds = null, positionSeq = 0;
+        // Where a Stop left the playback — { bar, seconds } — until Play, Stop again, or the A flag
+        // moved (owner's decision 2026-11-30: a Stop went back to the A flag at once; now Play does,
+        // or Stop pressed again). The header shows it meanwhile; null, the A flag's place.
+        var stoppedAt = null;
         function askStoppedPosition() {
-            if (playingNow() || paused) return;
+            if (playingNow() || paused || stoppedAt) return;
             const m = Math.max(0, abFrom);
             if (rawNotes) { stoppedSeconds = barStartIn(rawNotes, rawBeats, m); showPosition(); return; }
             let position = -1;
@@ -4346,7 +4390,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
 
         document.getElementById('playBtn').addEventListener('click', () => {
-            if (dawPlayerName) { paused = null; showAFlag(); dawPlayFromA(); return; }   // (the DAW plays it: dawPlayFromA)
+            if (dawPlayerName) { paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); return; }   // (the DAW plays it: dawPlayFromA)
             // The recording on but not loaded: the score plays alone this time (and says why).
             if (recOn && recording && !recording.ready) {
                 flashInfo(recording.error || 'The recording is not loaded yet: the score alone', 4000);
@@ -4356,6 +4400,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // the score from A's bar on. The editor's caret has no say (it was the start point from
             // 2026-11-16: "why does it play from here?").
             paused = null;
+            stoppedAt = null;   // (where a Stop left it: Play goes back to the flag — owner's decision 2026-11-30)
+            clearShownBar();
             if (playingNow()) stopPlayback();
             showAFlag();
             setPlayUi(true); // immediate feedback while the request runs
@@ -4365,12 +4411,25 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             requestPlay();
         });
         document.getElementById('stopBtn').addEventListener('click', () => {
+            clearShownBar();
+            // Stopped where a Stop left it: back to the A flag — the header's place and the view
+            // (owner's decision 2026-11-30, as a DAW's Stop pressed again).
+            if (!playUiOn && !paused && !(recPlayer && recPlayer.playing)) {
+                if (stoppedAt) { stoppedAt = null; setPlayUi(false); askStoppedPosition(); showPosition(); showAFlag(); }
+                return;
+            }
+            // Playing or paused: it stops THERE — the header keeps the bar and the time, the view stays
+            // (owner's decision 2026-11-30: it went back to the A flag at once). Play starts from A.
+            const bar = paused ? lastLitBar : litBar >= 0 ? litBar : lastLitBar;
+            const seconds = paused ? paused.seconds : playClock ? playbackScoreSeconds() : null;
             if (dawPlayerName) { vscode.postMessage({ type: 'dawStop' }); dawHeldHere(); }   // (the DAW that plays it stops too, its lit notes at once)
             pendingLiveRefresh = false;     // (the edit's notes asked for while it played: off with it)
             loopList = null;
             paused = null;
             stopPlayback();
-            if (recPlayer && recPlayer.playing) { recPlayer.stop(); setPlayUi(false); }
+            if (recPlayer && recPlayer.playing) { recPlayer.stop(); }
+            stoppedAt = { bar: typeof bar === 'number' ? bar : -1, seconds: typeof seconds === 'number' && isFinite(seconds) ? seconds : null };
+            setPlayUi(false);
         });
         // Rewind (owner's request 2026-11-17): the A flag to the top — with A-B on, B stays. Playing, it
         // plays from there (Play's rule: from A); paused, it stops there.
@@ -4636,6 +4695,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (abOn && m > abTo) abTo = m;
             abFrom = m;
             if (!abOn && abTo < m) abTo = -1;
+            // (the flag moved: where Play starts is the place now, not where a Stop left it)
+            if (stoppedAt) { stoppedAt = null; setPlayUi(false); }
+            clearShownBar();
             showAb();
             showPractice();
             if (replay) replayIfPlaying();
@@ -4703,6 +4765,34 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const dy = b.top < m.top + margin || b.bottom > m.bottom - margin ? b.top - (m.top + margin) : 0;
             const dx = b.left < m.left + margin || b.left > m.right - margin ? b.left - (m.left + margin) : 0;
             if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) follow.auto(() => mainContent.scrollBy({ left: dx, top: dy }));
+        }
+        /** The view to printed bar m (a measure index), as showAFlag brings the flag: moved only when
+         *  the bar is not well in sight. */
+        function showMeasure(m) {
+            const r = svgContainer.querySelector('rect.bar-box[data-m="' + m + '"]');
+            if (!r) return;
+            const b = r.getBoundingClientRect(), v = mainContent.getBoundingClientRect(), margin = 30;
+            const dy = b.top < v.top + margin || b.bottom > v.bottom - margin ? b.top - (v.top + margin) : 0;
+            const dx = b.left < v.left + margin || b.right > v.right - margin ? b.left - (v.left + margin) : 0;
+            if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) follow.auto(() => mainContent.scrollBy({ left: dx, top: dy, behavior: 'smooth' }));
+        }
+        // The header's bar and time clicked (owner's decision 2026-11-30): the view to the place they
+        // say — playing, the notes sounding, followed again (the Follow button's own press); paused,
+        // the bar it stopped in; stopped, the A flag, where Play starts. The flag stays where it is.
+        // The bar gone to is lit a moment in pale blue (markShownBar; owner's request 2026-11-30) —
+        // not while it plays: the bar playing is lit already.
+        function showWhere() {
+            if (playingNow() && !paused) { follow.resume(); return; }
+            if (paused && lastLitBar >= 0) { showMeasure(lastLitBar); markShownBar(lastLitBar); return; }
+            if (stoppedAt && stoppedAt.bar >= 0) { showMeasure(stoppedAt.bar); markShownBar(stoppedAt.bar); return; }
+            if (abFlagEl('A')) showAFlag();
+            else showMeasure(Math.max(0, abFrom));
+            markShownBar(Math.max(0, abFrom));
+        }
+        {
+            const where = document.querySelector('#deck .where');
+            where.addEventListener('click', showWhere);
+            where.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showWhere(); } });
         }
 
         // Dragging: the flag stays on a bar line and moves to another once the pointer is nearer to

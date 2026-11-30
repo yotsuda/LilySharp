@@ -53,8 +53,8 @@ describe('the notes the DAW\'s place lights', () => {
     });
     it('ask the DAW that plays the file to play from the A flag\'s bar, and to stop, sounding nothing here', () => {
         // (owner's request 2026-11-29: the preview's Play plays the DAW)
-        assert.match(page, /document\.getElementById\('playBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) \{ paused = null; showAFlag\(\); dawPlayFromA\(\); return; \}/);
-        assert.match(page, /document\.getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) \{ vscode\.postMessage\(\{ type: 'dawStop' \}\); dawHeldHere\(\); \}/);
+        assert.match(page, /document\.getElementById\('playBtn'\)\.addEventListener\('click', \(\) => \{\s*if \(dawPlayerName\) \{ paused = null; stoppedAt = null; clearShownBar\(\); showAFlag\(\); dawPlayFromA\(\); return; \}/);
+        assert.match(page, /const seconds = paused \? paused\.seconds : playClock \? playbackScoreSeconds\(\) : null;\s*if \(dawPlayerName\) \{ vscode\.postMessage\(\{ type: 'dawStop' \}\); dawHeldHere\(\); \}/);
         // (paused or stopped from here: the follow ends at once, the DAW's words still playing let go a moment)
         assert.match(page, /function dawHeldHere\(\) \{ dawHoldUntil = performance\.now\(\) \+ DAW_HOLD_MS; dawFollowEnd\(\); \}/);
         assert.match(page, /if \(performance\.now\(\) < dawHoldUntil\) return;/);
