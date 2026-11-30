@@ -21,8 +21,8 @@ using LilySharp.Core.Syntax.InternalSyntax;
 namespace LilySharp.Core.Syntax;
 
 /// <summary>
-/// Repeat expression: <c>repeat unfold 2 { ... }</c> (<c>percent</c>, <c>tremolo</c>) — an
-/// abbreviation for notes. A repeat that changes the playing order is written in the form
+/// Repeat expression: <c>repeat tremolo 8 { ... }</c> — an abbreviation for notes (any other
+/// word after <c>repeat</c> is refused by the parser as an unknown repeat type). A repeat that changes the playing order is written in the form
 /// (<c>|: A [1. B] :| [2. C]</c>); LilyPond's <c>\repeat volta</c> is refused where it is
 /// written (<see cref="DiagnosticCodes.LilyPondRepeatVolta"/>) and its <c>\alternative</c>
 /// is an ordinary word.
@@ -36,7 +36,7 @@ public sealed class RepeatExpressionSyntax : SyntaxNode
 
     /// <summary>The <c>repeat</c> keyword token.</summary>
     public SyntaxTokenNode RepeatKeyword => (SyntaxTokenNode)GetChild(0)!;
-    /// <summary>The repeat-kind token (<c>unfold</c>, <c>percent</c>, <c>tremolo</c>).</summary>
+    /// <summary>The repeat-kind token (<c>tremolo</c>, or the unknown word written).</summary>
     public SyntaxTokenNode RepeatType => (SyntaxTokenNode)GetChild(1)!;
     /// <summary>The repeat-count token.</summary>
     public SyntaxTokenNode Count => (SyntaxTokenNode)GetChild(2)!;

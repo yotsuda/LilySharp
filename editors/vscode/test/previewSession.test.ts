@@ -175,7 +175,7 @@ describe('a preview panel\'s session', () => {
         assert.equal(session.refreshDelay(100), 86);
         for (const ms of [300, 310, 320]) { session.tookRoundTrip(ms); }
         assert.equal(session.refreshDelay(100), 100);
-        // The setting is the ceiling, whatever it is.
+        // The ceiling holds, whatever it is.
         assert.equal(session.refreshDelay(60), 60);
         assert.equal(session.refreshDelay(0), 0);
     });
@@ -199,7 +199,7 @@ describe('a preview panel\'s session', () => {
 
     it('is fed by the host: a shown delta\'s round trip, the page\'s own account of an incremental update', () => {
         const extension = extensionSource();
-        assert.match(extension, /const delay = sessionOf\(panel\)\.refreshDelay\(ceiling\);/);
+        assert.match(extension, /const delay = sessionOf\(panel\)\.refreshDelay\(REFRESH_DELAY_CEILING\);/);
         assert.match(extension, /if \(pages\.BaseVersion != null\) \{\s*session\.tookRoundTrip\(Date\.now\(\) - requestedAt\);/);
         assert.match(extension, /if \(typeof message\.took === 'number' && message\.whole === false\) \{\s*sessionOf\(panel\)\.pageTook\(message\.took\);/);
         assert.match(extension, /took: settled - applyStart, whole: applied\.indexOf\('whole document'\) === 0 \}\);/);

@@ -27,17 +27,14 @@ namespace LilySharp.Tests;
 /// Guards the class of bug that <c>SyntaxNode.CreateRed</c> can silently hit: a
 /// green kind that has a dedicated <c>*Syntax</c> red class but no matching
 /// <c>case</c> in the switch falls through to <see cref="GenericSyntaxNode"/>,
-/// degrading navigation/rename with no error. (The original defect: MIDI part
-/// render — <c>partName instrument:N</c> — was unreachable this way.)
+/// degrading navigation/rename with no error. (The original defect: the MIDI part
+/// render was unreachable this way.)
 /// </summary>
 [Trait("Category", "Unit")]
 public class CreateRedExhaustivenessTests
 {
-    // Direct regression for the original defect: a bare `partName` render item (the
-    // `partName instrument:N` of the colon era, whose options left the language on
-    // 2026-09-12) must materialize as MidiPartRenderSyntax, not GenericSyntaxNode.
-    // ⚠️ Written bare: since 2026-10-03 `instrument` is a legal part name, so the old
-    // spelling would parse as TWO bare rows (`melody` and `instrument`) plus strays.
+    // Direct regression for the original defect: a bare `partName` render item must
+    // materialize as MidiPartRenderSyntax, not GenericSyntaxNode.
     [Fact]
     public void MidiPartRender_CreatesDedicatedRedNode()
     {

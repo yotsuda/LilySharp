@@ -36,8 +36,7 @@ namespace LilySharp.Core.Semantics;
 /// <c>layout</c> key, because the capo changes what an item SOUNDS and a sound must not change
 /// with the edition; not a part property, because the shape table's shapes are pressed shapes
 /// (the capo must live at the table's level) and the commonest capo chart is a chords row, which
-/// belongs to no part. A per-part capo may be added LATER as an override of the file's. Until
-/// 2026-10-31 the capo was the layout's <c>chordDiagrams … capo N</c> (built 2026-09-29).
+/// belongs to no part. A per-part capo may be added LATER as an override of the file's.
 /// </para>
 /// <para>
 /// The value reaches every reader through <see cref="ChordSpelling.Capo"/> on the resolved

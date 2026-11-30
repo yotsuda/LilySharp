@@ -172,8 +172,7 @@ public sealed class CantoriaProgram : SingingEngine
     /// <summary>
     /// <c>cantoria plan asked.json --json</c>: exit code 0 (each voice asked has a singer) and 3
     /// (one has none) both print the plan. Where its engines are is its own configuration, as
-    /// for <c>sing</c> — nothing more is passed. Exit code 2 is its usage: a program from
-    /// before <c>plan</c> (2026-11-13) answers so, and the sentence says it.
+    /// for <c>sing</c> — nothing more is passed. Any other answer is a failure, said in its last line.
     /// </summary>
     public override (string? Json, string? Problem) Plan(string askedJson)
     {
@@ -187,8 +186,6 @@ public sealed class CantoriaProgram : SingingEngine
             var (exit, output, err) = Run(["plan", asked, "--json"]);
             if (exit is 0 or 3 && output.TrimStart().StartsWith('{'))
                 return (output, null);
-            if (exit == 2)
-                return (null, $"{name} did not say who would sing: it does not know `plan` (a cantoria from 2026-11-13 on does)");
             return (null, $"{name} did not say who would sing: {LastLine(err) ?? $"it exited with code {exit}"}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)

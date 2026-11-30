@@ -415,9 +415,9 @@ public static class AnnotationValues
     /// </summary>
     /// <remarks>
     /// One word per direction, LilyPond's own (<c>Beam.grow-direction = #RIGHT</c> /
-    /// <c>#LEFT</c>). The tempo words <c>accel</c> / <c>rit</c> were read as synonyms until
-    /// 2026-09-15 and are retired (owner decision, before 0.7.0 shipped): two spellings of one
-    /// instruction, and the same words name the <c>@accel</c> / <c>@rit</c> text spanners.
+    /// <c>#LEFT</c>). No tempo words (owner decision 2026-09-15): <c>accel</c> / <c>rit</c>
+    /// would be two spellings of one instruction, and they name the <c>@accel</c> /
+    /// <c>@rit</c> text spanners.
     /// </remarks>
     /// <remarks>
     /// The LilyPond addresses for the grow-direction property — where it is declared and
@@ -556,12 +556,12 @@ public static class AnnotationValues
     /// fixtures), so the nets here are the only guard this family has ever had.
     /// </para>
     /// <para>
-    /// The annotation was spelled <c>@frame(…)</c> — MusicXML's element name — until
-    /// 2026-09-27 (owner's decision: players call it a chord diagram, and the
-    /// <c>fonts { diagram … }</c> role is spelled the same). <c>@frame</c> is now unknown.
+    /// Named <c>@diagram</c>, not after MusicXML's <c>&lt;frame&gt;</c> (owner's decision
+    /// 2026-09-27: players call it a chord diagram, and the <c>fonts { diagram … }</c> role
+    /// is spelled the same).
     /// </para>
     /// <para>
-    /// ★ Since 2026-09-28 (owner's decision) the shape may hold '-' — a '-' on each side of
+    /// ★ The shape may hold '-' (owner's decision 2026-09-28) — a '-' on each side of
     /// each two-digit fret, <c>@diagram(xx-10-12-13-11)</c>, or between every item,
     /// <c>@diagram(x-x-10-12-13-11)</c> — the only way to write frets 10–15
     /// (<see cref="Music.ChordShapes.TryRead"/>, the one reader of a written shape). What this
@@ -617,11 +617,9 @@ public static class AnnotationValues
     /// §9.3 counted, now gone.
     /// </para>
     /// <para>
-    /// ⚠️ THE FIRST WORD ONLY, since 2026-09-27 (owner's decision; a BREAKING change). The
-    /// runs used to be concatenated, so <c>@chord(C 7)</c> named C7; the words after the
-    /// symbol are its chord diagram's shapes (<see cref="ChordAnnotation"/>), and
-    /// <c>@chord(C 7)</c> is C with a one-character shape. (Measured before the change: across the repo's
-    /// <c>.lys</c> and the Lab corpora no <c>@chord(…)</c> argument was written with a space.)
+    /// ⚠️ THE FIRST WORD ONLY (owner's decision 2026-09-27): the words after the
+    /// symbol are its chord diagram's shapes (<see cref="ChordAnnotation"/>), so
+    /// <c>@chord(C 7)</c> is C with a one-character shape, not C7.
     /// A written-out diagram alone — <c>@chord(x32010)</c> — names its chord from the
     /// diagram's notes, which needs the part's tuning, so this answers null for it and the
     /// page asks <see cref="ChordAnnotation.NameFromFrets"/>.
@@ -697,15 +695,11 @@ public static class AnnotationValues
     /// </para>
     /// <para>
     /// The name gate is case-sensitive, like every annotation name's (owner's decision
-    /// 2026-09-27; it was case-insensitive until then): <c>@FiguredBass(6)</c> is an
+    /// 2026-09-27): <c>@FiguredBass(6)</c> is an
     /// unknown annotation whose diagnostic names <c>@figuredBass</c>. Its second
     /// condition — that something followed the name — is the emptiness check inside the
     /// parser, so a bare <c>@figuredBass</c> and an empty <c>@figuredBass()</c> name no
     /// figures.
-    /// </para>
-    /// <para>
-    /// The annotation was spelled <c>@fig(…)</c> until 2026-09-27 (owner's decision: the
-    /// abbreviation told a reader nothing). <c>@fig</c> is now an unknown annotation.
     /// </para>
     /// </remarks>
     public static System.Collections.Immutable.ImmutableArray<Svg.Model.FiguredBassFigure>?

@@ -52,18 +52,13 @@ public class CompletionInsertsValidSyntaxTests(ITestOutputHelper output)
     /// <summary>The diagnostics that mean "this spelling used to exist". An editor that can
     /// provoke one of these is offering yesterday's language.</summary>
     /// <remarks>
-    /// ⚠️ <c>LegacyDeclarationForm</c> (LYS0007) belongs to this family by NAME and not by
-    /// behaviour, and including it made the net report four false positives on its first
+    /// ⚠️ <c>AssignmentDeclaration</c> (LYS0007) does not belong to this family, and
+    /// including it made the net report four false positives on its first
     /// run: it fires on any bare <c>X = …</c>, which is what the override list legitimately
     /// inserts as a FRAGMENT (<c>NoteHead.color = </c> is only meaningful after the
     /// <c>override</c> keyword that offered it). A code that fires on incompleteness cannot
     /// tell a stale spelling from a fragment, so it is not in this set. The ones that are
     /// name a specific removed spelling and nothing else.
-    /// <para>
-    /// ⚠️ <c>FontOneLinerRemoved</c> (LYS8007) was in this set for one day and is now
-    /// retired: <c>font</c> stopped being a keyword when the block was renamed to
-    /// <c>fonts</c>, so nothing can raise it. The set shrank; the check did not.
-    /// </para>
     /// </remarks>
     private static readonly string[] RemovedSpellingCodes =
     [

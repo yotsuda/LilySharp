@@ -714,18 +714,15 @@ internal sealed class Lexer
     {
         return text switch
         {
-            // New structure keywords
+            // Structure keywords
             "section" => SyntaxKind.SectionKeyword,
-            "form" => SyntaxKind.FormKeyword,   // piece-level form (play/render order); node kind stays "Structure" internally
+            "form" => SyntaxKind.FormKeyword,   // piece-level form (play/render order)
             "using" => SyntaxKind.UsingKeyword,
             "tab" => SyntaxKind.TabKeyword,
             "ossia" => SyntaxKind.OssiaKeyword,
 
             // Part options
             "transpose" => SyntaxKind.TransposeKeyword,
-            // `shift +1` — retired 2026-11-16 into the top-level `transpose N`
-            // (Semantics.FileTranspose); still a keyword, so the parser can refuse it with its fix.
-            "shift" => SyntaxKind.ShiftKeyword,
             "octave" => SyntaxKind.OctaveKeyword,
             "instrument" => SyntaxKind.InstrumentKeyword,
             // `pitch concert` / `pitch written` — a file-level directive like `octave`, and a
@@ -741,13 +738,12 @@ internal sealed class Lexer
             "dc" => SyntaxKind.DcKeyword,
             "ds" => SyntaxKind.DsKeyword,
             "al" => SyntaxKind.AlKeyword,
-            // "to coda" is two words, as the chart prints it ("To Coda"). The run-together
-            // "tocoda" was accepted as a second spelling until 2026-09-02 (user decision: one
-            // spelling per instruction — the reason `$` left, GRAMMAR_AUDIT §1.1); it is an
-            // ordinary identifier now, and reads as an undefined section name.
+            // "to coda" is two words, as the chart prints it ("To Coda"); one spelling per
+            // instruction (user decision 2026-09-02, GRAMMAR_AUDIT §1.1), so "tocoda" is an
+            // ordinary identifier and reads as an undefined section name.
             "to" => SyntaxKind.ToKeyword,
 
-            // Legacy structure keywords
+            // Score, part and music keywords
             "score" => SyntaxKind.ScoreKeyword,
             "part" => SyntaxKind.PartKeyword,
             "staff" => SyntaxKind.StaffKeyword,
@@ -778,24 +774,21 @@ internal sealed class Lexer
             // ⚠️ `fonts`, plural, and there is no `font`. The block is an alist of
             // family -> face, which is what LilyPond calls `fonts` too
             // (define-grob-properties.scm:395, paper-defaults-init.ly:169-178
-            // property-defaults.fonts.serif). The singular was a leftover of the one-line
-            // `font "NAME"`, which took ONE face; the word outlived the shape.
-            // ⚠️ `font` is not reserved at all — a part may be named it. Lily# has never
-            // been released (user decision 2026-08-18), so a spelling nobody can have
-            // written gets no migration path.
+            // property-defaults.fonts.serif).
+            // ⚠️ `font` is not reserved at all — a part may be named it.
             "fonts" => SyntaxKind.FontsKeyword,
             // `paper`, like `fonts`: a block of KEY VALUE entries, and the word LilyPond
             // uses for the same block (\paper). Reserving it takes nothing a writer can
             // have spelled — every `paper` in the tracked corpus sits inside a comment
-            // (measured 2026-08-23), and Lily# has never been released.
+            // (measured 2026-08-23).
             "paper" => SyntaxKind.PaperKeyword,
             // `layout`, like `paper`: a block of KEY VALUE entries — the score-wide display
             // switches (`markTempo stacked|beside`, `barNumbers lines|none|every N`) — and the
             // word LilyPond uses for the block that holds the same kind of setting
             // (\layout). Reserved 2026-09-11 (user decision): measured first, no tracked
-            // `.lys` writes the word outside a comment. ⚠️ `marks` is NOT reserved any more
-            // — it is a KEY inside this block (and a font group inside `fonts { }`), read by
-            // text where it stands; `part marks { … }` compiles.
+            // `.lys` writes the word outside a comment. ⚠️ `marks` is NOT reserved — it is a
+            // font group inside `fonts { }`, read by text where it stands; `part marks { … }`
+            // compiles.
             "layout" => SyntaxKind.LayoutKeyword,
             "embedded" => SyntaxKind.EmbeddedKeyword,
             "tempo" => SyntaxKind.TempoKeyword,
@@ -847,7 +840,7 @@ internal sealed class Lexer
             // Articulation/ornament names (staccato, tr, mordent, cresc, dim, …) are
             // NOT reserved words: they are resolved from the '@name' text against
             // ArticulationRegistry / the mark registry, so they stay identifiers here
-            // and no longer collide with user names like 'tr', 'acc', 'ten', 'dim'.
+            // and do not collide with user names like 'tr', 'acc', 'ten', 'dim'.
 
             // Override/Revert
             "override" => SyntaxKind.OverrideKeyword,

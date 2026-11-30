@@ -29,9 +29,9 @@ namespace LilySharp.Core.Svg.Model;
 /// A single percent sign (%) repeats the previous measure.
 /// A double percent sign (%%) repeats the previous 2 measures.
 ///
-/// In LilySharp, percent repeats are generated from:
-/// - `repeat percent N { body }` syntax (automatic)
-/// - Body is unfolded N times, iterations 2+ marked as percent repeats
+/// In Lily#, a percent repeat is the percent mark written after the bars it repeats
+/// (`c4 d e f | % |`, docs/percent-repeat-design.md): the body is unfolded, and the passes
+/// after the first are marked as percent repeats.
 /// </remarks>
 /// <remarks>
 /// ⚠️ WHICH SIGN A REPETITION GETS IS THE BODY'S LENGTH, and LilyPond decides it once, on

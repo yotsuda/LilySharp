@@ -10,7 +10,7 @@
 | 側 | コマンド | 出来るもの |
 |---|---|---|
 | LP | `cmd /d /s /c "$LP -dbackend=svg -dno-point-and-click --output=foo foo.ly < NUL > foo.log 2>&1"` | `foo.svg` ＋ `foo.log` |
-| Lily# | `dotnet …\lysc.dll svg foo.lys -o foo-lys.svg` | `foo-lys.svg` |
+| Lily# | `dotnet …\lysc.dll svg -d lys-out foo.lys` → `lys-out\foo.svg` を `foo-lys.svg` に改名 | `foo-lys.svg` |
 
 ## 1. 前提（新しいマシンで最初に確かめる 4 つ）
 
@@ -60,11 +60,13 @@ Get-ChildItem *.ly | ForEach-Object {
 
 ```powershell
 cd C:\MyProj\LilySharp
-dotnet LilySharp.Cli\bin\Release\net9.0\lysc.dll svg audit\lpreg\foo.lys -o audit\lpreg\foo-lys.svg
+dotnet LilySharp.Cli\bin\Release\net9.0\lysc.dll svg -d $env:TEMP\lys-out audit\lpreg\foo.lys
+Move-Item $env:TEMP\lys-out\foo.svg audit\lpreg\foo-lys.svg -Force
 ```
 
-- 出力名を省くと**入力と同名の `.svg`**（`foo.lys` → `foo.svg`）。§5 の命名の混乱はこれが出所。
-- multi-score 本: `--all`（score ごとに別ファイル）/ `--combined`（1 枚に積む）/ `--score <name>`。
+- 出力名は選べない: 常に**本と同名の `.svg`**（`foo.lys` → `foo.svg`）で、`-d` は置き場所だけ。
+  LP の `foo.svg` と同じ名前になるので、別フォルダに出して `-lys.svg` に改名する。§5 の命名の混乱はこれが出所。
+- multi-score 本: 既定で score ごとに別ファイル（`foo-<name>.svg`）/ `--combined`（1 枚に積む）/ `--score <name>`。
 - ⚠️ **Lily# 側はバイト再現しない。それが仕事**。検算（同日）: `dot-column-vertical-positioning`
   を今の HEAD で出すと高さ **217.8 → 209.7** に動いていた。⇒ **旧 SVG と新 SVG の突き合わせは
   「退行の検出」であって「再生成の検算」ではない**。再生成が正しいかは LP 側で見る。

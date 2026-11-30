@@ -60,9 +60,9 @@ test('rewind, play, stop and the first and last page are icons, centred in a but
     assert.match(source, /\.toolbar button\.drawn \{\s*display: inline-flex; align-items: center; justify-content: center;\s*height: 28px;/);
 });
 
-// The tempo it plays at stood on the mixer's button until 2026-11-30; it is the header's display's
-// now (owner's decision: a DAW shows its tempo on its transport's display), amber, only while it is
-// not 100 %, and following the tempo's fader while it is dragged.
+// The tempo it plays at is the header's display's (owner's decision 2026-11-30: a DAW shows its
+// tempo on its transport's display), amber, only while it is not 100 %, and following the tempo's
+// fader while it is dragged.
 test('it looks pressed while its menu is open; the practice tempo is on the display, not on it', () => {
     assert.doesNotMatch(button('practiceBtn'), /practiceSpeed/);
     assert.match(source, /button\.practice\[aria-expanded="true"\] \{\s*background: #d6e6f8/);

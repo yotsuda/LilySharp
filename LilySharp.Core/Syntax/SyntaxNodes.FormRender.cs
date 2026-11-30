@@ -409,7 +409,7 @@ public enum NavigationMarkType
 }
 
 /// <summary>
-/// Represents a music mark: @segno, @fine, @ds.al.fine, etc.
+/// Represents a music mark: @rit, @!rit, @8va, @textSpan("…"), etc.
 /// </summary>
 public sealed partial class MusicMarkSyntax : SyntaxNode
 {
@@ -428,7 +428,7 @@ public sealed partial class MusicMarkSyntax : SyntaxNode
     {
         get
         {
-            // Measured first, written once: most marks are one bare word ("segno", "fine"),
+            // Measured first, written once: most marks are one bare word ("rit", "8va"),
             // which is returned as the token's own text with nothing built around it; a
             // dotted name is sized before it is written, so no list of parts is ever made.
             int count = 0, length = 0;
@@ -677,19 +677,30 @@ public sealed partial class RenderDeclarationSyntax : SyntaxNode
     /// <summary>
     /// The score's own name — the bare identifier right after <c>score</c>
     /// (<c>score another …</c> writes <c>&lt;input&gt;-another</c>), or null for the unnamed
-    /// score, which writes <c>&lt;input&gt;</c>. Until 2026-10-09 this word named the FORM the
-    /// score played; that is a <c>form</c> item now (<see cref="FormItems"/>).
+    /// score, which writes <c>&lt;input&gt;</c>. The form the score plays is its <c>form</c>
+    /// item (<see cref="FormItems"/>).
     /// </summary>
-    public SyntaxTokenNode? ScoreName => LeadingToken(quoted: false);
+    public SyntaxTokenNode? ScoreName
+    {
+        get
+        {
+            // Header tokens before the '{' are only the optional name; the score options are
+            // property NODES, not tokens, so they never match here.
+            for (int i = 1; i < SlotCount; i++)
+            {
+                if (GetChild(i) is not SyntaxTokenNode t)
+                    continue;
+                return t.Kind == SyntaxKind.OpenBrace ? null : t;
+            }
+            return null;
+        }
+    }
 
     /// <summary>
     /// The score's name text — what the output suffix, the preview's picker and
-    /// <c>--score</c> use — or empty for the unnamed score. A quoted name (LYS0038) reads as
-    /// the name when no bare one was written: the parser's recovery, so a stale book gets the
-    /// one error and still picks the score it meant.
+    /// <c>--score</c> use — or empty for the unnamed score.
     /// </summary>
-    public string ScoreNameText => ScoreName?.Text
-        ?? (QuotedName is { } q ? StringLiteral.Value(q.Text) : "");
+    public string ScoreNameText => ScoreName?.Text ?? "";
 
     /// <summary>Whether this is the unnamed score — the file's default, written to
     /// <c>&lt;input&gt;</c> and shown as <c>(Default)</c> in the preview's picker.</summary>
@@ -734,35 +745,6 @@ public sealed partial class RenderDeclarationSyntax : SyntaxNode
                     return f;
             return null;
         }
-    }
-
-    /// <summary>
-    /// A name written as a quoted string (<c>score "tab"</c>) — the removed spelling the parser
-    /// reports as LYS0038 — or null. Kept so <see cref="ScoreNameText"/> can recover it.
-    /// </summary>
-    public SyntaxTokenNode? QuotedName => LeadingToken(quoted: true);
-
-    /// <summary>The bare word <see cref="QuotedName"/> stands for — the one LYS0038 names and
-    /// its quick fix writes (<see cref="SyntaxFacts.ScoreNameFor"/>) — or null.</summary>
-    public string? QuotedNameAsBareWord
-        => QuotedName is { } q ? SyntaxFacts.ScoreNameFor(StringLiteral.Value(q.Text)) : null;
-
-    // Header tokens before the '{' are, in source order, an optional name (any bare
-    // token) and an optional quoted name (a string literal); the transpose is a
-    // property NODE, not a token, so it never matches here.
-    private SyntaxTokenNode? LeadingToken(bool quoted)
-    {
-        for (int i = 1; i < SlotCount; i++)
-        {
-            if (GetChild(i) is not SyntaxTokenNode t)
-                continue;
-            if (t.Kind == SyntaxKind.OpenBrace)
-                break;
-            bool isString = t.Kind == SyntaxKind.StringLiteral;
-            if (isString == quoted)
-                return t;
-        }
-        return null;
     }
 
     /// <summary>
@@ -1516,17 +1498,16 @@ public sealed partial class TabRenderSyntax : SyntaxNode
     /// it was the <c>bass</c> TUNING over part <c>click</c>, and a big-band book's bass tab
     /// silently drew the click track's notes (session 762; <c>lysc check</c> and the LilyPond
     /// twin both said nothing). To write the tuning over a part that is also a tuning word,
-    /// use a synonym: <c>tab bass4 click</c>. With no part of that name the reading is the
-    /// old one, so every book that compiled before reads the same (measured: the corpus holds
-    /// <c>tab bass NAME</c> only where no part is named bass).
+    /// use a synonym: <c>tab bass4 click</c>. With no part of that name the first word is the
+    /// tuning.
     /// </para>
     /// <para>
     /// The declared names are the ROOT's (<see cref="CompilationUnitSyntax.DeclaredPartNames"/>),
     /// so the reading is the same wherever the declarations stand in the file. A node whose
-    /// root is not a compilation unit (a detached fragment) knows no parts and takes the old
-    /// reading. So does <c>tab bass bass</c> — the SAME word twice, which the 2026-10-02 book
-    /// wrote to get the bass tuning onto its part named bass: both readings draw that part's
-    /// tab in that tuning, so the old one stands and no warning is raised for it.
+    /// root is not a compilation unit (a detached fragment) knows no parts and reads the first
+    /// word as the tuning. So does <c>tab bass bass</c> — the SAME word twice, which the
+    /// 2026-10-02 book wrote to get the bass tuning onto its part named bass: both readings
+    /// draw that part's tab in that tuning, so no warning is raised for it.
     /// </para>
     /// </remarks>
     private bool FirstTargetIsThePart(List<SyntaxTokenNode> targets)

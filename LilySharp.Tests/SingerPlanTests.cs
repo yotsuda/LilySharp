@@ -239,15 +239,15 @@ public class SingerPlanTests
     }
 
     [Fact]
-    public void AProgramFromBeforePlan_OrNoProgramAtAll_IsOneSentence()
+    public void AProgramThatFails_OrNoProgramAtAll_IsOneSentence()
     {
         string dir = Directory.CreateTempSubdirectory("lilysharp-plan-").FullName;
         try
         {
-            // Exit code 2 is cantoria's usage: what an older one answers to a command it does not know.
+            // A failure that says nothing: its exit code.
             var (plan, problem) = SingerPlan.Ask(new CantoriaProgram(FakeCantoria(dir, "", 2)), Two);
             Assert.Null(plan);
-            Assert.Contains("does not know `plan`", problem);
+            Assert.EndsWith(" did not say who would sing: it exited with code 2", problem);
 
             (plan, problem) = SingerPlan.Ask(new CantoriaProgram(Path.Combine(dir, "none", "cantoria.exe")), Two);
             Assert.Null(plan);

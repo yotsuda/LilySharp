@@ -138,7 +138,7 @@ public static class SemanticValidation
         new ChordUnisonValidator(),         // one pitch twice in a <…> chord
         new TupletMeterValidator(),         // a time or partial in a tuplet's body
         new TupletVoiceValidator(),         // a voice { } { } in a tuplet's body
-        new PercentRepeatValidator(),       // the old repeat percent/unfold; a % mark that repeats nothing
+        new PercentRepeatValidator(),       // a % mark that repeats nothing
         new EmptyScoreValidator(),          // a score block with no staff to engrave
         new MissingScoreValidator(),        // a book with music and no score block at all
         new CondensedStaffValidator(),      // a condensedStaff with <2 parts, or a non-part member

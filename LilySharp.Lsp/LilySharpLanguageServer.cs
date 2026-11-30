@@ -614,7 +614,7 @@ public sealed partial class LilySharpLanguageServer
     /// An OMR reader's marks it is unsure of become warnings; every other <c>@todo</c> stays the
     /// information it is (owner's decision 2026-10-12). The side file <c>x.omr.json</c> beside
     /// <c>x.lys</c> gives each key its <c>confidence</c>; a mark the file lists below
-    /// <see cref="OmrSideFile.WarnBelow"/> (or with none) is raised, so F8 reaches it first.
+    /// <see cref="OmrSideFile.WarnBelow"/> is raised, so F8 reaches it first.
     /// </summary>
     internal static void RaiseUnsureMarks(SyntaxTree tree, Uri uri,
         IReadOnlyList<(LilySharp.Core.Syntax.Diagnostic Core, LilySharp.Lsp.Protocol.Diagnostic Lsp)> diagnostics)

@@ -331,8 +331,8 @@ public sealed partial class MeasureCollector
                         runs[id] = new DrumTupletRun(start, Time, inner, tuplet.TupletRatio, tuplet.BaseDivision, tuplet.SourceStart, tuplet.IsBare);
                         break;
                     }
-                    case RepeatExpressionSyntax repeat when repeat.RepeatType.Text is "unfold" or "percent":
-                        // The old spelling, reported where written: its body once.
+                    case RepeatExpressionSyntax repeat when repeat.RepeatType.Text != "tremolo":
+                        // A repeat of an unknown word, refused by the parser: its body once.
                         if (!Read(owner.GatherVoiceMusicNodes(repeat.Body), scale, run))
                             return false;
                         break;

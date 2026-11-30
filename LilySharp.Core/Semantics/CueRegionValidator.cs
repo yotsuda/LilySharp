@@ -21,7 +21,7 @@ namespace LilySharp.Core.Semantics;
 
 /// <summary>
 /// Rejects the two shapes a <c>cue { … }</c> region is deliberately not opened for: a cue
-/// nested in a cue, and a <c>voice { … } voice { … }</c> span inside one.
+/// nested in a cue, and a <c>voice { … } { … }</c> span inside one.
 /// </summary>
 /// <remarks>
 /// Both are closed on purpose rather than because LilyPond cannot express them — it can.
@@ -60,10 +60,10 @@ internal sealed class CueRegionValidator : ISemanticValidator
                 if (span.OpenAngle.Kind != SyntaxKind.VoiceKeyword)
                     continue;
                 _diagnostics.Error(span.OpenAngle.Span, DiagnosticCodes.VoiceInsideCue,
-                    "a 'voice { … } voice { … }' span inside a 'cue { … }' is not supported: "
+                    "a 'voice { … } { … }' span inside a 'cue { … }' is not supported: "
                     + "a cue is already a voice of its own, and nothing decides which of the "
                     + "two the stem forcing belongs to. Put the cue inside one of the voices "
-                    + "instead (voice { cue { … } } voice { … }).");
+                    + "instead (voice { cue { … } } { … }).");
             }
         }
     }

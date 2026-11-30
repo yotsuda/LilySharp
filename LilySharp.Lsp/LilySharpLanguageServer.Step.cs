@@ -49,7 +49,7 @@ public sealed partial class LilySharpLanguageServer
                 @params.Selections.Select(s => (s.Start, s.End)).ToList(), @params.Direction,
                 text => ExpandUsings(text, SyntaxTree.Parse(text), basePath,
                     IncludeFiles.Read).Tree,
-                @params.IncludeStretch, @params.Semitone, FacesForStep);
+                @params.Semitone, FacesForStep);
             return new StepResponse
             {
                 Fallback = result.Fallback,
@@ -98,8 +98,7 @@ public sealed partial class LilySharpLanguageServer
         try
         {
             var (sounding, _) = ExpandUsings(doc, @params.TextDocument.Uri);
-            if (NoteStepper.AuditionAt(doc.Text, doc.Tree, @params.Offset, sounding,
-                    @params.IncludeStretch) is not { } audition)
+            if (NoteStepper.AuditionAt(doc.Text, doc.Tree, @params.Offset, sounding) is not { } audition)
                 return new AuditionAtResponse { Version = doc.Version };
             return new AuditionAtResponse
             {

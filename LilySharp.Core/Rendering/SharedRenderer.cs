@@ -48,9 +48,7 @@ namespace LilySharp.Core.Rendering;
 /// collision offsets), tablature staves, grace slurs, ossia staves, and
 /// measured serif text (TextFontMetrics) are implemented here as well.
 ///
-/// The legacy <c>SvgRenderer</c> was retired and DELETED once parity was
-/// reached (recoverable from git history). Beam drawing is staff- and
-/// knee-aware; cross-staff beam PRODUCTION (the upstream layout emitting
+/// Beam drawing is staff- and knee-aware; cross-staff beam PRODUCTION (the upstream layout emitting
 /// MemberStaffIndices) is the remaining known gap.
 /// </remarks>
 internal static partial class SharedRenderer

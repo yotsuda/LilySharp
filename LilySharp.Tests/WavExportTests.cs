@@ -347,12 +347,12 @@ public sealed class WavExportTests : IDisposable
     }
 
     [Fact]
-    public void AnEngineThatCannotSayWhoSings_SaysSo_AndSingsAsBefore()
+    public void AnEngineThatCannotSayWhoSings_SaysSo_AndSingsEachVoice()
     {
-        var singer = new FakeSinger { Seconds = 0.5, PlanProblem = "cantoria did not say who would sing: it does not know `plan`" };
+        var singer = new FakeSinger { Seconds = 0.5, PlanProblem = "cantoria did not say who would sing: the voices folder is not there" };
         var (_, result) = Export(SungBook(), singer);
 
-        Assert.Equal(["cantoria did not say who would sing: it does not know `plan`"], result.Warnings);
+        Assert.Equal(["cantoria did not say who would sing: the voices folder is not there"], result.Warnings);
         Assert.Contains(result.Notes, n => n == "Voice: fake/voice sings melody (4 notes, 0.5 s)");
     }
 
@@ -429,7 +429,7 @@ internal sealed class FakeSinger : SingingEngine
     public string[] Says { init => Said = value; }
     public string? ScoreJson { get; private set; }
     /// <summary>What it answers when asked who would sing (<c>cantoria plan --json</c>'s text);
-    /// null: an engine with no plan, as every engine was before 2026-11-13.</summary>
+    /// null: an engine with no plan.</summary>
     public string? PlanJson { get; init; }
     public string? PlanProblem { get; init; }
     /// <summary>The asked list it was handed, and the voices it was then told to sing with.</summary>

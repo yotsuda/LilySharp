@@ -200,9 +200,9 @@ public sealed class SingerPlan
 
     /// <summary>
     /// Asks <paramref name="engine"/> who would sing <paramref name="asked"/>. Null and no
-    /// problem for an engine that has no such answer (a test's stand-in): the caller then does
-    /// what it did before there was a plan. A problem is one sentence — the program is missing,
-    /// too old to know <c>plan</c>, or failed — and no plan.
+    /// problem for an engine that has no such answer (a test's stand-in): the caller then sends
+    /// every voice to the engine. A problem is one sentence — the program is missing, or
+    /// failed — and no plan.
     /// </summary>
     public static (SingerPlan? Plan, string? Problem) Ask(SingingEngine engine, IReadOnlyList<SingerAsk> asked)
     {

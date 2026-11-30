@@ -1781,26 +1781,14 @@ static void WarnFormsLeftOut(SyntaxTree tree)
 // books declare two to four (`score`, `"both"`, `"tab"`), and `pdf`/`png` had no way to
 // write the rest at all.
 
-static string RemovedOutputMessage() =>
-    "output names are fixed — <input>.<ext> for the unnamed score, <input>-<name>.<ext> for "
-    + "each other — so -o/--output and the output argument are gone; choose the folder with -d <folder>";
-
-// The options every file-writing command shares. `-o` is still RECOGNISED, only to say why
-// it went (an old script gets the new spelling rather than "Unknown option"); `--all` the
-// same, since writing every score is now what a command does.
-static CliParser OutputOptions() => new CliParser(maxPositionals: 2)
-    .Value("out-dir", "-d requires a folder", "-d", "--out-dir")
-    .Value("output", RemovedOutputMessage(), "-o", "--output")
-    .Flag("all", "--all");
+// The options every file-writing command shares: the input, and the folder.
+static CliParser OutputOptions() => new CliParser(maxPositionals: 1)
+    .Value("out-dir", "-d requires a folder", "-d", "--out-dir");
 
 // The input, and the folder the outputs go to ("" = the working directory, for an input
 // named without one — the file then lands beside it, as it always did).
 static (string? Input, string? Dir, string? Error) ResolveOutputs(CliParser.Result r)
 {
-    if (r.Get("output") != null || r.Positionals.Count > 1)
-        return (null, null, RemovedOutputMessage());
-    if (r.Has("all"))
-        return (null, null, "--all is gone: every score is written unless --score picks one");
     if (r.Positionals.Count == 0)
         return (null, null, "Input file required");
     string input = r.Positionals[0];

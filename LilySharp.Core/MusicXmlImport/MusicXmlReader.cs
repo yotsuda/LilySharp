@@ -1734,8 +1734,7 @@ internal static class MusicXmlReader
     /// <summary>The fermata and the &lt;articulations&gt; marks, for a note or a rest.</summary>
     private static void ReadMarks(XElement notations, ImportNote note)
     {
-        // Fermata is a direct <notations> child in real files and in Lily#'s since session 1328;
-        // older Lily# exporters nested it under <articulations> (mapped below). Both, once.
+        // Fermata is a direct <notations> child, not one of <articulations>.
         if (Local(notations, "fermata") != null && !note.Articulations.Contains("fermata"))
             note.Articulations.Add("fermata");
         foreach (var a in Local(notations, "articulations")?.Elements() ?? Enumerable.Empty<XElement>())
@@ -2166,7 +2165,6 @@ internal static class MusicXmlReader
         "doit" => "doit",
         "breath-mark" => "breath",
         "caesura" => "caesura",
-        "fermata" => "fermata",   // Lily# exporters until session 1328 nested fermata here
         _ => null,
     };
 

@@ -22,9 +22,9 @@ using Xunit;
 namespace LilySharp.Tests;
 
 /// <summary>
-/// A chords/lyrics track may name each section only once. A second `section B { … }`
-/// (the old "stack a repeat's verses" idiom) is rejected in favour of numbered
-/// verses `[1. …] [2. …]` inside the one section.
+/// A chords/lyrics track may name each section only once. A second `section B { … }` is
+/// rejected; a lyrics track's message names numbered verses `verse 1 { … } verse 2 { … }`
+/// inside the one section.
 /// </summary>
 [Trait("Category", "Unit")]
 public class DuplicateTrackSectionValidatorTests
@@ -57,6 +57,22 @@ public class DuplicateTrackSectionValidatorTests
             form { A |: B :| }
             score { staff melody }
             """));
+    }
+
+    [Fact]
+    public void LyricsTrack_TheMessage_NamesTheVerseForm()
+    {
+        var validator = new DuplicateTrackSectionValidator();
+        validator.Validate(SyntaxTree.Parse(Parts + """
+            lyrics {
+              section B { up up up up | }
+              section B { down down down down | }
+            }
+            form { B B }
+            score { staff melody }
+            """));
+        var d = Assert.Single(validator.Diagnostics);
+        Assert.Contains("'section B { verse 1 { … } verse 2 { … } }'", d.Message);
     }
 
     [Fact]

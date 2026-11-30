@@ -251,8 +251,9 @@ public class TodoAnnotationTests
     /// <summary>
     /// A mark the OMR reader is unsure of is a warning, every other <c>@todo</c> information
     /// (owner's decision 2026-10-12): <c>x.omr.json</c> gives each key a <c>confidence</c>, and
-    /// one below <see cref="OmrSideFile.WarnBelow"/> — or with none — is raised so F8 reaches it
-    /// first. A key the file does not list, a mark with no key and a file with no side file stay.
+    /// one below <see cref="OmrSideFile.WarnBelow"/> is raised so F8 reaches it first. A key the
+    /// file lists with no confidence or does not list, a mark with no key and a file with no side
+    /// file stay.
     /// </summary>
     [Fact]
     public void TheReadersUnsureMarks_AreWarnings_TheRestStayInformation()
@@ -277,9 +278,9 @@ public class TodoAnnotationTests
               { "key": "b1", "confidence": 0.2 }, { "key": "b2", "confidence": 0.6 },
               { "key": "b3", "confidence": null } ] }
             """);
-        // b1 below 0.6 and b3 with no value are warnings; b2 (0.6), o9 (not listed) and the
-        // keyless mark stay information.
-        Assert.Equal("W I W I I", Severities());
+        // b1 below 0.6 is a warning; b2 (0.6), b3 (no value), o9 (not listed) and the keyless
+        // mark stay information.
+        Assert.Equal("W I I I I", Severities());
     }
 
     /// <summary>

@@ -195,8 +195,7 @@ public sealed partial class MeasureCollector
     // readers answer from. CollectDefinitionsFoldTests holds the equality on every net book.
     private bool _fileIsConcert;
     private bool _fileIsConcertSeen;
-    // The file's top-level `transpose` (FileTranspose — the whole piece, `shift N` retired into
-    // it 2026-11-16): its site, read by the same walk, and the interval it spells — made once
+    // The file's top-level `transpose` (FileTranspose — the whole piece): its site, read by the same walk, and the interval it spells — made once
     // per collect, on first use: a numeric one is spelled from the file's first key
     // (FileTranspose.FirstKeySharps), which the walk has not necessarily met yet.
     private PropertyAssignmentSyntax? _fileTransposeSite;

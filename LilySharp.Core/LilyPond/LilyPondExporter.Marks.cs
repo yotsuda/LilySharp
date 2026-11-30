@@ -921,7 +921,7 @@ public sealed partial class LilyPondExporter
     /// the staff, and the markup is a TextScript of the staff — so LilyPond stacks the diagram
     /// between the staff and the name, the owner's ChordNames-over-FretBoards picture.
     /// <para>
-    /// In a <c>chordDiagrams … all</c> score every chord name draws — its written shape, else the
+    /// In a <c>chordDiagrams all</c> score every chord name draws — its written shape, else the
     /// default of its chord — and the chord of a NAME-LESS form (a bare <c>@chord</c>, named from
     /// its notes; a symbol-less shape, from its frets) is the page's: read off the page model's
     /// inline symbol at the mark (<see cref="PageChordAt"/>), as the twin's inline ChordNames
@@ -930,7 +930,7 @@ public sealed partial class LilyPondExporter
     /// </remarks>
     private string? ChordDiagramMarkup(MusicMarkSyntax mk)
     {
-        // A name alone draws under `all`, and where the layout's shape table lists the chord
+        // A name alone draws under `all`, and where the file's chordShapes table lists the chord
         // (per the section the mark is written in, ChordShapeTable; 2026-09-29).
         var table = _layoutPlan.ChordDiagramTable;
         bool namesAlone = _layoutPlan.ChordDiagramsAll || table != null;

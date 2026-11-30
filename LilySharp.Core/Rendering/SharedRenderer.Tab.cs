@@ -475,7 +475,7 @@ internal static partial class SharedRenderer
                     break;
                 // A SPACER draws nothing here either: the notation arm has read
                 // `!rest.IsSpacer` since it first drew rests (SharedRenderer.Noteheads), and
-                // this arm did not — so the blank measures a 3+-bar `repeat percent` body
+                // this arm did not — so the blank measures a 3+-bar percent repeat body
                 // leaves after its single slash (MeasureCollector.ProcessRepeatExpression
                 // fills them with spacer rests) printed a WHOLE REST on the tab, under
                 // nothing, while the notation staff of the same book stayed blank. LilyPond

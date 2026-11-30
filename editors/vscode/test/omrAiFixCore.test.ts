@@ -74,12 +74,12 @@ const SIDE_TEXT = JSON.stringify({
     version: 1, omr: 'LilySharp-Omr OmrProto', lys: 'scan.lys',
     pages: [{ page: 1, image: 'p01.png', width: 2400, height: 3500 }],
     measures: [
-        { measure: 1, part: 'p1', line: 12, page: 1, box: [300, 1800, 700, 1900] },
-        { measure: 2, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900] },
-        { measure: 3, part: 'p1', line: 14, page: 1, box: [1100, 1800, 1500, 1900] },
-        { measure: 1, part: 'p2', line: 17, page: 1, box: [300, 2000, 700, 2100] },
-        { measure: 2, part: 'p2', line: 18, page: 1, box: [700, 2000, 1100, 2100] },
-        { measure: 3, part: 'p2', line: 19, page: 1, box: [1100, 2000, 1500, 2100] },
+        { measure: 1, part: 'p1', line: 12, page: 1, box: [300, 1800, 700, 1900], staff: [300, 1825, 700, 1875] },
+        { measure: 2, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900], staff: [700, 1825, 1100, 1875] },
+        { measure: 3, part: 'p1', line: 14, page: 1, box: [1100, 1800, 1500, 1900], staff: [1100, 1825, 1500, 1875] },
+        { measure: 1, part: 'p2', line: 17, page: 1, box: [300, 2000, 700, 2100], staff: [300, 2025, 700, 2075] },
+        { measure: 2, part: 'p2', line: 18, page: 1, box: [700, 2000, 1100, 2100], staff: [700, 2025, 1100, 2075] },
+        { measure: 3, part: 'p2', line: 19, page: 1, box: [1100, 2000, 1500, 2100], staff: [1100, 2025, 1500, 2075] },
     ],
     todos: [
         { key: 'b2-p1', kind: 'bar', source: 'length', measure: 2, part: 'p1', lines: [13], page: 1,
@@ -131,7 +131,7 @@ describe('the bars to fix', () => {
     it('crop a note mark to its bar, not to the heads it boxes', () => {
         const sideText = JSON.stringify({
             version: 1, pages: [{ page: 1, image: 'p01.png', width: 2400, height: 3500 }],
-            measures: [{ measure: 2, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900] }],
+            measures: [{ measure: 2, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900], staff: [700, 1825, 1100, 1875] }],
             todos: [
                 { key: 'o7', kind: 'note', measure: 2, part: 'p1', lines: [13], page: 1, box: [900, 1840, 930, 1860], memo: 'F# or F?', confidence: 0.4 },
                 { key: 'o8', kind: 'note', measure: 9, part: 'p1', lines: [40], page: 1, box: [100, 100, 130, 120], memo: 'alone' },
@@ -320,7 +320,7 @@ describe('what the model is shown', () => {
     it('takes the bars on chosen lines: a bar line or a side-file bar, its number, part and crop', () => {
         const lys = 'section A {\n  p1 {\n    c4 d e f |  // a note\n    g1 | break\n  }\n}\n    a1  // no bar here\n';
         const side = parseSideFile(JSON.stringify({ version: 1, pages: [{ page: 1, image: 'p01.png', width: 2400, height: 3500 }],
-            measures: [{ measure: 7, part: 'p1', line: 4, page: 1, box: [10, 20, 300, 120] }], todos: [] }), SIDE_PATH)!;
+            measures: [{ measure: 7, part: 'p1', line: 4, page: 1, box: [10, 20, 300, 120], staff: [10, 45, 300, 95] }], todos: [] }), SIDE_PATH)!;
         const ts = lineTargets(lys, [6, 3, 0, 1, 2, 3, 99], side);
         assert.deepEqual(ts.map(t => [t.line, t.written, t.measure, t.part]), [
             [2, 'c4 d e f |  // a note', null, null],
@@ -367,7 +367,7 @@ describe('what the model is shown', () => {
 describe('the reader\'s other readings and its comparison (M3)', () => {
     const sideText = JSON.stringify({
         version: 1, pages: [{ page: 1, image: 'p01.png', width: 2400, height: 3500 }],
-        measures: [{ measure: 7, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900] }],   // the reader counts this bar as 7
+        measures: [{ measure: 7, part: 'p1', line: 13, page: 1, box: [700, 1800, 1100, 1900], staff: [700, 1825, 1100, 1875] }],   // the reader counts this bar as 7
         todos: [{ key: 'b2-p1', kind: 'bar', source: 'length', measure: 7, part: 'p1', lines: [13], page: 1, box: [700, 1800, 1100, 1900],
             memo: 'bar 7: 1760/1920 ticks', confidence: 0.3, candidates: [],
             readings: [{ why: 'a dot more', was: 'f8~', now: 'f8.~', evidence: 0.63, fills: true, x: 1210, y: 1884 },
@@ -702,12 +702,12 @@ describe('a bar box that spans more than one bar', () => {
     const tabi = parseSideFile(JSON.stringify({
         version: 1, omr: 'OmrProto', lys: 'tabi.lys', pages: [{ page: 1, image: 'tabi.jpg', width: 1681, height: 1740 }],
         measures: [
-            { measure: 30, part: 'p1', line: 43, page: 1, box: [68, 984, 421, 1087] },
-            { measure: 31, part: 'p1', line: 44, page: 1, box: [420, 984, 631, 1086] },
-            { measure: 32, part: 'p1', line: 45, page: 1, box: [629, 984, 1051, 1087] },
-            { measure: 33, part: 'p1', line: 46, page: 1, box: [1050, 985, 1268, 1087] },
-            { measure: 34, part: 'p1', line: 47, page: 1, box: [1267, 985, 1478, 1088] },
-            { measure: 29, part: 'p1', line: 42, page: 1, box: [1393, 736, 1627, 839] },
+            { measure: 30, part: 'p1', line: 43, page: 1, box: [68, 984, 421, 1087], staff: [68, 1010, 421, 1061] },
+            { measure: 31, part: 'p1', line: 44, page: 1, box: [420, 984, 631, 1086], staff: [420, 1010, 631, 1061] },
+            { measure: 32, part: 'p1', line: 45, page: 1, box: [629, 984, 1051, 1087], staff: [629, 1010, 1051, 1061] },
+            { measure: 33, part: 'p1', line: 46, page: 1, box: [1050, 985, 1268, 1087], staff: [1050, 1010, 1268, 1061] },
+            { measure: 34, part: 'p1', line: 47, page: 1, box: [1267, 985, 1478, 1088], staff: [1267, 1010, 1478, 1061] },
+            { measure: 29, part: 'p1', line: 42, page: 1, box: [1393, 736, 1627, 839], staff: [1393, 762, 1627, 813] },
         ],
         todos: [],
     }), path.resolve('tabi.omr.json'))!;

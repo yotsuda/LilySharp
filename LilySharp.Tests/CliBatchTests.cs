@@ -278,16 +278,16 @@ public class CliBatchTests : IDisposable
     }
 
     [Fact]
-    public void AnOutputNameIsRefused_WithTheFolderToUseInstead()
+    public void AnOutputNameIsNoOption()
     {
         // Output names are fixed (the book's stem, plus the score's alias); a batch chooses
-        // folders only — and an old script's -o is told so rather than "Unknown option".
+        // folders only.
         string list = List(Book("only"));
         var r = Lysc("svg", "--batch", list, "-o", Path.Combine(_dir, "one.svg"));
 
         Assert.NotEqual(0, r.Exit);
-        Assert.Contains("-o/--output is gone", r.Stderr);
-        Assert.Contains("-d <folder>", r.Stderr);
+        Assert.Contains("Unknown option: -o", r.Stderr);
+        Assert.False(File.Exists(Path.Combine(_dir, "one.svg")));
     }
 
     [Fact]

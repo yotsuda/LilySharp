@@ -38,7 +38,7 @@ internal static partial class SharedRenderer
         // anchor measure alone is wrong at BOTH ends of the family: a DOUBLE percent anchors
         // on the SECOND measure of its pair, so the first one kept its beams and stems while
         // its noteheads were hidden — measured 2026-08-29 on scratch/p282/dbl.lys, where bar
-        // 3 of `repeat percent 2 { … | … | }` printed two beams and eight stems standing over
+        // 3 of a two-bar body repeated with a percent printed two beams and eight stems standing over
         // nothing. A BEAT slash hides no measure at all, so reading its anchor here blanked
         // every beam in the bar it stands in, including the written beat it repeats.
         // Lent, and given back cleared at the end (see t_percentByStaff).

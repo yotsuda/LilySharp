@@ -950,9 +950,8 @@ internal static class GraceBodySupport
     /// <c>ArticulationEngraver</c>'s "THE SAME ENGRAVER, NOT A SECOND SPELLING" argues
     /// against. A reference holds no grob at all — it names music written elsewhere — and
     /// every other container in this grammar already expands one: <c>tuplet { A }</c>,
-    /// <c>cue { A }</c> and <c>repeat unfold 2 { A }</c> all do (measured on
-    /// scratch/p194/four-containers.lys, the book written in session 194 to check exactly
-    /// these four; grace was the only one that dropped it, for 106 sessions).
+    /// <c>cue { A }</c> and <c>repeat tremolo 4 { A }</c> all do (grace was the only
+    /// container that dropped it, for 106 sessions).
     /// <para>
     /// ⚠️ A TUPLET IS THE SECOND CONTAINER (session 302), and it holds a grob the others do
     /// not: the BRACKET AND THE NUMBER. Expanding it therefore closes three quarters of the

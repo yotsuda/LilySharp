@@ -98,11 +98,10 @@ internal sealed partial class Parser
         int stage = 0;     // 0 = idle, 1 = saw '@', 2 = saw '@chord'/'@figuredBass' name
         int chordsDepth = 0;   // brace depth inside a chords { } body (0 = outside)
         int chordsStage = 0;   // 0 = idle, 1 = saw 'chords', 2 = saw its name
-        // The chord-shape table — `chordShapes { … }` (2026-10-31), and the old layout
-        // `chordDiagrams [words] { … }` (2026-09-29): chord symbols there spell sharps with '#'
+        // The chord-shape table `chordShapes { … }`: chord symbols there spell sharps with '#'
         // as a chords body does (`C#m7 x46654`).
         int tableDepth = 0;    // brace depth inside the table (0 = outside)
-        bool tableHead = false; // saw `chordShapes` / `chordDiagrams`, its words may follow, then the brace
+        bool tableHead = false; // saw `chordShapes`; its brace comes next
         // A lyrics { } body is free text: a '?' or ';' written against a syllable is part
         // of the word (ParseLyricSyllable glues it on — "you?", "gent-ly;"), so it is not a
         // stray character there. Until 2026-09-26 it was flagged as one, an ERROR, though
@@ -234,25 +233,22 @@ internal sealed partial class Parser
             else
                 chordsStage = 0;
 
-            // The shape table — the top-level `chordShapes { … }` (2026-10-31), and the OLD
-            // `chordDiagrams [words] { … }` of a layout, still bounded so the reader can name
-            // the new form: the key, then its words (a tuning, `all`), then the brace; any other
-            // token disarms it.
+            // The shape table — the top-level `chordShapes { … }`: the word, then the brace;
+            // any other token disarms it.
             if (tableDepth > 0)
             {
                 if (t.Kind == SyntaxKind.OpenBrace) tableDepth++;
                 else if (t.Kind == SyntaxKind.CloseBrace) tableDepth--;
             }
             else if (t.Kind == SyntaxKind.Identifier
-                     && (t.Text.Equals(Semantics.ChordDiagramsKey.Key, StringComparison.Ordinal)
-                         || t.Text.Equals(Semantics.ChordShapesDirective.Keyword, StringComparison.Ordinal)))
+                     && t.Text.Equals(Semantics.ChordShapesDirective.Keyword, StringComparison.Ordinal))
                 tableHead = true;
             else if (tableHead && t.Kind == SyntaxKind.OpenBrace)
             {
                 tableDepth = 1;
                 tableHead = false;
             }
-            else if (tableHead && t.Kind != SyntaxKind.Identifier)
+            else
                 tableHead = false;
 
             // A lyrics { } BODY. The score row `lyrics NAME on PART` has no brace, so the
@@ -338,19 +334,6 @@ internal sealed partial class Parser
         // count that trivia twice and break the root.FullWidth == text.Length invariant
         // (and round-tripping). Matches every hand-written synthetic token below.
         return new SyntaxToken(kind, "", null, null);
-    }
-
-    // Header attributes and top-level directives are written bare ('clef treble',
-    // 'time 4/4'). If a colon is present, flag it as an error but consume it so the rest
-    // of the header still parses.
-    private SyntaxToken? ConsumeRejectedColon()
-    {
-        if (!Check(SyntaxKind.Colon))
-            return null;
-        var span = new TextSpan(_textPosition, Current.FullWidth);
-        _diagnostics.Error(span, DiagnosticCodes.LegacyDeclarationForm,
-            "Attributes are written bare, with no ':' (e.g. 'clef treble').");
-        return Advance();
     }
 
     private SyntaxToken Expect(params SyntaxKind[] kinds)
@@ -638,7 +621,7 @@ internal sealed partial class Parser
             SyntaxKind.ChordsKeyword => ParseChordPartBlock(),
             SyntaxKind.DrummapKeyword => ParseDrummapDeclaration(),
 
-            // Variable declaration: identifier = { ... } (legacy)
+            // `identifier = { ... }` is no declaration: reported, and kept (LYS0007)
             SyntaxKind.Identifier when Peek(1)?.Kind == SyntaxKind.Equals => ParseNewVariableDeclaration(),
             // `check voiceLeading s a t b` — a check the file turns on (Semantics.CheckPragma).
             SyntaxKind.Identifier when Current.Text == Semantics.CheckPragma.Keyword => ParseCheckPragma(),
@@ -669,7 +652,6 @@ internal sealed partial class Parser
             SyntaxKind.ClefKeyword => ParseClefDeclaration(),
             SyntaxKind.OctaveKeyword => ParseOctaveDirective(),
             SyntaxKind.TransposeKeyword => ParseTopLevelTranspose(),
-            SyntaxKind.ShiftKeyword => ParseTopLevelShift(),
             SyntaxKind.PitchKeyword => ParsePitchDirective(),
 
             SyntaxKind.GraceKeyword or SyntaxKind.AcciaccaturaKeyword or

@@ -90,13 +90,13 @@ public enum SyntaxKind : ushort
     // === Structure Keywords (no backslash) ===
     /// <summary>The <c>section</c> keyword.</summary>
     SectionKeyword,
-    /// <summary>The <c>form</c> keyword (node kind stays "Structure" internally).</summary>
+    /// <summary>The <c>form</c> keyword (the piece's play and print order).</summary>
     FormKeyword,
     /// <summary>The <c>using</c> keyword.</summary>
     UsingKeyword,
-    /// <summary>The <c>score</c> keyword (legacy).</summary>
+    /// <summary>The <c>score</c> keyword.</summary>
     ScoreKeyword,
-    /// <summary>The <c>part</c> keyword (legacy).</summary>
+    /// <summary>The <c>part</c> keyword.</summary>
     PartKeyword,
     /// <summary>The <c>staff</c> keyword.</summary>
     StaffKeyword,
@@ -120,7 +120,7 @@ public enum SyntaxKind : ushort
     VoiceKeyword,
     /// <summary>The <c>phrase</c> keyword.</summary>
     PhraseKeyword,
-    /// <summary>The <c>repeat</c> keyword (legacy).</summary>
+    /// <summary>The <c>repeat</c> keyword (<c>repeat tremolo</c>).</summary>
     RepeatKeyword,
     /// <summary>The <c>title</c> keyword.</summary>
     TitleKeyword,
@@ -215,9 +215,6 @@ public enum SyntaxKind : ushort
     TuningKeyword,
     /// <summary>The <c>transpose</c> keyword.</summary>
     TransposeKeyword,
-    /// <summary>The <c>shift</c> keyword — retired 2026-11-16 into the top-level <c>transpose N</c>
-    /// (Semantics.FileTranspose); still read, to be refused with its quick fix (LYS0047).</summary>
-    ShiftKeyword,
     /// <summary>The <c>octave</c> keyword.</summary>
     OctaveKeyword,
     /// <summary>The <c>pitch</c> keyword (<c>pitch concert</c> / <c>pitch written</c>: whether
@@ -412,7 +409,7 @@ public enum SyntaxKind : ushort
     MarkdownText,
     /// <summary>The words a part sings, in its header (<c>part sop { lyrics words }</c>).</summary>
     PartLyricsDeclaration,
-    /// <summary>A variable declaration node (legacy, <c>name = { ... }</c>).</summary>
+    /// <summary>A <c>name = { ... }</c> node: no Lily# declaration, kept after its error (LYS0007).</summary>
     VariableDeclaration,
     /// <summary>A phrase declaration node (<c>phrase name { ... }</c>).</summary>
     PhraseDeclaration,
@@ -421,7 +418,7 @@ public enum SyntaxKind : ushort
     /// <summary>A variable reference node.</summary>
     VariableReference,
 
-    // === Nodes: New Structure ===
+    // === Nodes: Sections, Forms, Scores ===
     /// <summary>A section declaration node (<c>section Name { ... }</c>).</summary>
     SectionDeclaration,
     /// <summary>A form declaration node (<c>form Name { ... }</c>).</summary>
@@ -482,14 +479,12 @@ public enum SyntaxKind : ushort
     FormRepeatBlock,
     /// <summary>A structure alternative node (<c>1. A, 2. B</c> in a structure).</summary>
     FormAlternative,
-    /// <summary>A navigation mark node (<c>segno</c>, <c>fine</c>, <c>coda</c>, <c>dc</c>, <c>ds</c>; legacy).</summary>
+    /// <summary>A navigation mark node — a bare landmark word (<c>segno</c>, <c>fine</c>,
+    /// <c>coda</c>, <c>to coda</c>, <c>dc</c>, <c>ds al fine</c>, …).</summary>
     NavigationMark,
-    /// <summary>A music mark node (<c>@segno</c>, <c>@fine</c>, <c>@ds.al.fine</c>; new).</summary>
+    /// <summary>A music mark node — an <c>@</c> annotation that names a mark or a span
+    /// (<c>@rit</c>, <c>@!rit</c>, <c>@8va</c>, <c>@sustain</c>, <c>@textSpan("…")</c>).</summary>
     MusicMark,
-
-    // === Nodes: Legacy Structure ===
-    /// <summary>A voice declaration node (legacy).</summary>
-    VoiceDeclaration,
 
     // === Nodes: Music Content ===
     /// <summary>A music block node.</summary>

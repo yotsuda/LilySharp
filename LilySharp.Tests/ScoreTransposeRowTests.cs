@@ -27,7 +27,7 @@ namespace LilySharp.Tests;
 /// <summary>
 /// A score's own <c>transpose</c> moves all of the score (owner's report 2026-11-03: its notes and
 /// key moved, and its chord row's names and all it sounded did not): the row's names, name by name
-/// as the notes are, the written shapes as under a <c>shift</c>, and the MIDI and the preview's Play.
+/// as the notes are, the written shapes as under the file's <c>transpose</c>, and the MIDI and the preview's Play.
 /// </summary>
 [Trait("Category", "Unit")]
 public class ScoreTransposeRowTests
@@ -130,12 +130,12 @@ public class ScoreTransposeRowTests
     }
 
     [Fact]
-    public void ItComposes_WithAPartsOwnTranspose_AndTheFilesShift()
+    public void ItComposes_WithAPartsOwnTranspose_AndTheFilesTranspose()
     {
         string part = Book("transpose d").Replace("clef treble", "clef treble transpose f");
         var own = Melody(Midi(part, null));
         Assert.Equal(own.Select(p => p + 2), Melody(Midi(part)));
-        string shifted = "shift 1\n" + Book("transpose d");
+        string shifted = "transpose +1\n" + Book("transpose d");
         Assert.Equal(Melody(Midi(shifted, null)).Select(p => p + 2), Melody(Midi(shifted)));
     }
 
@@ -218,10 +218,9 @@ public class ScoreTransposeRowTests
         => Assert.Equal("N.C.", Inline(Marked("d'4@chord(\"N.C.\") f a d |")));
 
     [Fact]
-    public void APartsOwnTranspose_AndAFileShift_StillLeaveAnAtChord()
+    public void APartsOwnTranspose_StillLeavesAnAtChord()
     {
         Assert.Equal("Dm7", Inline(Marked("d'4@chord(Dm7) f a d |", header: "clef treble transpose f"), null));
-        Assert.Equal("Dm7", Inline("shift 1\n" + Marked("d'4@chord(Dm7) f a d |"), null));
         Assert.Equal("Em7", Inline(Marked("d'4@chord(Dm7) f a d |", header: "clef treble transpose f")));   // the score's alone
     }
 

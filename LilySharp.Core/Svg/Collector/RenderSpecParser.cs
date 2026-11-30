@@ -36,9 +36,7 @@ public static class RenderSpecParser
     /// language server's picker (<c>ExtractRenderInfo</c>) and in
     /// <c>DuplicateScoreNameValidator</c> — and the copies drifted (2026-09-06, owner report:
     /// a picker entry the renderer could not match, so choosing it drew the FIRST score).
-    /// Until 2026-10-09 a quoted string beside the name overrode it; a score has one name now
-    /// (LYS0038, docs/anonymous-blocks-design.md §7), so the output name and the selector — two
-    /// functions and two <c>RenderSpec</c> fields until then — are this one word.
+    /// A score has one name, so the output name and the selector are this one word.
     /// </remarks>
     public static string NameOf(RenderDeclarationSyntax render) => render.ScoreNameText;
 
@@ -485,7 +483,7 @@ public static class RenderSpecParser
     /// its written place (the part sheet carrying another part's words).</item>
     /// <item>An unbound lyrics row — the even-spread lead-sheet row.</item>
     /// <item>A lyrics row after a tab staff: the attachment plumbing has never
-    /// engraved syllables under a tab (the old clause grammar could not spell it),
+    /// engraved syllables under a tab (no spelling ever put one there),
     /// so the row stays a band rather than exercising an untrodden path.</item>
     /// <item>An interior chords row whose next item already carries chords, or is
     /// a group/condensed/combined item — it keeps its band.</item>
@@ -770,9 +768,8 @@ public static class RenderSpecParser
         => MatchesName(spec.Name, name);
 
     /// <summary>The same policy over a score's name alone — for <see cref="ScoreIndex"/>, which
-    /// answers the picker without parsing the blocks. ⚠️ The name IS the output name now (one name
-    /// since 2026-10-09), so the old arms that matched a separate output file, with or without
-    /// its extension, are gone with the second name.</summary>
+    /// answers the picker without parsing the blocks. ⚠️ The name IS the output name (one name,
+    /// 2026-10-09), so nothing else is matched.</summary>
     public static bool MatchesName(string scoreName, string name)
         => string.Equals(scoreName, name, StringComparison.Ordinal);
 
@@ -1063,9 +1060,6 @@ public static class RenderSpecParser
     /// the time a book renders, the only words that reach here are the two above and null.
     /// This arm exists so a book with that error still previews something rather than
     /// throwing — the same "a typo still draws" rule the unresolved-form fallback follows.
-    /// ⚠️ It was the only reader of the retired <c>both</c>, and while the validator did not
-    /// exist it was also what made the retirement unsafe: `as both` would have kept parsing
-    /// and silently become `as names`.
     /// </remarks>
     private static ChordDisplayMode ParseChordMode(string? text) => text?.ToLowerInvariant() switch
     {

@@ -112,15 +112,16 @@ public class CliOutputNamingTests : IDisposable
     }
 
     [Theory]
-    [InlineData("-o", "x.svg")]
-    [InlineData("x.svg")]
-    [InlineData("--all")]
-    public void ANameOrAnAllIsRefused_AndNothingIsWritten(params string[] extra)
+    [InlineData("Unknown option: -o", "-o", "x.svg")]
+    [InlineData("Unknown option: --output", "--output", "x.svg")]
+    [InlineData("Unexpected argument: x.svg", "x.svg")]
+    [InlineData("Unknown option: --all", "--all")]
+    public void ANameOrAnAllIsNoOption_AndNothingIsWritten(string error, params string[] extra)
     {
         var r = Lysc(["svg", "-n", Book(), .. extra]);
         Assert.NotEqual(0, r.Exit);
         Assert.Empty(Written(_dir));
-        Assert.Contains(extra[0] == "--all" ? "every score is written" : "choose the folder with -d", r.Stderr);
+        Assert.Contains(error, r.Stderr);
     }
 
     [Fact]

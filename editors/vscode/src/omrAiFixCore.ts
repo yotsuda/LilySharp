@@ -54,7 +54,7 @@ export interface FixTarget {
     readonly measure?: number | null;
     readonly part?: string | null;
     /** The reader's confidence in the line: the least sure of its marks; undefined when a mark
-     *  gives none (an older reader, or a mark written by hand) — the least sure of all. */
+     *  gives none (a mark written by hand) — the least sure of all. */
     readonly confidence?: number;
     /** Where the bar is on the scan: the mark's box, else its bar's — and, when the box is much
      *  wider than the bars beside it on its system, about how many bars it spans (`wideBy`: the
@@ -868,7 +868,7 @@ export interface GateVerdict {
     readonly length: boolean;
     /** The reader's comparison of the proposal with the scan (gate ③, M3): true when the bar
      *  shows no difference worth a note, false when it does; undefined when it was not run (no
-     *  reader with `verify-bars`, no side file, the setting off, or the first two gates failed). */
+     *  reader, or one too old, no side file, the setting off, or the first two gates failed). */
     readonly verify?: boolean;
     /** What failed, in the compiler's words — what the model is told. */
     readonly problems: readonly string[];
@@ -1018,7 +1018,7 @@ export function estimateOf(bars: number, secondsPerBar: number | undefined): str
     return `${bars} ${bars === 1 ? 'bar' : 'bars'} · about ${time}${secondsPerBar === undefined ? ' (2–4 s a bar)' : ''}`;
 }
 
-/** The targets in batches of at most `limit` (the setting `lilysharp.ai.omrFixBatch`). */
+/** The targets in batches of at most `limit`. */
 export function batchesOf<T>(items: readonly T[], limit: number): T[][] {
     const size = Math.max(1, Math.floor(limit));
     const out: T[][] = [];

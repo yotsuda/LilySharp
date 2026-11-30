@@ -676,7 +676,7 @@ public sealed record ChordStructure(
     /// </remarks>
     public ChordSymbolText PrintedSymbol(Semantics.ChordSpelling spelling, int keySharps = 0)
     {
-        // A capo (layout { chordDiagrams … capo N }, 2026-09-29): the name a player reads is
+        // A capo (the file's `capo N`): the name a player reads is
         // the PRESSED chord's — this chord N semitones down, spelled in the key N semitones
         // down (Pressed; owner's decision 2026-09-29, "follow the key") — unless chordNames
         // asks for the sounding name, or for both: "E♭m7 (Cm7)", each name with its own
@@ -1242,11 +1242,11 @@ public sealed record ChordStructure(
     /// spellings with an optional parenthesized alteration list
     /// (<see cref="ChordSymbolSpelling"/>: <c>Cm7</c>, <c>C-7</c>, <c>CΔ7</c>, <c>Cø7</c>,
     /// <c>C7(b9, #11)</c>), and an optional <c>/</c> slash bass spelled like the root. So
-    /// "C", "Am", "G7", "F#m", "Bb7", "Cmaj7/E", "C7(b9)/E" parse; the retired <c>:</c>
-    /// entry form ("a:m", "g:7") and an unknown quality ("C7x") do not — an unknown quality
+    /// "C", "Am", "G7", "F#m", "Bb7", "Cmaj7/E", "C7(b9)/E" parse; a lowercase <c>:</c>
+    /// entry ("a:m", "g:7") and an unknown quality ("C7x") do not — an unknown quality
     /// still DISPLAYS verbatim in a chords row (the collector's raw-suffix fallback), this
     /// strict parse is what @chord and the completion build on. Shared by the
-    /// <c>chords { }</c> block, @chord annotations and the layout's shape table, so they
+    /// <c>chords { }</c> block, @chord annotations and the <c>chordShapes { }</c> table, so they
     /// stay in one format.
     /// </summary>
     /// <remarks>

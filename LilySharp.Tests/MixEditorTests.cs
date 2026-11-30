@@ -140,7 +140,7 @@ public class MixEditorTests
         string doc = "mix m {\n  melody volume -3dB\n}\n" + Body + Score;
         Assert.Contains("\n  chords harmony volume -6dB\n}", Write(doc, new MixLine(MixLineKind.Chords, "harmony"), -6, null));
         Assert.Contains("\n  voice melody pan 10L\n}", Write(doc, new MixLine(MixLineKind.Voice, "melody"), null, -0.1));
-        // (the recording's row is written `audio` since 2026-11-30; its kind in a strip is still "recording")
+        // (the recording's row is written `audio`; its kind in a strip is "recording")
         Assert.Contains("\n  audio volume +3dB\n}", Write(doc, MixLine.Recording, 3, null));
         Assert.Contains("\n  master volume -1.5dB pan 2R\n}", Write(doc, MixLine.Master, -1.5, 0.02));
         // …and a preview's strip names its line by kind and track (the playback's own spelling).

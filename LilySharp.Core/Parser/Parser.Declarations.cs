@@ -231,7 +231,6 @@ internal sealed partial class Parser
         t_sectionItems = items;
     }
 
-    // Legacy part inside score: part Name "display" { staff... }
     /// <summary>
     /// A token the container it stands in has no item rule for: REPORTED (LYS0030), and
     /// then kept in the tree.
@@ -350,8 +349,8 @@ internal sealed partial class Parser
     private GreenNode? ParsePartProperty()
     {
         // In a part/staff header every attribute is written BARE ('name value'),
-        // including time and tempo (which keep their richer value grammars); a stray
-        // ':' is flagged and dropped. This matches the bare music-stream forms.
+        // including time and tempo (which keep their richer value grammars). This matches
+        // the bare music-stream forms.
         if (Current.Kind == SyntaxKind.TimeKeyword)
             return ParseTimeSignature();
         if (Current.Kind == SyntaxKind.TempoKeyword)
@@ -367,8 +366,6 @@ internal sealed partial class Parser
             Current.Kind == SyntaxKind.PitchKeyword)   // pitch concert|written: this part's convention
         {
             var propName = Advance();
-            // Bare canonical form ('clef treble'); a stray ':' is flagged and skipped.
-            var colon = ConsumeRejectedColon();
 
             // The value used to be taken unconditionally, which meant a property with none
             // ate whatever followed — including the closing brace. `part m { clef }` then
@@ -386,13 +383,13 @@ internal sealed partial class Parser
                 // the brace, so the header still closes here and the file below parses as
                 // written. Same shape as Expect()'s synthetic token: no trivia, or the
                 // root.FullWidth == text.Length invariant breaks.
-                return new PropertyAssignmentGreen(propName, colon,
+                return new PropertyAssignmentGreen(propName, null,
                     [new SyntaxToken(SyntaxKind.Identifier, "", null, null)]);
             }
 
             // `transpose +3 flat` (2026-11-16): a number of semitones and its spelling.
             if (propName.Kind == SyntaxKind.TransposeKeyword && StartsTransposeAmount())
-                return new PropertyAssignmentGreen(propName, colon, [.. ParseTransposeAmount()]);
+                return new PropertyAssignmentGreen(propName, null, [.. ParseTransposeAmount()]);
 
             var value = Advance(); // identifier, string, number, or pitch
             // A transpose target may carry octave marks (transpose d' / c,);
@@ -412,8 +409,7 @@ internal sealed partial class Parser
             // halves happen to be clef words. Measured 2026-08-19: 0 of the 567 tracked books
             // write voice-soprano, and a part header holds a hyphen at exactly one site in the
             // whole corpus (`instrument electric-bass`), so widening this cannot change a book
-            // that compiles today — only spellings that are errors today. User decision, taken
-            // before 0.3.0 was tagged.
+            // that compiles today — only spellings that are errors today. User decision.
             var values = new List<GreenNode?> { value };
             while (Check(SyntaxKind.Apostrophe) || (Check(SyntaxKind.Comma) && propName.Text != Music.LyricSinger.Keyword)
                    || (Check(SyntaxKind.Minus) && IsHyphenatedValueTail(Peek(1))))
@@ -444,7 +440,7 @@ internal sealed partial class Parser
             // defaults while the quoted label overrides the shown instrument name.
             if (propName.Kind == SyntaxKind.InstrumentKeyword && Check(SyntaxKind.StringLiteral))
                 values.Add(Advance());
-            return new PropertyAssignmentGreen(propName, colon, [.. values]);
+            return new PropertyAssignmentGreen(propName, null, [.. values]);
         }
         return null;
     }
@@ -497,25 +493,6 @@ internal sealed partial class Parser
                 "A number of semitones goes after the sign, e.g. 'transpose +1' (up a semitone) or 'transpose -2' (down a tone).");
         }
         return values;
-    }
-
-    // `shift N`, retired 2026-11-16 (owner's decision): the top-level `transpose N` moves the whole
-    // piece as it did. Parsed as before — the node keeps what was written, so the round trip holds
-    // and the quick fix can write `transpose` for the word — and refused at the word.
-    private PropertyAssignmentGreen ParseTopLevelShift()
-    {
-        var span = new TextSpan(_textPosition, Math.Max(1, Current.FullWidth));
-        var keyword = Advance(); // shift
-        _diagnostics.Error(span, DiagnosticCodes.ShiftRetired,
-            "'shift' was retired: write 'transpose' with the same number ('transpose +1', 'transpose -2') — it moves the "
-            + "whole piece, chord rows included, as shift did. Add 'sharp' or 'flat' after the number to choose "
-            + "between twin keys ('transpose +6 flat' is G♭ from C).");
-        var values = new List<GreenNode?>();
-        if (Check(SyntaxKind.Plus) || Check(SyntaxKind.Minus))
-            values.Add(Advance());
-        if (Check(SyntaxKind.IntegerLiteral))
-            values.Add(Advance());
-        return new PropertyAssignmentGreen(keyword, null, [.. values]);
     }
 
     // `pitch concert` / `pitch written` — at the top level, whether the file's note letters
@@ -613,8 +590,7 @@ internal sealed partial class Parser
 
     /// <summary>
     /// <c>chordShapes { Cm7 x35343  G  section Chorus { C x35553 } }</c> — the file's chord-shape
-    /// table, a top-level block (owner's decision 2026-10-31; until then the table followed the
-    /// layout's <c>chordDiagrams</c> words). Only BOUNDED here, as the old one was
+    /// table, a top-level block (owner's decision 2026-10-31). Only BOUNDED here
     /// (<see cref="ParseLayoutShapeTable"/>): its tokens stay flat in the node and
     /// <c>Semantics.ChordShapesDirective</c> reads them. Without a block the directive is refused
     /// (LYS1050) and kept, like a blockless <c>layout</c>, so no position slides.
@@ -668,7 +644,7 @@ internal sealed partial class Parser
             var span = new TextSpan(_textPosition, Math.Max(1, Current.FullWidth));
             _diagnostics.Error(span, DiagnosticCodes.MetadataValueMustBeQuoted,
                 $"The {keyword.Text} value must be a quoted string, e.g. {keyword.Text} \"…\".");
-            // Recover by consuming the old loose run so the rest still parses.
+            // Recover by consuming the unquoted run so the rest still parses.
             while (Check(SyntaxKind.StringLiteral) ||
                    Check(SyntaxKind.IntegerLiteral) ||
                    Check(SyntaxKind.Identifier) ||
@@ -1059,20 +1035,21 @@ internal sealed partial class Parser
             }
             if (Check(SyntaxKind.OpenBrace))
             {
-                // No layout key opens a block (the shape table `chordDiagrams … { }` took until
-                // 2026-10-31 is not recognized: no backward compatibility); refused where it
-                // stands and skipped so the walker upstairs stays one level deep. Its closer is
-                // consumed with it.
+                // No layout key opens a block: refused where it stands and skipped with what
+                // it holds, its closer and any block inside it too, so the walker upstairs
+                // stays one level deep.
                 var braceSpan = new TextSpan(_textPosition, Math.Max(1, Current.FullWidth));
                 _diagnostics.Error(braceSpan, DiagnosticCodes.LayoutEntryBadValue,
                     "A 'layout { }' entry is a key followed by its word (markTempo beside, "
-                    + "barNumbers every 4) — it does not open a block; the chord-shape table is "
-                    + "the top-level 'chordShapes { Cm7 x35343 }'.");
-                tokens.Add(Advance());
-                while (!Check(SyntaxKind.EndOfFile) && !Check(SyntaxKind.CloseBrace))
+                    + "barNumbers every 4) — it does not open a block.");
+                int depth = 0;
+                do
+                {
+                    if (Check(SyntaxKind.OpenBrace)) depth++;
+                    else if (Check(SyntaxKind.CloseBrace)) depth--;
                     tokens.Add(Advance());
-                if (Check(SyntaxKind.CloseBrace))
-                    tokens.Add(Advance());
+                }
+                while (depth > 0 && !Check(SyntaxKind.EndOfFile));
                 continue;
             }
             // …and a sign, as the paper block takes one: `cueSize -2` is LilyPond's font-size
@@ -1209,9 +1186,7 @@ internal sealed partial class Parser
 
     /// <summary>
     /// The shape table's block — <c>{ Cm7 x35343  G  section Chorus { C x35553 } }</c> after the
-    /// top-level <c>chordShapes</c> (2026-10-31), and after the old <c>chordDiagrams [words]</c>
-    /// layout entry (2026-09-29, still bounded so the reader can name the new form). Only
-    /// BOUNDED here: its tokens stay flat in the node, braces included, and
+    /// top-level <c>chordShapes</c>. Only BOUNDED here: its tokens stay flat in the node, braces included, and
     /// <c>Semantics.ChordShapesDirective</c> reads them — a chord symbol's glued run
     /// (<c>C#m7-5/G</c>: the <c>#</c> is a BadToken, <c>-</c> and <c>/</c> their own tokens, as in
     /// a chords row) is re-joined by adjacency there. A <c>section NAME { … }</c> nests one level.
@@ -1276,20 +1251,18 @@ internal sealed partial class Parser
     }
 
     // 'time 4/4' is written bare everywhere — as a music-stream command and as a
-    // part/staff-header attribute. A stray ':' ('time: 4/4') is flagged and dropped
-    // by ConsumeRejectedColon so the rest still parses.
+    // part/staff-header attribute.
     private TimeSignatureGreen ParseTimeSignature()
     {
         int meterStart = _textPosition + Current.LeadingTriviaWidth;
         var timeKeyword = Expect(SyntaxKind.TimeKeyword);
         var bang = ParseForceMark();
-        SyntaxToken? colon = ConsumeRejectedColon();
         // Senza misura: `time none` — unmeasured music (no signature printed,
         // no bar-length validation). MusicXML <senza-misura/>.
         if (Current.Kind == SyntaxKind.Identifier
             && Current.Text.Equals("none", StringComparison.OrdinalIgnoreCase))
         {
-            return new TimeSignatureGreen(timeKeyword, bang, colon, Advance());
+            return new TimeSignatureGreen(timeKeyword, bang, null, Advance());
         }
         var numerator = Expect(SyntaxKind.IntegerLiteral);
         // Additive meter: time 3+2/8 — MusicXML <beats>3+2</beats>.
@@ -1303,12 +1276,12 @@ internal sealed partial class Parser
             }
             var addSlash = Expect(SyntaxKind.Slash);
             var addDen = Expect(SyntaxKind.IntegerLiteral);
-            return new TimeSignatureGreen(timeKeyword, bang, colon, [.. numTokens], addSlash, addDen,
+            return new TimeSignatureGreen(timeKeyword, bang, null, [.. numTokens], addSlash, addDen,
                 ParseSecondDenominator(meterStart) ?? ParseBeatGrouping(null));
         }
         var slash = Expect(SyntaxKind.Slash);
         var denominator = Expect(SyntaxKind.IntegerLiteral);
-        return new TimeSignatureGreen(timeKeyword, bang, colon, [numerator], slash, denominator,
+        return new TimeSignatureGreen(timeKeyword, bang, null, [numerator], slash, denominator,
             ParseSecondDenominator(meterStart) ?? ParseBeatGrouping(int.TryParse(numerator.Text, out int beats) ? beats : null));
     }
 
@@ -1377,7 +1350,7 @@ internal sealed partial class Parser
     }
 
     // 'tempo 120' is written bare everywhere (music-stream command and part/staff
-    // attribute alike); a stray ':' is flagged and dropped by ConsumeRejectedColon.
+    // attribute alike).
     private TempoDeclarationGreen ParseTempoDeclaration()
     {
         var tempoKeyword = Expect(SyntaxKind.TempoKeyword);
@@ -1385,7 +1358,6 @@ internal sealed partial class Parser
         // SectionHeaders.RestatesTempo), the mark `key!`, `time!` and `clef!` take. It leads
         // the node's value run (TempoDeclarationSyntax.ForceMark; Values leaves it out).
         var bang = ParseForceMark();
-        SyntaxToken? colon = ConsumeRejectedColon();
         var valueTokens = new List<GreenNode?>();
 
         // A single unquoted word right after `tempo` is the marking —
@@ -1475,7 +1447,7 @@ internal sealed partial class Parser
 
         if (bang != null)
             valueTokens.Insert(0, bang);
-        return new TempoDeclarationGreen(tempoKeyword, colon, [.. valueTokens]);
+        return new TempoDeclarationGreen(tempoKeyword, null, [.. valueTokens]);
     }
 
     private static bool IsSwingWord(string text) => TempoValue.IsFeelWord(text);
@@ -1528,15 +1500,12 @@ internal sealed partial class Parser
     // lands the movable phrase an octave higher, Chorus, an octave lower — so we
     // reuse the note grammar's ' / , collection (ParsePitch, Parser.Music.cs).
     //
-    // ⚠️ A GLUED '(N)' USED TO BE A DIATONIC INTERVAL HERE — `Melody'(3)` a third up in
-    // the ambient key — and was REMOVED 2026-08-28 (user decision) as unreadable: the mark
-    // stopped meaning "an octave" and started meaning "upwards" the moment `(N)` was
-    // attached, the degree was 1-based on top of that ('(8) == '), and a single SPACE
-    // turned the construct into a reference followed by a slur. Nothing in the repository
-    // wrote it. The spelling gets no migration diagnostic of its own and needs none:
-    // `3` is not a valid duration, so `Melody'(3)` now stops at two hard errors on the
-    // number ("Invalid duration '3'" and the bare-duration one) — measured, so it can
-    // never be read as something else in silence.
+    // ⚠️ NO PER-REFERENCE INTERVAL (user decision 2026-08-28): a glued '(N)' as a diatonic
+    // interval would make the mark mean "upwards" instead of "an octave" the moment `(N)`
+    // is attached, and a single SPACE would turn it into a reference followed by a slur.
+    // `3` is not a valid duration, so `Melody'(3)` stops at two hard errors on the number
+    // ("Invalid duration '3'" and the bare-duration one) — measured, so it can never be
+    // read as something else in silence.
     private GreenNode?[] ParsePhraseOctaveMarks()
     {
         var marks = new List<GreenNode?>();
@@ -1546,8 +1515,8 @@ internal sealed partial class Parser
     }
 
 
-    // A bare identifier in music is a PHRASE REFERENCE (the `$` sigil is gone —
-    // `Chorus` not `$Chorus`), and SymbolReferenceValidator reports it if undefined.
+    // A bare identifier in music is a PHRASE REFERENCE (`Chorus`, no sigil), and
+    // SymbolReferenceValidator reports it if undefined.
     // A word that reads like an English-accidental slip (eb, bb, cB, fsharp) is no
     // pitch in this grammar (the flats are ees, bes), so it is a reference like any
     // other: a phrase declared under that name is called, and only an UNDEFINED one

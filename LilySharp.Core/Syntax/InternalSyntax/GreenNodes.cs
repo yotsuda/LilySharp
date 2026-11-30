@@ -560,11 +560,11 @@ internal sealed class MarkdownTextGreen : GreenSyntaxNode
 }
 
 /// <summary>
-/// Variable declaration: name = expr (new style) or let name = expr (legacy)
+/// <c>name = { ... }</c> — no Lily# declaration: the parser reports it (LYS0007) and keeps
+/// this node so the name still resolves.
 /// </summary>
 internal sealed class VariableDeclarationGreen : GreenSyntaxNode
 {
-    // New style: name = { ... }
     public VariableDeclarationGreen(
         SyntaxToken name,
         SyntaxToken equals,
@@ -717,8 +717,7 @@ internal sealed class DynamicGreen : GreenSyntaxNode
 }
 
 /// <summary>
-/// Repeat expression: <c>repeat unfold 2 { ... }</c> (<c>percent</c>, <c>tremolo</c>) — an
-/// abbreviation for notes; a repeat that changes the playing order is the form's
+/// Repeat expression: <c>repeat tremolo 8 { ... }</c> — an abbreviation for notes; a repeat that changes the playing order is the form's
 /// <c>|: … :|</c>. (LilyPond's <c>\alternative</c> clause was carried as a fifth slot until
 /// 2026-09-17, read by the MIDI alone; the word is an ordinary identifier now.)
 /// </summary>
@@ -1024,7 +1023,7 @@ internal sealed class CustomTextGreen : GreenSyntaxNode
 }
 
 /// <summary>
-/// Music mark: @segno, @fine, @ds.al.fine, etc.
+/// Music mark: @rit, @!rit, @8va, @textSpan("…"), etc.
 /// </summary>
 internal sealed class MusicMarkGreen : GreenSyntaxNode
 {
@@ -1155,27 +1154,25 @@ internal sealed class RenderDeclarationGreen : GreenSyntaxNode
     public RenderDeclarationGreen(
         SyntaxToken renderKeyword,
         SyntaxToken? name,
-        SyntaxToken? quotedName,
         GreenNode?[] options,
         SyntaxToken openBrace,
         GreenNode?[] items,
         SyntaxToken closeBrace)
         : base(SyntaxKind.RenderDeclaration,
-            BuildChildren(renderKeyword, name, quotedName, options, openBrace, items, closeBrace))
+            BuildChildren(renderKeyword, name, options, openBrace, items, closeBrace))
     {
     }
 
-    // name, the quoted name (LYS0038) and the score options (`transpose <pitch>`, `pitch concert`) are
+    // The name and the score options (`transpose <pitch>`, `pitch concert`) are
     // all optional and precede the brace, so assemble the child list rather than
     // enumerate every combination. Source order is preserved (the options come after
     // the name, before the brace, in the order written).
     private static GreenNode?[] BuildChildren(
-        SyntaxToken renderKeyword, SyntaxToken? name, SyntaxToken? quotedName,
+        SyntaxToken renderKeyword, SyntaxToken? name,
         GreenNode?[] options, SyntaxToken openBrace, GreenNode?[] items, SyntaxToken closeBrace)
     {
         var children = new List<GreenNode?> { renderKeyword };
         if (name != null) children.Add(name);
-        if (quotedName != null) children.Add(quotedName);
         children.AddRange(options);
         children.Add(openBrace);
         children.AddRange(items);

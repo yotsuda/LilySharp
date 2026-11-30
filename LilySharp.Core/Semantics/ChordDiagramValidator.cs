@@ -97,7 +97,7 @@ public static class ChordDiagramScores
     /// <summary>
     /// The section <paramref name="node"/> is written in — the enclosing <c>section NAME { }</c>
     /// (a by-part row's inner section included) — or null outside every section (a phrase, a
-    /// top-level block). The section a layout table's <c>section NAME { … }</c> entries apply
+    /// top-level block). The section a chordShapes table's <c>section NAME { … }</c> entries apply
     /// to (<see cref="ChordShapeTable"/>): the one the chord is WRITTEN in, read from the syntax
     /// by every reader alike (the page, the twin, MusicXML, the editor).
     /// </summary>
@@ -376,7 +376,7 @@ public static class ChordDiagramScores
 /// or an <c>@diagram</c> (it names nothing).
 /// </para>
 /// <para>
-/// ⚠️ THE "NO SHAPE ON THIS TUNING" WARNING IS ONLY FOR <c>chordDiagrams … all</c> SCORES
+/// ⚠️ THE "NO SHAPE ON THIS TUNING" WARNING IS ONLY FOR <c>chordDiagrams all</c> SCORES
 /// (owner's decisions 2026-09-28): elsewhere a chord name with no written shape draws no
 /// diagram by design, so there is nothing to report. In an <c>all</c> score every name is
 /// meant to draw, so a chord with NO shape on the score's tuning — none written, no default
@@ -420,8 +420,8 @@ internal sealed class ChordDiagramValidator : ISemanticValidator
         CheckShapesAgainstSymbols(root, entries, fileScores);
         CheckShapesSomeScoreDraws(root, entries, fileScores);
 
-        // ⑵ In a `chordDiagrams … all` score: the chords with no shape on its tuning — and in a
-        // score whose layout table LISTS a chord by name alone, that chord (2026-09-29): both
+        // ⑵ In a `chordDiagrams all` score: the chords with no shape on its tuning — and in a
+        // score where the chordShapes table LISTS a chord by name alone, that chord (2026-09-29): both
         // mean to draw it.
         if (!fileScores.Any(s => s.DrawsNamesAlone))
             return;

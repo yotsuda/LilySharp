@@ -23,7 +23,7 @@ namespace LilySharp.Core.Semantics;
 /// budget and was TRUNCATED there (<see cref="Svg.Collector.MeasureCollector.ExpansionBudgetCap"/>):
 /// nested phrase references double per level (<c>phrase p2 { p1 p1 } …
 /// p30 { p29 p29 }</c> is 2^29 sites from 30 written lines), and
-/// <c>repeat unfold N</c> / <c>R1*N</c> take any integer the text holds. The
+/// <c>:|*N</c> / <c>R1*N</c> take any integer the text holds. The
 /// cut-off is what keeps the per-keystroke collect from hanging the preview;
 /// this diagnostic is the other half of that repair — a silently shortened
 /// picture with no arrow at the cause would be a worse defect than the hang.

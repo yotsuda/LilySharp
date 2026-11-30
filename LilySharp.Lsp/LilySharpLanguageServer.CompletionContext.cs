@@ -493,13 +493,11 @@ public sealed partial class LilySharpLanguageServer
         => stack.Count > 0
             && (stack[^1].Frame.Name == "layout" || stack[^1].Frame.Prefix == "layout");
 
-    /// <summary>How deep the caret sits in a layout's shape table
-    /// (<c>layout { chordDiagrams [tuning] [capo N] [all] { … } }</c>): 1 in the table, 2 in one
-    /// of its <c>section NAME { … }</c> blocks, 0 elsewhere.</summary>
-    /// <remarks>The table is the top-level <c>chordShapes { }</c> block since 2026-10-31 (until
-    /// then the layout's <c>chordDiagrams … { }</c>, whose brace no frame claimed until
-    /// 2026-09-30 — HANDOFF §1.0, 第664). Its brace is not a block frame of its own, so the
-    /// opener is read off the text before it.</remarks>
+    /// <summary>How deep the caret sits in the file's shape table, the top-level
+    /// <c>chordShapes { … }</c>: 1 in the table, 2 in one of its <c>section NAME { … }</c>
+    /// blocks, 0 elsewhere.</summary>
+    /// <remarks>Its brace is not a block frame of its own, so the opener is read off the text
+    /// before it.</remarks>
     internal static int ChordDiagramTableLevel(string text, int offset)
         => ChordDiagramTableLevel(text, new BlockContextScan(text, offset).Stack);
 
@@ -622,7 +620,7 @@ public sealed partial class LilySharpLanguageServer
     /// <summary>The clauses a lyrics head or row has whole before the caret
     /// (<c>lyrics w language english ▮</c>, <c>lyrics w on m ▮</c>), and whether an <c>on</c>
     /// after them waits for its part. Null when no clause is whole — a bare <c>lyrics w ▮</c>
-    /// is the older rules' — and on a comment's line.</summary>
+    /// is the general rules' — and on a comment's line.</summary>
     internal static (System.Collections.Generic.IReadOnlySet<string> Written, bool AwaitsSingsTarget)? LyricsHeadAt(string text, int offset)
     {
         static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_' || c == '-';
@@ -1075,8 +1073,6 @@ public sealed partial class LilySharpLanguageServer
         /// <summary><c>transpose |</c> — the target pitch: the letters from c up and down, each
         /// with its interval (owner's request 2026-10-26).</summary>
         AfterTransposePitch,
-        /// <summary><c>shift |</c> — a number of semitones, which no list serves.</summary>
-        AfterShiftAmount,
         /// <summary><c>tab |</c> in a score: the declared parts, and the tunings that may
         /// stand before one (<c>tab bass5 melody</c>).</summary>
         AfterTabRef,
@@ -1339,7 +1335,7 @@ public sealed partial class LilySharpLanguageServer
         // names are valid — offer those alone, not notes/keywords.
         var prevWord = WordBeforeCursor(text, offset);
 
-        // Inside a layout's shape table: chord names (and `section`), or after `section` the
+        // Inside the chordShapes table: chord names (and `section`), or after `section` the
         // section names. Ahead of every word arm below — the table's words are chord names and
         // shapes, never a keyword — and of the section-block fallthroughs its `section A {`
         // would otherwise reach.
@@ -1465,9 +1461,6 @@ public sealed partial class LilySharpLanguageServer
                 // (owner's request 2026-10-26; until then an empty list, which only kept the
                 // popup from proposing the position's keywords there).
                 case "transpose": return CompletionContext.AfterTransposePitch;
-                // `shift |` — retired 2026-11-16 (the parser refuses it with its fix): an empty
-                // list keeps the keywords away.
-                case "shift": return CompletionContext.AfterShiftAmount;
             }
 
             // `override [once] Grob.property = |` → the values that fit the property
@@ -1648,8 +1641,8 @@ public sealed partial class LilySharpLanguageServer
         // (`marks` left the top level and the score body on 2026-09-11 — it is a key of
         // `layout { }` now, served inside the layout branch above.)
 
-        // Right after `repeat ` in MUSIC only its three kinds fit (unfold / percent /
-        // tremolo — SyntaxFacts.RepeatKindVocabulary). `repeat` is an ordinary English word,
+        // Right after `repeat ` in MUSIC only its kinds fit (tremolo —
+        // SyntaxFacts.RepeatKindVocabulary). `repeat` is an ordinary English word,
         // so the position has to be one where the keyword is read as one: inside some block
         // (music is always braced), not a part header, not a string, and nowhere under a
         // `lyrics` frame — a syllable body is unquoted words, and "repeat after me" is a
@@ -2267,7 +2260,7 @@ public sealed partial class LilySharpLanguageServer
             j--;
             while (j >= 0 && text[j] != '"') j--;
             j--;
-            w1 = ""; // a quoted score name — the keyword sits before it
+            w1 = ""; // a quoted label — the keyword sits before it
         }
         else
         {
@@ -2284,15 +2277,15 @@ public sealed partial class LilySharpLanguageServer
         // so `lyrics words ▮` offered no `sings` in the score).
         if (IsNamelessBlockKeyword(w1))
             return PreviousWord(text, j) == "score";
-        // Otherwise w1 was a bare name or a quoted one (w1 == ""; LYS0038, which the parser
-        // still reads as the name): walk back over the rest of the header looking for `score`.
+        // Otherwise w1 was a bare name or a quoted label (w1 == ""): walk back over the rest
+        // of the header looking for `score`.
         //
         // ⚠️ THE BUDGET IS THE GRAMMAR'S, not a guess. ScoreDecl is
         // `'score' , [ Identifier ] , { ScoreOption } , '{'` with
-        // `ScoreOption = 'transpose' PitchToken | 'pitch' PitchMode`; with the recovered
-        // quoted name the longest header is `score out "out" transpose d pitch concert {`:
-        // SEVEN tokens, six of them behind the one already read. It walked back TWO until
-        // 2026-09-12, which covered `score {` and `score "out" {` and nothing else — so a score with ANY
+        // `ScoreOption = 'transpose' PitchToken | 'pitch' PitchMode`; the longest header is
+        // `score out transpose d pitch concert {`: six tokens, five of them behind the one
+        // already read, and the budget keeps one to spare. It walked back TWO until
+        // 2026-09-12, which covered `score {` and `score out {` and nothing else — so a score with ANY
         // option was not recognized as a score at all and its body fell through to the MUSIC
         // completions (measured: 98 items opening `c d e f g a b` at `score transpose d
         // { |`, where a score offers its 17 render items). The walk still stops dead at a

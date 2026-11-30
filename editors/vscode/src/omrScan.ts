@@ -28,7 +28,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import {
-    BarAnchor, PrintedBar, ScanSideFile, ScanTarget, ServerTodo, anchorsOf, barOnLine, flaggedMarks, frameBoxesOf, hiddenTodoKeys, parseSideFile, relinedSide, resolvedTodoKeys, barStaff,
+    BarAnchor, PrintedBar, ScanSideFile, ScanTarget, ServerTodo, anchorsOf, barOnLine, flaggedMarks, frameBoxesOf, hiddenTodoKeys, parseSideFile, relinedSide, resolvedTodoKeys,
     SCAN_DEFAULT_THRESHOLD, pageLabel, scanBarForPrinted, scanTitle, shiftAnchors, shownImage, sideFileOf, todoStroke,
     todoTarget, lineOfScanBar, scanBarForStart,
 } from './omrScanCore';
@@ -523,7 +523,7 @@ function render(view: ScanView): void {
         }
         const src = panel.webview.asWebviewUri(vscode.Uri.file(shown)).toString();
         const bars = side.measures.map((m, i) => m.page !== p.page ? '' :
-            `<g class="bar" data-i="${i}"><rect class="hit" ${rect(m.box)}/><rect class="tint" ${rect(barStaff(m))}/>`
+            `<g class="bar" data-i="${i}"><rect class="hit" ${rect(m.box)}/><rect class="tint" ${rect(m.staff)}/>`
             + `<title>bar ${m.measure}${m.part ? ` (${esc(m.part)})` : ''}</title></g>`).join('');
         // A dashed outline, heavier and darker the less sure the reader is (a quiet one a faint
         // hairline); the slider hides the surer. Drawn after the bars, over them, and taking no

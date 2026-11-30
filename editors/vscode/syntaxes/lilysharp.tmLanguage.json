@@ -456,7 +456,7 @@
                     }
                 },
                 {
-                    "comment": "chordDiagrams takes written, none or all (ChordDiagramsKey.Words; the owner's grammar 2026-10-31): which chords draw a diagram. The tuning, the capo and the shape table it used to take are `chordTuning`, the top-level `capo N` and `chordShapes { }`.",
+                    "comment": "chordDiagrams takes written, none or all (ChordDiagramsKey.Words; the owner's grammar 2026-10-31): which chords draw a diagram.",
                     "match": "\\b(chordDiagrams)\\s+(written|none|all)\\b",
                     "captures": {
                         "1": { "name": "keyword.other.layout-key.lilysharp" },
@@ -565,7 +565,7 @@
             }
         },
         "singer-line-part-first": {
-            "comment": "`singer [S] on PART [sings NAME]` — the part before the words (owner's decision 2026-11-12), and no `sings` where the part's own words are sung. The head holds no `sings`: a line that writes `sings` first is the older order's, the rule below.",
+            "comment": "`singer [S] on PART [sings NAME]` — the part before the words (owner's decision 2026-11-12), and no `sings` where the part's own words are sung. The head holds no `sings`: a line that writes `sings` first is the words-first order's, the rule below.",
             "match": "^[ \\t]*(singer)\\b((?:\"(?:[^\"\\\\\\n]|\\\\.)*\"|(?!\\bsings\\b)[^\\n\"/])*?)\\b(on)[ \\t]+([A-Za-z_][A-Za-z0-9_-]*)(?:[ \\t]+(sings)\\b(?:[ \\t]+(?!(?:up|down|octave|in|with)\\b)([A-Za-z_][A-Za-z0-9_-]*))?)?",
             "captures": {
                 "1": { "name": "keyword.control.lilysharp" },
@@ -846,7 +846,7 @@
                 },
                 {
                     "name": "keyword.control.lilysharp",
-                    "match": "\\b(score|part|staff|grandStaff|staffGroup|choirStaff|condensedStaff|combinedStaff|tab|ossia|voice|phrase|section|form|using|drummap|transpose|shift|repeat|grace|cue|tuplet|acciaccatura|appoggiatura|afterGrace|override|revert|once|lyrics|chords|strokes)\\b"
+                    "match": "\\b(score|part|staff|grandStaff|staffGroup|choirStaff|condensedStaff|combinedStaff|tab|ossia|voice|phrase|section|form|using|drummap|transpose|repeat|grace|cue|tuplet|acciaccatura|appoggiatura|afterGrace|override|revert|once|lyrics|chords|strokes)\\b"
                 },
                 {
                     "comment": "Navigation marks, written bare in a form block: 'A dc al fine', 'to coda' (two words; the run-together 'tocoda' left the language 2026-09-02).",
@@ -1001,7 +1001,7 @@
                     ]
                 },
                 {
-                    "comment": "Plain @name annotation: articulations, ornaments, dynamic text, spanners, navigation marks (@segno/@coda/@fine/@rit…), and any @name-registry name — all resolved from text, so always colored.",
+                    "comment": "Plain @name annotation: articulations, ornaments, dynamic text, spanners (@rit/@8va/@sustain…), and any @name-registry name — all resolved from text, so always colored.",
                     "name": "keyword.other.annotation.lilysharp",
                     "match": "@[A-Za-z][A-Za-z0-9]*"
                 }
@@ -1011,7 +1011,7 @@
             "patterns": [
                 {
                     "name": "keyword.other.articulation.lilysharp",
-                    "comment": "Keep in sync with LilySharp.Core ArticulationRegistry (names are case-sensitive, one spelling each; the abbreviations stac/acc/ten/marc/ferm/tr are retired).",
+                    "comment": "Keep in sync with LilySharp.Core ArticulationRegistry (names are case-sensitive, one spelling each, no abbreviations).",
                     "match": "@(staccato|accent|tenuto|marcato|fermata|portato|trill|mordent|prall|turn|reverseTurn|pralltriller)\\b"
                 }
             ]

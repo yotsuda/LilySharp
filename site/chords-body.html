@@ -368,8 +368,10 @@ score piano { layout piano  chords prog  staff melody } // no diagrams</pre>
   other playable shapes, each one sounded as you go; <kbd>Ctrl+Shift+Up</kbd> walks back,
   and at the usual shape removes it again. Hovering a chord shows what it would draw — for
   a listed chord, the table's shape (<i>guitar: xx3211 (layout)</i>) — and which of the order
-  it is (<i>shape 2 of 39</i>). It works on a ukulele part too. Hard stretch shapes are left
-  out unless you ask for them.</p>
+  it is (<i>shape 2 of 39</i>). It works on a ukulele part too. Hard stretch shapes — fretted
+  frets five apart — are left out; with the caret on a written shape, <kbd>Ctrl+Shift+PageUp</kbd> /
+  <kbd>PageDown</kbd> walk the shapes with them too, and the status bar marks one
+  (<i>8xx546, stretch</i>). On the chord's name that pair walks the key's seventh chords instead.</p>
   <!-- VIDEO chords-shape-step: caret on @chord(Cm7) in a melody with the preview open.
        Ctrl+Shift+Down four or five times: the shape appears (x35343), then steps; the preview's
        diagram changes and each shape sounds. Ctrl+Shift+Up back to the usual shape, once
@@ -383,8 +385,7 @@ score piano { layout piano  chords prog  staff melody } // no diagrams</pre>
   the caret steps on its own instrument: <i>C (ukulele): shape 2 of 39 (0403)</i>. On a
   <code>&lt;…&gt;</code> chord, right-click → <i>Add Guitar Diagram</i> writes the shape its
   notes are held by (<a href="chord-input.html#fretted">On a fretted instrument</a>).</p>
-  <p>The keys, the stepping order and the <code>lilysharp.editing.stretchChordShapes</code>
-  setting are on the <a href="editor.html#step">editor page</a>.</p>
+  <p>The keys and the stepping order are on the <a href="editor.html#step">editor page</a>.</p>
 </section>
 
 </article>

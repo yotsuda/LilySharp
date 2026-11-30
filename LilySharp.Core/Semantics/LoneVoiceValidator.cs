@@ -62,7 +62,7 @@ internal sealed class LoneVoiceValidator : ISemanticValidator
             _diagnostics.Warning(span.OpenAngle.Span, DiagnosticCodes.LoneVoiceBlock,
                 "a single 'voice { … }' engraves exactly like the music written without it - "
                 + "stems, beams and durations are unchanged, because the up/down forcing needs "
-                + "a second voice. Write the other voice (voice { … } voice { … }) to make the "
+                + "a second voice. Write the other voice as a second block (voice { … } { … }) to make the "
                 + "passage polyphonic, or drop the block. To name a track for lyrics to bind to, "
                 + "name it: voice sop { … }.");
         }

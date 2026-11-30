@@ -22,11 +22,9 @@ namespace LilySharp.Core.Semantics;
 /// <summary>
 /// A chords or lyrics TRACK written per section (<c>lyrics { section A { … } section
 /// B { … } }</c>) may name each section only once. Repeating a name — two
-/// <c>section B { … }</c> blocks — reads as a single section written twice and, in a
-/// lyrics track, was the old way to stack a repeat's verses; that is confusing next to
-/// the by-section grouping, so this rejects it. To give a repeated or reprised section
-/// DIFFERENT words each pass, number the verses inside the one section instead:
-/// <c>section B { [1. … ] [2. … ] }</c>.
+/// <c>section B { … }</c> blocks — reads as a single section written twice, so this
+/// rejects it. To give a repeated or reprised section DIFFERENT words each pass, a lyrics
+/// track numbers the verses inside the one section: <c>section B { verse 1 { … } verse 2 { … } }</c>.
 ///
 /// (Part and structure sections are already covered by
 /// <see cref="DuplicateCellValidator"/>, which catches a doubly-defined section/part
@@ -56,9 +54,10 @@ internal sealed class DuplicateTrackSectionValidator : ISemanticValidator
                 continue;
             _diagnostics.Error(section.Name.Span, DiagnosticCodes.DuplicateTrackSection,
                 $"Section \"{section.SectionName}\" is written twice in this {trackKind} track; " +
-                "name each section once. To give a repeated or reprised section different words " +
-                "each pass, number the verses inside it: 'section " + section.SectionName +
-                " { [1. … ] [2. … ] }'.");
+                "name each section once." + (trackKind == "lyrics"
+                    ? " To give a repeated or reprised section different words each pass, number the "
+                      + "verses inside it: 'section " + section.SectionName + " { verse 1 { … } verse 2 { … } }'."
+                    : ""));
         }
     }
 }

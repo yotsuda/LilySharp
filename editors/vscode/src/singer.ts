@@ -21,7 +21,7 @@
 // the status bar and the previews are singing.ts's.
 
 import * as fs from 'fs';
-import { CantoriaApi, CantoriaScore, SingParameter, SingProgress, SungVoiceDto, cantoriaScore, languageRefusal, planAsked, sungKey, unsingableIn, voiceKey } from './singerCore';
+import { CantoriaApi, CantoriaScore, SingParameter, SingProgress, SungVoiceDto, cantoriaScore, planAsked, unsingableIn, voiceKey } from './singerCore';
 
 /** A voice the engine rendered: the WAV's path and its length. */
 /** `notes`: what the engine had to say of the score it sang (a setting the voice does not take). */
@@ -47,12 +47,9 @@ export class CantoriaExtensionBackend implements VoiceBackend {
     /** `note`: tells the writer a `singer` came to another voice than it asked for. */
     constructor(readonly api: CantoriaApi, private readonly note?: (text: string) => void) { this.name = `the Cantoria extension ${api.version}`; }
     async voiceName(singer?: string | null, language?: string, gender?: string | null): Promise<string> {
-        if (this.api.resolveSinger) {
-            const r = await this.api.resolveSinger(singer ?? '', { language, gender: gender ?? undefined });
-            if (r.note) { this.note?.(r.note); }
-            return r.voice;
-        }
-        return singer?.includes('/') ? singer : (await this.api.status()).voice;
+        const r = await this.api.resolveSinger(singer ?? '', { language, gender: gender ?? undefined });
+        if (r.note) { this.note?.(r.note); }
+        return r.voice;
     }
     async sing(_key: string, score: CantoriaScore, voice: string, signal?: AbortSignal, onProgress?: (progress: SingProgress) => void): Promise<RenderedVoice> {
         const v = await this.api.sing(score, { voice, signal, onProgress });
@@ -60,33 +57,18 @@ export class CantoriaExtensionBackend implements VoiceBackend {
     }
     /**
      * The voices of `voices` nobody installed can sing, by key, each with why (owner's decision
-     * 2026-11-13). Cantoria's own answer where it has one (`plan`, asked once for the lot; nothing
-     * is sung or loaded for it). An older Cantoria has none: then, as far as Lily# can tell by
-     * itself — the voice each singer comes to says what it sings, and the words' language is not
-     * among it. A question that fails says nothing: the voices go to the engine as before.
+     * 2026-11-13): Cantoria's own answer (`plan`, asked once for the lot; nothing is sung or
+     * loaded for it). A question that fails says nothing: every voice goes to the engine.
      */
     async unsingable(voices: readonly SungVoiceDto[]): Promise<Map<string, string>> {
         if (voices.length === 0) { return new Map(); }
-        if (typeof this.api.plan === 'function') {
-            return unsingableIn(await this.api.plan({ asked: planAsked(voices) }), voices);
-        }
-        const out = new Map<string, string>();
-        if (!this.api.resolveSinger || !this.api.voices) { return out; }
-        const listed = await this.api.voices();
-        for (const v of voices) {
-            const voice = (await this.api.resolveSinger(v.Singer ?? '', { language: v.Language, gender: v.Gender ?? undefined })).voice;
-            const why = languageRefusal(voice, v.Language, listed);
-            if (why) { out.set(sungKey(v), why); }
-        }
-        return out;
+        return unsingableIn(await this.api.plan({ asked: planAsked(voices) }), voices);
     }
-    /** Whether this Cantoria says what a voice takes (after 0.4.0): an older one's silence is not "nothing". */
-    get listsParameters(): boolean { return typeof this.api.parameters === 'function'; }
-    /** The settings `voice` takes on a singer line's `with …`; none from an older Cantoria. */
+    /** The settings `voice` takes on a singer line's `with …`. */
     async parameters(voice: string): Promise<SingParameter[]> {
         // `transpose` is never a singer line's setting (Lily# refuses it: its own up / octave
-        // move a voice's notes), so a Cantoria that still offers NEUTRINO's is not passed on.
-        return this.api.parameters ? (await this.api.parameters(voice)).filter(p => p.name !== 'transpose') : [];
+        // move a voice's notes), so NEUTRINO's is not passed on.
+        return (await this.api.parameters(voice)).filter(p => p.name !== 'transpose');
     }
     dispose(): void { /* the extension's engine is its own to keep */ }
 }

@@ -43,7 +43,7 @@ internal sealed class DuplicateScoreNameValidator : ISemanticValidator
 
             if (seen.Add(outputKey)) continue; // first time → fine
 
-            SyntaxTokenNode tok = render.ScoreName ?? render.QuotedName ?? render.RenderKeyword;
+            SyntaxTokenNode tok = render.ScoreName ?? render.RenderKeyword;
             string message = outputKey.Length == 0
                 ? "A second unnamed score: the unnamed score is the file's default, so there is one — name this one ('score tab { … }')."
                 : $"Duplicate score name '{outputKey}'; give one score a distinct name.";

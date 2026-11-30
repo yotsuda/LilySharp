@@ -225,7 +225,11 @@ public sealed class DiagnosticBag
 /// Lab-corpus books when they were retired. ·
 /// <c>LYS0032</c> NamelessChordsRemoved (2026-10-09, owner's decision, docs/anonymous-blocks-design.md):
 /// an unnamed <c>chords { … }</c> is the file's default track now, placed by a bare
-/// <c>chords</c> row — still a row the score writes, not the removed co-writing association.
+/// <c>chords</c> row — still a row the score writes, not the removed co-writing association. ·
+/// <c>LYS0047</c> ShiftRetired, <c>LYS1047</c> RepeatPercentRemoved, <c>LYS0038</c>
+/// ScoreNameQuoted, <c>LYS0042</c> RepeatedStaffSelectorAs and <c>LYS1022</c>
+/// NavigationMarkIsBare (2026-11-30, owner's decision: no guiding errors for Lily#'s own
+/// dropped spellings).
 /// </para>
 /// <para>
 /// LYS8007 lived for one day. It refused the one-line <c>font "NAME"</c> and told the
@@ -269,9 +273,11 @@ public static class DiagnosticCodes
     /// because it guides a writer who knows LilyPond (GRAMMAR_AUDIT §1.1), not because the
     /// spelling was ever Lily#'s.</summary>
     public const string LilyPondRepeatVolta = "LYS0006";
-    /// <summary>Parser error: a legacy declaration form was used.</summary>
-    public const string LegacyDeclarationForm = "LYS0007";
-    /// <summary>Parser error: the removed parallel syntax was used.</summary>
+    /// <summary>Parser error: a declaration written as an assignment (<c>name = { … }</c>);
+    /// a Lily# declaration is a keyword, a name and braces (<c>phrase name { … }</c>).</summary>
+    public const string AssignmentDeclaration = "LYS0007";
+    /// <summary>Parser error: LilyPond's <c>&lt;&lt; … \\ … &gt;&gt;</c> polyphony was written; Lily#
+    /// writes parallel voices as <c>voice { … } { … }</c>.</summary>
     public const string ParallelSyntaxRemoved = "LYS0008";
     /// <summary>Parser error: a LilyPond-style backslash command was used.</summary>
     public const string LilypondBackslashCommand = "LYS0009";
@@ -280,8 +286,8 @@ public static class DiagnosticCodes
 
     /// <summary>Parser error: the <c>voice</c> keyword was written again inside a span
     /// (<c>voice { … } voice { … }</c>). It opens the span ONCE; the other voices are
-    /// further blocks (<c>voice { … } { … }</c>). Unlike the other retired spellings this
-    /// one gets its own code, because it still parses: a second <c>voice</c> opens a
+    /// further blocks (<c>voice { … } { … }</c>). It gets its own code because it
+    /// still parses: a second <c>voice</c> opens a
     /// SECOND span, and two one-voice spans play in sequence rather than together — so
     /// without this the file holds different music and says nothing.</summary>
     public const string RepeatedVoiceKeyword = "LYS0019";
@@ -334,10 +340,6 @@ public static class DiagnosticCodes
     /// bars under it are measured as that bar (<c>Parser.ParseSecondDenominator</c>; grammar
     /// evaluation 4, 2026-11-14 — it was LYS0030 at the '+', LYS1004 and LYS0016).</summary>
     public const string MeterOfTwoDenominators = "LYS0046";
-    /// <summary>Parser error: a top-level <c>shift N</c>, retired 2026-11-16 into the top-level
-    /// <c>transpose N</c>, which now moves the whole piece as <c>shift</c> did
-    /// (<c>Semantics.FileTranspose</c>). The quick fix writes <c>transpose</c> for <c>shift</c>.</summary>
-    public const string ShiftRetired = "LYS0047";
     /// <summary>Parser error: a drum steps chart (<c>steps { hh "x.x. x.x." }</c>,
     /// docs/drum-steps-design.md) that cannot be read — a step that is not one of
     /// <c>. x X g o f</c>, a beat of a length no beat splits into, rows of different bars or
@@ -358,11 +360,11 @@ public static class DiagnosticCodes
     public const string UnexpectedCharacter = "LYS0018";
 
     /// <summary>Parse error: MUSIC was written at the top level of a file (a note stream,
-    /// a <c>{ … }</c> block, a grace/tuplet group, a <c>break</c>, or a <c>$phrase</c>
+    /// a <c>{ … }</c> block, a grace/tuplet group, a <c>break</c>, or a phrase
     /// reference). A file is a set of DECLARATIONS; notes belong to a part, reached through
     /// a section. The top-level <c>clef</c>/<c>key</c>/<c>time</c>/<c>tempo</c> directives
     /// stay — with no music beside them they are unambiguously the file defaults, which is
-    /// the point: the same spelling no longer means "default" or "change" depending on
+    /// the point: the same spelling never means "default" or "change" depending on
     /// whether a note happens to precede it.</summary>
     /// <remarks>
     /// The headerless note stream was never a documented form — <c>GRAMMAR.md</c>'s
@@ -396,8 +398,7 @@ public static class DiagnosticCodes
 
     /// <summary>Parse error: a '.' in a music stream that belongs to nothing — no rule
     /// claimed it, e.g. an augmentation dot with no number in front of it
-    /// (<c>c4 g.</c>). (The message also named the old dotted annotation spelling,
-    /// <c>@finger.3</c>, until 2026-09-28; that backward-compatibility hint is gone.)</summary>
+    /// (<c>c4 g.</c>).</summary>
     /// <remarks>
     /// <para>
     /// The duration half: LILYPOND-REF <c>lily/parser.yy</c> — <c>steno_duration</c> is
@@ -415,7 +416,7 @@ public static class DiagnosticCodes
     /// refused. No book writes either form: measured over the 80-book corpus and 219
     /// fixtures, first by spelling every book back out of its tree and then by counting
     /// this diagnostic across all 1,443 .lys files on disk — the 23 that raise it are
-    /// stale <c>scratch/</c> and <c>output/</c> artefacts in the legacy dotted spelling,
+    /// stale <c>scratch/</c> and <c>output/</c> artefacts with a dotted annotation argument,
     /// 12 of which the parser already refused for other reasons.
     /// </para>
     /// <para>
@@ -426,8 +427,7 @@ public static class DiagnosticCodes
     /// </para>
     /// <para>
     /// ⚠️ The dots that DO belong to something never reach here: a placement qualifier
-    /// (<c>@staccato.up</c>), a dotted navigation mark (<c>@ds.al.fine</c>) and a
-    /// duration's own dots (<c>c4.</c>) are all consumed by the rule that owns them.
+    /// (<c>@staccato.up</c>), a subito (<c>@p.subito</c>) and a duration's own dots (<c>c4.</c>) are all consumed by the rule that owns them.
     /// </para>
     /// </remarks>
     public const string UnclaimedDot = "LYS0023";
@@ -618,18 +618,17 @@ public static class DiagnosticCodes
     /// <c>form { ~A }</c>; the declaration takes no tilde.</summary>
     /// <remarks>
     /// <para>
-    /// Earns its place in the present tense: <c>form { ~A }</c> is the analogy that makes <c>section ~A</c> look writable, so
-    /// a writer who never saw an older Lily# reaches for it — and without this the parser's
+    /// <c>form { ~A }</c> is the analogy that makes <c>section ~A</c> look writable, so
+    /// a writer reaches for it — and without this the parser's
     /// answer is "expected a name, found '~'", which is true and says nothing about where the
     /// tilde goes. Reported and KEPT (like <see cref="StrayItemToken"/>): the name after it
     /// parses and every later offset stays true.
     /// </para>
     /// <para>
-    /// The history, kept as history: from 2026-08-31 the tilde flipped the section's label
-    /// default and a reference's <c>~</c> then SHOWED. It was removed by owner's decision on
-    /// 2026-09-24 because in by-part grouping the one property had one home per part
-    /// (<c>part p1 { section ~A }</c> beside <c>part p2 { section A }</c>), and a form line
-    /// could not be read without the declarations.
+    /// Why the declaration takes none (owner's decision 2026-09-24): in by-part grouping the
+    /// one property would have one home per part (<c>part p1 { section ~A }</c> beside
+    /// <c>part p2 { section A }</c>), and a form line could not be read without the
+    /// declarations.
     /// </para>
     /// </remarks>
     public const string SectionDeclarationTilde = "LYS0033";
@@ -660,16 +659,6 @@ public static class DiagnosticCodes
     /// ending drew a cascade of "Expected" errors that never named the separator.</summary>
     public const string VoltaPassesWithPoints = "LYS0037";
 
-    /// <summary>Parser error: a score's name written as a quoted string — <c>score "tab" { … }</c>.
-    /// A score's name is a bare word like every other declaration's (<c>score tab</c>, which
-    /// writes <c>&lt;input&gt;-tab</c> and is what the preview's picker and <c>--score</c> show);
-    /// a string in Lily# is text printed on the page. Until 2026-10-09 the string was a second
-    /// name beside the word (the output suffix and the picker's label), so <c>score "both"</c>
-    /// answered to the same selector as the unnamed score (owner's decision,
-    /// docs/anonymous-blocks-design.md §7). The parser reads the string's text as the name, so
-    /// one error is all a stale book gets.</summary>
-    public const string ScoreNameQuoted = "LYS0038";
-
     /// <summary>Parser error: a label on a section inside a part or a lyrics / chords track —
     /// <c>part p1 { section A2 "A'" { … } }</c>. A section's label is declared once, on the
     /// top-level section (<c>section A2 "A'" { }</c>, a body that may be empty), or written at
@@ -689,14 +678,6 @@ public static class DiagnosticCodes
     /// (<c>time 7/8 (2+3)</c>), or one written after an additive numerator, which groups the
     /// beats itself (<c>time 3+2+2/8 (2+2+3)</c>). Owner's decision 2026-10-12.</summary>
     public const string BeatGroupingMismatch = "LYS0041";
-
-    /// <summary>Parser error: a second <c>as</c> in a staff or ossia row —
-    /// <c>staff m as pitch transposed as lines 1</c>. One <c>as</c> takes every selector after it
-    /// (<c>as pitch transposed lines 1</c>): the grammar keeps the one spelling (owner's decision
-    /// 2026-10-24) and says so once, on the extra <c>as</c>, which is kept for its width and read
-    /// past, so the selectors after it count and nothing after it is reported a second time. The
-    /// editor's quick fix deletes the extra word.</summary>
-    public const string RepeatedStaffSelectorAs = "LYS0042";
 
     // Semantic errors (LYS1xxx)
 
@@ -734,8 +715,7 @@ public static class DiagnosticCodes
     public const string DuplicateFormName = "LYS1017";
     /// <summary>Semantic error: a score's <c>form NAME</c> names no top-level form, a score
     /// writes more than one <c>form</c>, or writes <c>form NAME { … }</c> (a score's own form
-    /// is unnamed). Warning: a named score that picks no form while a form of its name exists —
-    /// the name no longer picks it (2026-10-09).</summary>
+    /// is unnamed).</summary>
     public const string UnknownFormReference = "LYS1018";
     // LYS1010 (VoltaRepeatBarlinePlacement) and LYS1011 (VoltaBracketRequired) are
     // RETIRED — see the class remarks' retired-numbers list.
@@ -796,15 +776,6 @@ public static class DiagnosticCodes
     /// part Y was drawn on X's clef, and Y stopped being MIDI-only. A book with no part named X
     /// keeps the clef reading and never sees this.</remarks>
     public const string StaffPartNameIsAlsoAClef = "LYS1046";
-
-    /// <summary>Error: <c>repeat percent N { … }</c> or <c>repeat unfold N { … }</c>. A percent
-    /// repeat is written after the bars it repeats, one mark a repetition
-    /// (<c>c4 d e f | % | % |</c>, <c>a2 b | c d | %2 |</c>), and an unfold is its music written
-    /// out (docs/percent-repeat-design.md). The item is read as its body once; the editor's
-    /// quick fix rewrites it (<c>lysc percent</c>, which rewrote a whole book, went 2026-10-31).</summary>
-    /// <remarks>Owner's decision 2026-10-14 (session 904): the old spelling was hard to use, and
-    /// its bars closed where the beats filled where every other bar is closed by a bar line.</remarks>
-    public const string RepeatPercentRemoved = "LYS1047";
 
     /// <summary>Error: a percent mark (<c>%</c>, <c>%N</c>) that repeats nothing — not written
     /// alone between bar lines, fewer than N written bars before it, right after marks of
@@ -1019,11 +990,6 @@ public static class DiagnosticCodes
     /// constant's name is from the days of the <c>$</c> sigil.</summary>
     public const string BareReferenceRequiresDollar = "LYS1012";
 
-    /// <summary>Syntax error: a navigation mark was written with <c>@</c>
-    /// (<c>@segno</c>, <c>@ds.al.coda</c>). Navigation marks are bare — <c>@</c>
-    /// modifies a note, and a segno/coda/D.S. is a standalone landmark, not a note.</summary>
-    public const string NavigationMarkIsBare = "LYS1022";
-
     /// <summary>Semantic error: a <c>revert</c> or <c>once</c> was written outside a music
     /// stream (at the top level or in a <c>part {}</c> header). Both are positional — they
     /// act from a point in the music forward — so they only make sense where notes flow; a
@@ -1105,7 +1071,7 @@ public static class DiagnosticCodes
     public const string UnknownTabRenderWord = "LYS1032";
 
     /// <summary>Semantic warning: the score's expansion — nested phrase references,
-    /// <c>repeat unfold/percent</c> passes, <c>R1*N</c> — ran past the collector's
+    /// repeat passes (<c>|: … :|</c>, <c>| % |</c>), <c>R1*N</c> — ran past the collector's
     /// per-collect site budget (<c>MeasureCollector.ExpansionBudgetCap</c>) and was
     /// cut off there, so the picture is TRUNCATED. The blowup is real, not a limit
     /// being fussy: <c>phrase p2 { p1 p1 } … p30 { p29 p29 }</c> is 2^29 sites from
@@ -1154,8 +1120,8 @@ public static class DiagnosticCodes
     /// (session 1249) the rule narrowed to the phrase.
     /// </para>
     /// <para>
-    /// <c>repeat percent</c>, <c>repeat unfold</c> and <c>tremolo</c> were never in this rule:
-    /// they abbreviate notes and the order is unchanged. LilyPond's <c>repeat volta</c> is
+    /// The percent mark <c>%</c> and <c>repeat tremolo</c> are not in this rule: they
+    /// abbreviate notes and the order is unchanged. LilyPond's <c>repeat volta</c> is
     /// refused where it stands (<see cref="LilyPondRepeatVolta"/>).
     /// </para>
     /// <para>
@@ -1267,7 +1233,7 @@ public static class DiagnosticCodes
     /// <summary>Warning: a chord diagram's shape cannot be used — a shape of the wrong length,
     /// a word that is neither a shape nor a tuning, two unnamed shapes of one length, a tuning
     /// given two — or a symbol-less shape's notes name no chord — or, in a
-    /// <c>chordDiagrams … all</c> score, a chord with no shape on the score's tuning.</summary>
+    /// <c>chordDiagrams all</c> score, a chord with no shape on the score's tuning.</summary>
     /// <remarks>
     /// Owner's design, 2026-09-27/28: the diagram then draws nothing and the NAME still draws
     /// when there is one; each message names the fix (<c>Music.ChordShapes</c>,
@@ -1398,10 +1364,9 @@ public static class DiagnosticCodes
 
     /// <summary>Chord error: the word after <c>as</c> on a chord row is not a display.
     /// The displays are <c>roman</c> and <c>names</c>; omitting <c>as</c> means names.
-    /// Until 2026-08-23 an unrecognised word fell through to names in silence, so a typo
-    /// changed the picture and said nothing — and that silence is what made retiring
-    /// <c>both</c> unsafe, since `as both` would simply have become `as names`. The
-    /// message spells the replacement for <c>both</c> by name.</summary>
+    /// An error and not a fall-through to names: a typo that silently printed names would
+    /// change the picture and say nothing. The message names the two displays and the
+    /// default.</summary>
     public const string UnknownChordDisplayMode = "LYS2012";
 
     // Lyric diagnostics (LYS4xxx — warnings, plus one error)
@@ -2026,7 +1991,7 @@ public static class DiagnosticCodes
     /// body — there is nothing to repeat, so it occupies its time silently.
     /// LILYPOND-REF: scm/music-functions.scm:941 expand-repeat-chords! — warning "Bad chord repetition".</summary>
     public const string BadChordRepetition = "LYS4015";
-    /// <summary>Error: a <c>voice { … } voice { … }</c> span inside a <c>cue { … }</c>.
+    /// <summary>Error: a <c>voice { … } { … }</c> span inside a <c>cue { … }</c>.
     /// LilyPond can spell it, but the meaning doubles up — a cue is already a voice of its
     /// own — and nothing in Lily# decides which of the two the polyphony forcing belongs to.
     /// Forbidden until there is a book that needs it.</summary>

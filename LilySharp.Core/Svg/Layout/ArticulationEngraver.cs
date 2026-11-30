@@ -163,10 +163,9 @@ internal static class ArticulationEngraver
     /// placement below hangs it at.</summary>
     internal static int ApproachRow(MusicItem item) => GetStaffPosition(item);
 
-    // Notehead half-extent and stem length: the canonical values live in
-    // EngravingDefaults (single source of truth, LILYPOND-REF there).
+    // Notehead half-extent: the canonical value lives in EngravingDefaults (single source of
+    // truth, LILYPOND-REF there).
     private const double NoteheadHalfHeight = EngravingDefaults.NoteheadHalfHeight;
-    private const double DefaultStemLength = EngravingDefaults.DefaultStemLength;
 
     // Editorial (suggestion) accidentals print at font-size -2.
     // LILYPOND-REF: scm/define-grobs.scm:101 AccidentalSuggestion (font-size . -2)
@@ -3493,11 +3492,9 @@ internal static class ArticulationEngraver
     /// LILYPOND-REF: scm/define-grobs.scm:2994 Script — (add-stem-support . #t)
     /// </remarks>
     private static double SupportReach(ArticulationItem articulation, bool isAbove, bool stemUp,
-        MusicItem? item, NoteColumnLayout? column, ScoreTextMetrics? fonts, double scriptStep = 0.0)
+        MusicItem item, NoteColumnLayout? column, ScoreTextMetrics? fonts, double scriptStep = 0.0)
     {
-        var (headFrom, headTo) = item is null
-            ? (double.NegativeInfinity, double.PositiveInfinity)
-            : HeadRangeAboutScript(item);
+        var (headFrom, headTo) = HeadRangeAboutScript(item);
         // A GRACE head is the grace's own (ScriptHeadBox), and so is its stem: the grace rule
         // the renderer draws it by (GraceStemDetails), from the head on the script's side.
         double head = item is { GraceTime: true } ? ScriptHeadBox(item).Top : HeadSupportExtent(column);
@@ -3506,7 +3503,7 @@ internal static class ArticulationEngraver
         {
             double stem = item is { GraceTime: true } && column is { } gc
                 ? GraceStemReach(item, gc, stemUp)
-                : StemSupportExtent(item, column);
+                : StemSupportExtent(column);
             reach = Math.Max(reach, stem + NearReachOver(articulation, isAbove, fonts, scriptStep: scriptStep));
         }
         return reach;
@@ -3754,7 +3751,7 @@ internal static class ArticulationEngraver
     /// read at that size. Padding and staff-padding stay in the staff's own spaces — measured on
     /// a grace staccato, 0.2 as at full size (Lab sessions/p916/u8/script.ly).</param>
     private static double CalculateYPosition(ArticulationItem articulation, int staffPosition, bool stemUp,
-        MusicItem? item = null, NoteColumnLayout? column = null, ScoreTextMetrics? fonts = null,
+        MusicItem item, NoteColumnLayout? column = null, ScoreTextMetrics? fonts = null,
         int staffLines = EngravingDefaults.DefaultStaffLines, double scriptStep = 0.0)
     {
         // LILYPOND-REF: define-grobs.scm:1365 fermata: direction = UP
@@ -3828,14 +3825,10 @@ internal static class ArticulationEngraver
     /// one. The body lives in <see cref="NoteColumnLayout.StemSupportDistanceDeviceY"/>,
     /// the single house of a column's reach (HANDOFF §5.2.1②).
     /// </summary>
-    private static double StemSupportExtent(MusicItem? item, NoteColumnLayout? column)
-    {
-        if (item == null)
-            return DefaultStemLength;   // legacy callers without an item: old behaviour
+    private static double StemSupportExtent(NoteColumnLayout? column)
         // A rest (no column) has no stem to clear — see HeadSupportExtent for what
         // LilyPond puts there instead, and why the nominal half still stands.
-        return column?.StemSupportDistanceDeviceY() ?? HeadSupportExtent(column);
-    }
+        => column?.StemSupportDistanceDeviceY() ?? HeadSupportExtent(column);
 
     /// <summary>
     /// The SUPPORT's own reach on the script's side when the stem is not in it: the head's

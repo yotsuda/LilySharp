@@ -312,14 +312,13 @@ public static class TextRoles
     /// partCombineText }</c> → <c>partCombineText</c>. Only a role with no single source word
     /// keeps a name of its own — a family of annotations (<c>pedal</c>, <c>navigation</c>,
     /// <c>dynamics</c>, <c>tabTechnique</c>) or text the structure prints (<c>stanza</c>,
-    /// <c>volta</c>, <c>clefOctave</c>). Until then the keys were the LilyPond grob names
-    /// (<c>chordName</c>, <c>fretFrame</c>, <c>fingering</c>, <c>meter</c>, <c>tabFret</c>…).
+    /// <c>volta</c>, <c>clefOctave</c>), and never a LilyPond grob name.
     /// </para>
     /// <para>
     /// ⚠️ <see cref="TextRole.LyricText"/> has NO key of its own: the syllables are what a
     /// <c>lyrics { }</c> block writes, and <c>lyrics</c> is already the group (syllables and
-    /// stanza numbers). The narrower spelling wins, so <c>lyrics "X"  stanza "Y"</c> says
-    /// everything the old <c>lyricText</c> key could. Its spelling here is the group's word,
+    /// stanza numbers). The narrower spelling wins, so <c>lyrics "X"  stanza "Y"</c> styles
+    /// the syllables and the numbers apart. Its spelling here is the group's word,
     /// for diagnostics only — <see cref="IsWritable"/> keeps it out of the key vocabulary.
     /// </para>
     /// </remarks>

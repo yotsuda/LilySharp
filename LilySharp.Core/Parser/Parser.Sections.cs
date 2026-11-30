@@ -345,8 +345,8 @@ internal sealed partial class Parser
         // THE PART FIRST (owner's decision 2026-11-12: "the part before the words — once the part
         // is said, the words it names can be listed"): `singer alice female on lead`, and
         // `… on lead sings en` where the words have to be named. Then `sings` is only for naming
-        // them: a part that names its words needs none. The older order, `sings [WORDS] [on
-        // PART]`, is read as it was.
+        // them: a part that names its words needs none. The words first, `sings [WORDS] [on
+        // PART]`, is the other order, and the only one for a line with no part.
         bool partFirst = Current.Text == "on" && !BeginsLine();
         if (partFirst)
         {
@@ -865,8 +865,7 @@ internal sealed partial class Parser
         _strayChordRunEnd = ink + text.Length;
         if (continuesRun)
             return Advance();
-        // One message for every stray: a retired spelling has no message of its own
-        // (pre-release, no migration hints — owner decision 2026-09-15).
+        // One message for every stray (owner decision 2026-09-15).
         _diagnostics.Error(span, DiagnosticCodes.ChordBlockBadMember,
             $"'chords' takes chord symbols ('Am', 'G7'), '.', 'r'/'R' (N.C.) and barlines; "
             + $"'{text}' is none of these.");
@@ -944,8 +943,8 @@ internal sealed partial class Parser
         // LILYPOND-REF: scm/scheme-engravers.scm:1520-1527 Current_chord_text_engraver
         //   — general-rest-event sets currentChordText to noChordSymbol.
         // ⚠️ NOT `s` (owner decision 2026-09-04, HANDOFF §3): a silent slot is spelled
-        // '.' — at a bar's head too — and an empty bar '| |', so the spacer said nothing
-        // those two do not; it falls to the stray report, which names the spelling.
+        // '.' — at a bar's head too — and an empty bar '| |', so a spacer would say nothing
+        // those two do not; it falls to the stray report.
         if (Current.Kind is SyntaxKind.RestR or SyntaxKind.RestR_Full)
         {
             var rest = Advance();
@@ -979,7 +978,7 @@ internal sealed partial class Parser
     /// ⚠️ The flat prefix is where this needs a second token. <c>#</c> lexes as a BadToken
     /// (tolerated inside a chords body) and <c>b</c> as a PITCH — the lowercase note — so
     /// neither says "chord" on its own, and a bare <c>b</c> must keep falling through to
-    /// the stray report that names the retired lowercase entry format. Only when the next
+    /// the stray report (a lowercase entry is no chord symbol). Only when the next
     /// token is glued AND is a numeral does the run open. The numeral test is a first
     /// letter, not a full parse: the string grammar is
     /// <c>ChordStructure.TryParseRomanEntry</c>'s, and this only decides where the run
@@ -1112,9 +1111,7 @@ internal sealed partial class Parser
     /// (<c>verse 1,3 { }</c>), a dash range (<c>verse 1-2 { }</c>), with an optional leading
     /// <c>~</c> that HIDES the stanza number (<c>verse ~1 { }</c>) while the words still apply
     /// — so a repeated or reprised section carries different words each time; the body is
-    /// ordinary lyric measures. (The pre-2026-11-01 bracket <c>[1. … ]</c> was read into this
-    /// node with an error until 2026-11-08, session 1138; the owner dropped that reading so
-    /// <c>[</c> is free in lyrics — it meant nothing else there.)</summary>
+    /// ordinary lyric measures.</summary>
     private LyricVerseGreen ParseLyricVerse()
     {
         var opener = Advance();   // the `verse` word
@@ -1354,7 +1351,7 @@ internal sealed partial class Parser
     }
 
     /// <summary>
-    /// Parse part block: partName [options] { ... } or partName [options] relative c' { ... }
+    /// Parse part block: partName [options] { ... }
     /// </summary>
     private PartBlockGreen ParsePartBlock()
     {
@@ -1386,7 +1383,28 @@ internal sealed partial class Parser
             }
             else
             {
-                // Error recovery: expect a block
+                // Error recovery: tokens between the cell's name and its '{' on the same line
+                // are named once and kept, so the cell's braces still pair and the rest of the
+                // file parses as written. Anything else: expect a block.
+                int stray = 0;
+                while (Peek(stray).Kind is not (SyntaxKind.OpenBrace or SyntaxKind.CloseBrace or SyntaxKind.EndOfFile)
+                       && (stray == 0 || !LineBreakBetween(Peek(stray - 1), Peek(stray))))
+                    stray++;
+                if (stray > 0 && Peek(stray).Kind == SyntaxKind.OpenBrace
+                    && !LineBreakBetween(Peek(stray - 1), Peek(stray)))
+                {
+                    int inkStart = _textPosition + Current.LeadingTriviaWidth;
+                    var words = new List<string>();
+                    for (int i = 0; i < stray; i++)
+                    {
+                        words.Add(Current.Text);
+                        options.Add(Advance());
+                    }
+                    int inkEnd = _textPosition - _tokens[_position - 1].TrailingTriviaWidth;
+                    _diagnostics.Error(new TextSpan(inkStart, Math.Max(1, inkEnd - inkStart)), DiagnosticCodes.StrayItemToken,
+                        $"'{string.Join(" ", words)}' does not belong before the '{{' of part '{partName.Text}': "
+                        + $"a part cell is written '{partName.Text} {{ … }}'.");
+                }
                 body = ParseMusicBlock();
             }
 
@@ -1410,11 +1428,8 @@ internal sealed partial class Parser
     {
         var keyword = Advance(); // transpose, octave, instrument, or clef
         // Attributes are written bare ('transpose d'), matching the top-level
-        // part-property form (ParsePartProperty). A stray ':' is flagged as
-        // legacy and consumed rather than demanded — before, Expect(Colon) here
-        // raised a spurious "Expected ':'" on the canonical bare form.
-        var colon = ConsumeRejectedColon();
+        // part-property form (ParsePartProperty).
         var value = Advance(); // value token
-        return new PropertyAssignmentGreen(keyword, colon, [value]);
+        return new PropertyAssignmentGreen(keyword, null, [value]);
     }
 }

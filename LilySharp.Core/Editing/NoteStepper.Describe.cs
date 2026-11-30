@@ -215,8 +215,7 @@ public static partial class NoteStepper
     }
 
     /// <summary>A part header's <c>octave</c>: where a bare letter is written — the page's register,
-    /// which <c>transposition</c> leaves alone (it moves the sound). Null for <c>transpose</c> /
-    /// <c>shift</c>.</summary>
+    /// which <c>transposition</c> leaves alone (it moves the sound). Null for <c>transpose</c>.</summary>
     private static string? OctaveSays(PropertyAssignmentSyntax property)
     {
         if (property.NameToken.Text != "octave")

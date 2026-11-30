@@ -23,8 +23,7 @@ namespace LilySharp.Tests;
 /// <summary>
 /// Every directive — at the top level, in a part/staff header, or in the music
 /// stream — is written bare (<c>keyword value</c>): <c>clef treble</c>,
-/// <c>transpose d</c>, <c>time 4/4</c>. There is one form, no colon; the old
-/// <c>name: value</c> header spelling is rejected.
+/// <c>transpose d</c>, <c>time 4/4</c>. There is one form: name then value.
 /// </summary>
 [Trait("Category", "Unit")]
 public sealed class PartHeaderPropertyTests
@@ -82,6 +81,31 @@ public sealed class PartHeaderPropertyTests
         var time = tree.GetRoot().DescendantNodes<TimeSignatureSyntax>().Single();
         Assert.Null(time.Colon);
         Assert.Equal(4, time.Beats);
+    }
+
+    [Fact]
+    public void SectionPartOption_BareForm_Parses()
+    {
+        // A part option inside a section part block (`melody transpose d { … }`).
+        var tree = SyntaxTree.Parse("section Main { melody transpose d { c'4 e } }\n");
+
+        Assert.DoesNotContain(tree.Diagnostics, d => d.Code == DiagnosticCodes.ExpectedToken);
+        Assert.NotEmpty(tree.GetRoot().DescendantNodes<PropertyAssignmentSyntax>());
+    }
+
+    [Fact]
+    public void SectionPartCell_StrayWordsBeforeTheBrace_AreOneErrorAndTheFileStillParses()
+    {
+        // Words between a cell's name and its '{' are named once; the cell's braces still
+        // pair, so the form and the score below parse as written.
+        var source = "section A { melody transpose : d { c'4 e } }\nform { A }\nscore { staff melody }\n";
+        var tree = SyntaxTree.Parse(source);
+
+        Assert.Equal(source, tree.ToFullString());
+        var stray = Assert.Single(tree.Diagnostics, d => d.Code == DiagnosticCodes.StrayItemToken);
+        Assert.Contains("'d' does not belong before the '{' of part 'melody'", stray.Message);
+        Assert.Single(tree.GetRoot().DescendantNodes<FormDeclarationSyntax>());
+        Assert.Single(tree.GetRoot().DescendantNodes<RenderDeclarationSyntax>());
     }
 
     [Fact]

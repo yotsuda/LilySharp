@@ -38,8 +38,7 @@ public sealed partial class LilySharpLanguageServer
 {
     // ========== Completion vocabulary ==========
 
-    // (GetChordQualityCompletions retired with the ':' entry format, 2026-08-23:
-    // a chord is written as it prints, so there is no ':' to complete after.)
+    // (A chord is written as it prints, so there is no ':' to complete after.)
 
     /// <summary>
     /// Completions for a <c>form { … }</c> block: everything a form body can hold, and
@@ -141,8 +140,8 @@ public sealed partial class LilySharpLanguageServer
         items.Add(Snippet("[3. ]", "[3. $0]", "3rd ending (volta bracket)", "3c"));
         items.Add(Snippet("[1-2. ]", "[${1:1-2}. $0]", "Multi-pass ending, e.g. [1-2. …] or [1,3. …]", "3d"));
 
-        // Navigation marks placed between sections — BARE words (the '@' form is LYS1022),
-        // read from the compiler's list (the music popup offers the same ten).
+        // Navigation marks placed between sections — BARE words, read from the compiler's
+        // list (the music popup offers the same ten).
         items.AddRange(NavigationMarkItems("4"));
 
         // The system-break directives, then custom text.
@@ -282,7 +281,7 @@ public sealed partial class LilySharpLanguageServer
 
     /// <summary>
     /// The values valid right after the <c>removeEmpty</c> staff selector
-    /// (<c>staff m as removeEmpty |</c>; a part property until 2026-09-08), READ FROM THE
+    /// (<c>staff m as removeEmpty |</c>), READ FROM THE
     /// COMPILER. LILYPOND-REF: ly/context-mods-init.ly — RemoveEmptyStaves (keeps the first
     /// system) / RemoveAllEmptyStaves.
     /// </summary>
@@ -1022,13 +1021,12 @@ public sealed partial class LilySharpLanguageServer
     /// The kinds valid right after <c>repeat</c> in music, READ FROM THE COMPILER
     /// (<c>LanguageVocabulary.RepeatKinds</c>). Each is a snippet that finishes the
     /// construct — the count and the braced body — so picking a kind leaves the caret inside
-    /// the block, which is where the old one-shot <c>repeat unfold 2 { }</c> snippet left it.
+    /// the block.
     /// </summary>
     /// <remarks>
-    /// Written 2026-09-03 (owner request): completing <c>repeat</c> committed the writer to
-    /// <c>unfold</c> (or <c>percent</c> in drum music) and the other two kinds were only
-    /// mentioned in the item's Detail. The keyword now inserts itself and re-opens the popup
-    /// on this list, the motion <c>time</c> / <c>key</c> / <c>pitch</c> use.
+    /// Owner request 2026-09-03: the keyword inserts itself and re-opens the popup on this
+    /// list, the motion <c>time</c> / <c>key</c> / <c>pitch</c> use, so the kind is the
+    /// writer's choice.
     /// </remarks>
     internal static CompletionList GetRepeatKindCompletions()
     {
@@ -1576,9 +1574,8 @@ public sealed partial class LilySharpLanguageServer
     /// about to refuse. The reader's own message even says the offer must not be made
     /// there — it "must not offer the family form the other keys accept" — and the editor
     /// made it anyway, because the value list did not know which key it was answering for.
-    /// ⚠️ And until 2026-09-08 it offered the bare family words (<c>chord serif</c>),
-    /// which is the spelling the <c>as</c> form replaced; offering it now would complete
-    /// a line the reader refuses.
+    /// ⚠️ And it never offers a bare family word after a key (<c>chord serif</c>): that line
+    /// is refused, and the family is written <c>chord as serif</c>.
     /// </para>
     /// <para>
     /// ★ THE ATTRIBUTES COME FIRST AND THE FACE LAST (owner decision, 2026-09-12: "font
@@ -2596,7 +2593,7 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>The part a singer line names BEFORE its <c>sings</c> (<c>singer alice on lead sings ▮</c>),
-    /// or null: the older order, whose part comes after the words.</summary>
+    /// or null: the words-first order, whose part (if any) comes after the words.</summary>
     private static string? SingerPartBefore(string text, int offset)
     {
         int end = Math.Clamp(offset, 0, text.Length);
@@ -2809,8 +2806,8 @@ public sealed partial class LilySharpLanguageServer
     /// selector (<c>as roman | as names</c>), then the ordinary render-item
     /// continuations so a following <c>staff</c>/<c>chords</c>/… is not blocked.</summary>
     /// <remarks>
-    /// ⚠️ <c>as both</c> is NOT offered — it was retired 2026-08-23. To show a track both
-    /// ways the writer places it twice, and the render-item continuations kept below are
+    /// ⚠️ There are two displays and no third: to show a track both ways the writer places
+    /// it twice, and the render-item continuations kept below are
     /// what makes that reachable from here: the next <c>chords</c> is one of them.
     /// </remarks>
     internal static CompletionList GetChordAttachNameCompletions()
@@ -4281,10 +4278,6 @@ public sealed partial class LilySharpLanguageServer
                 new CompletionItem { Label = "poet", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "poet \"$0\"", Detail = "Poet metadata (left of the composer)" },
                 new CompletionItem { Label = "arranger", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "arranger \"$0\"", Detail = "Arranger metadata (under the composer)" },
                 new CompletionItem { Label = "copyright", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "copyright \"$0\"", Detail = "Copyright line (at the foot of the first page)" },
-                // ⚠️ This inserted `font "$0"` until 2026-08-18 — the removed one-liner —
-                // so completing the KEYWORD typed a diagnostic (LYS8007). It is the path a
-                // writer actually takes, and it survived the removal because the removal
-                // fixed the other three font contexts and not this one.
                 // ⚠️ The body comes from FontBlockSnippet, the ONE home: written out here as
                 // well, the two spellings drift and the keyword path is the one nobody looks
                 // at — which is exactly how it came to be wrong in the first place.
@@ -4738,7 +4731,7 @@ public sealed partial class LilySharpLanguageServer
             new CompletionItem { Label = "s", Kind = CompletionItemKind.Value, Detail = "Spacer rest (invisible)", SortText = "2s" },
             new CompletionItem { Label = "R", Kind = CompletionItemKind.Value, Detail = "Full-measure rest", SortText = "2R" },
             // The kind is chosen from the popup this re-opens (GetRepeatKindCompletions), not
-            // committed to here — this item used to insert `repeat percent 2 { }` outright.
+            // committed to here.
             new CompletionItem { Label = "repeat", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "repeat $0", Detail = "Repeat block", Documentation = string.Join(" | ", LanguageVocabulary.RepeatKinds), SortText = "3repeat", Command = new Command { Title = "Suggest repeat kind", CommandIdentifier = "editor.action.triggerSuggest" } },
             new CompletionItem { Label = "tuplet", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "tuplet 3/2 { $0 }", Detail = "Tuplet (e.g., triplet)", SortText = "3tuplet" },
             new CompletionItem { Label = "tuplet bare", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "tuplet 3/2 bare { $0 }", Detail = "Tuplet with no number or bracket", SortText = "3tupletbare" },
@@ -4915,10 +4908,10 @@ public sealed partial class LilySharpLanguageServer
 
                 // Structures. `|: :|` and `[1. …]` are not here but in RepeatSignItems, which
                 // the caller adds outside a phrase (WithRepeatSigns). These are what every
-                // music takes: `repeat unfold/percent/tremolo` abbreviate notes rather than
-                // change the playing order.
+                // music takes: `repeat tremolo` abbreviates notes rather than changing the
+                // playing order.
                 // The kind is chosen from the popup this re-opens (GetRepeatKindCompletions),
-                // not committed to here — this item used to insert `repeat unfold 2 { }` outright.
+                // not committed to here.
                 new CompletionItem { Label = "repeat", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "repeat $0", Detail = "Repeat block", Documentation = string.Join(" | ", LanguageVocabulary.RepeatKinds), SortText = "2repeatkw", Command = new Command { Title = "Suggest repeat kind", CommandIdentifier = "editor.action.triggerSuggest" } },
                 new CompletionItem { Label = "tuplet", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "tuplet 3/2 { $0 }", Detail = "Tuplet (e.g., triplet)", SortText = "2tuplet" },
                 new CompletionItem { Label = "tuplet bare", Kind = CompletionItemKind.Keyword, InsertTextFormat = InsertTextFormat.Snippet, InsertText = "tuplet 3/2 bare { $0 }", Detail = "Tuplet with no number or bracket", SortText = "2tupletbare" },
@@ -4968,7 +4961,7 @@ public sealed partial class LilySharpLanguageServer
         // caller adds them (WithRepeatSigns), since a phrase's music takes none (LYS1034) and
         // this list does not know where the caret stands.
 
-        // Parallel voices (voice { } voice { }): only meaningful directly in the
+        // Parallel voices (voice { } { }): only meaningful directly in the
         // part's music — nested voice blocks silently become siblings — so the
         // snippet is withheld once the cursor is already inside a voice wrapper.
         if (!insideVoice)
@@ -5134,13 +5127,13 @@ public sealed partial class LilySharpLanguageServer
         ["notehead"] = "head shape",
         ["figuredBass"] = "figured bass continuo",
         ["snapPizz"] = "bartok pizzicato",
-        // The retired short spellings, so typing them lands on the name.
-        ["hammerOn"] = "ho legato",
-        ["pullOff"] = "po legato",
-        ["dead"] = "mute muted",
-        ["laissezVibrer"] = "lv tie",
+        // The words a user reaches for that the name does not hold.
+        ["hammerOn"] = "legato",
+        ["pullOff"] = "legato",
+        ["dead"] = "muted",
+        ["laissezVibrer"] = "tie",
         ["repeatTie"] = "tie",
-        ["glissando"] = "gliss slide",
+        ["glissando"] = "slide",
         ["mark"] = "rehearsal",
         ["text"] = "dolce expressive",
         ["todo"] = "check fixme review",
@@ -5431,11 +5424,7 @@ public sealed partial class LilySharpLanguageServer
                 new CompletionItem { Label = "fall", Kind = CompletionItemKind.Value, Detail = "Fall (jazz articulation off the note)", SortText = "0fall" },
                 new CompletionItem { Label = "doit", Kind = CompletionItemKind.Value, Detail = "Doit (jazz articulation off the note)", SortText = "0doit" },
 
-                // Fretted-instrument techniques. The short spellings @ho / @po were
-                // retired from the language (pre-0.3.0 in the registry; the validator and
-                // this list kept offering them until 2026-09-27, so they compiled clean
-                // and drew nothing). Typing "ho" / "po" still finds these two
-                // (ExtraSearchTerms), so the long name costs no keystrokes.
+                // Fretted-instrument techniques.
                 new CompletionItem { Label = "hammerOn", Kind = CompletionItemKind.Value, Detail = "Hammer-on (H)", SortText = "0hammerOn" },
                 new CompletionItem { Label = "pullOff", Kind = CompletionItemKind.Value, Detail = "Pull-off (P)", SortText = "0pullOff" },
                 new CompletionItem { Label = "tap", Kind = CompletionItemKind.Value, Detail = "Tapped note", SortText = "0tap" },
@@ -5860,9 +5849,8 @@ public sealed partial class LilySharpLanguageServer
 
     /// <summary>
     /// Feathered-beam directions, inside <c>@feather(…)</c>. The beam opens
-    /// toward the side named, so right = getting faster. One word per direction: the tempo
-    /// words <c>accel</c> / <c>rit</c> were read as synonyms until 2026-09-15 and are retired
-    /// (<c>AnnotationValues.Feather</c>).
+    /// toward the side named, so right = getting faster. One word per direction, no tempo
+    /// words (<c>AnnotationValues.Feather</c>).
     /// </summary>
     internal static CompletionList GetFeatherCompletions() => new()
     {
@@ -6266,12 +6254,6 @@ public sealed partial class LilySharpLanguageServer
     };
 
     internal static CompletionList GetTransposePitchCompletions() => _transposePitchCompletions;
-
-    /// <summary>At <c>shift |</c>: a number of semitones belongs there, which no list can offer
-    /// — an empty list, so the popup does not propose the position's keywords.</summary>
-    private static readonly CompletionList _shiftAmountCompletions = new() { Items = [] };
-
-    internal static CompletionList GetShiftAmountCompletions() => _shiftAmountCompletions;
 
     // Prose per marker; the markers themselves come from the compiler.
     private static readonly System.Collections.Generic.Dictionary<string, string> TranspositionDetails = new()

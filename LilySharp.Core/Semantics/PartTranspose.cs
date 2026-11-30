@@ -25,10 +25,8 @@ namespace LilySharp.Core.Semantics;
 /// reader.
 /// </summary>
 /// <remarks>
-/// Until 2026-11-16 a top-level <c>transpose</c> was the DEFAULT of every part that wrote none (a
-/// part's own replaced it), and <c>shift N</c> moved the whole piece outside it. The owner retired
-/// <c>shift</c> into the top-level <c>transpose</c>, which now moves the whole piece — a part's own
-/// <c>transpose</c> included.
+/// The top-level <c>transpose</c> is not a part's default: it moves the whole piece, a part's own
+/// <c>transpose</c> included (<see cref="FileTranspose"/>).
 /// </remarks>
 public static class PartTranspose
 {

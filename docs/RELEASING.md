@@ -88,13 +88,16 @@ cd editors/vscode && npm install --package-lock-only
 
 Then read the diff. It should be the version fields and nothing surprising.
 
-**Calamo's floor.** `editors/vscode/src/omrCore.ts` carries `OMR_MIN_VERSION` (the oldest
-Calamo this Lily# is written for; an older reader is offered its update when a scan is read)
-and `OMR_PROTOCOLS` (the output agreement it speaks). If this release leans on a newer reader — a
-command, a field in the side file, a fixed reading — raise the floor to that reader's version, and
-the protocol only when the agreement itself changed. Nothing checks this for you: a floor left
-behind lets an old reader run under a Lily# that expects more from it. Keeping the extension
-current as such is VS Code's auto-update, which Lily# does not repeat (owner's decision 2026-10-17).
+**The companions' floors.** `editors/vscode/src/omrCore.ts` carries `OMR_MIN_VERSION` (the oldest
+Calamo this Lily# runs) and `OMR_PROTOCOLS` (the output agreement it speaks);
+`orecchianteCore.ts` carries `ORECCHIANTE_MIN_VERSION` and `ORECCHIANTE_PROTOCOLS`, and
+`singerCore.ts` `CANTORIA_MIN_VERSION`. An older companion is told to update and does not run —
+no fallback is kept for it (owner's decision 2026-11-30). If this release leans on a newer
+companion — a command, a field in a side file, an API member, a fixed reading — raise its floor to
+that version, and the protocol only when the agreement itself changed. Nothing checks this for
+you: a floor left behind lets an old companion run under a Lily# that expects more from it.
+Keeping the extensions current as such is VS Code's auto-update, which Lily# does not repeat
+(owner's decision 2026-10-17).
 
 ### 3. Write the changelog honestly
 

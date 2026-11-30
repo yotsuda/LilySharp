@@ -1324,7 +1324,7 @@ public sealed partial class MeasureCollector
                             HasBeamStart = hasBeamStartAfter,
                             HasBeamEnd = hasBeamEndAfter,
                         }, m));
-                        // Post-events on the rest (r4@fermata, r2@coda, ...).
+                        // Post-events on the rest (r4@fermata, r2@text("tacet"), ...).
                         // Rests have no stem; stemUp=false makes the default
                         // direction UP, matching scripts over rests.
                         CollectArticulations(rest, restMeasureIndex, restItemIndex, stemUp: false, anchorTiming: restAnchorTiming);
@@ -1683,7 +1683,7 @@ public sealed partial class MeasureCollector
                     if (MusicMarkExistsAt(mark.SourceStart))
                         break;
                     // The rehearsal LABEL comes from the argument (@mark("A")), the other
-                    // marks from their NAME (@segno, @ottava.bassa) — two questions, and
+                    // marks from their NAME (@rit, @8va) — two questions, and
                     // each is asked of the thing that answers it.
                     // WHICH measure the mark belongs to is a different question from
                     // where the builder stands. A mark written ON a note (c1@mark("A"))

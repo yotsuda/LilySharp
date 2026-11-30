@@ -20,7 +20,7 @@ namespace LilySharp.Cli;
 /// One strict command-line option parser shared by every subcommand, replacing
 /// the four divergent ad-hoc parsers (ParseSvgOptions, ParseSimpleOptions, the
 /// inline RunPng loop, and the lax <c>args.FirstOrDefault(a =&gt; !a.StartsWith('-'))</c>
-/// in check/harmonize/layout). Handles value options (<c>-o &lt;v&gt;</c>), boolean flags
+/// in check/harmonize/layout). Handles value options (<c>-d &lt;v&gt;</c>), boolean flags
 /// (<c>--all</c>), and positionals, rejecting unknown options and stray positionals
 /// uniformly — so check/harmonize/layout now validate like svg/pdf/… already did.
 /// Input-file presence/existence and the output folder are resolved by Program's
@@ -38,7 +38,7 @@ internal sealed class CliParser
 
     /// <summary>Declares a value-taking option. <paramref name="missingMsg"/> is emitted
     /// verbatim when the option is given without a following value (matching the old
-    /// per-option messages, e.g. "-o requires a file path").</summary>
+    /// per-option messages, e.g. "-d requires a folder").</summary>
     public CliParser Value(string canonical, string missingMsg, params string[] aliases)
     {
         foreach (var a in aliases) _valueOpts[a] = (canonical, missingMsg);

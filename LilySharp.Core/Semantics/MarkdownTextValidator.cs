@@ -84,14 +84,8 @@ internal sealed class MarkdownTextValidator : ISemanticValidator
         foreach (var (offset, length, message) in problems)
         {
             string word = text.Fence.Text.Substring(offset, length);
-            // `indent` was xMargin's name for the hours before it was paired with yMargin
-            // (owner's decision 2026-11-13, never released): no word now, and its sentence
-            // alone says what to write.
-            string unknown = word == FencedText.FormerXMarginWord
-                ? "'indent' is not a word of this line: the white at a text's sides is written 'xMargin' "
-                  + "(```md xMargin 20mm), as the white above and below it is 'yMargin'."
-                : $"'{word}' means nothing here. This text stands under the title; after ```md "
-                  + $"the opening line may say: {PageWords}.";
+            string unknown = $"'{word}' means nothing here. This text stands under the title; after ```md "
+                + $"the opening line may say: {PageWords}.";
             _diagnostics.Error(new TextSpan(at + offset, length), DiagnosticCodes.FencedTextWord, message ?? unknown);
         }
 

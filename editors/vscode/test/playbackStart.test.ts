@@ -63,8 +63,7 @@ describe('when the sounding notes are asked for', () => {
         assert.match(extension, /const \[response\] = await Promise\.all\(\[rendering, beside\]\);/);
         // A page that has reported in is not waited for again (no 3 s timer per refresh).
         assert.match(extension, /if \(!session\.pageHasLoaded\) \{\s*await Promise\.race\(\[session\.loaded,/);
-        // The settings a keystroke reads are kept until one changes.
-        assert.match(extension, /const cfg = settings\(\);\s*const autoRefresh/);
+        // The settings are kept until one changes.
         assert.match(extension, /if \(e\.affectsConfiguration\('lilysharp'\)\) \{ lilysharpSettings = undefined; \}/);
     });
 

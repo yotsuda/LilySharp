@@ -178,7 +178,7 @@ internal sealed partial class Parser
     }
 
     /// <summary>
-    /// Parse music mark: @segno, @fine, @ds.al.fine, etc.
+    /// Parse an '@' mark written in a form body: <c>@name</c>, <c>@!name</c>, <c>@a.b</c>.
     /// </summary>
     private MusicMarkGreen ParseMusicMark()
     {
@@ -189,23 +189,9 @@ internal sealed partial class Parser
         // spelling HERE would report a lexical surprise ("expected a mark name") for what is
         // really a placement mistake — the annotation validator names that one properly.
         var bang = Check(SyntaxKind.DashedBar) ? Advance() : null;
-        int nameStart = _textPosition; // the mark name starts here, before we consume it
         var name = ExpectMarkName();
 
-        // `@` modifies the note it follows; a navigation mark (segno/coda/fine/D.S./
-        // D.C./to coda) is a standalone landmark, not a note modifier, so it is BARE.
-        // Reject the `@`-prefixed form (recover by parsing it anyway).
-        if (name.Kind is SyntaxKind.SegnoKeyword or SyntaxKind.FineKeyword or SyntaxKind.CodaKeyword
-            or SyntaxKind.DcKeyword or SyntaxKind.DsKeyword or SyntaxKind.ToKeyword)
-        {
-            // Squiggle the mark name itself, not the token after it (name is already
-            // consumed, so _textPosition/Current now point one token past it).
-            var span = new TextSpan(nameStart, Math.Max(1, name.FullWidth));
-            _diagnostics.Error(span, DiagnosticCodes.NavigationMarkIsBare,
-                $"A navigation mark is bare, not '@', and it is written in the form, between the section names (e.g. 'form {{ A segno B ds al coda }}') — '@' modifies a note.");
-        }
-
-        // Handle compound marks like @ds.al.fine
+        // A dotted name (@a.b) is one mark name
         var parts = bang is null
             ? new List<SyntaxToken> { at, name }
             : new List<SyntaxToken> { at, bang, name };
@@ -219,19 +205,14 @@ internal sealed partial class Parser
     }
 
     /// <summary>
-    /// Expect a mark name (identifier or navigation keyword)
+    /// Expect a mark name (an identifier, or any word glued to the '@' / '@!' / '.')
     /// </summary>
     private SyntaxToken ExpectMarkName()
     {
-        // Two callers: the form-level '@' item (ParseMusicMark — @ds.al.fine and friends, and
-        // every part after a '.') and the music stream's terminator '@!X' (ParseArticulations).
-        if (Current.Kind is SyntaxKind.Identifier
-            or SyntaxKind.SegnoKeyword or SyntaxKind.FineKeyword or SyntaxKind.CodaKeyword
-            or SyntaxKind.DcKeyword or SyntaxKind.DsKeyword or SyntaxKind.ToKeyword
-            or SyntaxKind.AlKeyword)
-        {
+        // Two callers: the form-level '@' item (ParseMusicMark, and every part after a '.')
+        // and the music stream's terminator '@!X' (ParseArticulations).
+        if (Current.Kind is SyntaxKind.Identifier)
             return Advance();
-        }
         // Any other WORD glued to the '@' / '@!' / '.' is a mark name too — a letter the lexer
         // reads as a pitch ('f') or a rest ('s', 'r'), a dynamic ('mf', 'p'), a number ('6') —
         // so the annotation validator names it ("unknown annotation" / "nothing of that name
@@ -284,8 +265,8 @@ internal sealed partial class Parser
         //   `-]`  delimits it too; the right end stays straight (open).
         //   none  only when a ':|' follows at once — `|: A [1. B C :| [2. D]`: the first
         //         ending is the last thing before the ':|', so the ':|' delimits it, and the
-        //         end hooks. Anywhere else a missing ']' is the ordinary "Expected" error
-        //         (an unclosed LAST ending used to hold its first section alone; retired).
+        //         end hooks. Anywhere else a missing ']' is the ordinary "Expected" error,
+        //         an unclosed LAST ending included.
         // ⚠️ `-]` IS TWO TOKENS, Minus and CloseBracket, and it cannot be misread: '-' never
         // lexes into an identifier or a number (Lexer.ScanTokenCore returns it bare), so after
         // an ending's sections a Minus has no other reading. It must be GLUED to its ']'.
@@ -487,13 +468,10 @@ internal sealed partial class Parser
             ReportEmptyRepeatRun(runBar, withEnding: Peek(1).Kind == SyntaxKind.OpenBracket
                 || (Peek(1).Kind == SyntaxKind.Asterisk && Peek(3).Kind == SyntaxKind.OpenBracket));
 
-        // ⚠️ THE PAIRING USED TO CROSS THE FORM/MUSIC LINE IN ONE DIRECTION ONLY, and saying
-        // so was the whole value of this message: a `|:` written in a SECTION could be closed
-        // by a `:|` the form wrote (which is why LYS4017 is raised only after score
-        // expansion), while the reverse never held, because a form repeat is a BRACKETED
-        // construct. That one-sidedness stands again since 2026-11-15, when the music took
-        // its repeat signs back (from 2026-08-31 to then a repeat could only be written here,
-        // LYS1034, and neither direction existed).
+        // ⚠️ THE PAIRING CROSSES THE FORM/MUSIC LINE IN ONE DIRECTION ONLY, and saying so is
+        // the whole value of this message: a `|:` written in a SECTION can be closed by a
+        // `:|` the form wrote (which is why LYS4017 is raised only after score expansion),
+        // while the reverse never holds, because a form repeat is a BRACKETED construct.
         SyntaxToken endBar;
         if (Check(SyntaxKind.RepeatEndBar))
         {
@@ -621,23 +599,6 @@ internal sealed partial class Parser
             || Check(SyntaxKind.StringLiteral)
             ? null : Advance();
 
-        // A quoted name (`score "tab"`) is LYS0038. The token is kept, and its text reads as
-        // the name when no bare one was written (RenderDeclarationSyntax.ScoreNameText), so
-        // the error is the book's only complaint and the preview still picks the right score.
-        SyntaxToken? quotedName = null;
-        if (Check(SyntaxKind.StringLiteral))
-        {
-            int inkStart = _textPosition + Current.LeadingTriviaWidth;
-            quotedName = Advance();
-            string text = StringLiteral.Value(quotedName.Text);
-            _diagnostics.Error(new TextSpan(inkStart, quotedName.Text.Length),
-                DiagnosticCodes.ScoreNameQuoted,
-                scoreName != null
-                    ? $"A score has one name, a bare word: delete the quoted \"{text}\" — "
-                      + $"'score {scoreName.Text}' is the name."
-                    : $"A score's name is a bare word, not a string: write 'score {SyntaxFacts.ScoreNameFor(text)}'.");
-        }
-
         // Optional per-score options, in either order: `transpose <pitch>` (stored as a
         // transpose property, the shape the part header uses) and `pitch transposed|concert`
         // (how this score prints a transposing part — Semantics.ConcertPitch).
@@ -650,7 +611,7 @@ internal sealed partial class Parser
         var items = ParseList(SyntaxKind.CloseBrace, ParseRenderItem);
 
         var closeBrace = Expect(SyntaxKind.CloseBrace);
-        return new RenderDeclarationGreen(keyword, scoreName, quotedName, [.. options], openBrace, [.. items], closeBrace);
+        return new RenderDeclarationGreen(keyword, scoreName, [.. options], openBrace, [.. items], closeBrace);
     }
 
 
@@ -1008,13 +969,6 @@ internal sealed partial class Parser
         // GRAMMAR.md section 7 had to teach a word-order workaround. A trailing bare
         // identifier now falls through to the ScoreItem loop and reads as that MIDI-only
         // part reference — the meaning the grammar could never reach from this position.
-        //
-        // Measured 2026-08-21 across the 571 .lys in samples/ audit/ Fixtures/: the bare
-        // form was written NOWHERE, and the quoted form nowhere either (the tests that use
-        // a display name build their source in C#). The one pin was
-        // ScoreRowFoldingTests.TheRetiredWithSpelling_ReadsAsADisplayNameAndARow —
-        // `staff vocal with lyrics ja` degrading into a staff labelled "with" plus a row,
-        // graceful decay of a retired, never-released clause; it now pins the new reading.
         if (Check(SyntaxKind.StringLiteral))
             tokens.Add(Advance());
 
@@ -1097,8 +1051,7 @@ internal sealed partial class Parser
     /// Consumes the optional presentation selectors of a staff or ossia render item: ONE
     /// <c>as</c>, then any of <c>lines N</c> and <c>removeEmpty true|all|false</c>, in any
     /// order (<c>staff m as lines 1 removeEmpty all</c>). Both are properties of THIS
-    /// rendering, not of the part: the line count moved off the part header on 2026-08-19
-    /// and hara-kiri on 2026-09-08 (user decisions), because the same part prints five-lined
+    /// rendering, not of the part (user decisions 2026-08-19 and 2026-09-08), because the same part prints five-lined
     /// in the full score and one-lined in a lead sheet, and hides its empty systems in the
     /// full score while its own part sheet never hides — LilyPond's
     /// <c>\RemoveEmptyStaves</c> is likewise a context mod written in the score's
@@ -1106,8 +1059,7 @@ internal sealed partial class Parser
     /// (LILYPOND-REF: ly/context-mods-init.ly — RemoveEmptyStaves / RemoveAllEmptyStaves).
     /// Matched by TEXT like <see cref="ConsumeAsSelector"/>: <c>as</c> also lexes as the
     /// Dutch A-flat pitch, and the selector words are ordinary words, not keywords. The
-    /// range check keeps the part-header era's message word for word (SymbolCaseValidator's
-    /// CheckWholeNumber, retired with the property), and the <c>removeEmpty</c> vocabulary is
+    /// <c>removeEmpty</c> vocabulary is
     /// read from its one home (<see cref="Semantics.SymbolCaseValidator.RemoveEmptyValueVocabulary"/>),
     /// Ordinal like every other symbol.
     /// </summary>
@@ -1170,22 +1122,6 @@ internal sealed partial class Parser
                 if (Check(SyntaxKind.Identifier))
                     tokens.Add(Advance()); // transposed | concert
                 any = true;
-                continue;
-            }
-            // A second `as` before another selector (`as pitch transposed as lines 1`): one `as`
-            // takes them all (owner's decision 2026-10-24, LYS0042). Said once, here, and read
-            // past, so the selector after it counts and is not reported as a stray item.
-            if (any && string.Equals(Current.Text, "as", System.StringComparison.Ordinal)
-                && Peek(1) is { } afterAs
-                && (afterAs.Text is "lines" or "removeEmpty"
-                    || string.Equals(afterAs.Text, Semantics.ConcertPitch.Property, System.StringComparison.Ordinal)))
-            {
-                _diagnostics.Error(
-                    new TextSpan(_textPosition + Current.LeadingTriviaWidth, Current.Text.Length),
-                    DiagnosticCodes.RepeatedStaffSelectorAs,
-                    $"One 'as' takes every selector after it - delete this 'as' and write '{afterAs.Text} …' "
-                    + "after the first: 'as pitch transposed lines 1'.");
-                tokens.Add(Advance()); // the extra as
                 continue;
             }
             break;
@@ -1448,8 +1384,7 @@ internal sealed partial class Parser
     private bool IsClefKeyword() => SyntaxFacts.IsClefKeyword(Current.Kind);
 
     /// <summary>
-    /// Parse ossia render: ossia [clef] partName — bare, exactly like staff
-    /// (the braces of the old form only ever held the one name).
+    /// Parse ossia render: ossia [clef] partName — bare, exactly like staff.
     /// LILYPOND-REF: ly/engraver-init.ly — ossia staves use reduced fontSize
     /// </summary>
     private OssiaRenderGreen ParseOssiaRender()
@@ -1553,22 +1488,9 @@ internal sealed partial class Parser
     /// <summary>
     /// Parse MIDI part render: a BARE PART NAME and nothing else — GRAMMAR §7's
     /// <c>ScoreItem = … | PartRef</c>, the part played to MIDI and never engraved.
+    /// The instrument and octave come from the PART's properties; any other word after the
+    /// name falls to the score body's stray-item report (LYS0030).
     /// </summary>
-    /// <remarks>
-    /// ⚠️ It also consumed <c>instrument X</c> / <c>octave N</c> pairs, repeatedly, until
-    /// 2026-09-12 — a leftover of the retired <c>instrument:25</c> colon era (the shape the
-    /// node's own comment still described, and the reason <see cref="ConsumeRejectedColon"/>
-    /// was called from here). They were DEAD, measured three ways: nothing read them
-    /// (<c>MidiPartRenderSyntax</c> exposes only its name), <c>MidiExporter</c> takes both
-    /// from the PART's properties, and six spellings exported identical notes, timbres and
-    /// channels. GRAMMAR §7 never listed them.
-    /// ⚠️ Removing them is safe to the letter: all 27,095 <c>.lys</c> files on this machine
-    /// were parsed — the tracked corpus, the audit books and the owner's own scratch corpus
-    /// — and of the 128 MIDI-only rows in them, NOT ONE carries an option (2026-09-12).
-    /// Owner's call, on the standing rule that a pre-release language owes no compatibility
-    /// to a spelling nobody writes. The words now fall to the score body's stray-item
-    /// report (LYS0030), which names what a score body does hold.
-    /// </remarks>
     private MidiPartRenderGreen ParseMidiPartRender()
         => new(ExpectPartName(), []);
 }

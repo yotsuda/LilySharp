@@ -60,7 +60,7 @@ public sealed class MidiExporter
     // Null for music no part claims. Set and cleared where _currentTimbre is.
     private string? _currentPart;
 
-    // Phrase bodies by name; a $reference expands in place (fresh default
+    // Phrase bodies by name; a reference expands in place (fresh default
     // frame), declarations are silent. _activePhrases guards recursion.
     private Dictionary<string, SyntaxNode>? _phraseBodies;
     private readonly HashSet<string> _activePhrases = new();
@@ -861,11 +861,9 @@ public sealed class MidiExporter
     // transpose: shifts every note by the interval's semitones (no respelling).
     private SyntaxNode? _root;
 
-    /// <summary>The capo fret of the score being played (its layout's <c>chordDiagrams … capo N</c>,
-    /// <see cref="_playedSpec"/>), 0 for none: a <c>diagram(…)</c> item's strings sound that many
-    /// semitones higher. Read once per export (<see cref="_capo"/>). Until 2026-09-29 it was the
-    /// FIRST score's, whichever score was played — <c>score open { … }</c> with no capo
-    /// sounded the main score's capo (HANDOFF §1.0 ⒜, the capo's holes).</summary>
+    /// <summary>The capo fret (the file's top-level <c>capo N</c> line, read through the plan of
+    /// the score being played, <see cref="_playedSpec"/>), 0 for none: a <c>diagram(…)</c> item's
+    /// strings sound that many semitones higher. Read once per export (<see cref="_capo"/>).</summary>
     private int Capo
     {
         get
@@ -2119,12 +2117,12 @@ public sealed class MidiExporter
             case VariableDeclarationSyntax:
                 // Declarations are SILENT — bodies play where referenced.
                 // Playing them here put every phrase once at tick 0 in a C4
-                // frame, and $references then played nothing.
+                // frame, and the references then played nothing.
                 break;
 
             case VariableReferenceSyntax varRef:
             {
-                // $name expands in place, in a fresh default frame anchored at
+                // A phrase reference expands in place, in a fresh default frame anchored at
                 // the part's octave (the collector's RelativeResetMarker).
                 string phName = varRef.Name.Text;
                 if (_phraseBodies != null
@@ -5026,8 +5024,8 @@ public sealed class MidiExporter
         if (int.TryParse(repeat.Count.Text, out int count))
             repeatCount = count;
 
-        // A tremolo (one slashed note) is engraved ONCE. The old `repeat percent` /
-        // `repeat unfold` (LYS1047) plays its body once, as the page draws it.
+        // A tremolo (one slashed note) is engraved ONCE. A repeat of an unknown word (refused
+        // by the parser) plays its body once, as the page draws it.
         string repType = repeat.RepeatType.Text;
         if (repType != "tremolo")
             repeatCount = 1;
@@ -5043,13 +5041,6 @@ public sealed class MidiExporter
         // the MIDI range, where the page, the MusicXML and LilyPond all have thirty-two G5-A5
         // pairs. The duration default rides along because it carries the same way: the second
         // iteration of `{ c4 d }` must be two quarters, not whatever the last note left.
-        // ⚠️ `unfold` RESTARTS THE FRAME TOO, though it is engraved in full — the two facts
-        // are separate. It prints N copies of one piece of music, and "play this N times"
-        // is what the word was decided to mean (2026-08-17, HANDOFF §3); it is also
-        // LilyPond's reading, which resolves the relative chain once and copies the RESULT.
-        // Until then the page climbed and the MIDI climbed with it, so the two agreed on
-        // the wrong piece: `repeat unfold 4 { g''8 a }` sounded four pairs an octave apart
-        // and ran off the top of the range.
         var frame = (_currentOctave, _currentNoteName, _defaultDuration);
 
         int figureStart = _currentTick, pedalsBefore = _pedalLog.Count, pedalsOfTheBody = pedalsBefore, bodyEnd = _currentTick;
@@ -5273,7 +5264,7 @@ public sealed class MidiExporter
             {
                 case Svg.Collector.RelativeResetMarker reset:
                 {
-                    // The same fresh frame the main stream's $reference opens (ProcessNode's
+                    // The same fresh frame the main stream's phrase reference opens (ProcessNode's
                     // VariableReferenceSyntax arm), armed from the MARKER rather than from
                     // the reference node — the expander has already read the marks and the
                     // anchor off it, and reading them twice is how the two walks would drift.

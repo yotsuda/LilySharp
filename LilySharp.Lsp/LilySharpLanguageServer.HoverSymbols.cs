@@ -219,8 +219,8 @@ public sealed partial class LilySharpLanguageServer
     /// the layout's <c>chordDiagrams</c>, else the part's fretted instrument, else the guitar).
     /// The line of the tuning the step walks (<see cref="NoteStepper.StepTuning"/>) also says
     /// where the shape stands — "shape 3 of 21 (34 with stretch)", the normal count and the
-    /// stretch-inclusive one, since a hover carries no setting (owner's decision 2026-09-28,
-    /// lilysharp.editing.stretchChordShapes). A frets-10-and-up shape spells in the compact
+    /// stretch-inclusive one: Ctrl+Shift+Up / Down walk the first, Ctrl+Shift+PageUp / PageDown on
+    /// the shape the second (owner's decisions 2026-09-28 and 2026-11-30). A frets-10-and-up shape spells in the compact
     /// form, a '-' on each side of each two-digit fret (<c>8-10-10-988</c>; a written full-dash
     /// <c>8-x-x-8-8-11</c> shows as <c>8xx88-11</c>).
     /// </remarks>
@@ -231,8 +231,8 @@ public sealed partial class LilySharpLanguageServer
         if (!words.Problems.IsEmpty)
             return "**Chord diagram** — " + words.Problems[0].Message;
         var scores = ChordDiagramScores.TuningsOfMark(mark);
-        // A name alone: the add hint — save where a score draws every chord (`chordDiagrams …
-        // all`) or its layout table lists this one, which shows the shape it draws instead
+        // A name alone: the add hint — save where a score draws every chord (`chordDiagrams
+        // all`) or the file's chordShapes table lists this one, which shows the shape it draws instead
         // (owner's decision 2026-09-28; the table 2026-09-29).
         if (words.Shapes.IsEmpty && !NameAloneDraws(mark, scores, words.Structure))
             return words.Structure is { } bare ? AddHint(mark, bare) : null;
@@ -301,8 +301,8 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>Whether some score of <paramref name="scores"/> draws a diagram for the chord's
-    /// NAME ALONE at <paramref name="site"/> — it writes <c>chordDiagrams … all</c>, or its
-    /// layout table lists <paramref name="chord"/> (<see cref="ChordShapeTable"/>) — then a name
+    /// NAME ALONE at <paramref name="site"/> — it writes <c>chordDiagrams all</c>, or the file's
+    /// <c>chordShapes</c> table lists <paramref name="chord"/> (<see cref="ChordShapeTable"/>) — then a name
     /// alone has a diagram to show instead of the add hint.</summary>
     private static bool NameAloneDraws(SyntaxNode site,
         IReadOnlyList<(ChordDiagramScores.Score Score, string? Word)> scores, ChordStructure? chord)
@@ -333,7 +333,7 @@ public sealed partial class LilySharpLanguageServer
     /// <c>Ctrl+Shift+↓ adds a chord diagram (guitar: 320003)</c> — the tuning the step writes on
     /// and the default it would write (<see cref="NoteStepper.ShapeOrder"/>'s first); when that
     /// tuning has no shape for the chord, that the shape has to be written by hand. Not where a
-    /// score writes <c>chordDiagrams … all</c>: the name draws the default there, and the hover
+    /// score writes <c>chordDiagrams all</c>: the name draws the default there, and the hover
     /// shows it (<see cref="DiagramLines"/>).
     /// </summary>
     private static string AddHint(SyntaxNode site, ChordStructure chord)
@@ -347,7 +347,7 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>One line per distinct tuning <paramref name="scores"/> draw on: the written
-    /// shape — in a <c>chordDiagrams … all</c> score, else the default it draws
+    /// shape — in a <c>chordDiagrams all</c> score, else the default it draws
     /// (<c>guitar: `320003` (default) — shape 1 of 12</c>) — or "no diagram"; or why nothing
     /// draws at all (every score writes <c>chordDiagrams none</c>, or none places the row).</summary>
     private static string DiagramLines(SyntaxNode site,
@@ -472,8 +472,7 @@ public sealed partial class LilySharpLanguageServer
     /// accidental as its sign: F♯4, B♭3, C𝄪4, D𝄫4. A quarter tone — the trace's '+' or 'd'
     /// after the accidental (<c>C+4</c>, <c>Ed4</c>, <c>F#+4</c>, <c>Bbd3</c>;
     /// MeasureCollector.FormatPitch) — is its sign after the accidental's: C𝄲4, E𝄳4, F♯𝄲4,
-    /// B♭𝄳3. Until 2026-11-14 (session 1232) the two letters were shown as they stand in the
-    /// trace, "E♭d4".</summary>
+    /// B♭𝄳3.</summary>
     private static string PitchGlyphs(string pitch)
     {
         if (pitch.Length < 2)

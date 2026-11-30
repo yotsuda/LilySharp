@@ -96,16 +96,10 @@ export async function importMusicXml(context: vscode.ExtensionContext, sourceUri
     // The source file's name (URI paths use '/' on every OS), for the result dialogs.
     const sourceName = fileUri.path.split('/').pop() ?? 'the file';
 
-    // Relative-octave output is opt-in via a setting (default: explicit absolute) — not in the
-    // Settings UI since 2026-10-25 (settings.json only; Convert Octaves does it afterwards).
-    const relativeOctave = vscode.workspace
-        .getConfiguration('lilysharp')
-        .get<boolean>('import.relativeOctave', false);
-
+    // The import writes explicit absolute octaves; Convert Octaves makes them relative afterwards.
     try {
         const response = await client.sendRequest<ImportMusicXmlResponse>('lilysharp/importMusicXml', {
             filePath: fileUri.fsPath,
-            relativeOctave,
         });
         if (response.Error || response.Lys == null) {
             vscode.window.showErrorMessage(`Lily#: import failed: ${response.Error ?? 'no output.'}`);

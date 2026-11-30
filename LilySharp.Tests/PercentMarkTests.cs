@@ -16,12 +16,9 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using LilySharp.Core.Editing;
 using LilySharp.Core.Midi;
 using LilySharp.Core.Semantics;
 using LilySharp.Core.Syntax;
-using LilySharp.Lsp;
-using LilySharp.Lsp.Protocol;
 using Xunit;
 using Diagnostic = LilySharp.Core.Syntax.Diagnostic;
 using DiagnosticSeverity = LilySharp.Core.Syntax.DiagnosticSeverity;
@@ -32,8 +29,7 @@ namespace LilySharp.Tests;
 /// The percent repeat written where it is drawn (docs/percent-repeat-design.md, owner's
 /// decision 2026-10-14): the bars once, then <c>%</c> / <c>%N</c> — one repetition of the N
 /// bars before it — alone between bar lines. The parser groups a run of marks with its bars;
-/// a mark it cannot group is LYS1048, bars that are not whole are LYS1049, and the old
-/// <c>repeat percent</c> / <c>repeat unfold</c> is LYS1047 with the editor's quick fix to rewrite it.
+/// a mark it cannot group is LYS1048, and bars that are not whole are LYS1049.
 /// </summary>
 [Trait("Category", "Unit")]
 public sealed class PercentMarkTests
@@ -169,18 +165,6 @@ public sealed class PercentMarkTests
         Assert.Empty(validator.Diagnostics);
     }
 
-    // --- the old spelling (LYS1047) ---
-
-    [Theory]
-    [InlineData("repeat percent 2 { c4 d e f } |")]
-    [InlineData("repeat unfold 2 { c4 d e f } |")]
-    public void TheOldSpelling_IsAnError(string music)
-    {
-        var d = Assert.Single(Diagnose(Book(music)), d => d.Code == DiagnosticCodes.RepeatPercentRemoved);
-        Assert.Equal(DiagnosticSeverity.Error, d.Severity);
-        Assert.Equal("repeat " + music.Split(' ')[1] + " 2", Book(music).Substring(d.Span.Start, d.Span.Length));
-    }
-
     // --- the playback: a repetition sounds the bars again ---
 
     [Fact]
@@ -197,66 +181,5 @@ public sealed class PercentMarkTests
         Assert.Equal(climb.Take(8).Select(n => n.Pitch), climb.Skip(8).Take(8).Select(n => n.Pitch));
         Assert.Equal(climb.Take(8).Select(n => n.Pitch), climb.Skip(16).Select(n => n.Pitch));
         Assert.Equal(climb[7].Start + climb[7].Length, climb[8].Start);
-    }
-
-    // --- the converter (the quick fix's; `lysc percent` went 2026-10-31) ---
-
-    [Theory]
-    [InlineData("repeat percent 4 { c4 d e f } break", "c4 d e f | % | % | % break")]
-    [InlineData("repeat percent 2 { a2 b | c' d' | }", "a2 b | c' d' | %2")]
-    [InlineData("repeat percent 3 { g1 | g1 | break } |", "g1 | g1 | break %2 | %2 |")]
-    [InlineData("repeat percent 2 { c4 d e f } g1 |", "c4 d e f | % | g1 |")]
-    // A body shorter than a bar, and an unfold: written out.
-    [InlineData("repeat percent 2 { c8 d e f } |", "c8 d e f c8 d e f |")]
-    [InlineData("repeat unfold 2 { e1 | }", "e1 | e1 |")]
-    [InlineData("repeat unfold 2 { c1 } |", "c1 | c1 |")]
-    // Music before it in its bar: the bars would not be the body's, so written out.
-    [InlineData("r2 repeat percent 2 { c2 } |", "r2 c2 c2 |")]
-    public void TheConverter_RewritesTheOldSpelling(string old, string now)
-    {
-        var result = PercentRepeatConverter.Convert(Book(old));
-        Assert.Equal(Book(now), result.NewText);
-    }
-
-    [Fact]
-    public void TheQuickFix_RewritesTheRepeatItStandsOn()
-    {
-        string src = Book("repeat percent 2 { c1 } | repeat percent 2 { d1 } |");
-        int at = src.IndexOf("repeat percent 2 { d1 }", System.StringComparison.Ordinal) + 3;
-        Assert.Equal(Book("repeat percent 2 { c1 } | d1 | % |"), PercentRepeatConverter.ConvertAt(src, at));
-        Assert.Null(PercentRepeatConverter.ConvertAt(src, 0));
-    }
-
-    [Fact]
-    public void TheEditorsQuickFix_RewritesTheItemAndTheBookIsClean()
-    {
-        string text = Book("repeat percent 3 { c4 d e f } |");
-        var server = new LilySharpLanguageServer(System.IO.Stream.Null, System.IO.Stream.Null);
-        var uri = new System.Uri("file:///percent.lys");
-        server.DidOpen(new DidOpenTextDocumentParams
-        {
-            TextDocument = new TextDocumentItem { Uri = uri, Text = text, LanguageId = "lilysharp", Version = 1 },
-        });
-        int at = text.IndexOf("percent", System.StringComparison.Ordinal);
-        var (line, character) = LilySharpLanguageServer.GetLineAndCharacter(text, at);
-        var fix = Assert.Single(server.GetCodeActions(new CodeActionParams
-        {
-            TextDocument = new TextDocumentIdentifier { Uri = uri },
-            Range = new LilySharp.Lsp.Protocol.Range { Start = new Position(line, character), End = new Position(line, character) },
-        }) ?? [], a => a.Title.Contains("% marks", System.StringComparison.Ordinal));
-
-        var edit = fix.Edit!.Changes!.Values.Single().Single();
-        int start = Offset(text, edit.Range.Start), end = Offset(text, edit.Range.End);
-        string after = text[..start] + edit.NewText + text[end..];
-        Assert.Equal(Book("c4 d e f | % | % |"), after);
-        Assert.Empty(Diagnose(after).Where(d => d.Severity == DiagnosticSeverity.Error));
-    }
-
-    private static int Offset(string text, Position p)
-    {
-        int offset = 0;
-        for (int l = 0; l < p.Line; l++)
-            offset = text.IndexOf('\n', offset) + 1;
-        return offset + p.Character;
     }
 }

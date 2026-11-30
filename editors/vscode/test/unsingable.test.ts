@@ -18,14 +18,13 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { CantoriaApi, CantoriaVoice, PlanAsk, SungVoiceDto, languageRefusal, leftToTheInstrument, planAsked, noVocoderGuide, unsingableGuide, unsingableIn, unsingableReason, vocoderMissing } from '../src/singerCore';
+import { CantoriaApi, PlanAsk, SungVoiceDto, leftToTheInstrument, planAsked, noVocoderGuide, unsingableGuide, unsingableIn, unsingableReason, vocoderMissing } from '../src/singerCore';
 import { CantoriaExtensionBackend, PLAN_KEPT_MS, VoiceRenderer } from '../src/singer';
 import { extensionSource } from './extensionSource';
 
 // Owner's decisions 2026-11-13: a line no installed voice can sing (a Latin alto, with no voice
 // that sings Latin) is said to the writer - once a session for each reason, with the way to a
-// voice - and its part's instrument plays. Who can sing is Cantoria's to know (its plan); an
-// older Cantoria has no plan, and Lily# then tells what it can by itself.
+// voice - and its part's instrument plays. Who can sing is Cantoria's to know (its plan).
 
 const note = { T: 0, D: 1, P: 60, L: 'a' };
 const melody: SungVoiceDto = { Part: 'melody', Language: 'ja', Notes: [note], Singer: 'neutrino/MERROW', Gender: 'female' };
@@ -34,13 +33,17 @@ const second: SungVoiceDto = { Part: 'melody', Key: 'melody#2', Language: 'en', 
 
 const LATIN = 'no installed voice sings Latin (la); installed voices sing ja, en, zh, ko';
 
-/** A Cantoria extension's API as far as these tests go; `plan` and the rest only where given. */
+/** A Cantoria extension's API as far as these tests go; `plan` answers nothing unless given. */
 function api(more: Partial<CantoriaApi>): CantoriaApi {
     return {
-        version: '0.0.0', apiVersion: 1,
+        version: '0.5.0', apiVersion: 1,
         status: async () => ({ ready: true, voice: 'neutrino/MERROW', problems: [] }),
+        voices: async () => [],
         sing: async () => ({ wav: '', duration: 0 }),
+        parameters: async () => [],
         release: () => undefined,
+        resolveSinger: async singer => ({ voice: singer || 'neutrino/MERROW' }),
+        plan: async () => ({ ready: true, singers: [] }),
         ...more,
     };
 }
@@ -74,33 +77,15 @@ describe('the lines nobody installed can sing', () => {
 });
 
 describe('the Cantoria extension asked who would sing', () => {
-    it('is asked once for all the voices when it has a plan, and nothing is resolved or sung', async () => {
+    it('is asked once for all the voices by its plan, and nothing is resolved or sung', async () => {
         const asked: PlanAsk[][] = [];
         const backend = new CantoriaExtensionBackend(api({
             plan: async input => { asked.push(input.asked); return { ready: false, singers: [{ voice: 'neutrino/MERROW' }, { voice: null, reason: LATIN }] }; },
-            resolveSinger: async () => { throw new Error('not asked when there is a plan'); },
+            resolveSinger: async () => { throw new Error('not asked: the plan answers'); },
         }));
         assert.deepEqual([...await backend.unsingable([melody, alto])], [['alto', LATIN]]);
         assert.equal(asked.length, 1);
         assert.deepEqual(asked[0].map(a => a.key), ['melody', 'alto']);
-    });
-
-    it('an older one, with no plan: a voice that says what it sings and not these words\' language', async () => {
-        const voices: CantoriaVoice[] = [
-            { id: 'neutrino/MERROW', engine: 'neutrino', name: 'MERROW', languages: ['ja'], gender: 'female' },
-            { id: 'diffsinger/QUIET', engine: 'diffsinger', name: 'QUIET' },
-        ];
-        const backend = new CantoriaExtensionBackend(api({
-            voices: async () => voices,
-            resolveSinger: async singer => ({ voice: singer === 'diffsinger/QUIET' ? singer : 'neutrino/MERROW' }),
-        }));
-        const says = await backend.unsingable([melody, alto, { ...alto, Part: 'bass', Singer: 'diffsinger/QUIET' }]);
-        // (A voice that does not say what it sings is let try, as Cantoria lets it.)
-        assert.deepEqual([...says], [['alto', 'neutrino/MERROW sings ja, and these words are la']]);
-    });
-
-    it('one older still, with no way to ask, says nothing: the voices go to the engine as before', async () => {
-        assert.equal((await new CantoriaExtensionBackend(api({})).unsingable([alto])).size, 0);
     });
 
     it('is not asked the same question again within a run of edits, and is after it', async () => {
@@ -167,14 +152,6 @@ describe('what is said of a line nobody can sing', () => {
     it('the list\'s sample that was not sung for want of a vocoder offers the guide', () => {
         const ext = extensionSource();
         assert.match(ext, /if \(vocoderMissing\(e\)\) \{ offerVoiceSetup\(noVocoderGuide\(String\(e\), parseVoiceSampleKey\(id\)\.id\)\); \}/);
-    });
-
-    it('a voice says what it does not sing only when it says what it sings', () => {
-        const voices: CantoriaVoice[] = [{ id: 'a/B', engine: 'a', name: 'B', language: 'ja' }, { id: 'a/C', engine: 'a', name: 'C' }];
-        assert.equal(languageRefusal('a/B', 'la', voices), 'a/B sings ja, and these words are la');
-        assert.equal(languageRefusal('a/B', 'ja', voices), undefined);
-        assert.equal(languageRefusal('a/C', 'la', voices), undefined);
-        assert.equal(languageRefusal('a/NONE', 'la', voices), undefined);
     });
 });
 

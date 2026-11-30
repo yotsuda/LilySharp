@@ -27,14 +27,14 @@ export const ORECCHIANTE_EXTENSION_ID = 'yotsuda.orecchiante';
 /** The environment variable that points at a reader by hand (development). */
 export const ORECCHIANTE_PATH_VARIABLE = 'LILYSHARP_ORECCHIANTE_PATH';
 
-/** The protocols this Lily# speaks, and the oldest reader it is written for (0.2.0: the
- *  `orecchiante <recording> -o <x.lys> [--force]` call, its exit codes and its stderr; 0.11.0:
- *  the name — Dettato became Orecchiante, its request 20 of 2026-11-20, `bin/orecchiante.exe` and
- *  `<stem>.orecchiante.json`). */
+/** The protocols this Lily# speaks, and the oldest reader it runs (0.18.0: the
+ *  `orecchiante <recording> -o <x.lys> [--force]` call, its exit codes and its stderr,
+ *  `<stem>.orecchiante.json`, the way to the recording written in a chart in another folder, and
+ *  `lyrics` with `--list` and `--id`). An older reader is told to update and does not run. */
 export const ORECCHIANTE_PROTOCOLS = { min: 1, max: 1 } as const;
-export const ORECCHIANTE_MIN_VERSION = '0.11.0';
+export const ORECCHIANTE_MIN_VERSION = '0.18.0';
 
-/** The recordings 0.2.0 reads (its `inputs`). The Explorer's right-click is written from this
+/** The recordings the reader reads (its `inputs`). The Explorer's right-click is written from this
  *  list, statically; the command reads the installed reader's own list. */
 export const ORECCHIANTE_INPUTS = ['wav', 'mp3', 'm4a', 'mp4', 'aac', 'flac', 'wma'] as const;
 
@@ -87,7 +87,7 @@ function compareVersions(a: string, b: string): number {
     return 0;
 }
 
-/** What `orecchiante --version --json` answered: `{"version":"0.2.0","protocol":1,"commands":["read"],"inputs":[…]}`. */
+/** What `orecchiante --version --json` answered: `{"version":"0.18.0","protocol":1,"commands":["read","lyrics","lyrics-choose"],"inputs":[…]}`. */
 export interface OrecchianteVersion { version: string; protocol: number; inputs?: string[]; commands?: string[] }
 
 export function parseOrecchianteVersion(stdout: string): OrecchianteVersion | undefined {
@@ -110,11 +110,6 @@ export function parseOrecchianteVersion(stdout: string): OrecchianteVersion | un
 // that file and puts the words under the sung line. Lily# asks before anything leaves the computer.
 // When none are found by the tags, the songs LRCLIB has near them are listed to choose from, and other words
 // can be searched (`--list [--query]`, `--id`; 0.18.0, Orecchiante's request 28).
-
-/** Whether the reader can fetch the words and list them to choose from (`"lyrics-choose"` in its `commands`). */
-export function canFetchLyrics(v: OrecchianteVersion): boolean {
-    return v.commands?.includes('lyrics-choose') ?? false;
-}
 
 /** The call that lists the songs LRCLIB has: by the recording's title and artist, or by `query` alone. */
 export function lyricsListArgs(recording: string, query?: string): string[] {
@@ -226,18 +221,18 @@ export function lyricsOutcome(code: number | null, stderr: string):
 }
 
 /** What to do with the reader's answer — as Calamo's is judged (omrImport.ts): a protocol newer
- *  than this Lily# speaks stops with "Update Lily#"; an older protocol offers the reader's update
- *  and stops; a version under the floor offers the update and goes on when it is declined. */
+ *  than this Lily# speaks stops with "Update Lily#"; an older protocol, or a version under the
+ *  floor, offers the reader's update and stops. */
 export function judgeOrecchiante(v: OrecchianteVersion):
-    { kind: 'ok' } | { kind: 'updateLilySharp'; text: string } | { kind: 'offerUpdate'; text: string; goesOn: boolean } {
+    { kind: 'ok' } | { kind: 'updateLilySharp'; text: string } | { kind: 'offerUpdate'; text: string } {
     if (v.protocol > ORECCHIANTE_PROTOCOLS.max) {
         return { kind: 'updateLilySharp', text: `Orecchiante ${v.version} speaks protocol ${v.protocol}; this Lily# speaks ${ORECCHIANTE_PROTOCOLS.min}–${ORECCHIANTE_PROTOCOLS.max}. Update Lily#.` };
     }
     if (v.protocol < ORECCHIANTE_PROTOCOLS.min) {
-        return { kind: 'offerUpdate', goesOn: false, text: `Orecchiante ${v.version} speaks protocol ${v.protocol}; this Lily# speaks ${ORECCHIANTE_PROTOCOLS.min}–${ORECCHIANTE_PROTOCOLS.max}. Update Orecchiante?` };
+        return { kind: 'offerUpdate', text: `Orecchiante ${v.version} speaks protocol ${v.protocol}; this Lily# speaks ${ORECCHIANTE_PROTOCOLS.min}–${ORECCHIANTE_PROTOCOLS.max}. Update Orecchiante?` };
     }
     if (compareVersions(v.version, ORECCHIANTE_MIN_VERSION) < 0) {
-        return { kind: 'offerUpdate', goesOn: true, text: `Orecchiante ${v.version} is older than this Lily# is written for (${ORECCHIANTE_MIN_VERSION} or newer). Update it? The conversion goes on with this one otherwise.` };
+        return { kind: 'offerUpdate', text: `Orecchiante ${v.version} is older than this Lily# needs (${ORECCHIANTE_MIN_VERSION} or newer). Update Orecchiante?` };
     }
     return { kind: 'ok' };
 }

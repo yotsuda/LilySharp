@@ -417,15 +417,12 @@ internal static class SyntaxFacts
             .Except(ClefNameVocabulary, StringComparer.Ordinal)
             .OrderBy(name => name, StringComparer.Ordinal)];
 
-    /// <summary>The three kinds a <c>repeat</c> takes (GRAMMAR.md: Repeat) — the words the
-    /// parser's "Expected repeat type" message names and the editor offers after the keyword.
-    /// The ORDER is the one both show. Published 2026-09-03 when the editor gained the value
-    /// context; until then the message was the only enumeration and the completion snippet
-    /// carried its own copy of the three in a Detail string.</summary>
+    /// <summary>The kinds a <c>repeat</c> takes (GRAMMAR.md: Repeat) — the words the parser's
+    /// "Expected repeat type" message names and the editor offers after the keyword; any other
+    /// word is an unknown repeat type. The ORDER is the one both show.</summary>
     /// <remarks>⚠️ <c>volta</c> is deliberately absent: <c>repeat volta</c> is refused
-    /// (LYS0006) in favour of the form's <c>|: … :|</c>; <c>percent</c> and <c>unfold</c> left
-    /// on 2026-10-14 (LYS1047) for the percent mark <c>| % |</c> written after the bars and
-    /// the music written out (docs/percent-repeat-design.md).</remarks>
+    /// (LYS0006) in favour of the repeat bar lines <c>|: … :|</c>. A percent repeat is the
+    /// percent mark <c>| % |</c> written after the bars (docs/percent-repeat-design.md).</remarks>
     public static IReadOnlyList<string> RepeatKindVocabulary { get; } = ["tremolo"];
 
     /// <summary>The nine modes a <c>key</c> takes (GRAMMAR.md: Mode), in the order the
@@ -477,31 +474,6 @@ internal static class SyntaxFacts
     /// file's one part; a score's bare <c>staff</c> / <c>tab</c> names it. See
     /// <see cref="UnnamedChordsName"/>.</summary>
     public const string UnnamedPartName = "part";
-
-    /// <summary>
-    /// The bare score name a quoted one stands for (LYS0038): <c>"tab"</c> → <c>tab</c>,
-    /// <c>"guitar-chart"</c> → <c>guitarChart</c> — the words joined camelCase, the way Lily#
-    /// names are written (<c>rightHand</c>). A name that would start with a digit gets
-    /// <c>score</c> in front (<c>"01-intro"</c> → <c>score01Intro</c>); empty text stays empty.
-    /// </summary>
-    public static string ScoreNameFor(string text)
-    {
-        var sb = new System.Text.StringBuilder(text.Length);
-        bool upperNext = false;
-        foreach (char c in text)
-        {
-            if (char.IsLetterOrDigit(c) || c == '_')
-            {
-                sb.Append(upperNext && sb.Length > 0 ? char.ToUpperInvariant(c) : c);
-                upperNext = false;
-            }
-            else
-                upperNext = true;
-        }
-        if (sb.Length > 0 && char.IsDigit(sb[0]))
-            sb.Insert(0, "score");
-        return sb.ToString();
-    }
 
     /// <summary>
     /// The keywords that open a render item in a <c>score { }</c> body (GRAMMAR.md:
@@ -795,11 +767,9 @@ internal static class SyntaxFacts
             // prints. The sugar spellings (@rit, @accel, @rall) take no argument and are
             // NOT here: each is this annotation with the argument already filled in.
             "textSpan",
-            // Also plain marks on their own (@ds): they are in the list so the argument
-            // form keeps parsing, since the rule below would otherwise hand their '(' to
-            // the slur.
-            "ds", "dc", "to",
-            // @todo / @todo("memo") — a plain mark too, for the same reason.
+            // @todo / @todo("memo") — also a plain mark on its own: it is in the list so the
+            // argument form keeps parsing, since the rule below would otherwise hand its '('
+            // to the slur.
             "todo",
             // @or(Bm Dm) — the chords a chords-row symbol may be instead (OrAnnotation).
             "or",

@@ -336,7 +336,7 @@ public sealed class MusicXmlExporter
         }
     }
 
-    /// <summary>The exported score's <c>chordDiagrams … all</c> (read with
+    /// <summary>The exported score's <c>chordDiagrams all</c> (read with
     /// <see cref="DiagramTuning"/>, which is always asked first): every chord name draws a
     /// diagram, its written shape else the default.</summary>
     private bool DiagramsAll => _diagramsWord.Scope == Semantics.ChordDiagramScope.All;
@@ -1158,7 +1158,7 @@ public sealed class MusicXmlExporter
     }
 
     /// <summary>
-    /// The score's capo (<c>chordDiagrams … capo N</c>) as <c>&lt;staff-details&gt;&lt;capo&gt;</c>
+    /// The file's capo (<c>capo N</c>) as <c>&lt;staff-details&gt;&lt;capo&gt;</c>
     /// in the opening attributes of every part whose harmonies carry a <c>&lt;frame&gt;</c>:
     /// the frames are the shapes PRESSED above the capo (HANDOFF §2 K2), and without this a
     /// reader fingers them at the nut. A part with no frame — a bass under the row, a part
@@ -2989,7 +2989,7 @@ public sealed class MusicXmlExporter
 
     /// <summary>
     /// Closes the open bar when a repeat pass ends on a FULL bar with no bar line written
-    /// after it — <c>repeat percent 4 { r2. | r2. }</c> — as the page does (MeasureBuilder
+    /// after it — a body <c>r2. | r2.</c> in 3/4 — as the page does (MeasureBuilder
     /// completes a bar when it reaches the time signature). Without it each pass ran on into
     /// the next: that body exported as <c>r | r r | r …</c>, two rests to a 3/4 bar.
     /// </summary>
@@ -3750,7 +3750,7 @@ public sealed class MusicXmlExporter
             case RepeatExpressionSyntax repeat:
                 {
                     int repCount = int.TryParse(repeat.Count.Text, out int rc) ? Math.Max(1, rc) : 2;
-                    // The old `repeat percent` / `repeat unfold` (LYS1047) is its body once.
+                    // A repeat of an unknown word (refused by the parser) is its body once.
                     if (repeat.RepeatType.Text != "tremolo")
                         repCount = 1;
                     // A tremolo is ENGRAVED ONCE, so every pass has to be that one copy — which
@@ -3817,7 +3817,7 @@ public sealed class MusicXmlExporter
                     && _activePhrases.Add(varRef.Name.Text))
                 {
                     // Phrase bodies evaluate in a fresh relative frame so a
-                    // $phrase means the same pitches at every call site
+                    // phrase reference means the same pitches at every call site
                     // (matches MeasureCollector's RelativeResetMarker). Trailing
                     // marks (Chorus' / Chorus,) shift that frame up or down.
                     // ⚠️ FRESH IS THE PART'S ANCHOR, NOT MIDDLE C — the same octave
@@ -7700,7 +7700,7 @@ public sealed class MusicXmlExporter
         // run the symbol would print with on the page (ChordSymbolText.SuperFrom) is the
         // page's and stops here, exactly as the spelling does.
         // ★ The chord DIAGRAM (owner's decisions 2026-09-28): the shape the page draws — one
-        // WRITTEN for the tuning, or in a `chordDiagrams … all` score the default (DiagramTuning:
+        // WRITTEN for the tuning, or in a `chordDiagrams all` score the default (DiagramTuning:
         // the layout's, else the part's instrument, else the guitar; none under `chordDiagrams
         // none`), ChordAnnotation.Drawn — nested in
         // the <harmony> as its <frame>. A shape with no symbol
@@ -7769,9 +7769,9 @@ public sealed class MusicXmlExporter
                           naming.Frets, naming.Tuning, _keyFifths)) != null
                         ? derived.PrintedSymbol(LilySharp.Core.Semantics.ChordSpelling.Canonical).Text
                         : null;
-            // In a `chordDiagrams … all` score every name draws: the written shape, else the
+            // In a `chordDiagrams all` score every name draws: the written shape, else the
             // default of its chord (a symbol-less shape's, the one its frets name); a chord the
-            // layout's shape table lists draws the table's shape (per the section the mark is in).
+            // file's chordShapes table lists draws the table's shape (per the section the mark is in).
             // The score's own `transpose` moves the name with the notes; a written shape is the
             // written chord's (ChordAnnotation.DrawnMoved).
             var move = ScoreChordMove;

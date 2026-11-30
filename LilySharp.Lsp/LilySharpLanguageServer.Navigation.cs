@@ -69,7 +69,7 @@ public sealed partial class LilySharpLanguageServer
     /// <item>a score's form name (<c>score …</c>) → the <c>form { … }</c>
     /// declaration;</item>
     /// <item>a bare music-block reference (<c>intro</c>) → the <c>phrase</c> (or the
-    /// legacy <c>name = …</c> variable) declaration.</item>
+    /// refused <c>name = …</c> node) declaration.</item>
     /// </list>
     /// A reference whose name matches no declaration (an undefined-symbol error)
     /// resolves to null rather than falling through to another namespace.
@@ -97,7 +97,7 @@ public sealed partial class LilySharpLanguageServer
         if (TokenAt(ChordNameTokens(root), offset) is { } chordTok)
             return FindChordPartDefinition(root, chordTok.Text);
 
-        // Bare music-block reference: a phrase (or legacy `name = …` variable).
+        // Bare music-block reference: a phrase (or the refused `name = …` node).
         var node = doc.Tree.FindNode(offset);
         if (node != null && FindAncestor<VariableReferenceSyntax>(node) is { } varRef)
             return FindVariableDefinition(root, varRef.Name.Text);
@@ -123,7 +123,7 @@ public sealed partial class LilySharpLanguageServer
     /// VariableReferenceSyntax in a music block is a phrase reference in every
     /// current sample, and phrases are the reason go-to-definition was extended
     /// here. Mirrors <c>SymbolReferenceValidator</c>, which treats both a phrase and
-    /// a legacy variable as defining the name such a reference can resolve to.</summary>
+    /// the refused <c>name = …</c> node as defining the name such a reference can resolve to.</summary>
     private static SyntaxTokenNode? FindVariableDefinition(SyntaxNode root, string name)
     {
         foreach (var phrase in root.DescendantNodes<PhraseDeclarationSyntax>())

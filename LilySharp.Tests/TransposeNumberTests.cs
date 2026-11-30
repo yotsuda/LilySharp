@@ -27,8 +27,8 @@ using Xunit;
 namespace LilySharp.Tests;
 
 /// <summary>
-/// The top-level <c>transpose</c> (<see cref="FileTranspose"/>; owner's request 2026-10-17 as
-/// <c>shift N</c>, retired into <c>transpose</c> 2026-11-16): the whole piece moved — every part,
+/// The top-level <c>transpose</c> (<see cref="FileTranspose"/>; owner's request 2026-10-17): the
+/// whole piece moved — every part,
 /// its own <c>transpose</c> included, the key signatures and the chord rows, on the page, in the
 /// MIDI and in the LilyPond twin. A number of semitones is spelled as ONE interval from the file's
 /// first key (C major +1 is D♭ major, −1 B major; G major −1 F♯ major), and <c>sharp</c> /
@@ -68,19 +68,6 @@ public class TransposeNumberTests
     {
         var tree = SyntaxTree.Parse(Book(head));
         Assert.Contains(tree.Diagnostics, d => d.Message.Contains(says));
-    }
-
-    [Theory]
-    [InlineData("shift +1")]
-    [InlineData("shift -2")]
-    [InlineData("shift")]
-    public void Shift_IsRetired_AndSaysWhatToWrite(string head)
-    {
-        var tree = SyntaxTree.Parse(Book(head));
-        var refused = Assert.Single(tree.Diagnostics, d => d.Code == DiagnosticCodes.ShiftRetired);
-        Assert.Contains("transpose", refused.Message);
-        Assert.Equal(Book(head), tree.GetRoot().ToFullString());   // nothing dropped: the quick fix rewrites the word
-        Assert.Equal(0, FileTranspose.ReadSemitones(tree.GetRoot()));   // and it moves nothing
     }
 
     [Fact]

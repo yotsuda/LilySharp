@@ -47,7 +47,7 @@ import {
     applyDraft, draftSummary, DraftInput, FROM_DRAFT_NOTE,
     applyScoreEdits, ScoreEdit, scorePartView, scorePages, withoutLengthAskedShort,
 } from './aiTransformCore';
-import { CANTORIA_EXTENSION_ID, cantoriaApiOf, leftToTheInstrument, voiceListText } from './singerCore';
+import { CANTORIA_EXTENSION_ID, cantoriaApiOf, cantoriaTooOld, leftToTheInstrument, voiceListText } from './singerCore';
 import { withTodoMark } from './omrAiFixCore';
 import { namesChords, songGuide, songPartName, songRequest, songWordsName } from './songOverChordsCore';
 import { offerDanceNext } from './songToDance';
@@ -506,9 +506,11 @@ interface ListVoicesInput { provider?: string; gender?: string; language?: strin
 async function listVoices(input: ListVoicesInput | undefined): Promise<string> {
     const extension = vscode.extensions.getExtension(CANTORIA_EXTENSION_ID);
     if (!extension) { return `No voice can be listed: the Cantoria extension (${CANTORIA_EXTENSION_ID}), which sings, is not installed. A score can still be written without a singer.`; }
+    const old = cantoriaTooOld(extension.packageJSON?.version);
+    if (old) { return `No voice can be listed: ${old.replace(/ Update Cantoria\?$/, '')} Ask the writer to update it. A score can still be written without a singer.`; }
     try {
         const api = cantoriaApiOf(extension.isActive ? extension.exports : await extension.activate());
-        if (!api?.voices) { return 'No voice can be listed: the installed Cantoria extension does not list its voices.'; }
+        if (!api) { return 'No voice can be listed: the installed Cantoria extension is not the shape Lily# reads.'; }
         return voiceListText(await api.voices(), input ?? {});
     } catch (e) {
         return `No voice can be listed: ${e instanceof Error ? e.message : String(e)}`;
@@ -1535,8 +1537,9 @@ async function toAbsoluteOctaves(deps: AiTransformDeps, client: LanguageClient, 
     let resp: AiOctavesResponse;
     try {
         resp = await client.sendRequest<AiOctavesResponse>('lilysharp/aiOctaves', { Text: snapshot.origFullText, ToAbsolute: true });
-    } catch {
-        return { snap: snapshot, converted: false }; // an older server: as before
+    } catch (e) {
+        deps.log(`AI transform: sent in the file's own octaves — the server did not convert them (${e instanceof Error ? e.message : String(e)})`);
+        return { snap: snapshot, converted: false };
     }
     if (resp.NewText == null) {
         deps.log(`AI transform: sent in the file's own octaves — ${resp.Error}`);
@@ -2597,7 +2600,7 @@ async function pitchesOf(client: LanguageClient, text: string, start: number, en
         const resp = await client.sendRequest<FactsForRangeResponse>('lilysharp/pitchesForText', { Text: text, Start: start, End: end });
         return resp.Error ? [] : (resp.Pitches ?? []);
     } catch {
-        return []; // an older server without the request: no octave check, as before
+        return []; // the request failed: no octave check
     }
 }
 

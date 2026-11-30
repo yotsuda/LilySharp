@@ -205,8 +205,6 @@ public class MarkdownTextShapeTests
     [InlineData("```md yMargin 2pt", "'pt' is not a unit of this language")]
     [InlineData("```md yMargin 100", "A margin above or below a text is at most 87.9 mm (50 staff spaces)")]
     [InlineData("```md end yMargin 1 9cm", "A margin above or below a text is at most")]
-    // The word xMargin had for a few hours of 2026-11-13, never released: unknown, with its own hint.
-    [InlineData("```md indent 20mm 10mm box", "'indent' is not a word of this line: the white at a text's sides is written 'xMargin'")]
     public void AWordThatDoesNotRead_IsAnError_WhereItIsWritten(string openingLine, string says)
     {
         string book = Book(top: $"{openingLine}\ntext\n{F}");

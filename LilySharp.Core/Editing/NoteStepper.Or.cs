@@ -69,7 +69,7 @@ public static partial class NoteStepper
             .OrderBy(s => s.Item1)];
 
     private static StepResult? OrRotateStep(string text, SyntaxTree tree, int caret, int dir,
-        Func<string, SyntaxTree>? expand, bool includeStretch)
+        Func<string, SyntaxTree>? expand)
     {
         // The entry the caret is on, by its OWN text (Span, '@or(…)' included) — not its Width, which
         // carries its trivia: a comment line before a row's first entry ran its reach over the line,
@@ -126,7 +126,7 @@ public static partial class NoteStepper
                 (pitches, timbre, program, velocity, part) = played;
             else if (FindTarget(newTree, TargetKind.Voicing, entry.SourceStart) is { } moved)
             {
-                var voice = Sound(moved, sounding, includeStretch);
+                var voice = Sound(moved, sounding);
                 (pitches, timbre, program, strum, apart) = ([.. voice.Pitches.Take(MaxAuditionPitches)], voice.Timbre, voice.Program, voice.Strum, voice.Apart);
             }
         }

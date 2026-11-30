@@ -313,8 +313,7 @@ internal static class LayoutPlanReader
                     TremoloBeamsKey.Words, w => TremoloBeamsKey.Find(w) is { } b
                         ? plan with { Style = plan.EngravingStyle with { TremoloBeamsJoined = b } } : null),
                 // Which chords draw a diagram, and the tuning a part-less chord draws on — two
-                // keys, one question each (owner's grammar 2026-10-31). The old one-key form
-                // (a tuning word, `capo N`, a table) is refused naming the new spelling.
+                // keys, one question each (owner's grammar 2026-10-31).
                 ChordDiagramsKey.Key => ReadChordDiagrams(plan, entry, span, found),
                 ChordTuningKey.Key => ReadChordTuning(plan, entry, span, found),
                 // What a name shows under a capo (ChordNameMode) — the third half of the
@@ -544,9 +543,7 @@ internal static class LayoutPlanReader
     }
 
     // chordDiagrams written | none | all — exactly one word (ChordDiagramScope; owner's grammar
-    // 2026-10-31). Any other word — the tuning words, `capo`, a table the key took before that
-    // day — is a wrong word like any other: no old form is recognized (owner's decision the same
-    // day: no backward compatibility, and no machinery for it).
+    // 2026-10-31). Any other word is a wrong word.
     private static LayoutPlan ReadChordDiagrams(
         LayoutPlan plan, LayoutDeclarationSyntax.Entry entry, TextSpan keySpan, List<Problem> found)
         => ReadOneWord(plan, entry, keySpan, found, ChordDiagramsKey.Key, ChordDiagramsKey.Words,

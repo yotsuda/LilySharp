@@ -112,8 +112,8 @@ internal sealed class LyricsCollector
             voiceOfTrack: voiceOfTrack, openingSharps: openingSharps);
 
     /// <summary>
-    /// Collects note-bound lyrics from every <c>lyrics { … }</c> block (skipping the
-    /// independent ROW blocks, which <see cref="CollectRow"/> handles). A block aligns
+    /// Collects note-bound lyrics from the <c>lyrics { … }</c> blocks <paramref name="onlyBlocks"/>
+    /// names (the independent ROW blocks are <see cref="CollectRow"/>'s). A block aligns
     /// to the notes of the SECTION it is written in (offset to that section's first
     /// measure); blocks sharing a section start stack as successive verses.
     /// </summary>
@@ -121,25 +121,24 @@ internal sealed class LyricsCollector
     /// LILYPOND-REF: lily/lyric-engraver.cc:60-88 process_music
     /// LILYPOND-REF: lily/lyric-combine-music-iterator.cc:100-150 note association
     /// </remarks>
-    /// <param name="onlyBlocks">When non-null, process ONLY the lyrics blocks whose
-    /// name is in this set (the explicit <c>staff X with lyrics NAME …</c> attachments
-    /// for one staff), stacking them as verses in document order. Null = every
-    /// non-row block (legacy path, no longer used by the render pipeline).</param>
+    /// <param name="onlyBlocks">The lyrics blocks to process, by name (the explicit
+    /// <c>staff X with lyrics NAME …</c> attachments for one staff), stacked as verses in
+    /// document order.</param>
     /// <param name="staffIndex">Staff the syllables sit under; tagged onto each
     /// <c>LyricItem</c> so a later staff's lyrics render beneath THAT staff.</param>
     public void CollectNoteBound(
         SyntaxNode root, List<Measure> measures,
         IReadOnlyDictionary<string, (int Index, List<Measure> Measures)> voiceMeasuresByName,
         IReadOnlyDictionary<string, int> sectionStartMeasure,
-        IReadOnlyDictionary<string, List<int>>? sectionAllStarts = null,
-        IReadOnlyList<string>? onlyBlocks = null,
+        IReadOnlyDictionary<string, List<int>>? sectionAllStarts,
+        IReadOnlyList<string> onlyBlocks,
         int staffIndex = 0,
         bool asRow = false,
         IReadOnlyDictionary<string, string>? voiceOfTrack = null,
         int openingSharps = 0)
     {
         var lyricsBlocks = root.KindSites(SyntaxKind.LyricsBlock).OfType<LyricsBlockSyntax>().ToList();
-        bool generates = onlyBlocks != null && onlyBlocks.Any(GeneratedLyrics.IsGenerated);
+        bool generates = onlyBlocks.Any(GeneratedLyrics.IsGenerated);
         if (lyricsBlocks.Count == 0 && !generates)
             return;
 
@@ -152,21 +151,19 @@ internal sealed class LyricsCollector
             // Explicit-attach filter: only the blocks this `with lyrics` clause names.
             // An unnamed block can never be referenced, so it is skipped (and flagged
             // elsewhere as an unattached-lyrics error).
-            if (onlyBlocks != null
-                && (lyricsBlock.VoiceName is not { } bn || !onlyBlocks.Contains(bn)))
+            if (lyricsBlock.VoiceName is not { } bn || !onlyBlocks.Contains(bn))
                 continue;
 
-            // `lyrics sop { … }` aligns to the same-named voice's notes; an unnamed
-            // block uses the default (first) voice. The note count AND columns then come
+            // `lyrics sop { … }` aligns to the same-named voice's notes, else to the
+            // default (first) voice. The note count AND columns then come
             // from the right voice (the voice index drives timing-based X), so a voice
             // with its own rhythm matches. A verse that SINGS a voice (`lyrics en sings alt`,
             // StaffSpec.VerseVoices) is that voice's whatever the track is called — the name
             // is the binding only where no `sings` names a voice.
             var indices = defaultIndices;
             int voiceId = 0;
-            if (lyricsBlock.VoiceName is { } vn
-                && voiceMeasuresByName.TryGetValue(
-                    voiceOfTrack != null && voiceOfTrack.TryGetValue(vn, out var sung) ? sung : vn,
+            if (voiceMeasuresByName.TryGetValue(
+                    voiceOfTrack != null && voiceOfTrack.TryGetValue(bn, out var sung) ? sung : bn,
                     out var bound))
             {
                 indices = BuildNoteIndices(bound.Measures);
@@ -259,7 +256,7 @@ internal sealed class LyricsCollector
 
         // The words no block holds stack under the ones that are written.
         if (generates)
-            foreach (var track in onlyBlocks!.Where(GeneratedLyrics.IsGenerated))
+            foreach (var track in onlyBlocks.Where(GeneratedLyrics.IsGenerated))
             {
                 var source = measures;
                 int voiceId = 0;

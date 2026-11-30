@@ -61,8 +61,6 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
             "struck",
             "rest",
             "stemUp", "stemDown", "shiftOff",
-            // '@ho' / '@po' are NOT here: retired from the registry pre-0.3.0, they stayed in
-            // this list until 2026-09-27 and so compiled clean while drawing nothing.
             "hammerOn", "pullOff", "tap", "snapPizz", "slide", "stopped",
             "thumb", "heel", "toe", "scoop", "plop",
             // A mark left to check (TodoAnnotation); '@todo(…)' is its argument form.
@@ -93,9 +91,7 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
         "trill", "mordent", "prall", "turn", "reverseTurn", "pralltriller",
         "trillSpan", "courtesy", "editorial", "glissando", "parenthesize",
         // ⚠️ The navigation marks (segno, coda, fine, ds, dc, to coda) are NOT
-        // here: they are bare landmarks, and writing one with an '@' has its own
-        // diagnostic ("A navigation mark is bare, not '@'"). Suggesting '@segno'
-        // would send the reader from one error straight into another.
+        // here: they are bare landmarks, not '@' names.
         // ⚠️ "cue" is NOT here: a cue is a REGION (`cue { … }`), not a note annotation —
         // LilyPond's cue is the CueVoice context and nothing attaches to a note. An `@cue`
         // now falls through to the ordinary unknown-annotation diagnostic, which is the
@@ -110,19 +106,16 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
         "cresc", "decresc", "dim",
         // Spelled exactly as they must be WRITTEN — names are case-sensitive. The typo
         // matcher still lowercases both sides, so '@hammron' finds '@hammerOn'.
-        // The ottava lines, each ended by its own name ('@!8va'). 'loco' is NOT here: it was
-        // retired with MusicMarkType.Loco (session 289) and no longer compiles, and
-        // every candidate in this list must (EverySuggestionCandidate_CompilesAsWritten).
+        // The ottava lines, each ended by its own name ('@!8va'). Every candidate in this
+        // list must compile (EverySuggestionCandidate_CompilesAsWritten).
         "8va", "8vb", "15ma", "15mb",
-        // The pedals, each closed by '@!' (session 289). 'sustainOn' / 'sustainOff' /
-        // 'sostenutoOn' / 'sostenutoOff' are RETIRED and cannot be candidates: every entry
-        // in this list must compile (EverySuggestionCandidate_CompilesAsWritten).
+        // The pedals, each closed by '@!' (session 289).
         "sustain", "sostenuto", "unaCorda", "treCorde",
         // The phrasing slur, closed by '@!phrasingSlur' (session 482).
         "phrasingSlur",
-        // ⚠️ No feather.* candidate: the words a writer mistypes inside '@feather( )' are the
-        // retired tempo synonyms, and edit distance points 'rit' at 'right' — the opposite
-        // direction. An unknown '@feather(…)' gets the plain message.
+        // ⚠️ No feather.* candidate: a writer who mistypes inside '@feather( )' reaches for
+        // tempo words, and edit distance points 'rit' at 'right' — the opposite direction.
+        // An unknown '@feather(…)' gets the plain message.
         "mark.A", "finger.1",
         "notehead.x", "notehead.diamond", "notehead.slash",
         "figuredBass.6", "chord.C",
@@ -478,7 +471,7 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
             || OrAnnotation.Of(mark) is not null)
             return true;
 
-        // What remains of the dotted name: the compound NAMES (@ds.al.fine, @ottava.bassa).
+        // What remains: a mark the name table answers.
         return MusicMarkItem.ParseMarkName(mark.MarkName) != null;
     }
 

@@ -151,8 +151,7 @@ public class FiguredBassTests
         => Assert.Null(Figures(argument));
 
     [Theory]
-    [InlineData("c4@segno |")]
-    [InlineData("c4@coda |")]
+    [InlineData("c4@text(\"6\") |")]
     [InlineData("c4@mark(\"A\") |")]
     [InlineData("c4@finger(3) |")]
     [InlineData("c4@fig(6) |")]     // the name until 2026-09-27 — retired, not an alias

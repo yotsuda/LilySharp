@@ -130,15 +130,6 @@ public class RehearsalMarkTests
     public void TheNameTable_DoesNotAnswerRehearsal(string name)
         => Assert.Null(MusicMarkItem.ParseMarkName(name));
 
-    [Theory]
-    [InlineData("segno", MusicMarkType.Segno)]
-    [InlineData("coda", MusicMarkType.Coda)]
-    [InlineData("fine", MusicMarkType.Fine)]
-    [InlineData("ds.al.fine", MusicMarkType.DalSegnoAlFine)]
-    [InlineData("to.coda", MusicMarkType.ToCoda)]
-    public void TheNameTable_StillAnswersTheDottedNames(string name, MusicMarkType expected)
-        => Assert.Equal(expected, MusicMarkItem.ParseMarkName(name));
-
     // --- the twin says what Lily# draws ---
 
     /// <summary>

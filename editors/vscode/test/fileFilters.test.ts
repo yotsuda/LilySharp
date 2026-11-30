@@ -39,7 +39,6 @@ describe('the import pickers\' filters', () => {
     it('have no second filter for a single kind', () => {
         assert.deepEqual(importFilters('PDF', ['pdf']), { PDF: ['pdf'] });
     });
-    // (the pickers name their files Audio since 2026-11-30, as the commands do: Attach Audio…, Locate Audio…)
     it('are what the pickers use — Attach Audio and Locate Audio too', () => {
         const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
         assert.match(src('omrImport.ts'), /filters: importFilters\('Scans and PDF', OMR_INPUT_EXTENSIONS\)/);

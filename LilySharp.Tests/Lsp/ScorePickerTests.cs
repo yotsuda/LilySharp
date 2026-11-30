@@ -189,35 +189,4 @@ public sealed class ScorePickerTests
         var d = Assert.Single(v.Diagnostics);
         Assert.Equal(DiagnosticCodes.DuplicateScoreName, d.Code);
     }
-
-    [Theory]
-    [InlineData("score \"tab\" { tab melody }", "write 'score tab'")]
-    [InlineData("score \"guitar-chart\" { tab melody }", "write 'score guitarChart'")]
-    [InlineData("score tab \"both\" { tab melody }", "delete the quoted \"both\"")]
-    public void AQuotedName_IsOneErrorThatNamesTheBareWord(string score, string fix)
-    {
-        var tree = SyntaxTree.Parse("part melody { section A { c''4 d' e' f' } }\nform { A }\n" + score + "\n");
-
-        var d = Assert.Single(tree.Diagnostics);
-        Assert.Equal(DiagnosticCodes.ScoreNameQuoted, d.Code);
-        Assert.Contains(fix, d.Message);
-    }
-
-    [Fact]
-    public void AQuotedName_StillPicksItsScore()
-    {
-        // The parser's recovery: the string's text reads as the name, so the preview keeps
-        // drawing the score the stale book meant while the error says how to write it.
-        var tree = SyntaxTree.Parse("""
-            part melody { section A { c'4 d' e' f' } }
-            form { A }
-            score { staff melody }
-            score "tab" { tab melody }
-            """);
-
-        var (scores, chosen) = RenderSpecParser.ScoreIndex(tree, "tab");
-
-        Assert.Equal(new[] { "(Default)", "tab" }, scores.Select(s => s.Label));
-        Assert.Equal(1, chosen);
-    }
 }

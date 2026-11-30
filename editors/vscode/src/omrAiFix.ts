@@ -37,7 +37,7 @@ import {
     neighboursOf, parseProposal, readerBarOf, repairPromptOf, resolvedLine, scanCropPng, spliceBar, systemPromptOf, targetsInLines, taskPromptOf, withTodoMark, lineTargets,
     verifyVerdict, withSample, withVerify, wordDiff, DiffPiece, rangesOf, shortTodos,
 } from './omrAiFixCore';
-import { OmrVersion, canVerifyBars, exitMeaning, launchOf, parseVersion, runOmr, verifyArguments } from './omrCore';
+import { OLD_READER_TEXT, OmrVersion, exitMeaning, launchOf, parseVersion, readerIsOld, runOmr, verifyArguments } from './omrCore';
 import { findOmr } from './omrReader';
 import { SCAN_DEFAULT_THRESHOLD, ScanSideFile, lineAround, markFactsOf, parseSideFile, shownImage, sideFileOf } from './omrScanCore';
 import { SEED_FOLDER_SETTING, SeedBar, fixedCopyName, seedDirName, seedRecordOf, withBar } from './omrSeedCore';
@@ -197,11 +197,11 @@ interface FixRun {
     readonly shownBases: Set<number>;
     readonly side?: ScanSideFile;
     readonly rows: FixRow[];
-    /** Whether the scan goes to the model (`lilysharp.ai.omrFixImages`, and a page to crop). */
+    /** Whether the scan goes to the model (a page to crop). */
     readonly images: boolean;
     /** The pages decoded so far (null: the page could not be read), by page number. */
     readonly pages: Map<number, Rgba | null>;
-    /** The reader for gate ③, when there is one that can (`verify-bars`) and the setting is on. */
+    /** The reader for gate ③ (`calamo verify --candidate --bars`), when there is one. */
     readonly verifier?: Verifier;
     /** The server: an edit in the panel is gated and drawn as the model's proposals were. */
     readonly client: LanguageClient;
@@ -240,13 +240,9 @@ async function baseOf(client: LanguageClient, doc: vscode.TextDocument): Promise
 /** `calamo --version --json` once per reader path (a run asks for every bar). */
 const versions = new Map<string, Promise<OmrVersion | undefined>>();
 
-/** The verifier for a run, or undefined with the reason logged: the setting, the side file, a
- *  reader, and its `verify-bars` all have to be there. */
+/** The verifier for a run, or undefined with the reason logged: the side file and a reader no
+ *  older than OMR_MIN_VERSION both have to be there. */
 async function verifierFor(context: vscode.ExtensionContext, deps: OmrAiFixDeps, doc: vscode.TextDocument, side: ScanSideFile | undefined): Promise<Verifier | undefined> {
-    if (!vscode.workspace.getConfiguration('lilysharp').get<boolean>('ai.omrFixVerify', true)) {
-        log('  gate verify: off (lilysharp.ai.omrFixVerify)');
-        return undefined;
-    }
     if (!side || doc.uri.scheme !== 'file') {
         log('  gate verify: no side file beside the .lys — not run');
         return undefined;
@@ -263,8 +259,9 @@ async function verifierFor(context: vscode.ExtensionContext, deps: OmrAiFixDeps,
                 (err, stdout) => resolve(err ? undefined : parseVersion(stdout)))));
     }
     const v = await versions.get(where.path);
-    if (!v || !canVerifyBars(v)) {
-        log(`  gate verify: the reader at ${where.path}${v ? ` (${v.version})` : ''} has no 'verify-bars' — not run`);
+    if (!v || readerIsOld(v)) {
+        log(v ? `  gate verify: Calamo ${v.version} at ${where.path} ${OLD_READER_TEXT.replace(/ Update Calamo\?$/, '')} — not run`
+            : `  gate verify: the reader at ${where.path} did not answer '--version --json' — not run`);
         return undefined;
     }
     return { launch, lysc: deps.lysc(), lysPath: doc.uri.fsPath };
@@ -553,12 +550,11 @@ async function runFor(context: vscode.ExtensionContext, deps: OmrAiFixDeps, doc:
     if (old) {
         stopQueue(old);
     }
-    const cfg = vscode.workspace.getConfiguration('lilysharp');
     const verifier = await verifierFor(context, deps, doc, side);
     const run: FixRun = {
         uri: doc.uri, base: await baseOf(client, doc), written: [], shownBases: new Set(), side,
         rows: [],
-        images: cfg.get<boolean>('ai.omrFixImages', true) && !!side && side.pages.length > 0,
+        images: !!side && side.pages.length > 0,
         pages: new Map(),
         ...(verifier ? { verifier } : {}),
         client,
@@ -674,10 +670,9 @@ async function runOmrAiFix(context: vscode.ExtensionContext, deps: OmrAiFixDeps,
     if (!chat) {
         return;
     }
-    // Many bars: say so once, before any is asked (lilysharp.ai.omrFixBatch — like omrFixImages
-    // and omrFixVerify, settings.json only since 2026-10-25: no one sets them in the UI). The panel opens at
-    // once and fills in as the answers come, so the first ones can be reviewed while the rest wait.
-    const limit = vscode.workspace.getConfiguration('lilysharp').get<number>('ai.omrFixBatch', 25);
+    // Many bars (more than 25): say so once, before any is asked. The panel opens at once and
+    // fills in as the answers come, so the first ones can be reviewed while the rest wait.
+    const limit = 25;
     if (chosen.length > limit) {
         const all = `All ${chosen.length}`, first = `The first ${limit}`;
         const go = await vscode.window.showInformationMessage(
@@ -703,8 +698,7 @@ async function runOmrAiFix(context: vscode.ExtensionContext, deps: OmrAiFixDeps,
 
 /** What the log says of the scan going to the model. */
 function scanSaid(run: FixRun): string {
-    const on = vscode.workspace.getConfiguration('lilysharp').get<boolean>('ai.omrFixImages', true);
-    return `scan ${run.images ? 'shown to the model' : on ? 'not available (no page beside the file)' : 'off (lilysharp.ai.omrFixImages)'}`;
+    return `scan ${run.images ? 'shown to the model' : 'not available (no page beside the file)'}`;
 }
 
 /** The QuickPick: every bar, the least sure first, the ones below the slider checked; the title

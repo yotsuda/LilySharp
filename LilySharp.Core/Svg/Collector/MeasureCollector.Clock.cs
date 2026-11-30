@@ -437,7 +437,7 @@ public sealed partial class MeasureCollector
         public bool CueRegionPending = false;
 
         /// <summary>
-        /// Non-zero while the walk is re-playing a <c>repeat percent</c> body for an iteration
+        /// Non-zero while the walk is re-playing a percent repeat body for an iteration
         /// that a % sign (or a double sign) stands for. LilyPond never plays those iterations:
         /// its iterator hands the context ONE percent event in place of the music, so nothing
         /// the body writes — no slur, no tie, no script, no dynamic — exists there at all.

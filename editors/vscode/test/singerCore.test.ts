@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { singerLineOf, onSingerGender, singersWritten, CANTORIA_EXTENSION_ID, EngineWatch, PREPARE_IDLE_MS, PrepareQueue, StageClock, SungNoteDto, SungVoiceDto, VoiceSampleQueue, cantoriaApiOf, cantoriaScore, fitsGender, learnRenderRate, parseServeLine, prepareAllowanceMs, prepareModeOf, serveCancelLine, serveRequestLine, afterSingerWord, voiceMenuLabels, voiceMenuKey, voiceMenuTitle, voiceMenuTitleOf, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, singerLanguageColumn, singerValueAt, singerWrittenAt, singsLanguage, stepVoice, sungKey, sungSeconds, voiceKey, voiceListText, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger } from '../src/singerCore';
+import { singerLineOf, onSingerGender, singersWritten, CANTORIA_EXTENSION_ID, EngineWatch, PREPARE_IDLE_MS, PrepareQueue, StageClock, SungNoteDto, SungVoiceDto, VoiceSampleQueue, CANTORIA_MIN_VERSION, cantoriaApiOf, cantoriaScore, cantoriaTooOld, fitsGender, learnRenderRate, parseServeLine, prepareAllowanceMs, prepareModeOf, serveCancelLine, serveRequestLine, afterSingerWord, voiceMenuLabels, voiceMenuKey, voiceMenuTitle, voiceMenuTitleOf, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, singerLanguageColumn, singerValueAt, singerWrittenAt, singsLanguage, stepVoice, sungKey, sungSeconds, voiceKey, voiceListText, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger } from '../src/singerCore';
 import { voiceOnWarp } from '../src/singerCore';
 import { timeWarp, warpKey } from '../src/recordingCore';
 import { VoiceBarPart, voiceBar, voiceBarShown, voiceProgress, voiceRound, voiceRowProgress, voiceStillSinging, voiceToldFraction } from '../src/webview/playbackCore';
@@ -107,13 +107,27 @@ describe('the engine\'s wire, and the extension\'s API', () => {
         assert.deepEqual(JSON.parse(line), { id: 'abc', score: { sampleRate: 48000, language: 'ja', notes: [] }, output: 'C:\\tmp\\abc.wav' });
     });
 
-    it('takes the Cantoria extension\'s exports when they are the first API, and nothing else', () => {
+    it('takes the Cantoria extension\'s exports when they are the first API with all it answers, and nothing else', () => {
         assert.equal(CANTORIA_EXTENSION_ID, 'yotsuda.cantoria');
-        const api = { version: '0.1.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), sing: async () => ({ wav: 'x', duration: 1 }), release: () => undefined };
+        const api = {
+            version: '0.5.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
+            sing: async () => ({ wav: 'x', duration: 1 }), parameters: async () => [], release: () => undefined,
+            resolveSinger: async () => ({ voice: 'neutrino/MERROW' }), plan: async () => ({ ready: true, singers: [] }),
+        };
         assert.equal(cantoriaApiOf(api), api);
         assert.equal(cantoriaApiOf({ ...api, apiVersion: 2 }), undefined);
+        assert.equal(cantoriaApiOf({ ...api, plan: undefined }), undefined);
         assert.equal(cantoriaApiOf({ path: 'calamo.exe' }), undefined);
         assert.equal(cantoriaApiOf(undefined), undefined);
+    });
+
+    it('stops with an update below its version floor, 0.5.0 (plan, parameters, a render\'s progress)', () => {
+        assert.equal(CANTORIA_MIN_VERSION, '0.5.0');
+        assert.equal(cantoriaTooOld('0.4.0'), 'Cantoria 0.4.0 is older than this Lily# needs (0.5.0 or newer), so the lyrics are not sung. Update Cantoria?');
+        assert.equal(cantoriaTooOld('0.5.0'), undefined);
+        assert.equal(cantoriaTooOld('0.10.1'), undefined);      // by numbers
+        assert.equal(cantoriaTooOld('dev'), undefined);
+        assert.equal(cantoriaTooOld(undefined), undefined);
     });
 });
 
@@ -918,7 +932,7 @@ describe('the voice bar counts what is sung anew', () => {
     });
 
     it('falls back on the estimate for an engine that says nothing', () => {
-        // An older Cantoria: the voice being sung by the time gone against its estimate, as before.
+        // An engine that has not said how far it is yet: the voice being sung by the time gone against its estimate.
         const quiet: VoiceBarPart[] = [{ part: 'alt', state: 'preparing', singing: true, estimateMs: 4000 }];
         assert.equal(voiceBar(quiet, 0, 1000), 0.25);
         assert.equal(voiceBar(quiet, 0, 0), 0);
@@ -1084,7 +1098,7 @@ describe('a singer line\'s settings', () => {
         assert.match(ext, /for \(const note of v\.notes \?\? \[\]\) \{ tellSingerSetting\(note\); \}/);
         assert.match(ext, /void vscode\.window\.showWarningMessage\(`Lily#: \$\{text\}`\);/);
         const singer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'singer.ts'), 'utf8');
-        assert.match(singer, /return this\.api\.parameters \? \(await this\.api\.parameters\(voice\)\)\.filter\(p => p\.name !== 'transpose'\) : \[\];/);
+        assert.match(singer, /return \(await this\.api\.parameters\(voice\)\)\.filter\(p => p\.name !== 'transpose'\);/);
     });
 });
 
@@ -1190,15 +1204,18 @@ describe('a voice\'s settings are checked where they are written', () => {
         assert.deepEqual(singProblems([at('breathiness', { Number: 3, Arrives: true, OnNote: true })], takenBy), []);
     });
 
-    it('is asked a moment after the text rests, of a Cantoria that says what a voice takes', () => {
+    it('is asked a moment after the text rests, of Cantoria, which says what a voice takes', () => {
         const ext = extensionSource();
         assert.match(ext, /client\.sendRequest\('lilysharp\/singSettings', \{ textDocument: \{ uri: document\.uri\.toString\(\) \} \}\);/);
-        // A document that sets nothing asks no engine; an older Cantoria's silence is not "takes nothing".
+        // A document that sets nothing asks no engine.
         assert.match(ext, /if \(!written\.Settings \|\| written\.Settings\.length === 0\) \{ singDiagnostics\.delete\(document\.uri\); return; \}\s*const engine = await renderer\(\);/);
-        assert.match(ext, /engine\.backend\.listsParameters \? engine\.backend : undefined;/);
         assert.match(ext, /vscode\.workspace\.onDidChangeTextDocument\(e => scheduleSingProblems\(e\.document\)\)/);
-        const singer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'singer.ts'), 'utf8');
-        assert.match(singer, /get listsParameters\(\): boolean \{ return typeof this\.api\.parameters === 'function'; \}/);
+    });
+
+    it('a Cantoria under the floor is not sung with: its update is offered once a session', () => {
+        const ext = extensionSource();
+        assert.match(ext, /const old = cantoriaTooOld\(ext\.packageJSON\?\.version\);\s*if \(old\) \{ offerCantoriaUpdate\(old\); return undefined; \}\s*try \{\s*const api = cantoriaApiOf\(/);
+        assert.match(ext, /if \(choice === update\) \{ await upgradeCantoria\(\); \}/);
     });
 });
 

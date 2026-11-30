@@ -136,9 +136,11 @@
     <video src="videos/sing-first.mp4" controls playsinline preload="none"></video>
     <figcaption>The example above, sung: the preview's Export as MP4.</figcaption>
   </figure>
-  <p>The <code>singer</code> line stands at the top level of the file, on a line of its own, and its
-  order is fixed: <code>singer WHO on PART sings WORDS</code>. Here the part has said which words are
-  its own, so the line needs no name for them: <code>singer female on melody</code>. Without a
+  <p>The <code>singer</code> line stands at the top level of the file, on a line of its own, and says
+  who, then whose notes, then which words: <code>singer WHO on PART sings WORDS</code>. Here the part
+  has said which words are its own, so the line needs no name for them: <code>singer female on
+  melody</code>. The words may also come first — <code>singer WHO sings WORDS</code>, with
+  <code>on PART</code> after them or not — and that is the only way to write a line with no part. Without a
   <code>singer</code> line the words are only printed, and the part plays its instrument. The piano has
   none, so it plays as usual, and the voice sings over it.</p>
   <p><code>language english</code> says what the words are written in, and <code>mel- o- dy</code> is

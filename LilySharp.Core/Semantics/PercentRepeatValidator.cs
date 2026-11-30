@@ -20,9 +20,8 @@ using LilySharp.Core.Syntax;
 namespace LilySharp.Core.Semantics;
 
 /// <summary>
-/// The percent repeat's spelling (docs/percent-repeat-design.md): LYS1047 for the old
-/// <c>repeat percent</c> / <c>repeat unfold</c>, LYS1048 for a mark the parser could not group
-/// with the bars it repeats, saying why. (Whether the bars are whole bars is a question of
+/// The percent repeat's spelling (docs/percent-repeat-design.md): LYS1048 for a mark the parser
+/// could not group with the bars it repeats, saying why. (Whether the bars are whole bars is a question of
 /// time, answered by <see cref="MeasureValidator"/> — LYS1049.)
 /// </summary>
 internal sealed class PercentRepeatValidator : ISemanticValidator
@@ -35,9 +34,7 @@ internal sealed class PercentRepeatValidator : ISemanticValidator
     {
         foreach (var node in tree.GetRoot().DescendantNodes())
         {
-            if (node is RepeatExpressionSyntax { RepeatType.Text: "percent" or "unfold" } old)
-                ReportOldSpelling(old);
-            else if (node is PercentMarkSyntax rowMark && InAChordRow(rowMark))
+            if (node is PercentMarkSyntax rowMark && InAChordRow(rowMark))
             {
                 if (WhyNotARowsRepeat(rowMark) is { } why)
                     _diagnostics.Error(rowMark.Span, DiagnosticCodes.PercentMarkUngrouped, why);
@@ -45,18 +42,6 @@ internal sealed class PercentRepeatValidator : ISemanticValidator
             else if (node is PercentMarkSyntax mark && node.Parent is not (PercentRepeatSyntax or BeatRepeatSyntax))
                 _diagnostics.Error(mark.Span, DiagnosticCodes.PercentMarkUngrouped, WhyUngrouped(mark));
         }
-    }
-
-    private void ReportOldSpelling(RepeatExpressionSyntax old)
-    {
-        var span = new TextSpan(old.RepeatKeyword.Span.Start, old.Count.Span.End - old.RepeatKeyword.Span.Start);
-        _diagnostics.Error(span, DiagnosticCodes.RepeatPercentRemoved,
-            old.RepeatType.Text == "percent"
-                ? "'repeat percent' is gone: write the bars once, then one mark a repetition after them — "
-                  + "'c4 d e f | % | % | % |' (one bar four times), 'a2 b | c d | %2 |' (two bars twice). "
-                  + "Read here as its body once; the quick fix rewrites it."
-                : "'repeat unfold' is gone: write the music out as many times as it is played. "
-                  + "Read here as its body once; the quick fix writes it out.");
     }
 
     private static string WhyUngrouped(PercentMarkSyntax mark)

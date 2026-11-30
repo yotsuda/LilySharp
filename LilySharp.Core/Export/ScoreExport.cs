@@ -67,7 +67,7 @@ public sealed class ExportOptions
     /// <summary>WAV: what sings the parts the score sings (<c>lysc wav --singer</c>;
     /// <see cref="Audio.CantoriaProgram"/>), their voices mixed into the file in the
     /// instrument's place where the score does not also play the part. Null: the instruments
-    /// alone, as before.</summary>
+    /// alone.</summary>
     public Audio.SingingEngine? Singer { get; init; }
 
     /// <summary>MIDI, WAV: the form to play instead of the score's own — the order of sections a
@@ -426,7 +426,8 @@ public static class ScoreExport
     /// instrument plays there, for the whole part or for the sections only that line sings
     /// (<see cref="SungVoices.Unsung"/> reads the voices that DID sing). A voice the plan found
     /// and the engine then failed to sing is the warning it was, and its instrument plays too.
-    /// An engine with no plan (an older cantoria, which says so in a warning) sings as before.
+    /// No plan — the plan failed (said in a warning), or an engine that has none — and each voice
+    /// is sent to the engine by the file's singer.
     /// </remarks>
     private static List<Audio.VoiceTrack> SingTheSungParts(SyntaxTree tree, RenderSpec? spec, MidiFile midi,
         Audio.SingingEngine singer, List<string> notes, List<string> warnings, Func<SungVoice, bool>? silent = null)

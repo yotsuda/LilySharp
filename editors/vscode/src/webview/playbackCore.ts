@@ -1082,8 +1082,8 @@ export function voiceRound(round: readonly string[], parts: readonly Pick<VoiceB
 
 /**
  * How far the voices of the bar's round are, 0 to 1: each by what the engine said of it
- * (voiceToldFraction), or — an engine that says nothing — the one being sung by `elapsedMs`
- * against its estimate, as before (voiceProgress); each weighed by the work it is, which for a
+ * (voiceToldFraction), or — an engine that has said nothing of it — the one being sung by
+ * `elapsedMs` against its estimate (voiceProgress); each weighed by the work it is, which for a
  * voice the engine spoke of is the seconds to sing anew, not the score's.
  */
 export function voiceBar(parts: readonly VoiceBarPart[], now: number, elapsedMs: number): number {

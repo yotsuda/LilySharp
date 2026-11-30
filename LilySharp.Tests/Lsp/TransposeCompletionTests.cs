@@ -68,8 +68,4 @@ public class TransposeCompletionTests
     [Fact]
     public void AfterTransposition_TheMarkersAreOffered()
         => Assert.Equal(["8va", "8vb", "15ma", "15mb"], Labels("part m { clef treble_8 transposition ‸ }" + Rest));
-
-    [Fact]
-    public void AfterShift_NoPitchIsOffered()
-        => Assert.Empty(Labels("shift ‸\npart m { clef treble }" + Rest));
 }

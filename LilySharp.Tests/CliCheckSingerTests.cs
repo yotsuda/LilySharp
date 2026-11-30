@@ -142,12 +142,12 @@ public class CliCheckSingerTests : IDisposable
     public void AProgramThatCannotAnswer_IsOneLine_AndTheChecksOwnResultStands()
     {
         string song = Song();
-        // An older cantoria: exit code 2, its usage.
+        // A cantoria that fails and says nothing.
         var (exit, lines) = Lysc("check", "--singer", SingerPlanTests.FakeCantoria(_dir, "", 2), song);
         Assert.Equal(0, exit);
         Assert.Equal("No errors found.", lines[0]);
         Assert.StartsWith("Singers: not asked (", Assert.Single(lines.Skip(1)));
-        Assert.Contains("does not know `plan`", lines[1]);
+        Assert.Contains("did not say who would sing: it exited with code 2", lines[1]);
 
         // No such program.
         (exit, lines) = Lysc("check", "--singer", Path.Combine(_dir, "none", "cantoria.exe"), song);

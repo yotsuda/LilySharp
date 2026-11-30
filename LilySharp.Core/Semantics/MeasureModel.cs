@@ -38,7 +38,7 @@ namespace LilySharp.Core.Semantics;
 /// default-duration frame; tuplet/grace interiors fold into their wrapper via
 /// <see cref="MeasureDurations.ItemDuration"/>; a percent repeat's bars are written bars, and
 /// each mark is the N bars it repeats, as <c>R1*N</c> is. (Until 2026-10-14 a
-/// <c>repeat percent</c> body was expanded here with the bar auto-completing at the meter
+/// percent repeat body was expanded here with the bar auto-completing at the meter
 /// while it was in flight; a percent repeat writes its bar lines now.)
 /// </remarks>
 internal static class MeasureModel
@@ -416,8 +416,8 @@ internal static class MeasureModel
     /// <summary>Marks a fresh default-duration frame (a phrase reference), matching the
     /// collector's phrase-fresh semantics (<c>EnterDefaultFrame</c>). A repeat body is NOT
     /// one: the collector walks it with the running default — bare notes inherit the note
-    /// value from BEFORE it — so resetting there counted `c8 … repeat percent 4 { a a … }`'s
-    /// bare a's as quarters (reported 2026-08-13, scratch/ベースタブLy/1stbarline.lys).</summary>
+    /// value from BEFORE it — so resetting there counted the bare a's of a repeat body
+    /// `a a …` after `c8 …` as quarters (reported 2026-08-13, scratch/ベースタブLy/1stbarline.lys).</summary>
     private sealed class DurationResetMarker
     {
         public static readonly DurationResetMarker Instance = new();
@@ -504,7 +504,7 @@ internal static class MeasureModel
     /// number, one home (<see cref="Svg.Collector.MeasureCollector.DefaultExpansionBudgetCap"/>),
     /// and ONE UNIT: the budget is charged for what the collector's
     /// <c>ChargeExpansion</c> charges — a phrase entry, each site inside an expanded
-    /// phrase body, each extra pass of a percent/unfold repeat by its body's size, each
+    /// phrase body, each extra pass of a repeat by its body's size, each
     /// interior copy of <c>R1*N</c> — and never for the written music of the scope. Until
     /// 2026-10-10 the cap was on the flattened item count, written music included, so a
     /// scope of more than 50,000 written items was truncated here while the collector,
@@ -646,9 +646,9 @@ internal static class MeasureModel
                     break;
 
                 // A tremolo is one metric item folded by ItemDuration
-                // (LILYPOND-REF: lily/chord-tremolo-engraver.cc). The old `repeat percent` /
-                // `repeat unfold` is reported where written and read as its body once, as the
-                // collector draws it.
+                // (LILYPOND-REF: lily/chord-tremolo-engraver.cc). A repeat of any other word is
+                // refused by the parser (an unknown repeat type) and read as its body once, as
+                // the collector draws it.
                 case RepeatExpressionSyntax rep:
                     if (rep.RepeatType.Text == "tremolo")
                     {

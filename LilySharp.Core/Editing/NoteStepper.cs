@@ -61,8 +61,10 @@ namespace LilySharp.Core.Editing;
 /// Up WRITES the default and the diagram appears; Down at the default removes the shape and
 /// the diagram goes; Down on a name alone does nothing. A shape with muted strings steps from
 /// the shape it mutes and loses its <c>x</c>. The status bar says
-/// <c>Cm7: shape 4 of 19 (x3x546)</c>. Stretch shapes are walked only on request (owner's
-/// decision 2026-09-28, the <c>includeStretch</c> argument).</item>
+/// <c>Cm7: shape 4 of 19 (x3x546)</c>. The semitone pair walks the normal order; the octave pair
+/// with the caret on a shape word of an <c>@chord</c> walks the stretch-inclusive one, a stretch
+/// shape saying <c>(…, stretch)</c>, and elsewhere on a named chord walks the key's seventh chords
+/// (owner's decisions 2026-11-03 and 2026-11-30; until then a setting chose the order).</item>
 /// <item>a NOTE — a pitch with its accidental, octave marks, duration and dots; a chord
 /// member inside <c>&lt; &gt;</c> / <c>&lt;&lt; &gt;&gt;</c>; a scale-degree member: Up
 /// removes one <c>,</c> if the pitch has any, else adds one <c>'</c>; Down mirrors it. A
@@ -295,18 +297,19 @@ public static partial class NoteStepper
     /// (<c>Start == End</c>) steps what it is on; a selection steps every note and member
     /// whose pitch starts inside it. <paramref name="expand"/> turns the stepped text into the
     /// tree that SOUNDS (the server's <c>using</c> expansion); null parses it as it stands.
-    /// <paramref name="includeStretch"/> (<c>lilysharp.editing.stretchChordShapes</c>) lets an
-    /// <c>@chord</c> step through stretch shapes too (<see cref="ShapeOrder"/>).
     /// <paramref name="semitone"/> steps notes and members to the next tone of the key instead
-    /// of by an octave mark (<see cref="SemitoneEdits"/>); a voicing steps its shape either way,
-    /// save a chords-row entry, whose octave pair walks the key's seventh chords
-    /// (<see cref="DiatonicChordEdit(ChordEntrySyntax, int)"/>).
+    /// of by an octave mark (<see cref="SemitoneEdits"/>). On a voicing the semitone pair steps
+    /// its shape through the normal order (<see cref="ShapeOrder"/>); the octave pair walks the
+    /// key's seventh chords (<see cref="DiatonicChordEdit(ChordEntrySyntax, int)"/>) — save with
+    /// the caret on a shape word of an <c>@chord</c> or an item, where it steps that shape through
+    /// the stretch-inclusive order (owner's decision 2026-11-30). A chords-row entry's octave pair
+    /// always walks the sevenths.
     /// <paramref name="textFaces"/> gives the faces a <c>fonts</c> entry's text key walks, by key,
     /// in the editor's order (the server's font completion); null walks the two bundled faces.
     /// </summary>
     public static StepResult Step(
         string text, SyntaxTree tree, IReadOnlyList<(int Start, int End)> selections, int direction,
-        Func<string, SyntaxTree>? expand = null, bool includeStretch = false, bool semitone = false,
+        Func<string, SyntaxTree>? expand = null, bool semitone = false,
         Func<string, IReadOnlyList<string>>? textFaces = null)
     {
         int dir = direction >= 0 ? 1 : -1;
@@ -316,7 +319,7 @@ public static partial class NoteStepper
         // on the new text) — owner's decision 2026-11-17: compare chords quickly, then check one in
         // the music. On such a symbol the octave pair no longer walks the key's sevenths.
         if (selections is [var (orAt, orTo)] && orAt == orTo
-            && OrRotateStep(text, tree, orAt, dir, expand, includeStretch) is { } rotated)
+            && OrRotateStep(text, tree, orAt, dir, expand) is { } rotated)
             return semitone ? rotated : rotated with { Pitches = [], PlayBar = true };
         // On the shape of an @diagram(SHAPE) over a <…> chord: the other fingerings of its notes.
         if (semitone && selections is [var (caretAt, caretTo)] && caretAt == caretTo
@@ -381,7 +384,7 @@ public static partial class NoteStepper
                         ? new Target(TargetKind.Note, note)
                         : new Target(TargetKind.Member, pitch));
             // A selection with no note in it that lies within ONE steppable thing — the `+1` a
-            // completed `shift` leaves selected, a double-clicked tempo number, a dynamic's
+            // completed `transpose` leaves selected, a double-clicked tempo number, a dynamic's
             // letters — steps that thing (owner's report 2026-10-17: the completion's selection
             // made the key do nothing). Both ends must name the same target.
             if (targets.Count == before
@@ -563,6 +566,15 @@ public static partial class NoteStepper
                         bySemitone.Add(p);
                 continue;
             }
+            // A voicing hears where the caret is: on one of several shapes, that one steps.
+            int? caret = selections.Where(s => s.Start == s.End && t.Node.SourceStart <= s.Start
+                    && s.Start <= t.Node.SourceStart + t.Node.Width)
+                .Select(s => (int?)s.Start).FirstOrDefault();
+            // The octave pair with the caret ON a shape word of an @chord or a diagram(…) / chord(…)
+            // item steps that shape, through the stretch-inclusive order; anywhere else on the chord
+            // it walks the key's seventh chords (owner's decision 2026-11-30).
+            bool onShape = !semitone && t.Kind == TargetKind.Voicing && t.Node is not ChordEntrySyntax
+                && CaretOnShape(t.Node, caret);
             if (!semitone && t.Kind == TargetKind.Voicing && t.Node is ChordEntrySyntax rowEntry)
             {
                 // The octave pair on a chords-row entry walks the key's seventh chords (owner's
@@ -575,7 +587,7 @@ public static partial class NoteStepper
                 stepped.Add(t);
                 continue;
             }
-            if (!semitone && t.Kind == TargetKind.Voicing && t.Node is MusicMarkSyntax { Name: "chord" } chordMark
+            if (!semitone && !onShape && t.Kind == TargetKind.Voicing && t.Node is MusicMarkSyntax { Name: "chord" } chordMark
                 && ChordAnnotation.Of(chordMark) is { Symbol: { } markSymbol, FromShapeItem: false })
             {
                 // The same on a named @chord in a part (owner's request 2026-11-03).
@@ -586,17 +598,18 @@ public static partial class NoteStepper
                 stepped.Add(t);
                 continue;
             }
-            if (!semitone && t.Kind == TargetKind.Voicing
+            if (!semitone && !onShape && t.Kind == TargetKind.Voicing
                 && (t.Node is ChordSyntax { IsShapeChord: true } nameless && Music.ShapeChords.Words(nameless).Symbol == null
                     || t.Node is MusicMarkSyntax { Name: "chord" } shapeOnly && ChordAnnotation.Of(shapeOnly) is { NamesFromDiagram: true }))
             {
-                // A shape with no name has no chord to walk from, and the octave pair is the walk:
-                // it moves nothing (owner's decisions 2026-11-03). The semitone pair steps its shape.
-                message ??= "this shape has no chord name to walk the key's seventh chords from - Ctrl+Shift+Up / Down step its shape.";
+                // A shape with no name has no chord to walk from, and the octave pair off its shape
+                // would be the walk: it moves nothing (owner's decisions 2026-11-03). On the shape
+                // either pair steps it (2026-11-30).
+                message ??= "this shape has no chord name to walk the key's seventh chords from - Ctrl+Shift+Up / Down step its shape, and PageUp / PageDown with the caret on the shape.";
                 stepped.Add(t);
                 continue;
             }
-            if (!semitone && t.Kind == TargetKind.Voicing && t.Node is ChordSyntax { IsShapeChord: true } shapeItem
+            if (!semitone && !onShape && t.Kind == TargetKind.Voicing && t.Node is ChordSyntax { IsShapeChord: true } shapeItem
                 && Music.ShapeChords.Words(shapeItem) is { Symbol: { } itemSymbol })
             {
                 // And on a named diagram(…) or chord(…) item (owner's request 2026-11-03).
@@ -607,15 +620,13 @@ public static partial class NoteStepper
                 stepped.Add(t);
                 continue;
             }
-            // A voicing hears where the caret is: on one of several shapes, that one steps.
-            int? caret = selections.Where(s => s.Start == s.End && t.Node.SourceStart <= s.Start
-                    && s.Start <= t.Node.SourceStart + t.Node.Width)
-                .Select(s => (int?)s.Start).FirstOrDefault();
             var (edit, said, handled) = t.Kind == TargetKind.Voicing
                 // A chord's shapes are a LIST, the usual low shape at its top: Down walks down it, up the
                 // neck; Up comes back, and off its top takes the shape away (owner's decision 2026-11-11 —
                 // until then Up went on and Down came back). The two shape steps take the key reversed.
-                ? VoicingEdit(t.Node, -dir, includeStretch, caret)
+                // The semitone pair walks the normal shapes, the octave pair the stretch shapes too
+                // (owner's decision 2026-11-30, over 2026-09-28's setting).
+                ? VoicingEdit(t.Node, -dir, includeStretch: !semitone, caret)
                 : (MarkEdit(text, MarksStart(t), dir), null, true);
             if (!handled)
                 continue;
@@ -656,7 +667,7 @@ public static partial class NoteStepper
                 int at = MapThrough(edits, t.Key);
                 if (FindTarget(newTree, t.Kind, at) is not { } moved)
                     continue;
-                var voice = Sound(moved, sounding, includeStretch);
+                var voice = Sound(moved, sounding);
                 foreach (int pitch in voice.Pitches)
                     pitches.Add(pitch);
                 if (timbre < 0 && voice.Pitches.Length > 0)
@@ -683,12 +694,11 @@ public static partial class NoteStepper
     /// What the caret at <paramref name="offset"/> is on and the pitches it sounds, or null
     /// when it is on nothing that sounds (a rest, a barline, an <c>@chord</c> with no
     /// diagram). <paramref name="sounding"/> is the tree the piece plays from (the
-    /// <c>using</c>-expanded one); null means <paramref name="tree"/>. <paramref name="includeStretch"/>
-    /// is the step's setting; an <c>@chord</c> with no shape written sounds the drawn default
-    /// either way (the compiler's pick, which prefers a shape without a stretch).
+    /// <c>using</c>-expanded one); null means <paramref name="tree"/>. An <c>@chord</c> with no
+    /// shape written sounds the drawn default (the compiler's pick, which prefers a shape without
+    /// a stretch).
     /// </summary>
-    public static Audition? AuditionAt(string text, SyntaxTree tree, int offset, SyntaxTree? sounding = null,
-        bool includeStretch = false)
+    public static Audition? AuditionAt(string text, SyntaxTree tree, int offset, SyntaxTree? sounding = null)
     {
         var found = TargetAt(text, tree, offset);
         // A drum note sounds its drum on the kit's channel (owner's request 2026-10-30: a note
@@ -708,13 +718,13 @@ public static partial class NoteStepper
         if (target.Node is ChordEntrySyntax)
             return null;
         if (target.Kind == TargetKind.Voicing
-            && SoundedShape(target.Node, includeStretch) is null)
+            && SoundedShape(target.Node) is null)
             return null;
         // A member of `<…>` sounds its whole chord (owner's decision 2026-10-10), and the
         // audition's KEY is the chord's, so the caret crossing the members strikes it once.
         if (ChordOfMember(target) is { } chord)
             target = new Target(TargetKind.Chord, chord);
-        var voice = Sound(target, sounding ?? tree, includeStretch);
+        var voice = Sound(target, sounding ?? tree);
         return voice.Pitches.IsEmpty ? null : new Audition(target, voice.Pitches, voice.Timbre, voice.Program, voice.Strum, voice.Apart);
     }
 
@@ -1079,7 +1089,7 @@ public static partial class NoteStepper
     /// goes (a row's group left empty goes whole). A steppable one that cannot move answers no
     /// edit.
     /// <para>
-    /// ★ IN A <c>chordDiagrams … all</c> SCORE (the first rendering the chord,
+    /// ★ IN A <c>chordDiagrams all</c> SCORE (the first rendering the chord,
     /// <see cref="DrawsEveryChord"/>) a name alone already draws the default, so the step
     /// counts from there (owner's decision 2026-09-28): Down from the name writes the shape AFTER
     /// the default; Up on the name alone does nothing, and Up at a WRITTEN default removes it
@@ -1088,7 +1098,8 @@ public static partial class NoteStepper
     /// </summary>
     /// <remarks>
     /// A written shape the order does not hold — a STRETCH shape while
-    /// <paramref name="includeStretch"/> is off (owner's decision 2026-09-28), or a shape no rule
+    /// <paramref name="includeStretch"/> is off (the semitone pair; owner's decisions 2026-09-28
+    /// and 2026-11-30), or a shape no rule
     /// allows — steps by where it would SORT (<see cref="Music.ChordVoicings.CompareInOrder"/>;
     /// a muted copy sorts as the stretch shape it mutes): Down to the first shape of the order
     /// after it, Up to the last before it, or back to the default.
@@ -1166,7 +1177,7 @@ public static partial class NoteStepper
                 && Music.ChordShapes.StringCount(site.Words[i].Text) == tuning.Length)
                 shapeAt = i;
 
-        // In a `chordDiagrams … all` score (the first rendering this chord) a name alone already
+        // In a `chordDiagrams all` score (the first rendering this chord) a name alone already
         // DRAWS the default (Music.ChordShapes.Drawn), so the default is where an unwritten name
         // stands — Lily#'s reading of the owner's decision 2026-09-28: Down from the name writes the
         // shape AFTER the default (writing the default itself would change nothing on the page);
@@ -1179,7 +1190,7 @@ public static partial class NoteStepper
         var nameAlone = unnamed || otherTuning ? null : ShapeOfNameAlone(node, chord);
         bool drawsAll = nameAlone != null && DrawsEveryChord(node);
         string shows = drawsAll ? "this score draws every chord, so it shows the default"
-            : "this score's layout table lists it, so it shows";
+            : "the file's chordShapes table lists it, so it shows";
         int defaultAt = nameAlone != null ? PlaceInOrder(nameAlone.Frets, order) : -1;
 
         if (shapeAt < 0)
@@ -1222,7 +1233,7 @@ public static partial class NoteStepper
             return (Remove(site, namedAt >= 0 ? namedAt : shapeAt, shapeAt),
                 $"{symbol}: shape removed - {(drawsAll
                     ? "this score draws every chord, so the name alone still shows the default"
-                    : "this score's layout table lists it, so the name alone still shows it")} "
+                    : "the file's chordShapes table lists it, so the name alone still shows it")} "
                 + $"({Music.ChordVoicings.Spell(order[at])}){note}", true);
         }
         else if (dir < 0 && at == 0 && unnamed)
@@ -1292,6 +1303,12 @@ public static partial class NoteStepper
         return shape == null ? (null, null)
             : (ChordAnnotation.NameFromFrets(Music.ChordShapes.Frets(shape), [.. tuning.Select(p => p + capo)], 0), shape);
     }
+
+    /// <summary>Whether <paramref name="caret"/> is on a shape word of the chord at
+    /// <paramref name="node"/> — the word <see cref="VoicingEdit"/> would step.</summary>
+    private static bool CaretOnShape(SyntaxNode node, int? caret)
+        => caret is int c && ShapeSiteOf(node).Site is { } site
+            && site.Words.Any(w => w.Start <= c && c <= w.End && Music.ChordShapes.StartsShape(w.Text));
 
     /// <summary>The site a step at <paramref name="node"/> rewrites, or null with the refusal
     /// to show (null refusal: not steppable at all — the key's own command runs).</summary>
@@ -1406,9 +1423,10 @@ public static partial class NoteStepper
     }
 
     /// <summary>"Cm7: shape 3 of 21 (x35343)" — the position counted from 1, the first being
-    /// the default the step writes first.</summary>
+    /// the default the step writes first; a stretch shape says so, "(x3x543, stretch)".</summary>
     private static string ShapeMessage(string symbol, int at, IReadOnlyList<ImmutableArray<int>> order)
-        => $"{symbol}: shape {at + 1} of {order.Count} ({Music.ChordVoicings.Spell(order[at])})";
+        => $"{symbol}: shape {at + 1} of {order.Count} ({Music.ChordVoicings.Spell(order[at])}"
+            + (Music.ChordVoicings.IsStretch(order[at]) ? ", stretch)" : ")");
 
     /// <summary>What a written shape the order lacks sorts as: the stretch-inclusive base it
     /// is (or is a muted copy of), else itself.</summary>
@@ -1444,7 +1462,8 @@ public static partial class NoteStepper
     /// the compiler's fallback), then Lily#'s maximal shapes in their order
     /// (<see cref="Music.ChordVoicings"/>) — the normal rule's, or with
     /// <paramref name="includeStretch"/> the stretch-inclusive rule's (owner's decision
-    /// 2026-09-28, <c>lilysharp.editing.stretchChordShapes</c>) — each once, on
+    /// 2026-09-28; the octave pair's on a shape since 2026-11-30, the semitone pair walking the
+    /// normal one) — each once, on
     /// <see cref="StepTuning"/>. <paramref name="site"/> is an <c>@chord</c> or a row entry.
     /// </summary>
     /// <remarks>
@@ -1581,7 +1600,7 @@ public static partial class NoteStepper
 
     /// <summary>
     /// Whether the FIRST score rendering the chord (<see cref="StepTuning"/>'s) writes
-    /// <c>chordDiagrams … all</c> — so a name with no shape already SHOWS the default there
+    /// <c>chordDiagrams all</c> — so a name with no shape already SHOWS the default there
     /// (owner's decision 2026-09-28), and the step treats the default as what the name draws.
     /// </summary>
     public static bool DrawsEveryChord(SyntaxNode site)
@@ -1590,8 +1609,8 @@ public static partial class NoteStepper
     /// <summary>
     /// The shape a NAME ALONE draws for <paramref name="chord"/> at <paramref name="site"/> in the
     /// first score rendering it (<see cref="StepTuning"/>'s): the default under
-    /// <c>chordDiagrams … all</c>, the table's shape — or the default, for a name listed alone —
-    /// where the score's layout table lists the chord (<see cref="Music.ChordShapeTable"/>,
+    /// <c>chordDiagrams all</c>, the table's shape — or the default, for a name listed alone —
+    /// where the file's chordShapes table lists the chord (<see cref="Music.ChordShapeTable"/>,
     /// 2026-09-29); null where a name alone draws nothing.
     /// </summary>
     public static Music.ChosenShape? ShapeOfNameAlone(SyntaxNode site, Music.ChordStructure chord)
@@ -1671,7 +1690,7 @@ public static partial class NoteStepper
 
     /// <summary>The pitches a target sounds (MIDI, lowest first) and the timbre and program
     /// to sound them in, read off <paramref name="sounding"/>.</summary>
-    private static Voice Sound(Target target, SyntaxTree sounding, bool includeStretch)
+    private static Voice Sound(Target target, SyntaxTree sounding)
     {
         // An instrument sounds its program, not a written note: the same in every tree.
         if (target.Kind == TargetKind.Instrument)
@@ -1697,7 +1716,7 @@ public static partial class NoteStepper
                 // sound the player hears (owner's decision 2026-10-10; until then the moved
                 // member alone). An arpeggio's members play at their own positions.
                 if (ChordOfMember(target) is { } chord)
-                    return Sound(new Target(TargetKind.Chord, chord), sounding, includeStretch);
+                    return Sound(new Target(TargetKind.Chord, chord), sounding);
                 int at = target.Key;
                 if (index.Midi.TryGetValue(at, out var played))
                     return new Voice([played[0]], index.Timbre[at], index.Program[at]);
@@ -1730,7 +1749,7 @@ public static partial class NoteStepper
             default:
             {
                 var mark = target.Node;
-                if (SoundedShape(mark, includeStretch) is not { } sounded)
+                if (SoundedShape(mark) is not { } sounded)
                     return Voice.Silent;
                 var (tuning, frets) = sounded;
                 var pitches = new SortedSet<int>();
@@ -1750,11 +1769,11 @@ public static partial class NoteStepper
     /// The shape an <c>@chord</c> or a row entry sounds in the editor, on
     /// <see cref="StepTuning"/>: the shape written for that tuning, else the first of
     /// <see cref="ShapeOrder"/> (the default the step would write — it sounds though no diagram
-    /// draws, so a name can be tried by ear); null for one with no symbol it can read and no
-    /// shape, or none on the tuning.
+    /// draws, so a name can be tried by ear — the normal order's, whose first is a stretch shape
+    /// only when the chord has no other); null for one with no symbol it can read and no shape,
+    /// or none on the tuning.
     /// </summary>
-    private static (IReadOnlyList<int> Tuning, ImmutableArray<int> Frets)? SoundedShape(SyntaxNode site,
-        bool includeStretch)
+    private static (IReadOnlyList<int> Tuning, ImmutableArray<int> Frets)? SoundedShape(SyntaxNode site)
     {
         ImmutableArray<Music.WrittenShape> shapes;
         Music.ChordStructure? structure;
@@ -1776,7 +1795,7 @@ public static partial class NoteStepper
             return (Tablature.Tunings.GetTuning(tuningType), Music.ChordShapes.Frets(written));
         if (structure is not { } chord)
             return null;
-        var (t, order) = ShapeOrder(site, chord, includeStretch);
+        var (t, order) = ShapeOrder(site, chord, includeStretch: false);
         return order.Count > 0 ? (t, order[0]) : null;
     }
 

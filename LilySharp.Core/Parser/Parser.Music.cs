@@ -237,8 +237,8 @@ internal sealed partial class Parser
         {
             SyntaxKind.RestR or SyntaxKind.RestS or SyntaxKind.RestR_Full => true,
             SyntaxKind.OpenAngle => true, // Chord
-            SyntaxKind.VoiceKeyword => true, // Parallel voices: voice { } voice { }
-            SyntaxKind.DoubleOpenAngle => true, // removed << >> — dispatched to a migration hint
+            SyntaxKind.VoiceKeyword => true, // Parallel voices: voice { } { }
+            SyntaxKind.DoubleOpenAngle => true, // << >> — an arpeggio, or LilyPond's << \\ >> (reported)
             SyntaxKind.Tilde => true,
             SyntaxKind.OpenParen or SyntaxKind.CloseParen => true,
             SyntaxKind.OpenBracket or SyntaxKind.CloseBracket => true,
@@ -329,9 +329,9 @@ internal sealed partial class Parser
 
             SyntaxKind.VoiceKeyword => ParseVoiceBlocksCheckingNesting(),
 
-            // `<< … >>` is an arpeggio (sequential notes, chord-octave anchoring). The
-            // OLD polyphony form carried a `\\` voice separator — route those to the
-            // migration hint instead, so old files still get the helpful error.
+            // `<< … >>` is an arpeggio (sequential notes, chord-octave anchoring). LilyPond's
+            // polyphony carries a `\\` voice separator — route those to the error that names
+            // the Lily# form.
             SyntaxKind.DoubleOpenAngle => DoubleAngleHasBackslashSeparator()
                 ? ParseRemovedParallelExpression()
                 : ParseArpeggio(),
@@ -413,23 +413,21 @@ internal sealed partial class Parser
             // Claimed only before a `{` or a beat, so a phrase may still be named `steps`.
             SyntaxKind.Identifier when AtStepsStart() => ParseStepsBlock(),
 
-            // Drum-kit vocabulary (bd, sn, hh, …) claims otherwise-invalid bare
-            // identifiers; anything else keeps the deprecated-variable warning.
+            // Drum-kit vocabulary (bd, sn, hh, …) is a drum note; any other bare
+            // identifier is a phrase reference.
             SyntaxKind.Identifier => DrumNameRegistry.Contains(Current.Text)
                 ? ParseDrumNote()
                 : ParseBareVariableReference(),
 
-            // The four clef words lex as their own keywords, so they never reached the
-            // Identifier arm above and a bare `bass` in music was LYS0030 — reachable only
-            // as `$bass`. ExpectPartName has always accepted them (SyntaxFacts.IsPartNameToken),
+            // The four clef words lex as their own keywords, so they never reach the
+            // Identifier arm above. ExpectPartName accepts them (SyntaxFacts.IsPartNameToken),
             // and ParserTests.PartAndSectionNames_AcceptClefWords pins that a `bass` part can
-            // be declared, referenced, sectioned and structured; when the `$` sigil was
-            // removed (2026-08-22) that guarantee would have silently lost its phrase half.
-            // Nothing else claims a bare clef word here — `clef bass` and `tuning bass` are
-            // reached through their own directive keyword — so reading it as a reference is
-            // unambiguous, and an undefined one is reported by SymbolReferenceValidator like
-            // any other name. The eight dynamic kinds joined 2026-10-03 for the same reason
-            // (a bare `p` was a stray item; `@p` is how a dynamic is written). ⚠️ `q` and
+            // be declared, referenced, sectioned and structured — this arm is that guarantee's
+            // phrase half. Nothing else claims a bare clef word here — `clef bass` and
+            // `tuning bass` are reached through their own directive keyword — so reading it as
+            // a reference is unambiguous, and an undefined one is reported by
+            // SymbolReferenceValidator like any other name. The eight dynamic kinds are here
+            // for the same reason (`@p` is how a dynamic is written). ⚠️ `q` and
             // the drum vocabulary are NOT like this: they ARE real music items here, so their
             // names stay unreachable and are refused at the declaration instead
             // (DiagnosticCodes.PhraseNameUnreachable). The set is IsBareReferenceKind.
@@ -517,10 +515,9 @@ internal sealed partial class Parser
             Advance();
     }
 
-    // (A spaced number used to be reported here as LYS0016 — the pre-2026-08-19
-    // adjacency rule. It is a BARE DURATION now (ParseBareDuration); LYS0016
-    // survives in BareDurationValidator for the one case that is still an
-    // error: a bare duration with nothing before it to repeat.)
+    // (A spaced number is a BARE DURATION (ParseBareDuration); LYS0016 is
+    // BareDurationValidator's, for the one case that is an error: a bare duration
+    // with nothing before it to repeat.)
 
     /// <summary>Reports a decimal where a duration was meant (LYS0021) and yields the
     /// number, so the token stays in the tree.</summary>
@@ -705,11 +702,9 @@ internal sealed partial class Parser
     /// space belongs to the token but not to the mistake.
     /// </para>
     /// <para>
-    /// The message speaks of the duration dot only. It also named the older dotted
-    /// spelling of an annotation (<c>@finger.3</c> for <c>@finger(3)</c>) until 2026-09-28,
-    /// when that hint went with the rest of the backward-compatibility messages (owner's
-    /// decision): a dot after an annotation now gets this ordinary report, and the
-    /// annotation itself gets its own ("'@finger' takes its argument in parentheses").
+    /// The message speaks of the duration dot only: a dot after an annotation gets this
+    /// ordinary report, and the annotation itself gets its own ("'@finger' takes its
+    /// argument in parentheses").
     /// </para>
     /// </remarks>
     private GreenNode ReportUnclaimedDot()
@@ -1103,7 +1098,7 @@ internal sealed partial class Parser
             }
         }
 
-        // Post-events on rests (r4@fermata, r2@coda, ...) — standard notation;
+        // Post-events on rests (r4@fermata, r2@text("tacet"), ...) — standard notation;
         // LILYPOND-REF: lily/parser.yy — post-events attach to rests
         // (r4\fermata).
         var articulations = ParseArticulations();
@@ -1756,25 +1751,9 @@ internal sealed partial class Parser
                     continue;
                 }
 
-                // A navigation mark (segno/coda/fine/D.S./D.C./to coda) is a standalone
-                // BARE landmark, not a note modifier, so `note@segno` is rejected too
-                // (recover by consuming the whole compound mark).
-                if (Current.Kind is SyntaxKind.SegnoKeyword or SyntaxKind.FineKeyword
-                    or SyntaxKind.CodaKeyword or SyntaxKind.DcKeyword or SyntaxKind.DsKeyword
-                    or SyntaxKind.ToKeyword)
-                {
-                    var span = new TextSpan(_textPosition, Math.Max(1, Current.FullWidth));
-                    _diagnostics.Error(span, DiagnosticCodes.NavigationMarkIsBare,
-                        $"A navigation mark is bare, not '@': write '{Current.Text}' (e.g. segno, ds al coda) — '@' modifies a note.");
-                    var navParts = new List<SyntaxToken> { at, Advance() };
-                    while (Check(SyntaxKind.Dot)) { navParts.Add(Advance()); navParts.Add(Advance()); }
-                    GreenRun.Take(new MusicMarkGreen([.. navParts]), ref first, ref second, ref more);
-                    continue;
-                }
-
                 if (IsDynamicName())
                 {
-                    // @p, @f, @mf, @cresc, etc. - dynamics with @ prefix (new style).
+                    // @p, @f, @mf, @cresc, etc. - a dynamic is written with the @ prefix.
                     // An optional '.up' / '.down' forces the dynamic above / below.
                     var name = Advance();
                     // `@p.subito` (owner's spelling 2026-10-13, grammar feedback B9): the dynamic
@@ -1884,9 +1863,9 @@ internal sealed partial class Parser
                     // "Unknown annotation '@arpeggio ( d4 e4 )'". Every argument anyone
                     // writes is glued (`@figuredBass(6 4)`, `@text("dolce")`), so the rule costs
                     // nothing and the trap is gone.
-                    // ⚠️ A name whose argument is OPTIONAL (@ottava, @ottava(bassa)) has the
-                    // same trap GLUED: `e8@ottava( d c b)` is the slur, and it used to be read
-                    // as the argument — the slur's notes and its `@!ottava` vanished into it.
+                    // ⚠️ A name whose argument is OPTIONAL (@arpeggio, @arpeggio(bracket)) has
+                    // the same trap GLUED: `e8@arpeggio( d c b)` is the slur, and read as the
+                    // argument it would swallow the slur's notes.
                     // For those names an argument is written against the '(' and a slur's
                     // next note after a space, so a '(' followed by whitespace is the slur. So is
                     // one glued to what only the note's own marks begin with: `<b d'>4@arpeggio(~ c)`.
@@ -2058,10 +2037,7 @@ internal sealed partial class Parser
     private bool IsArticulationName()
     {
         // Articulation/ornament names are plain identifiers after '@'; the specific
-        // name is resolved by ArticulationRegistry, not by the lexer. (coda/segno/fine never
-        // reach here: the navigation-mark branch in ParseArticulations takes them first and
-        // reports LYS1022 — g1@coda is an error, a navigation mark is bare. Session 571 removed
-        // the three arms that said otherwise.)
+        // name is resolved by ArticulationRegistry, not by the lexer.
         return Current.Kind is SyntaxKind.Identifier;
     }
 

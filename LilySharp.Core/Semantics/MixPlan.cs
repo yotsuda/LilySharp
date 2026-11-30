@@ -208,9 +208,8 @@ public static class MixPlanReader
     /// <summary>The setting that is a line's place between the speakers.</summary>
     public const string PanKey = "pan";
 
-    /// <summary>The line words that are not part names. The recording's is <c>audio</c> (owner's
-    /// decision 2026-11-30: the mixer calls its group AUDIO, as a DAW calls a track that plays a
-    /// sound file — it was <c>recording</c>, replaced outright, no old spelling read).</summary>
+    /// <summary>The line words that are not part names. The recording's is <c>audio</c>, as the
+    /// mixer calls its group (a DAW's name for a track that plays a sound file).</summary>
     public const string VoiceWord = "voice", ChordsWord = "chords", RecordingWord = "audio", MasterWord = "master";
 
     /// <summary>The name of the unnamed part's line (its keyword, <c>part</c>), and of the

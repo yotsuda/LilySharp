@@ -22,18 +22,23 @@ $inputs = @(
 
 function MedianOf($xs) { $s = $xs | Sort-Object; $s[[int](($s.Count - 1) / 2)] }
 
+# lysc names each output for its book (<stem>.svg); -d picks the folder, one per side.
+$out = 'C:\MyProj\LilySharp\audit\lpreg'
+function Invoke-PerfSvg($dll, $file, $dir) { & dotnet $dll svg -d (Join-Path $out $dir) $file 2>&1 | Out-Null }
+
 foreach ($inp in $inputs) {
+  $stem = [IO.Path]::GetFileNameWithoutExtension($inp.File)
   foreach ($order in 'base-first', 'curr-first') {
     $tb = @(); $tc = @()
-    & dotnet $base svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-wb.svg 2>&1 | Out-Null
-    & dotnet $curr svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-wc.svg 2>&1 | Out-Null
+    Invoke-PerfSvg $base $inp.File 'perf-wb'
+    Invoke-PerfSvg $curr $inp.File 'perf-wc'
     for ($i = 0; $i -lt 5; $i++) {
       if ($order -eq 'base-first') {
-        $tb += (Measure-Command { & dotnet $base svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-b.svg 2>&1 | Out-Null }).TotalMilliseconds
-        $tc += (Measure-Command { & dotnet $curr svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-c.svg 2>&1 | Out-Null }).TotalMilliseconds
+        $tb += (Measure-Command { Invoke-PerfSvg $base $inp.File 'perf-b' }).TotalMilliseconds
+        $tc += (Measure-Command { Invoke-PerfSvg $curr $inp.File 'perf-c' }).TotalMilliseconds
       } else {
-        $tc += (Measure-Command { & dotnet $curr svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-c.svg 2>&1 | Out-Null }).TotalMilliseconds
-        $tb += (Measure-Command { & dotnet $base svg $inp.File -o C:\MyProj\LilySharp\audit\lpreg\perf-b.svg 2>&1 | Out-Null }).TotalMilliseconds
+        $tc += (Measure-Command { Invoke-PerfSvg $curr $inp.File 'perf-c' }).TotalMilliseconds
+        $tb += (Measure-Command { Invoke-PerfSvg $base $inp.File 'perf-b' }).TotalMilliseconds
       }
     }
     $mb = MedianOf $tb; $mc = MedianOf $tc
@@ -42,8 +47,8 @@ foreach ($inp in $inputs) {
       (($tb | ForEach-Object { '{0:F0}' -f $_ }) -join ' '), (($tc | ForEach-Object { '{0:F0}' -f $_ }) -join ' ')
   }
   if ($inp.Hash) {
-    $hb = (Get-FileHash C:\MyProj\LilySharp\audit\lpreg\perf-b.svg).Hash
-    $hc = (Get-FileHash C:\MyProj\LilySharp\audit\lpreg\perf-c.svg).Hash
+    $hb = (Get-FileHash (Join-Path $out "perf-b\$stem.svg")).Hash
+    $hc = (Get-FileHash (Join-Path $out "perf-c\$stem.svg")).Hash
     "  svg hash: base $($hb.Substring(0,12)) / curr $($hc.Substring(0,12)) match=$($hb -eq $hc)"
   }
 }

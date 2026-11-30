@@ -85,16 +85,11 @@ section B {{ melody {{ g'4 a b c | }} }}
         => Assert.Contains(Validate("form x { A }\nscore { form x form { B } staff { melody } }"),
             d => d.Code == DiagnosticCodes.UnknownFormReference && d.Message.Contains("one form"));
 
-    /// <summary>The spelling before 2026-10-09: the score's name picked the form. It is the
-    /// score's own name now — said, not played in silence.</summary>
+    /// <summary>A score's name is its own: one that matches a form's picks nothing and
+    /// plays the default, like any other name.</summary>
     [Fact]
-    public void AScoreNamedLikeAForm_IsWarnedThatTheNameDoesNotPickIt()
-    {
-        var d = Assert.Single(Validate("form { A }\nform verse { B }\nscore verse { staff { melody } }"));
-        Assert.Equal(DiagnosticCodes.UnknownFormReference, d.Code);
-        Assert.Equal(DiagnosticSeverity.Warning, d.Severity);
-        Assert.Contains("write 'form verse'", d.Message);
-    }
+    public void AScoreNamedLikeAForm_IsClean()
+        => Assert.Empty(Validate("form { A }\nform verse { B }\nscore verse { staff { melody } }"));
 
     [Fact]
     public void AnUnnamedScoreWithNoForm_PlaysTheDefault_AndIsClean()

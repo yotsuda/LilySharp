@@ -24,8 +24,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
-    OMR_EXTENSION_ID, OMR_INPUT_EXTENSIONS, OMR_MIN_VERSION, OMR_PATH_VARIABLE, ReadProgress, clockOf, exitMeaning, launchOf, locateOmr, omrRid,
-    parseEvent, parseVersion, canVerify, canVerifyBars, checksOnSave, readArguments, readerIsOld, readerOfExports, runOmr, speaksProtocol, verifyArguments,
+    OLD_READER_TEXT, OMR_EXTENSION_ID, OMR_INPUT_EXTENSIONS, OMR_MIN_VERSION, OMR_PATH_VARIABLE, ReadProgress, clockOf, exitMeaning, launchOf, locateOmr, omrRid,
+    parseEvent, parseVersion, checksOnSave, readArguments, readerIsOld, readerOfExports, runOmr, speaksProtocol, verifyArguments,
 } from '../src/omrCore';
 
 describe('the core is editor-free', () => {
@@ -122,6 +122,13 @@ describe('what the reader is asked and answers (§3.2)', () => {
         assert.equal(at('dev'), false);
     });
 
+    it('stops at the floor: an old reader is told to update and does not read', () => {
+        assert.equal(OMR_MIN_VERSION, '0.6.0');
+        assert.equal(OLD_READER_TEXT, 'is older than this Lily# needs (0.6.0 or newer). Update Calamo?');
+        const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'omrImport.ts'), 'utf8');
+        assert.match(source, /if \(readerIsOld\(v\)\) \{\s*await offerOmrUpdate\(v, OLD_READER_TEXT\);\s*return undefined;\s*\}/);
+    });
+
     it('reads the five events and ignores what is not one', () => {
         assert.deepEqual(parseEvent('{"event":"start","pages":9}'), { event: 'start', pages: 9 });
         assert.deepEqual(parseEvent('{"event":"page","page":2,"of":9}\r'), { event: 'page', page: 2, of: 9 });
@@ -145,32 +152,12 @@ describe('what the reader is asked and answers (§3.2)', () => {
         assert.deepEqual([0, 999, 61000, 754000, 3600000 + 62000, -5].map(clockOf), ['0:00', '0:00', '1:01', '12:34', '1:01:02', '0:00']);
     });
 
-    it('tells the steps of a reader with no stages from start, page and the end', () => {
-        // (the times of a 6-page PDF read on 2026-10-26: the staves of every page looked for from
-        // 6 s to 702 s with no event, then the pages, each one's event when it is read)
-        const p = new ReadProgress(0, true);
-        assert.equal(p.text(3000), 'opening the pages… 0:03');
-        p.on({ event: 'start', pages: 6 }, 6000);
-        assert.equal(p.text(400000), 'finding the staves on 6 pages… 6:40');
-        assert.equal(p.percent(), 0);
-        p.on({ event: 'page', page: 1, of: 6 }, 703000);
-        assert.equal(p.text(703500), 'reading page 2 of 6… 11:43');          // no pace from one page
-        assert.equal(p.percent(), 40 + Math.round(55 / 6));
-        p.on({ event: 'page', page: 2, of: 6 }, 705000);
-        p.on({ event: 'page', page: 3, of: 6 }, 723000);
-        // (10 s a page between the first and the third: 3 pages left, 2 s of the next gone)
-        assert.equal(p.text(725000), 'reading page 4 of 6… 12:05 (about 0:28 to go for the pages)');
-        p.on({ event: 'page', page: 6, of: 6 }, 746000);
-        assert.equal(p.text(747000), 'checking the reading against the pages… 12:27');
-        assert.equal(p.percent(), 95);
-        const unchecked = new ReadProgress(0, false);
-        unchecked.on({ event: 'page', page: 1, of: 1 }, 1000);
-        assert.equal(unchecked.text(2000), 'writing the score… 0:02');
-    });
-
-    it('tells the staves page by page when the reader says its stages', () => {
-        const p = new ReadProgress(0, true);
+    it('tells the reader\'s stages, the staves and the pages page by page', () => {
+        const p = new ReadProgress(0);
+        assert.equal(p.text(500), 'opening the pages… 0:00');
         p.on({ event: 'start', pages: 4 }, 1000);
+        assert.equal(p.text(1000), 'opening the pages… 0:01');
+        assert.equal(p.percent(), 0);
         p.on({ event: 'stage', stage: 'layout', page: 1, of: 4 }, 1000);
         assert.equal(p.text(5000), 'finding the staves on 4 pages… 0:05');
         p.on({ event: 'stage', stage: 'layout', page: 2, of: 4 }, 21000);
@@ -216,10 +203,10 @@ describe('checking an edited score against the scan (B5)', () => {
         assert.deepEqual(verifyArguments('s.lys'), ['verify', 's.lys', '--progress', 'json']);
     });
 
-    it('asks only a reader that says it has the command', () => {
-        assert.equal(canVerify({ version: '0.3.0', protocol: 1, commands: ['read', 'verify'] }), true);
-        assert.equal(canVerify({ version: '0.3.0', protocol: 1, commands: ['read'] }), false);
-        assert.equal(canVerify({ version: '0.2.0', protocol: 1 }), false);   // today's reader
+    it('asks no reader under the floor: it is told to update, and its save is not checked', () => {
+        const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'omrVerify.ts'), 'utf8');
+        assert.match(source, /if \(!v \|\| readerIsOld\(v\)\) \{/);
+        assert.match(source, /Checking on save is skipped until it is updated\./);
     });
 
     // On by default since 2026-11-26 (owner's decision), so a save VS Code makes itself is not checked:
@@ -238,15 +225,10 @@ describe('checking an edited score against the scan (B5)', () => {
         assert.match(source, /get<boolean>\('scans\.verifyOnSave', true\)/);
     });
 
-    it('compares a candidate text for some bars without writing, when the reader has verify-bars (the AI fix\'s gate ③)', () => {
+    it('compares a candidate text for some bars without writing (the AI fix\'s gate ③)', () => {
         assert.deepEqual(verifyArguments('C:\\s\\x.lys', 'C:\\x\\lysc.exe', { candidate: 'C:\\t\\c.lys', bars: [12, 13], noWrite: true }),
             ['verify', 'C:\\s\\x.lys', '--candidate', 'C:\\t\\c.lys', '--bars', '12,13', '--no-write', '--progress', 'json', '--lysc', 'C:\\x\\lysc.exe']);
         assert.deepEqual(verifyArguments('x.lys', undefined, { bars: [] }), ['verify', 'x.lys', '--progress', 'json']);
-        const reply = { version: '0.3.0', protocol: 1, commands: ['read', 'verify'], inputs: ['png'], features: ['verify-bars'] };
-        assert.equal(canVerifyBars(reply), true);
-        assert.equal(canVerifyBars({ ...reply, features: [] }), false);
-        assert.equal(canVerifyBars({ version: '0.3.0', protocol: 1, commands: ['read', 'verify'] }), false);
-        assert.deepEqual(parseVersion(JSON.stringify(reply))?.features, ['verify-bars']);
     });
 
     it('reads the bar events the comparison reports', () => {

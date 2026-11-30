@@ -140,7 +140,7 @@ public class ChordNameTests
     }
 
     [Theory]
-    [InlineData("c4@segno |")]
+    [InlineData("c4@text(\"C\") |")]
     [InlineData("c4@figuredBass(6) |")]
     [InlineData("c4@mark(\"A\") |")]
     [InlineData("c4@Chord(c) |")]   // the name gate is case-SENSITIVE, as it always was

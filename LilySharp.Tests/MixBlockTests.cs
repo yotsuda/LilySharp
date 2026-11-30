@@ -539,15 +539,12 @@ public class MixBlockTests
         Assert.Equal("flute", ("mix m { flute volume -3dB }\n" + Body + Score).Substring(d.Span.Start, d.Span.Length));
     }
 
-    // Owner's decision 2026-11-30: the recording's row is `audio` (the mixer's AUDIO); `recording`
-    // is not read — it is a part's name the file does not have, and the message says the word.
+    // The recording's row is `audio` (the mixer's AUDIO); an unknown line's message names it among the line words.
     [Fact]
-    public void TheRecordingsRow_IsAudio_AndRecordingIsNoLongerRead()
+    public void TheRecordingsRow_IsAudio()
     {
         Clean("mix m { audio volume -4dB pan 20R }\n" + Body + Score);
-        var d = Assert.Single(All("mix m { recording volume -4dB }\n" + Body + Score));
-        Assert.Equal(DiagnosticCodes.UnknownMixLine, d.Code);
-        Assert.Contains("No part is named 'recording'", d.Message);
+        var d = Assert.Single(All("mix m { flute volume -4dB }\n" + Body + Score));
         Assert.Contains("audio", d.Message);
     }
 }

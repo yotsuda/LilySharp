@@ -452,8 +452,8 @@ public sealed partial class LilySharpLanguageServer
         }
         else if (node is TempoDeclarationSyntax tempoNode)
         {
-            // ★ `swing` / `shuffle`, the feel words, for the same reason `tremolo` / `unfold`
-            // are handled below: they lex as identifiers, so `tempo` was coloured and the word
+            // ★ `swing` / `shuffle`, the feel words, for the same reason `tremolo` is handled
+            // below: they lex as identifiers, so `tempo` was coloured and the word
             // that changes what it MEANS was not. They are deliberately not reserved —
             // TempoValue says so — because a part and a marking may still be called that.
             //
@@ -480,8 +480,8 @@ public sealed partial class LilySharpLanguageServer
         }
         else if (node is RepeatExpressionSyntax repNode)
         {
-            // 'tremolo' / 'percent' / 'unfold' lex as identifiers, not
-            // keyword kinds — `repeat` colored, its type word did not.
+            // 'tremolo' lexes as an identifier, not a keyword kind — without
+            // this `repeat` is coloured and its type word is not.
             var rt = repNode.RepeatType;
             tokens.Add(new RawToken(rt.Span.Start, rt.Width, 0));
         }

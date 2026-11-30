@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The recording beside a chart, in VS Code (docs/recording-design.md): "Attach Audio…" (Recording until 2026-11-30) and the
+// The recording beside a chart, in VS Code (docs/recording-design.md): "Attach Audio…" and the
 // file beside a chart following a rename. The decisions are recordingCore's; this is the glue.
 
 import * as vscode from 'vscode';
@@ -54,7 +54,7 @@ function activeChart(): vscode.Uri | undefined {
  * (format 2, no bars yet — they are set by hand in the preview). From the Explorer's right-click
  * on a recording, or from the Command Palette for the chart open in the editor. A recording in
  * another folder stays where it is: the file names the way to it (audioRef; owner's decision
- * 2026-11-16, which retired the copy). Returns the file written, or undefined.
+ * 2026-11-16: no copy). Returns the file written, or undefined.
  */
 export async function attachRecording(uri?: vscode.Uri, onAttached?: (chart: vscode.Uri) => void): Promise<vscode.Uri | undefined> {
     let audio = uri && uri.scheme === 'file' && !uri.fsPath.toLowerCase().endsWith('.lys') ? uri : undefined;

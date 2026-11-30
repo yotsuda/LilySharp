@@ -139,7 +139,7 @@ Keyword = 'title' | 'subtitle' | 'composer' | 'poet' | 'arranger' | 'copyright' 
         | 'staff' | 'grandStaff' | 'staffGroup' | 'choirStaff'
         | 'condensedStaff' | 'combinedStaff' | 'tab' | 'ossia' | 'voice'
         | 'lyrics' | 'chords' | 'tuning' | 'instrument' | 'percussion' | 'drummap'
-        | 'transpose' | 'shift' | 'octave' | 'pitch' | 'using' | 'break' | 'noBreak' | 'pageBreak' | 'noPageBreak' | 'partial'
+        | 'transpose' | 'octave' | 'pitch' | 'using' | 'break' | 'noBreak' | 'pageBreak' | 'noPageBreak' | 'partial'
         | 'tuplet' | 'grace' | 'acciaccatura' | 'appoggiatura' | 'afterGrace' | 'cue'
         | 'repeat' | 'embedded' | 'fonts' | 'paper' | 'layout'
         | 'override' | 'revert' | 'once'
@@ -181,7 +181,7 @@ Keyword = 'title' | 'subtitle' | 'composer' | 'poet' | 'arranger' | 'copyright' 
    ⚠️ This list is one table in the implementation (Lexer.GetKeywordKind) and was
    MEASURED against it on 2026-08-16, word by word, by asking whether each can name a
    part: 'structure', 'use' and 'let' were listed here and are NOT reserved (they name
-   a part fine — 'structure' has not been a keyword since it was renamed to 'form'),
+   a part fine),
    and sixteen words that ARE reserved were missing. The words a-g reach that table
    only through the '@name' path, which is why 'f' is in it and not here. *)
 
@@ -400,13 +400,15 @@ LanguageDecl   = 'language' , LanguageName ;
 SingerDecl     = 'singer' , [ SingerValue ] , SingerSung ,                                      (* SingerValue: below *)
                  { SingerPlace } ,                      (* each of the three once, in any order *)
                  [ 'with' , SingerSetting , { SingerSetting } ] ;
-SingerSung     = 'on' , PartRef , [ 'sings' , [ Identifier | String ] ]      (* THE PART FIRST — the standard *)
-               | 'sings' , [ Identifier | String ] , [ 'on' , PartRef ] ;    (* the older order, read as it was *)
-                 (* WHOSE NOTES, THEN WHICH WORDS (owner's decision 2026-11-12): 'singer alice
-                    female on lead', and 'sings NAME' after the part only where the words have to
-                    be named — a part that names its words needs no 'sings'. Once the part is
-                    said the editor lists the words that part names. A line with neither 'on' nor
-                    'sings' is LYS4041. *)
+SingerSung     = 'on' , PartRef , [ 'sings' , [ Identifier | String ] ]      (* the part, then its words *)
+               | 'sings' , [ Identifier | String ] , [ 'on' , PartRef ] ;    (* the words, then a part if any *)
+                 (* TWO ORDERS, both current. WHOSE NOTES, THEN WHICH WORDS (owner's decision
+                    2026-11-12): 'singer alice female on lead', and 'sings NAME' after the part
+                    only where the words have to be named — a part that names its words needs no
+                    'sings'. Once the part is said the editor lists the words that part names.
+                    The words first — 'singer alice sings verse1', with 'on PART' after them or
+                    not — is the only way to write a line with no part. A line with neither 'on'
+                    nor 'sings' is LYS4041. *)
 SingerPlace    = ( 'up' | 'down' ) , Integer | 'octave' , [ '-' | '+' ] , Integer
                | 'in' , Identifier , { Identifier } ;
 SingerSetting  = Word , { '.' , Word } , ( [ '-' ] , Number | Word | String ) ;
@@ -485,8 +487,8 @@ LanguageName   = 'japanese' | 'english' | 'chinese' | 'korean' | 'latin' ;
 ShapeTable     = '{' , { ShapeEntry | 'section' , Identifier , '{' , { ShapeEntry } , '}' } , '}' ;
 ShapeEntry     = ChordSymbol , { ShapeWord } ;        (* ShapeWords: a ChordRowEntry's, §4 *)
                  (* THE PIECE'S CHORD DATA (owner's grammar 2026-10-31, docs/ROADMAP.md
-                    "Chord diagrams: one key doing four jobs" — until then both were words of
-                    the layout's 'chordDiagrams' key, and that key did four jobs). Each is written
+                    "Chord diagrams: one key doing four jobs" — the chord data is the piece's,
+                    not a layout's, so one key does one job). Each is written
                     once, at the top level, beside 'time' and 'key'; a second is LYS4005 and the
                     last wins. Neither word is a keyword: a part may still be named capo.
 
@@ -564,8 +566,7 @@ PagePitchMode  = 'transposed' | 'concert' ;  (* a score header and a staff: how 
                     it as it sounds. A score that writes none INHERITS: each part prints in
                     its letters' own convention and nothing moves — so a concert-pitch book's
                     own score is a sounding score, and the players' parts say 'pitch
-                    written'. (Until 2026-10-11 a score that wrote none printed for the
-                    players.) Octave-only transposers (bass, piccolo, a 'transposition 8vb')
+                    written'. Octave-only transposers (bass, piccolo, a 'transposition 8vb')
                     keep their notation under both, as a concert score keeps them. A third
                     word is refused at the word, and each place refuses the other place's word
                     with the fix: 'written' is how notes are typed, 'transposed' how a page
@@ -574,8 +575,8 @@ PagePitchMode  = 'transposed' | 'concert' ;  (* a score header and a staff: how 
 TransposeDecl  = 'transpose' , TransposeValue ;
 TransposeValue = PitchToken
                | [ '+' | '-' ] , Integer , [ 'sharp' | 'flat' ] ;
-                 (* The whole piece moved (owner's decision 2026-11-16, which retired 'shift N'
-                    into it; Semantics.FileTranspose): every pitched part — its own 'transpose'
+                 (* The whole piece moved (owner's decision 2026-11-16; Semantics.FileTranspose):
+                    every pitched part — its own 'transpose'
                     and a transposing instrument's shift included, composed INSIDE this — with
                     its key signatures, the chord rows, '@chord' annotations and 'diagram(…)'
                     items, on the page and in the sound alike; drum notes are not pitches and
@@ -592,16 +593,10 @@ TransposeValue = PitchToken
                     under a transpose its diagrams draw the moved chord's usual shape instead (the
                     "refret"; a capo is the writer's own 'capo N' line). 12 or more is refused at
                     the number. It is not how a transposing instrument is declared — that is the
-                    preset (the 'transposition' note under PartProperty). Until 2026-11-16 the
-                    top-level 'transpose' was only the DEFAULT of the parts that wrote none and
-                    moved no chord row. The same TransposeValue is a part header's 'transpose'
+                    preset (the 'transposition' note under PartProperty). The same TransposeValue is a part header's 'transpose'
                     (that part, its number spelled from the file's first key) and a score
                     header's (that score, outside the file's, its number spelled from the key the
                     file's transpose lands in). *)
-ShiftDecl      = 'shift' , [ '+' | '-' ] , Integer ;
-                 (* RETIRED 2026-11-16 (owner's decision): refused at the word (LYS0047), with a
-                    quick fix that writes 'transpose' for it — 'transpose N' moves the whole piece
-                    as 'shift N' did. Still a keyword so the refusal can name it. *)
 
 TempoDecl      = 'tempo' , [ '!' ] , [ Marking ] , [ DurationBase , [ Dots ] , '=' ] , [ Integer ] ,
                  [ FeelWord , [ Integer ] ] , [ 'bare' ] ;
@@ -837,9 +832,8 @@ Role           = 'title' | 'subtitle' | 'composer' | 'poet'
    A ROLE MAY POINT AT A GENERIC FAMILY instead of naming a face (`chord as sans`),
    which also moves what the LAYOUT measures it against — the only way to do that, since
    both sides are faces this engine ships. ⚠️ THE FAMILY WORD FOLLOWS `as` (2026-09-08):
-   a bare `chord serif` used to mean the same thing, but a bare word after a key is
-   now the NEXT KEY, so that spelling opens an empty `serif` entry and is refused with the
-   `as` form to write. A generic family itself takes only quoted names: `serif as sans`
+   a bare word after a key is the NEXT KEY, so a bare `chord serif` opens an empty
+   `serif` entry and is refused with the `as` form to write. A generic family itself takes only quoted names: `serif as sans`
    would be a re-classification, not a face choice, and is refused; so are a size or a
    style on it (LYS8015) — a family is a face table, not a role.
 
@@ -1188,9 +1182,8 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    2026-09-02, HANDOFF §3; LilyPond has no such pair). A mid-line label is centred on
    its bar either way, and a mid-measure 'tempo' keeps its note column either way. The
    .ly twin cannot spell 'beside' and warns; the picture is the page's. (The key names
-   the pair it arranges, a mark and a tempo — until 2026-09-27 it shared its word with
-   the font GROUP 'fonts { marks "Georgia" }', which keeps it. The switch is a key of a
-   block and not a bare directive, which it was from 2026-09-09 to 2026-09-11.)
+   the pair it arranges, a mark and a tempo, apart from the font GROUP
+   'fonts { marks "Georgia" }'.)
 
    barNumbers — which bars carry a printed number, in LilyPond's own vocabulary.
    'lines' (the default) is LilyPond's: the first bar of every line after the first
@@ -1278,10 +1271,8 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    MIDI or MusicXML: a <harmony> carries the chord as data, and asks for the words.
 
    chordDiagrams — WHICH chords of the score draw a CHORD DIAGRAM (owner's grammar
-   2026-10-31: one key, one question — until then the key also named the tuning, the capo and
-   the shape table, which are 'chordTuning', the top-level 'capo N' and 'chordShapes { }' now;
-   those words are wrong words of the key like any other, not an old form the compiler
-   recognizes: no backward compatibility, and no machinery for it — owner's decision the same day).
+   2026-10-31: one key, one question — the tuning, the capo and the shape table are
+   'chordTuning', the top-level 'capo N' and 'chordShapes { }').
    'written' (the default): a chord with a shape — WRITTEN at it (ChordArgument,
    ChordRowEntry) or LISTED in the file's 'chordShapes { }' table (§2.2) — draws it; a name
    alone draws none (owner's decision 2026-09-28, HANDOFF §2 K). 'all': EVERY chord name draws,
@@ -1297,8 +1288,8 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    decisions 2026-09-28, 2026-10-31: the part first). A chord's shape that fits no tuning a
    score draws on is not used there.
 
-   THE CAPO (the top-level 'capo N' line, §2.2; owner's design 2026-09-28, HANDOFF §2 K2,
-   built 2026-09-29 as a word of this key, the file's own line since 2026-10-31). The music
+   THE CAPO (the top-level 'capo N' line, §2.2; owner's design 2026-09-28, HANDOFF §2 K2;
+   the file's own line, 2026-10-31). The music
    still writes the SOUNDING chords (a row's 'Eb', '@chord(Eb)'); every shape — written at the
    chord, listed in the table, the usual one — is the shape PRESSED above the capo, drawn
    capo-relative ('Eb(x32010)' is the C shape, and its check, LYS1039, reads the pressed chord:
@@ -1397,9 +1388,7 @@ ShapeEntry     = ChordSymbol , { [ TuningName ] , Shape } ;   (* the symbol and 
    words are reserved — 'part markTempo { … }' compiles. An unknown key is an ERROR, the
    fonts block's reasoning: a switch nobody reads looks exactly like one that works. A
    key set twice in one block warns and the last one wins. A brace inside the block is
-   refused where it stands: no layout key opens a block (the chord-shape table is the
-   top-level 'chordShapes { }', §2.2; it was this block's 'chordDiagrams … { }' from
-   2026-09-29 to 2026-10-31). *)
+   refused where it stands: no layout key opens a block. *)
 
 (* Example:
    capo 3
@@ -1431,8 +1420,7 @@ MixRow         = MixLine , MixSetting , { MixSetting } ;
 MixLine        = PartRef                            (* a part's instrument *)
                | 'chords' , [ Identifier ]          (* a chord track's sound - alone, the unnamed track's *)
                | 'voice' , [ PartRef ]              (* the voice that sings the part - alone, the unnamed part's *)
-               | 'audio'                            (* the recording beside the file - the mixer's AUDIO;
-                                                       'recording' until 2026-11-30, not read now *)
+               | 'audio'                            (* the recording beside the file - the mixer's AUDIO *)
                | 'master'                           (* everything together *)
                ;
 MixSetting     = 'volume' , Level
@@ -1491,7 +1479,7 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
 ================================================================================
 
 (* Parts declare instruments/voices. Header attributes are written BARE — the same
-   command form as the top-level commands (NO colon, NO '='). *)
+   command form as the top-level commands (name then value, NO '='). *)
 
 PartDecl       = ( 'part' | 'strokes' ) , [ PartName ] , [ String ] , [ PartBody ] ;  (* String = display name *)
                  (* 'strokes NAME { … }' (owner's design 2026-11-01) is a part that holds a
@@ -1610,10 +1598,7 @@ TuningName     = 'guitar' | 'guitar7' | 'guitarDropD' | 'guitarDropC'
                    (* LilyPond's whole ly/string-tunings-init.ly (2026-09-13): its symbol
                       without the `-tuning` suffix, with `<n>-string` written as the digit
                       and the words camelCased — so `bass-five-string-tuning` is `bass5` and
-                      `guitar-drop-d-tuning` is `guitarDropD` (until 2026-10-24 the hyphens
-                      were only dropped, `banjoopend`; those spellings are unknown now, owner
-                      decision, no migration). Lily#'s own second spellings
-                      `standard` and `uke` were retired before 0.7.0 shipped; `bass4`,
+                      `guitar-drop-d-tuning` is `guitarDropD`. `bass4`,
                       `doubleBass` and `mandolin` are LilyPond's own second spellings of
                       tunings it also lists as `bass` and `violin`. Tablature.Tunings holds
                       the strings and is the one reader of these words. *)
@@ -1722,7 +1707,7 @@ TranspositionMarker = '8va' | '8vb' | '15ma' | '15mb' ;
    page for its player ('score … pitch transposed', §2.3) is PRINTED by that same shift, negated.
    A written 'transposition' REPLACES the preset's shift (explicit > preset > the tuning's), so
    'instrument clarinet transposition 8vb' sounds an octave below the page and is no longer in
-   B♭. It takes an octave marker or, since 2026-11-15, a PITCH: the pitch a written middle C
+   B♭. It takes an octave marker or a PITCH: the pitch a written middle C
    sounds, named absolutely (c' is middle C) — LilyPond's \transposition. 'transposition bes' is
    a B♭ instrument (−2), 'bes,' a bass clarinet or a tenor saxophone (−14), 'a' a clarinet in A,
    'g' an alto flute, 'f' a horn or a cor anglais, 'ees' an alto saxophone, "ees'" an E♭
@@ -1745,7 +1730,7 @@ TranspositionMarker = '8va' | '8vb' | '15ma' | '15mb' ;
 (* Examples:
 
    part melody                        // minimal
-   part melody { clef treble }        // bare attribute, no colon
+   part melody { clef treble }        // bare attribute: name then value
    part bass   { clef bass  instrument "Cello" }
    part fill   { clef bass  pedal text }        // pedal style is the part's
    // hara-kiri is the score's: score { staff fill as removeEmpty all }
@@ -1913,9 +1898,7 @@ LyricVerse     = 'verse' , [ '~' ] , Integer , { ( ',' | '-' ) , Integer } , '{'
                     the line, and the second printing drew an empty first line over its words).
                     Words with no 'verse' are sung every time. Not a repeat ending: a lyric
                     row never changes the playing order (the REPEAT STRUCTURE note in §8.1).
-                    '[' and ']' mean nothing in a lyrics block (the pre-2026-11-01 verse
-                    spelling '[1. … ]' was read with an error until 2026-11-08; dropped, owner's
-                    decision). *)
+                    '[' and ']' mean nothing in a lyrics block. *)
 LyricSyllable  = LyricText , [ '-' ] | '--' | '-' | '~' | '_' ;
 LyricText      = { Word , [ '[' , Reading , ']' ] } , [ '[/' , Phoneme , { '.' , Phoneme } , '/]' ] ;
                  (* PHONEMES glued last on the syllable (Cantoria's request 1, 2026-11-22;
@@ -2083,12 +2066,11 @@ SpelledQuality = (* THE PRINTED SPELLINGS (owner's decisions 2026-10-23, HANDOFF
                     'ø' | 'Ø' | '0' [7]  the half-diminished seventh: Cø, Cø7, CØ7, C07 (= Cm7-5)
                     '°' | 'o' [7]        diminished: C°, C°7, Co7 (= Cdim, Cdim7)
                     '+' [7 | MajorWord]  augmented: C+, C+7, C+maj7 — before any OTHER digit the
-                                         '+' keeps its older reading, the altered tension (C+5 =
+                                         '+' keeps its other reading, the altered tension (C+5 =
                                          Caug, C+9 = C with a ♯9)
                     '-'                  straight after the root: the MINOR third — C-, C-7, C-9,
                                          C-Δ7 (= Cm, Cm7, Cm9, Cmmaj7). ⚠️ C-5 is REFUSED and
-                                         names C(b5): a "minor fifth" is nobody's reading (until
-                                         2026-10-23 '-5' there was the flat five).
+                                         names C(b5): a "minor fifth" is nobody's reading.
                     'mi' | 'Mi' | 'MI'   minor (Cmi7); 'min' as before
                     'no' N               omit: C7no3, Cno5 (= C7omit3, Comit5)
                     '♭' | '♯'            the glyphs of 'b' / '#' wherever they are written —
@@ -2160,7 +2142,7 @@ AssembledQuality = [ 'm' | 'min' | 'dim' | 'aug' ] , [ 'maj' ]
                     crosses a barline: at a bar's head it is the bar's SILENT
                     slot ('| . C |' = no chord, then C on the second beat), and
                     '| |' is an empty bar. r/R print N.C. in their slot — each
-                    occupies one. There is no 's' (retired 2026-09-04). *)
+                    occupies one. There is no 's'. *)
 
 (* Example (the words beside their melody; the score prints them under that staff —
    or, as 'lyrics words on melody' under another part's staff, ONLY the words at the
@@ -2276,11 +2258,9 @@ StepsRow       = DrumName , String ;
 (* Song form: print/playback order of sections. Optional — omitting it plays sections
    in declaration order. Only section references and navigation marks (no inline music). *)
 
-(* ⚠️ The keyword is 'form'. It was 'structure' once, and this production still said so
-   until 2026-08-16 — a production is not an Example, so DocExamplesParseTests never read
-   it, and 'structure' now parses as an ordinary identifier (measured: "Undefined variable
-   or phrase: 'structure'"). The whole item list below was measured the same day by
-   putting each spelling in a form and running `lysc check`.
+(* ⚠️ The keyword is 'form'. A production is not an Example, so DocExamplesParseTests never
+   reads it: the whole item list below was measured (2026-08-16) by putting each spelling in
+   a form and running `lysc check`.
    THE NAME IS OPTIONAL since 2026-10-09 (owner's decision, docs/anonymous-blocks-design.md):
    the unnamed form is the file's DEFAULT — the one a score plays when it picks none — and
    there is one (a second is LYS1016). A named form is played by a score that picks it with
@@ -2295,7 +2275,7 @@ StructureItem  = SectionRef                        (* Identifier , { OctaveMark 
                | '~' , Identifier , { OctaveMark } , [ String ]
                                                     (* same section, label hidden (LYS0012) *)
                | NavMark                            (* segno / coda / fine / dc / ds / to coda —
-                                                      BARE; the '@' form is rejected (LYS1022) *)
+                                                      bare words *)
                | '_' , String                       (* custom text — the string is GLUED:
                                                       _"text" is taken, _ "text" is not *)
                | StructureRepeat                    (* |: … :| *)
@@ -2325,8 +2305,7 @@ StructureRepeat = '|:' , { StructureItem } , ':|' , [ '*' , Integer ] ,
 (* The ':|' before a third or later ending may be left out — |: A [1. B] :| [2. C] [3. D] —
    and is read all the same: an ending standing right after the run's last one is a further
    pass (three passes here), and the page draws the repeat bar at the end of C. Writing it
-   is the plain spelling. (Until 2026-11-15 such a [3. D] was an ending no repeat opens,
-   LYS6008: two passes, then D once.) *)
+   is the plain spelling. *)
 
 (* A repeat volta ending inside a |: … :| repeat, naming one or more sections that play in
    order under ONE bracket:
@@ -2337,8 +2316,7 @@ StructureRepeat = '|:' , { StructureItem } , ':|' , [ '*' , Integer ] ,
    RANGE, END SHAPE and LENGTH are three separate settings (2026-09-28):
    - RANGE: the ']' delimits the ending. It may be left off only where a ':|' follows at once
      — |: A [1. B C :| [2. D] holds B C, the ':|' closing it. Anywhere else a missing ']'
-     is the ordinary "Expected 'CloseBracket'" error (an unclosed LAST ending no longer holds
-     its first section alone).
+     is the ordinary "Expected 'CloseBracket'" error, an unclosed LAST ending included.
    - END SHAPE: ']' hooks the bracket's right end down ("the ending ends here"); '-]' (one
      glued symbol) leaves it straight: |: A [1. B] :| [2. C D -]. An ending closed by its
      ':|' hooks. '-' never lexes into a name or a number, so '-]' is unambiguous.
@@ -2415,18 +2393,14 @@ ScoreOption    = 'transpose' , PitchToken       (* this score's transpose, compo
                                                    conductor's score), 'transposed' as its player reads it
                                                    (a part sheet). None written: each part in its
                                                    letters' own convention — nothing moves (§2.3). *)
-                 (* The Identifier is THE SCORE'S OWN NAME (2026-10-09; until then it named
-                    the form the score rendered). The unnamed score is the file's default: it
+                 (* The Identifier is THE SCORE'S OWN NAME. The unnamed score is the file's default: it
                     writes <input>.svg, the preview shows it first and lists it as '(Default)',
                     and a second unnamed score is an error (LYS6001). 'score NAME' writes
                     <input>-NAME.svg and answers to NAME in --score and the picker. The name is
-                    a bare word like every declaration's — a quoted one ('score "tab"') is an
-                    error (LYS0038) that names the word to write; a string in Lily# is text
-                    printed on the page. The form a score plays is its 'form' item (ScoreItem):
+                    a bare word like every declaration's; a string in Lily# is text printed on
+                    the page. The form a score plays is its 'form' item (ScoreItem):
                     its own 'form { … }', or 'form NAME' for a named top-level form, else the
-                    file's default form (§6). A named score that picks no form while a form
-                    of its name exists is warned (LYS1018) — the name no longer picks it.
-                    At least one render item is required — a score with an empty body
+                    file's default form (§6). At least one render item is required — a score with an empty body
                     engraves a page with no music, so it is an error (LYS6002). *)
 
 ScoreItem      = StaffRender                        (* staff partName — BARE, no braces.
@@ -2789,10 +2763,7 @@ StaffSelector  = 'lines' , Integer
                     (Semantics.ConcertPitch.PageMode). An 'ossia' refuses it: it prints its
                     part as the part's staff does. *)
                  (* ONE 'as', then any of the selectors in any order:
-                    'staff melody as lines 1 removeEmpty all'. A second 'as' before a
-                    selector ('as pitch transposed as lines 1') is LYS0042 — one spelling,
-                    owner's decision 2026-10-24 — said once, on that word, and the
-                    selectors after it still read; the editor's quick fix deletes it. Both are properties
+                    'staff melody as lines 1 removeEmpty all'. They are properties
                     of THIS rendering, not of the part. 'lines N' (1..5) is the
                     staff's line count, so a lead sheet can write
                     'staff melody as lines 1' while the full score keeps five.
@@ -2811,14 +2782,12 @@ StaffSelector  = 'lines' , Integer
                     vocabulary (case included), is refused. Ossia takes the same
                     selectors (its removeEmpty changes nothing — an ossia is hara-kiri
                     on every system by construction); a tab item takes neither. *)
-                 (* A staff renders ONE part; everything that used to hang off it by
-                    clause hangs by ORDER instead — score = a vertical stack of bands
-                    (user decision, 2026-08-19, before the first tag). A bound
-                    'lyrics NAME' row directly below the staff is its verse; a
-                    'chords NAME' row directly above it aligns the symbols over it.
-                    The old 'with chords NAME' / 'with lyrics NAME' clauses are
-                    gone and 'with' is not a keyword at all (its migration error
-                    LYS0031 retired with it; DiagnosticCodes records the number).
+                 (* A staff renders ONE part; what belongs with it hangs by ORDER —
+                    score = a vertical stack of bands (user decision, 2026-08-19,
+                    before the first tag). A bound 'lyrics NAME' row directly below
+                    the staff is its verse; a 'chords NAME' row directly above it
+                    aligns the symbols over it. A staff takes no clause, and 'with'
+                    is not a keyword.
                     The same chord part can also feed a lead-sheet row, so a
                     progression is written once. *)
                  (* ⚠️ THE CLEF IS OPTIONAL, THE PART IS NOT — so a LONE clef word is
@@ -2949,8 +2918,7 @@ DisplayName    = String ;
    scale degree, the Nashville-number spelling (I/3 = C/E, V7/7 = G7/B, IV/b7 = F/Bb). Both
    may stand together, the bass last (V7/V/#4 = D7/F#). One target only (no V7/V/V).
    'as roman' prints a secondary as written and every slash bass as its digit, so a G/B
-   written by name shows V/7. (Owner's decision 2026-10-14: until then '/' + a numeral was
-   the bass, V7/VII = G7/B.)
+   written by name shows V/7. (Owner's decision 2026-10-14.)
    ⚠️ Written with the ASCII 'b' and '#'. The PRINTED accidentals (♭ ♯) and the printed
    roman quality symbols (° ø) are refused by the lexer, so a degree cannot be pasted
    back into the source from the score it came out of — write 'bVII', not '♭VII', and
@@ -2961,11 +2929,10 @@ DisplayName    = String ;
 
      score sheet { chords prog as roman  chords prog as names  lyrics words on melody }
 
-   which is two rows, in the order written, each its own band. 'as both' — one symbol with
-   the degree stacked above the name — was retired 2026-08-23. ⚠️ The two are not quite the
-   same and the difference is worth knowing: a slot with no chord (an 'r' printing N.C.)
-   has no degree, so a roman row shows its NAME there. Stacked, that slot reads once per
-   row. Anything else after 'as' is an error (LYS2012). *)
+   which is two rows, in the order written, each its own band — never one symbol with the
+   degree stacked above the name. ⚠️ A slot with no chord (an 'r' printing N.C.) has no
+   degree, so a roman row shows its NAME there, and that slot reads once per row.
+   Anything else after 'as' is an error (LYS2012). *)
 
 (* WHERE A TRACK'S CELLS GO. The example above is GROUPED BY SECTION: each track block
    sits inside the section whose bars it fills, so the binding is where it is written. The
@@ -3065,21 +3032,18 @@ InlineVolta    = '[' , Integer , [ '-' , Integer | ',' , Integer , { ',' , Integ
 
    ⚠️ A PHRASE TAKES NONE OF THEM (LYS1034): a phrase is played wherever it is named, and a
    sign in it would stand in a different repeat each time. Write the sign where the phrase is
-   played — '|: riff :|' in the section's music. The percent mark '%' and `repeat percent` /
-   `unfold` / `tremolo` are not signs (they abbreviate notes) and a phrase keeps them.
-   The navigation marks are landmarks, never note modifiers, so they take no '@' (c4@segno is
-   LYS1022); segno and coda stand at the head of the bar after their bar line, the others at
+   played — '|: riff :|' in the section's music. The percent mark '%' and `repeat tremolo` are
+   not signs (they abbreviate notes) and a phrase keeps them.
+   The navigation marks are landmarks, never note modifiers, so they are bare words with no
+   '@'; segno and coda stand at the head of the bar after their bar line, the others at
    the end of the bar before it. A jump whose landmark nothing writes (ds with no segno
    before it, al fine with no fine, al coda with no to coda or no coda after it) warns
-   (LYS4025) and names the fallback the route takes.
-   HISTORY, for a reader with an older book or an older note: from 2026-08-31 the repeat
-   barlines and endings, and from 2026-10-04 the navigation marks, were legal in a form ALONE
-   (LYS1034 was "repeat structure outside a form"), because a '|:' in the music then unfolded
-   only the part it was written in while the page drew the score's repeat. The readers share
-   one column now (Semantics.RepeatStream), so the spelling is back. *)
+   (LYS4025) and names the fallback the route takes. Every reader — page, sound, exports —
+   takes the repeat from one column (Semantics.RepeatStream), so a sign in a part's music
+   is the score's repeat. *)
 
 (* Mid-music commands change context here. clef/key/time use the bare COMMAND form
-   (no colon) — distinct from a part header which uses the same bare form to set the
+   — distinct from a part header which uses the same bare form to set the
    INITIAL value. *)
 MidMusicCommand = 'clef' , [ '!' ] , ClefName       (* '!' forces a clef that changes
                                                       nothing — see KeyDecl §2. A clef is the
@@ -3237,8 +3201,7 @@ BareDuration   = DurationToken , { Annotation } ;
    misplaced duration (LYS0015: members share one, written after the bracket). A
    SPACED number inside brackets is a scale degree — the adjacency is what tells
    <c e g2> (mistake) from <c e g 2> (degree). A spaced number OUTSIDE brackets is
-   a BARE DURATION (above; until 2026-08-19 it was the detached-duration error,
-   whose code LYS0016 survives for a bare duration with nothing to repeat). *)
+   a BARE DURATION (above; LYS0016 is a bare duration with nothing to repeat). *)
 (* A chord is EITHER letter mode — a pitch anchor followed by any mix of pitches and
    scale degrees ('<c e g>', '<c 3 5>', '<c 3 g>'; every degree measures from the
    ANCHOR, so '<c e 5>' == '<c e g>') — or degree mode: degrees only, anchored on the
@@ -3504,19 +3467,16 @@ RepeatEnd      = ':|' , [ '*' , Integer ] ;          (* :|*N plays the span N ti
    a form's ending NAMES the sections that hold it); any other '[' is the manual beam group. *)
 Beam           = '[' | ']' ;
 PhraseRef      = PhraseName , { "'" | ',' } ;
-                 (* ⚠️ The '$' sigil was REMOVED 2026-08-22. The two spellings had been
-                    measured identical 2026-08-16 (eight forms, both octave modes), so the
-                    sigil distinguished nothing — except three name families, each now
-                    closed on its own terms: drum vocabulary and 'q' are refused as
-                    phrase names at the DECLARATION (LYS1030, since a bare reference
-                    would read as a drum note and silently turn the staff into a
-                    DrumStaff); the clef words (bass, treble, alto, tenor) are
-                    reachable bare because 'clef bass' reaches its clef through its
-                    own keyword, so the music stream reads them as references; and
-                    the dynamic words (ppp pp p mp mf ff fff — not f, the note) joined
-                    them 2026-10-03, a bare 'p' having been a stray item until then.
-                    Unreleased, so no migration diagnostic ('$theme' is now an
+                 (* A reference is the BARE NAME — there is no sigil ('$theme' is an
                     unexpected character followed by a reference — LYS0018 names it).
+                    Three name families are closed on their own terms: drum vocabulary
+                    and 'q' are refused as phrase names at the DECLARATION (LYS1030,
+                    since a bare reference would read as a drum note and silently turn
+                    the staff into a DrumStaff); the clef words (bass, treble, alto,
+                    tenor) are reachable bare because 'clef bass' reaches its clef
+                    through its own keyword, so the music stream reads them as
+                    references; and so are the dynamic words (ppp pp p mp mf ff fff —
+                    not f, the note).
                     A movable phrase: it lands in the AMBIENT key at the reference
                     site; trailing marks shift whole octaves (Chorus' / Chorus,).
                     The marks shift in BOTH octave modes: relative moves the running
@@ -3533,18 +3493,13 @@ PhraseRef      = PhraseName , { "'" | ',' } ;
                     which declared the absence deliberate) disagreed with them, and no book
                     in the tree writes the spelling, so nothing ever brought the two
                     together.
-                    ⚠️ A GLUED '(N)' after the marks WAS a diatonic interval —
-                    Melody'(3) a third up in the ambient key — and was REMOVED
-                    2026-08-28 (user decision). It asked a reader to hold two
-                    non-obvious rules to read one token: the mark stopped meaning
-                    'an octave' and started meaning 'upwards' as soon as (N) was
-                    attached, and the degree was 1-based on top of that ('(8) == ').
-                    And a single SPACE turned the whole construct into a reference
-                    followed by a slur. No book in the tree wrote it. There is now no
-                    per-reference transposition at all: 'transpose' is a part property
-                    and chromatic, so a motif quoted a third higher is written out.
-                    The spelling needs no migration diagnostic — '3' is not a valid
-                    duration, so Melody'(3) stops at two hard errors on the number.
+                    ⚠️ There is NO per-reference transposition (user decision
+                    2026-08-28): a diatonic interval glued after the marks would ask a
+                    reader to hold two non-obvious rules to read one token, and a single
+                    SPACE would turn it into a reference followed by a slur. 'transpose'
+                    is a part property and chromatic, so a motif quoted a third higher is
+                    written out; '3' is not a valid duration, so Melody'(3) stops at two
+                    hard errors on the number.
                     A reference is ONE item to the relative chain — the chord rule
                     (a chord hands on its anchor too — "Chord/arpeggio OCTAVES" above):
                     the note that follows is relative to the phrase's ANCHOR (its
@@ -3638,7 +3593,7 @@ Segment        = TwoDigitFret | OneCharShape ;                   (* EXACTLY two 
                                                                     else one character per string *)
 TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
 (* A written shape holding '-' is a DashShape, read by SEGMENTS (the word split on '-'); one
-   without is a OneCharShape, exactly as before. A segment of exactly two digits is always one
+   without is a OneCharShape. A segment of exactly two digits is always one
    fret, so frets 10, 9, 9 are '10-9-9' — a '99' segment is fret 99 and '00'-'09' no fret: both
    warn LYS1038 naming the split ('10-9-9'). The item count is the string count ('8xx88-11' is
    six). Lower case only ('X', 'O' warn with the case fix); a leading, trailing or doubled '-'
@@ -3649,7 +3604,7 @@ TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
    character per string when every fret is 9 or less, else the compact form: single characters
    run together, a '-' each side of every two-digit fret, and two lone single digits between
    dashes separated ('10-9-9', never '10-99'). *)
-(* The voicing INDEX and the 'mute' words of 2026-09-27 never shipped and are gone (2026-09-28):
+(* A word after the symbol is a Shape, never a voicing index or a mute word:
    '@chord(C 7)' is C with a one-character Shape — LYS1038, the name still draws. A diagram
    draws only where a Shape is written or the file's 'chordShapes { }' lists the chord (or,
    under 'chordDiagrams all', for every name); which of them applies is the tuning of the
@@ -3837,8 +3792,8 @@ TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
    - Chord name:    c4@chord(C) , d4@chord(Dm)   (* the SYMBOL as it prints — the same
                     ChordEntry format as a chords row: Am7, G7, F#m, Bb7/D, and every
                     printed spelling of a quality (CΔ7, Cø7, C°7, C-7, CM7, C7(b9, #11),
-                    B♭7 — SpelledQuality / AlterationList in the chords section). The retired
-                    lowercase ':' entry ('@chord(a:m)') is NOT recognised — LYS1008 warns
+                    B♭7 — SpelledQuality / AlterationList in the chords section). A
+                    lowercase ':' entry ('@chord(a:m)') is NOT a chord name — LYS1008 warns
                     and the symbol is not engraved. A bare '@chord' derives it from the notes.
                     The words after the symbol are the shapes of its chord DIAGRAM
                     (ChordArgument above): c4@chord(Cm7 x3x546) ,
@@ -3848,7 +3803,7 @@ TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
                     guitar (SYNTAX_REFERENCE *Chord Diagrams*); a name alone draws none, save
                     under 'chordDiagrams all' (the usual shape — a bare '@chord' by the name
                     it derives).
-                    ⚠️ Since 2026-09-27 words are NOT concatenated: '@chord(C 7)' is C with
+                    ⚠️ Words are NOT concatenated: '@chord(C 7)' is C with
                     a one-character shape (LYS1038), not C7. *)
    - Fingering:     <c@finger(1) e@finger(3)>4
    - Rehearsal mark: c4@mark("A")   (label is a quoted string)
@@ -3938,9 +3893,9 @@ TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
                      each ended by @!rit / @!accel / @!rall — an end is REQUIRED]
                      @8va … @!8va, @8vb … @!8vb, @15ma … @!15ma, @15mb … @!15mb
                      [the label the page prints; a span is closed by the name it was
-                      opened with, LYS4032 otherwise; @ottava / @quindicesima are retired]
-                     (* an end is REQUIRED here too; '@loco' is retired — it named a
-                        mark nothing printed, and LilyPond has no such command either *)
+                      opened with, LYS4032 otherwise]
+                     (* an end is REQUIRED here too; there is no '@loco' — the end closes
+                        the span, and LilyPond has no such command either *)
                      @palmMute … @!palmMute , @letRing … @!letRing , @barre(7) … @!barre
                      [the guitar lines, see "Guitar lines" above]
                      @trillSpan … @!trillSpan ,
@@ -4033,11 +3988,9 @@ Grace          = ( 'grace' | 'acciaccatura' | 'appoggiatura' | 'afterGrace' ) , 
                      '@diagram(…)' and '@pluck(…)' are drawn). *)
 Repeat         = 'repeat' , 'tremolo' , Integer , MusicBlock ;
                  (* a tremolo: the note, or the two notes, alternated Integer times.
-                    Volta repeats use the form's |: … :|, NOT a 'repeat' keyword.
-                    ⚠️ 'repeat percent' and 'repeat unfold' are GONE (owner's decision
-                    2026-10-14, LYS1047): a percent repeat is the PercentMark below, an
-                    unfold its music written out; the editor's quick fix rewrites the item
-                    (the `lysc percent` book rewriter went 2026-10-31). *)
+                    Volta repeats use the repeat bar lines |: … :|, NOT a 'repeat' keyword;
+                    a percent repeat is the PercentMark below. Any other word after 'repeat'
+                    is an unknown repeat type (an error at the word). *)
 PercentMark    = '%' , [ Integer ] ;                 (* no space: '%2' *)
                  (* ONE REPETITION of the N bars written just before it ('%' is '%1'), and
                     it occupies those N bars (docs/percent-repeat-design.md):

@@ -186,7 +186,7 @@ export function chartForRecording(audio: string, lysInFolder: readonly string[],
 // ---------------------------------------------------------------- where the recording is
 //
 // The file beside a chart names its recording by `audio` (Orecchiante's request 6, owner's decision
-// 2026-11-16, which retired "the file name only"): the file name when the recording is beside the
+// 2026-11-16): the file name when the recording is beside the
 // chart; else the way to it from the chart's folder, `/`-separated (`../Music/x.mp3`); on another
 // drive, the whole path (`F:/Music/x.mp3`). These are strings, not Node paths: the webview reads
 // this module too.
@@ -378,8 +378,7 @@ export function parseRecording(text: string): Recording | { error: string } {
         return { error: 'not a JSON object' };
     }
     const o = raw as Record<string, unknown>;
-    // Files written before 2026-11-14 have no `orecchiante` and are otherwise format 1 (SIDECAR.md).
-    const format = o.orecchiante === undefined ? 1 : o.orecchiante;
+    const format = o.orecchiante;
     if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) {
         return { error: `"orecchiante" is not a format number` };
     }

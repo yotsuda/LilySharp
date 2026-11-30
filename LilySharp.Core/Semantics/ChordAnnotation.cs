@@ -46,10 +46,10 @@ namespace LilySharp.Core.Semantics;
 /// </para>
 /// <para>
 /// A diagram draws only where a shape is written (owner's decision 2026-09-28): <c>@chord(Cm7)</c>
-/// names and draws none — save in a <c>chordDiagrams … all</c> score, where every name (a bare
+/// names and draws none — save in a <c>chordDiagrams all</c> score, where every name (a bare
 /// <c>@chord</c>'s derived one too) draws its written shape, else the default. The TUNING it draws on is the score's and the part's
 /// (<see cref="ChordDiagramsKey.Resolve"/>: the part's fretted instrument, else
-/// <c>layout { chordDiagrams T }</c>, else the guitar; <c>none</c> draws nothing, so one source makes a piano
+/// <c>layout { chordTuning T }</c>, else the guitar; <c>none</c> draws nothing, so one source makes a piano
 /// score and a guitar score).
 /// </para>
 /// <para>
@@ -92,8 +92,8 @@ public sealed record ChordAnnotation
     public bool FromShapeItem { get; init; }
 
     /// <summary>The words are a <c>chord(…)</c> item's own, the name it prints. With no shape
-    /// written it draws NO diagram, even in a <c>chordDiagrams … all</c> score or for a chord the
-    /// layout table lists (<see cref="Drawn"/>): the item sounds its chord close (Q1), and a diagram
+    /// written it draws NO diagram, even in a <c>chordDiagrams all</c> score or for a chord the
+    /// chordShapes table lists (<see cref="Drawn"/>): the item sounds its chord close (Q1), and a diagram
     /// is a score's while the notes are the part's, so a drawn shape could not be the one it plays
     /// in every score (owner's decision 2026-10-31). <c>chord(F 133211)</c> draws its own.</summary>
     public bool FromChordItem { get; init; }
@@ -174,8 +174,8 @@ public sealed record ChordAnnotation
     }
 
     /// <summary>The shape this annotation's diagram draws on <paramref name="diagramTuning"/> —
-    /// the one written for it; else the one the score's layout table lists for its chord
-    /// (<paramref name="table"/>, in <paramref name="section"/>); in a <c>chordDiagrams … all</c>
+    /// the one written for it; else the one the file's chordShapes table lists for its chord
+    /// (<paramref name="table"/>, in <paramref name="section"/>); in a <c>chordDiagrams all</c>
     /// score (<paramref name="all"/>) else the default of its chord — or null: elsewhere a name
     /// alone draws no diagram (<see cref="ChordShapes.Drawn"/>, owner's decisions 2026-09-28).</summary>
     /// <param name="diagramTuning">The resolved tuning.</param>
@@ -193,7 +193,7 @@ public sealed record ChordAnnotation
 
     /// <summary>The diagram of these words under a score's own <c>transpose</c>, <paramref name="moved"/>
     /// being the chord it now names: a written shape is the written chord's, so it asks for a
-    /// diagram and draws the moved chord's usual shape, as a row's does under a <c>shift</c>.</summary>
+    /// diagram and draws the moved chord's usual shape, as a row's does under the file's <c>transpose</c>.</summary>
     public ChosenShape? DrawnMoved(Syntax.TuningType diagramTuning, bool all, ChordStructure moved,
         ChordShapeTable? table = null, string? section = null, int capo = 0)
         => FromChordItem && Shapes.IsEmpty ? null

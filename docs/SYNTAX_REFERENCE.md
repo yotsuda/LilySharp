@@ -1464,7 +1464,7 @@ A written style **replaces** the engraving's own: `text bold` sets a text script
 upright, `tempo italic` sets the marking italic, not bold-italic. One entry takes `step` or
 `size`, not both.
 
-⚠️ **`chord serif` — a bare family word after a key — is refused** since 2026-09-08:
+⚠️ **`chord serif` — a bare family word after a key — is refused**:
 a bare word after a key is the next key, so that line opens an empty `serif` entry. Write
 `chord as serif`. A generic family (`serif`, `sans`) takes quoted faces only; a size
 or a style on it is an error.
@@ -1901,7 +1901,7 @@ two voices, not one — so `c4 cue { e4( f } cue { g4) }` is rejected for the sa
 though both ends of that slur are cue notes.
 
 Two other shapes are closed while the feature is young: a `cue` nested in a `cue`
-(**LYS4013**) and a `voice { … } voice { … }` span inside one (**LYS4014**).
+(**LYS4013**) and a `voice { … } { … }` span inside one (**LYS4014**).
 
 ## Changing Instrument
 
@@ -2013,7 +2013,7 @@ separate settings (2026-09-28):
 
 - **Range** — the `]` ends the ending. It may be left off only right before a `:|`:
   `|: A [1. B C :| [2. D]` — the `:|` closes it. Anywhere else a missing `]` is an ordinary
-  syntax error ("Expected 'CloseBracket'"); an unclosed *last* ending is no longer accepted.
+  syntax error ("Expected 'CloseBracket'"), an unclosed *last* ending included.
 - **End shape** — `]` hooks the bracket's right end down ("the ending ends here"); `-]` leaves
   it straight, the open look: `|: A [1. B] :| [2. C D -]`. An ending its `:|` closes hooks.
 - **Length** — `layout { voltaBracket all | line | N }` (see *Display switches*), or one
@@ -2149,8 +2149,7 @@ Marks in a row repeat the same bars; a mark of another length right after them i
 (LYS1049): a beat repeated is written out. A `break` may stand beside a mark
 (`… | break % |`). Between two marks in a row the bar line may be left out: `c4 d e f | % % % |`
 reads as `c4 d e f | % | % | % |`, the written spelling, which is what the tools write (in the
-editor a space after a mark types the `| ` for you). The old `repeat percent N { … }` and `repeat unfold N { … }` are errors
-(LYS1047); the editor's quick fix rewrites them.
+editor a space after a mark types the `| ` for you).
 
 ## Beaming
 
@@ -2253,7 +2252,7 @@ theme              // Insert the phrase's music here (bare name)
 
 ### Part Declaration
 
-Header attributes are written bare (no colon), the same as the top-level commands:
+Header attributes are written bare (name then value), the same as the top-level commands:
 `clef`, `key`, `octave`, `instrument`, `transpose`, `transposition`, `range`, `tuning`, `pitch`,
 `pedal`, `beaming syllabic` (a sung part's beams — see Beaming), `midiInstrument "acoustic bass"` (a quoted General MIDI sound for playback,
 overriding the instrument preset's) and `midiChannel 3` (the MIDI channel the part plays on in the `.mid`, the MIDI output
@@ -2300,8 +2299,7 @@ anywhere else the word changes nothing and is warned (LYS4081). A pitch is LilyP
 At the top level `transpose` moves the whole piece: every part, its own `transpose` included,
 the key signatures, the chord rows and the `@chord`s. On a score header
 (`score high transpose +2 { … }`) it moves that score, outside the file's. A part's
-`transpose` leaves a chords row where it is. `shift N`, which did the whole-piece move until
-2026-11-16, is refused with a quick fix that writes `transpose N`. It is not the way to write a transposing instrument, because nothing in it makes the
+`transpose` leaves a chords row where it is. It is not the way to write a transposing instrument, because nothing in it makes the
 page and the sound differ: beside an `instrument` preset it is added on top of the preset's
 transposition, and the page and the sound move together.
 
@@ -2612,10 +2610,8 @@ score right {
 }
 ```
 
-A score's name is a bare word, like a part's or a form's. `score "tab"` is an error
-(**LYS0038**) that names the word to write instead — a quoted string in Lily# is text
-printed on the page, and a name with spaces or hyphens is written in one word
-(`score guitarChart`).
+A score's name is a bare word, like a part's or a form's — a quoted string in Lily# is text
+printed on the page, and a name of several words is written as one (`score guitarChart`).
 
 ### Tablature — `tab`
 
@@ -3022,8 +3018,8 @@ sheet's LilyPond twin and MusicXML do not carry another part's mark or line.)
 
 A navigation mark is **bare**: it is written between the section names of a `form`, or at a
 bar line of a section's music when the landmark falls inside a section
-(`c4 d e f | segno g4 a b c' |`) — never as a note modifier (`c4@segno` is LYS1022) and
-never in a `phrase` (LYS1034). Either way it is the score's mark: every part follows it, and
+(`c4 d e f | segno g4 a b c' |`) — never as a note modifier (no `@`) and never in a
+`phrase` (LYS1034). Either way it is the score's mark: every part follows it, and
 the route reads the form's marks and the music's as one set. In the music it stands on a bar
 line; with notes on both sides of it in its bar it is an error (LYS1071). In the form, a mark
 stands at the section boundary it is written at. In both places a text (`fine`, `dc`, `ds`, `to coda`, the
@@ -3187,11 +3183,10 @@ is unchanged by it, since a Roman degree already spells those qualities its own 
 
 How a chord's **quality** is spelled after the root. `symbols` is the **default** and is
 LilyPond's own picture: the four qualities its exception table names print `C°`, `C+`,
-`Cø`, `C°7`, and a major seventh prints its drawn triangle — with its number after it since
-2026-11-13 (`C△7`, `C△9`, `C△13`; LilyPond prints the triangle alone for the seventh). Every
+`Cø`, `C°7`, and a major seventh prints its drawn triangle — with its number after it
+(`C△7`, `C△9`, `C△13`; LilyPond prints the triangle alone for the seventh). Every
 other quality keeps its word. `words` spells the qualities out
-instead — `Cdim`, `Caug`, `Cm7(♭5)`, `Cdim7`, `Cmaj7` — the lead-sheet convention, and what
-every Lily# book printed before 2026-09-12. How the rest of a name is built — the number, the
+instead — `Cdim`, `Caug`, `Cm7(♭5)`, `Cdim7`, `Cmaj7` — the lead-sheet convention. How the rest of a name is built — the number, the
 parentheses, `add`, 6/9 — is the same under both words: see *Chord Names*.
 
 **`ottavaLine`** — how an ottava's line is drawn: `dashed` (the default and LilyPond's: dashes
@@ -3234,9 +3229,8 @@ default) — a chord with a shape, WRITTEN at it (`G(320003)`, `@chord(G 320003)
 and a name alone draws none; `all` — EVERY chord name draws a diagram, its written or listed
 shape else the usual one; `none` — no diagram at all, written shapes included, so the same
 source makes a piano score and a guitar score (an `@diagram(…)` is no exception). One word:
-until 2026-10-31 this key also took a tuning word, `capo N` and a shape table in braces; those
-are `chordTuning`, the top-level `capo N` and `chordShapes { }` now, and the old words are
-simply wrong words of the key (no backward compatibility).
+the tuning is `chordTuning`, the capo the top-level `capo N` and the shapes the top-level
+`chordShapes { }`.
 
 **`chordTuning`** — the tuning the chord diagrams of chords with NO fretted part draw on (a
 chords row's, a piano's, a singer's): a tuning word — the words a tab's `tuning` takes
@@ -3316,8 +3310,7 @@ all, and the notes under it are not transposed, and it says so (LYS4018). The fo
 by the label they print — `@8va` (an octave higher), `@8vb` (an octave lower), `@15ma`, `@15mb`
 (two octaves) — and each is closed by the name it was opened with (LYS4032 otherwise): `@8va` …
 `@!8va`. A new start while one is open changes the octavation, and the end then closes the last one.
-(The Italian words `@ottava` / `@quindicesima` and their `(bassa)` forms were retired on
-2026-10-28: one spelling, the one the page prints.)
+(One spelling, the one the page prints.)
 
 The end is written on the **last note under the line** (owner's decision 2026-10-28): in
 `c4@8va d e f@!8va` all four notes are moved, and the bracket stops just after f. An end on
@@ -3331,9 +3324,8 @@ c4@15ma d e f@!15ma |                // two octaves higher
 c4@15mb d e f@!15mb |                // two octaves lower
 ```
 
-⚠️ `@loco` is **retired**. It named a mark that printed nothing — writing it only moved
-where the bracket stopped — and LilyPond has no `loco` command either (the word is in
-its glossary and nowhere else). Write the end, `@!8va` (the name the line opened with).
+⚠️ There is no `@loco`: the end is the mark — LilyPond has no `loco` command either (the
+word is in its glossary and nowhere else). Write the end, `@!8va` (the name the line opened with).
 
 ### Pedal Markings
 
@@ -3994,7 +3986,7 @@ A shape assigns each string muted or a fret. A shape is VALID when:
   of 39 shapes, Am `2000` of 38, F `2010` of 23, G7 `0212` of 19);
 - **V5.** span: among fretted strings (fret > 0), max − min ≤ 3 (four frets); open strings
   are not counted. A shape with max − min = 4 (five frets) is a STRETCH shape — hard to play,
-  so left out unless stretch shapes are asked for (below);
+  so left out of the usual order (the octave pair walks them too, below);
 - **V6.** at most 4 fingers: one per fretted string, except that if the lowest fretted fret f
   is used on two or more strings and every string between its first and last use is fretted
   at ≥ f (none open or muted), those strings at f count as ONE finger (barre).
@@ -4006,9 +3998,10 @@ ascending; (c) the frets from the LOWEST string, muted = −1, lexicographic asc
 standard tuning C has 38 (`x32010` first), Cm7 33, D 36. With stretch shapes (V5 at
 max − min ≤ 4) there are more — C 57, Cm7 52, D 64 — and the maximal shapes are those of that
 wider rule (G7's `35340x` is maximal without stretch, but grows into `353407` with it). The
-editor steps through the order without stretch shapes unless the VS Code setting
-`lilysharp.editing.stretchChordShapes` is on; a written stretch shape steps to the next
-(previous) shape by where it would sort. The order is the editor's, NOT the language's: no
+editor's `Ctrl+Shift+Up`/`Down` step through the order without stretch shapes, and a written
+stretch shape steps to the next (previous) shape by where it would sort; `Ctrl+Shift+PageUp`/`PageDown`
+with the caret on a shape step through the order with them (2026-11-30), and the status bar marks
+one — `Cm7: shape 7 of 53 (8xx546, stretch)`. The order is the editor's, NOT the language's: no
 source names a shape by its place in it, so it may be improved without moving any book's
 diagram.
 
@@ -4056,7 +4049,12 @@ the key in force instead of the shape: in C major `Cmaj7` → `Dm7` → `Em7` �
 `Am7` → `Bm7-5`, stopping at I and at VII, from the degree the symbol's root stands on (`C`, `C7`
 and `Cmaj7` all stand on I; the status bar says `Dm7: IIm7 of c major (2 of 7)`). A minor key walks
 its natural-minor sevenths; with no `key` written, C major. A shape the entry wrote goes with the
-old chord. A root outside the key, or a Roman degree, steps nothing and says why.
+old chord. A root outside the key, or a Roman degree, steps nothing and says why. A named
+`@chord(…)`, `chord(…)` or `diagram(…)` walks the same way (2026-11-03) — unless the caret is ON
+one of its shapes (2026-11-30): then the pair steps that shape like `Ctrl+Shift+Up`/`Down`, but
+through the order WITH stretch shapes (`@chord(Cm7 x35346)` → `@chord(Cm7 8xx546)`, *shape 7 of 53
+(8xx546, stretch)*); on its name it still walks the sevenths. A shape with no name steps the
+same way with the caret on it; elsewhere on it the pair moves nothing.
 
 **Hover** a `@chord` or a `chords` row entry with no shape: one line says how to add a diagram
 and what it would be — `Ctrl+Shift+↓ adds a chord diagram (guitar: 320003)`; in an `all` score,
@@ -4064,8 +4062,8 @@ the usual shape it draws instead — `guitar: 320003 (default) — shape 1 of N`
 layout table lists, the table's shape — `guitar: xx3211 (layout)`. With a shape
 written: the shape each tuning its scores draw on shows — `guitar: x3x546 (written)`,
 `ukulele: no diagram` — and the stepping tuning's line also says where the shape stands in the
-editor's order — `shape n of N (M with stretch)` (the hover carries no setting, so it gives
-both counts), or `stretch shape n of M` for a stretch shape.
+editor's order — `shape n of N (M with stretch)` (`Ctrl+Shift+Up`/`Down` walk the first order,
+`Ctrl+Shift+PageUp`/`PageDown` on the shape the second), or `stretch shape n of M` for a stretch shape.
 
 **Exports.** Under a `chords` row some entry of which draws a diagram the `.ly` twin writes a
 `FretBoards` context over the same chord music — each drawn shape (written, or the layout
@@ -4353,7 +4351,7 @@ phrase). Any other keyword — and `f`, which is the note F — is refused at th
 
 | Group | Words |
 |-------|-------|
-| Structure | `section` `form` `using` `tab` `ossia` `transpose` `shift` `octave` `pitch` `instrument` `percussion` `drummap` |
+| Structure | `section` `form` `using` `tab` `ossia` `transpose` `octave` `pitch` `instrument` `percussion` `drummap` |
 | Score / layout | `score` `part` `strokes` `staff` `grandStaff` `staffGroup` `choirStaff` `condensedStaff` `combinedStaff` `voice` `phrase` `repeat` `break` `noBreak` `pageBreak` `noPageBreak` `partial` `embedded` `fonts` `paper` `layout` |
 | Metadata | `title` `subtitle` `composer` `poet` `arranger` `copyright` `tempo` `time` `key` `clef` |
 | Modes | `major` `minor` `ionian` `dorian` `phrygian` `lydian` `mixolydian` `aeolian` `locrian` |
@@ -4386,7 +4384,7 @@ Notes:
   file, `tab bass click` is part `bass`'s tab plus `click` played to MIDI only — the same
   bare-part-name item that follows a staff — and LYS1044 says so when `bass` is a tuning
   word too. With no such part — or with the same word twice, `tab bass bass` — it is the
-  `bass` tuning over the part, as before. For the tuning over a part that shares a tuning
+  `bass` tuning over the part. For the tuning over a part that shares a tuning
   word's name, write the synonym: `tab bass4 click`.
 - Articulation, ornament, dynamic-text and mark **names** (`staccato`, `tr`, `mordent`,
   `cresc`, `dim`, `segno`, …) are resolved from the `@name` text and are **not** reserved
@@ -4395,6 +4393,3 @@ Notes:
   strings and the lexer has no case-folding path at all, so `grandstaff` is not a spelling
   of `grandStaff` — it is an ordinary identifier, and names a part fine (measured). Written
   where a keyword belongs it is refused exactly like any other unknown word.
-  ⚠️ This line used to claim the opposite for `grandstaff` and `tabstaff`. It also outlived
-  the measurement nine lines above, which had already found that `tabStaff` is not a keyword
-  in the first place.

@@ -17,7 +17,7 @@
 namespace LilySharp.Core.Semantics;
 
 /// <summary>
-/// Which repeat sign a <c>repeat percent</c> body earns, chosen — as LilyPond chooses it —
+/// Which repeat sign a percent repeat body earns, chosen — as LilyPond chooses it —
 /// from the body's LENGTH against the measure length, once, for the whole repeat.
 /// </summary>
 /// <remarks>

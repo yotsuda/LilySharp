@@ -974,8 +974,7 @@ public class EditorColouringTests
     }
 
     /// <summary>The file's shape table (<c>chordShapes { Cm7 x35343  section A { … } }</c>, a
-    /// top-level block since 2026-10-31; until then a layout's <c>chordDiagrams … { }</c>, whose
-    /// brace nothing claimed until 2026-09-30) is its own begin/end region among the top-level
+    /// top-level block) is its own begin/end region among the top-level
     /// patterns, and <c>capo N</c> a top-level rule of its own. Inside the table, the tuning
     /// words are exactly the compiler's and a shape is coloured only as a whole word.</summary>
     [Fact]

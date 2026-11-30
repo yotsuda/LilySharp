@@ -402,7 +402,8 @@ internal sealed class MusicXmlMeasure
             measure.Add(left);
         }
 
-        // Legacy single direction (tempo)
+        // The part's opening tempo (MusicXmlExporter.SetOpeningTempo): its direction, or the
+        // bare <sound tempo> when none is stated
         if (Direction != null)
             measure.Add(Direction.ToXml());
         if (SoundTempo is { } soundTempo)
@@ -622,7 +623,7 @@ internal sealed class MusicXmlAttributes
     public int? TransposeSemitones { get; set; }
 
     /// <summary>The capo's fret (<c>&lt;staff-details&gt;&lt;capo&gt;</c>, 2026-09-29): the
-    /// score's <c>chordDiagrams … capo N</c>, written on a part whose harmonies carry a
+    /// file's <c>capo N</c>, written on a part whose harmonies carry a
     /// <c>&lt;frame&gt;</c> — the frames are the shapes PRESSED above the capo, and this is
     /// what tells a reader so. Null when there is none.</summary>
     public int? Capo { get; set; }
@@ -1149,9 +1150,6 @@ internal sealed class MusicXmlNote
     /// run beside the upper staff's in the one part.</summary>
     public int SlurNumber { get; set; } = 1;
 
-    // Legacy property for backward compatibility
-    public string? Dynamic { get; set; }
-
     /// <summary>Sung syllables (verse, text, syllabic form, extender) — one per
     /// verse. Vocal editors (VOCALOID, Synthesizer V, CeVIO, NEUTRINO …)
     /// read these on import.</summary>
@@ -1376,8 +1374,7 @@ internal sealed class MusicXmlNote
                 notations.Add(new XElement("slur", new XAttribute("type", "stop"), new XAttribute("number", SlurNumber)));
 
             // Articulations — and the fermata, which MusicXML has as a <notations> child of its
-            // own, not one of <articulations> (until session 1328 it was written in there, where
-            // a reader keeping to the schema finds none; MusicXmlReader reads both).
+            // own, not one of <articulations>.
             if (articulations.Contains("fermata"))
                 notations.Add(new XElement("fermata", new XAttribute("type", "upright")));
             if (articulations.Any(a => a != "fermata"))

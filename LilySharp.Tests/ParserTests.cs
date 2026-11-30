@@ -428,7 +428,7 @@ key g major
         // error is neutral — it does not presume which keyword was meant.
         var tree = SyntaxTree.Parse("theme = { c d e f }");
         Assert.True(tree.HasErrors);
-        Assert.Contains(tree.Diagnostics, d => d.Code == DiagnosticCodes.LegacyDeclarationForm);
+        Assert.Contains(tree.Diagnostics, d => d.Code == DiagnosticCodes.AssignmentDeclaration);
     }
 
     [Fact]
@@ -865,6 +865,24 @@ theme");
         var repeat = tree.Root.GetSlot(0) as RepeatExpressionGreen;
         Assert.NotNull(repeat);
         Assert.Equal(4, repeat.SlotCount);
+    }
+
+    [Theory]
+    [InlineData("twice")]
+    [InlineData("percent")]
+    [InlineData("unfold")]
+    public void AnUnknownRepeatType_IsRefusedAtTheWord_AndTheRepeatStillParses(string word)
+    {
+        // A word that is not a repeat kind gets one error at the word, naming the kinds; the
+        // count and the body are still parsed, so nothing cascades and the text round-trips.
+        var source = MusicSource.Wrap($"repeat {word} 2 {{ c4 d e f }}");
+        var tree = SyntaxTree.Parse(source);
+        var refused = Assert.Single(tree.Diagnostics);
+        Assert.Equal(DiagnosticCodes.ExpectedToken, refused.Code);
+        Assert.Equal(word, source.Substring(refused.Span.Start, refused.Span.Length));
+        Assert.Contains($"Unknown repeat type '{word}'", refused.Message);
+        Assert.Contains("tremolo", refused.Message);
+        Assert.Equal(source, tree.ToFullString());
     }
 
     [Fact]

@@ -269,15 +269,13 @@ public class AtCompletionParsesTests
 
     /// <summary>
     /// A word that is not in the name at all still finds the item, via the
-    /// search-terms table — "pedal" for LilyPond's event names, "lv" for
-    /// laissez vibrer.
+    /// search-terms table — "pedal" for LilyPond's event names.
     /// </summary>
     [Theory]
     [InlineData("pedal", "sustain")]
     [InlineData("pedal", "sostenuto")]
     [InlineData("pedal", "unaCorda")]
     [InlineData("ped", "sustain")]               // '@ped' is not a spelling; it is a search term
-    [InlineData("lv", "laissezVibrer")]
     [InlineData("bartok", "snapPizz")]
     [InlineData("figured", "figuredBass")]
     [InlineData("rehearsal", "mark")]

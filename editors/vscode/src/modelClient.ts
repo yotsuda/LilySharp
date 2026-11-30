@@ -131,8 +131,8 @@ export async function resolveChatClient(quiet: boolean, use: ModelUse = 'edit'):
  * strong model is worth a few seconds; Ghost Completion answers as you type, and VS Code cancels
  * an inline suggestion the moment the caret moves — the automatic pick of the strongest model
  * (claude-fable-5.1) took 1.9–3.2 s a bar and every one was cancelled before it could show
- * (owner's log, 2026-09-26). So each has its own setting and its own automatic choice. Fix OMR
- * Marks had a third of its own until 2026-10-25 (owner's decision: two are enough).
+ * (owner's log, 2026-09-26). So each has its own setting and its own automatic choice, and
+ * two are enough (owner's decision 2026-10-25).
  */
 export type ModelUse = 'edit' | 'ghost';
 

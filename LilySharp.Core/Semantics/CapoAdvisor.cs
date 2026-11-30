@@ -27,7 +27,7 @@ namespace LilySharp.Core.Semantics;
 /// capo fret 0 to <see cref="MaxSuggested"/>, how many of the chords a file names would be
 /// played with a BARRE on the usual shape of their pressed chord — ranked, fewest barres
 /// first. The editor lists the ranking after the top-level <c>capo</c> word (the file's line,
-/// <see cref="CapoDirective"/>; until 2026-10-31 the layout's <c>chordDiagrams … capo</c>) and
+/// <see cref="CapoDirective"/>) and
 /// on hovering it; the writer picks a fret and writes it (<c>capo auto</c> is not a spelling:
 /// the choice is the writer's).
 /// </summary>

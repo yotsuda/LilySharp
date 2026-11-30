@@ -33,7 +33,7 @@ namespace LilySharp.Core.Music;
 public readonly record struct WrittenShape(string? TuningName, string Shape);
 
 /// <summary>Where a shape came from: written at the chord (the only one a diagram draws since
-/// 2026-09-28, save in a <c>chordDiagrams … all</c> score), or the default the editor's step
+/// 2026-09-28, save in a <c>chordDiagrams all</c> score), or the default the editor's step
 /// writes first and an <c>all</c> score draws for a name alone (predefined, else the first of
 /// the order).</summary>
 public enum ShapeSource
@@ -46,8 +46,8 @@ public enum ShapeSource
     /// normal rule's, else — no shape without a stretch — the stretch-inclusive rule's
     /// (<see cref="ChordVoicings.Fallback(IReadOnlyList{int}, ChordStructure)"/>).</summary>
     FirstOfOrder,
-    /// <summary>Written in the layout's shape table for the chord
-    /// (<c>chordDiagrams guitar { Cm7 x35343 }</c>, <see cref="ChordShapeTable"/>; 2026-09-29).</summary>
+    /// <summary>Written in the file's shape table for the chord
+    /// (<c>chordShapes { Cm7 x35343 }</c>, <see cref="ChordShapeTable"/>).</summary>
     Layout,
 }
 
@@ -102,7 +102,7 @@ public sealed record ChosenShape(ImmutableArray<int> Frets, ShapeSource Source,
 /// <para>
 /// The DEFAULT (<see cref="Default"/>: LilyPond's predefined shape, else the first of Lily#'s
 /// order) is not drawn by itself (the first cut of 2026-09-28 drew it for every name; the owner
-/// reversed that the same day) — save in a score that asks for it, <c>chordDiagrams … all</c> (owner's
+/// reversed that the same day) — save in a score that asks for it, <c>chordDiagrams all</c> (owner's
 /// decision 2026-09-28, the scope word); it is what
 /// the editor's step writes when it adds a shape, and what its hover offers.
 /// The enumeration answers on EVERY tuning since 2026-09-29 (HANDOFF §2 K5 ⑥): on a
@@ -130,7 +130,7 @@ public static class ChordShapes
     /// TABLE lists for the chord (<paramref name="table"/>, <see cref="ChordShapeTable.Find"/>:
     /// the entry of the <paramref name="section"/> the chord is written in, else the song's — its
     /// shape for the tuning, or the <see cref="Default"/> for a name listed alone); else, in a
-    /// score whose layout writes <c>chordDiagrams … all</c> (<paramref name="all"/>), the
+    /// score whose layout writes <c>chordDiagrams all</c> (<paramref name="all"/>), the
     /// <see cref="Default"/> of <paramref name="chord"/>; else null — no diagram.
     /// </summary>
     /// <param name="diagramTuning">The resolved tuning (<see cref="Semantics.ChordDiagramsKey.Resolve"/>).</param>
@@ -172,7 +172,7 @@ public static class ChordShapes
     /// predefined one, else the first of Lily#'s NORMAL order, else of the stretch-inclusive one
     /// (owner's decision 2026-09-28: a stretch shape only when nothing else plays the chord) —
     /// or null (a chord the ukulele's table lacks, an eleventh on no shape). Drawn by itself only
-    /// in a <c>chordDiagrams … all</c> score (<see cref="Drawn"/>); elsewhere the editor's step
+    /// in a <c>chordDiagrams all</c> score (<see cref="Drawn"/>); elsewhere the editor's step
     /// writes it, and its hover offers it.
     /// </summary>
     public static ChosenShape? Default(TuningType tuning, ChordStructure chord)
@@ -651,7 +651,7 @@ public static class ChordShapes
     /// </summary>
     /// <param name="item">A <c>diagram(…)</c> item's shape (<see cref="ShapeChords"/>): the fix is
     /// spelled <c>diagram(X shape)</c>.</param>
-    /// <param name="inTable">A layout table entry's shape (<see cref="ChordShapeTable"/>): the fix
+    /// <param name="inTable">A chordShapes table entry's shape (<see cref="ChordShapeTable"/>): the fix
     /// is spelled as the table writes it, <c>X shape</c>.</param>
     /// <param name="capo">The fret the score's capo is on, 0 for none. Under a capo
     /// <paramref name="m"/> is the mismatch of the shape RAISED by the capo (<see cref="AtCapo"/>)
@@ -829,7 +829,7 @@ public static class ChordShapes
     internal static string TuningTwice(string tuning)
         => $"'{tuning}' is given two shapes - write one per tuning. The second is not used.";
 
-    /// <summary>A chord of a <c>chordDiagrams … all</c> score with no shape on its tuning
+    /// <summary>A chord of a <c>chordDiagrams all</c> score with no shape on its tuning
     /// (<see cref="Default"/> is null and none is written).</summary>
     internal static string NoShape(string symbol, string tuningWord, int strings)
         => $"{symbol} has no chord diagram on '{tuningWord}': LilyPond's predefined table has no "

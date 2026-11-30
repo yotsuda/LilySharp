@@ -21,15 +21,14 @@ namespace LilySharp.Core.Syntax;
 
 /// <summary>
 /// Resolves articulation / ornament names written as <c>@name</c> to an
-/// <see cref="ArticulationType"/>. This is the single source of truth that
-/// replaces the former reserved lexer keywords, so ordinary words like
-/// <c>turn</c> stay free as identifiers and only carry articulation meaning
-/// behind the <c>@</c> sigil.
+/// <see cref="ArticulationType"/>. This is the single source of truth; no articulation
+/// is a lexer keyword, so ordinary words like <c>turn</c> stay free as identifiers and
+/// only carry articulation meaning behind the <c>@</c> sigil.
 /// </summary>
 public static class ArticulationRegistry
 {
     // Recognized articulation / ornament names, each in its one canonical spelling.
-    // Case-sensitive since 2026-09-27 (owner's decision): '@hammeron' is unknown, and
+    // Case-sensitive (owner's decision 2026-09-27): '@hammeron' is unknown, and
     // AnnotationNameValidator names '@hammerOn' in its diagnostic.
     private static readonly Dictionary<string, ArticulationType> ByName =
         new(StringComparer.Ordinal)
@@ -47,7 +46,7 @@ public static class ArticulationRegistry
             // String bowing marks and the harmonic circle (○). '@harmonic' is the
             // familiar name for guitar / lead-sheet users; '@flageolet' is the
             // classical term — both render the circle. (The diamond harmonic
-            // NOTEHEAD ◇ is '@notehead.diamond'.)
+            // NOTEHEAD ◇ is '@notehead(diamond)'.)
             ["upBow"] = ArticulationType.UpBow,
             ["downBow"] = ArticulationType.DownBow,
             ["flageolet"] = ArticulationType.Flageolet,

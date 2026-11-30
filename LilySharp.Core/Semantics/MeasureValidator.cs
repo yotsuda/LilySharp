@@ -335,12 +335,11 @@ internal sealed class MeasureValidator : ISemanticValidator
             // A tremolo repeat's body ("{ c32 }") is metric material of the
             // ENCLOSING measure (counted above via ItemDuration), never a
             // standalone bar — entering it flagged it as a 1/32 "first measure".
-            // The old `repeat percent` / `repeat unfold` body (LYS1047) is read in place by
-            // the enclosing stream's pass (SplitIntoMeasures), with the running default note
-            // value — entering it here validated it in a fresh quarter-note frame:
-            // `c8 c c c c c c c | repeat percent 4 { a a … }` flagged duration-2 bars (the
-            // bare a's inherit the eighth, as the collector walks them — reported
-            // 2026-08-13, scratch/ベースタブLy/1stbarline.lys).
+            // The body of a repeat of any other word (refused by the parser: an unknown repeat
+            // type) is read in place by the enclosing stream's pass (SplitIntoMeasures), with
+            // the running default note value — entering it here would validate it in a fresh
+            // quarter-note frame, and bare notes inherit the value before it, as the collector
+            // walks them (reported 2026-08-13, scratch/ベースタブLy/1stbarline.lys).
             RepeatExpressionSyntax => true,
 
             // A beat repeat's figure is part of its bar, counted there with its marks
@@ -656,8 +655,8 @@ internal sealed class MeasureValidator : ISemanticValidator
             // ⚠️ The meter is adopted IN ITEM ORDER, segment by segment around the phrase
             // cuts below — not for the whole written bar up front. A phrase body closes its
             // own bars at its bar lines, so the enclosing written bar can hold one and then a
-            // `time`, which governs only what follows it. (Found 2026-09-04 with the old
-            // `repeat percent 9 { r1 } time 1/4 r4 |`: adopting it before the cuts validated the `r1`
+            // `time`, which governs only what follows it. (Found 2026-09-04 with
+            // nine repeated `r1` bars, then `time 1/4 r4 |`: adopting it before the cuts validated the `r1`
             // against 1/4 ("Measure duration 1 exceeds time signature 1/4") while the
             // collector, which walks the stream in order, drew the book right — the
             // validator and the page disagreed on the same source (I Love You, the tab
@@ -1661,11 +1660,11 @@ internal sealed class MeasureValidator : ISemanticValidator
                     // (ValidateMeasures leaves it unchecked: it is whole by construction).
                     AddItems(percent.ChildNodes());
                 }
-                else if (item is RepeatExpressionSyntax { RepeatType.Text: not "tremolo" } old)
+                else if (item is RepeatExpressionSyntax { RepeatType.Text: not "tremolo" } unknown)
                 {
-                    // The old `repeat percent` / `repeat unfold` (LYS1047): its body once, in
-                    // place, as the page and the playback read it.
-                    AddItems(old.Body.Items);
+                    // A repeat word the parser refused (an unknown repeat type): its body once,
+                    // in place, as the page and the playback read it.
+                    AddItems(unknown.Body.Items);
                 }
                 else
                 {

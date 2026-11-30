@@ -91,11 +91,10 @@ internal static class OmrSideFile
     private static readonly IReadOnlyDictionary<string, double?> EmptyConfidences = new Dictionary<string, double?>();
 
     /// <summary>Whether the reader's mark <paramref name="key"/> is one to report as a warning:
-    /// the side file lists it below <see cref="WarnBelow"/>, or with no confidence at all (an
-    /// older reader — not to be overlooked). A key it does not list (a mark written by hand)
-    /// stays information.</summary>
+    /// the side file lists it below <see cref="WarnBelow"/>. A key it lists with no confidence,
+    /// or does not list (a mark written by hand), stays information.</summary>
     internal static bool Raises(IReadOnlyDictionary<string, double?> confidences, string? key)
-        => key != null && confidences.TryGetValue(key, out var c) && (c is not { } value || value < WarnBelow);
+        => key != null && confidences.TryGetValue(key, out var c) && c is { } value && value < WarnBelow;
 
     /// <summary>One candidate for a marked item.</summary>
     internal readonly record struct Candidate(string? Label, string Text);

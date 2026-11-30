@@ -303,14 +303,6 @@ internal sealed class FormDeclarationValidator : ISemanticValidator
                         : $"Unknown form '{reference.Text}'. Declare it with "
                           + $"'form {reference.Text} {{ … }}' at the top level.");
             }
-
-            // The old spelling: `score practice { … }` beside `form practice { … }` picked that
-            // form until 2026-10-09. The name is the score's own now, so say so rather than
-            // play the default form in silence.
-            if (items.Count == 0 && score.ScoreName is { } scoreName && declared.Contains(scoreName.Text))
-                _diagnostics.Warning(scoreName.Span, DiagnosticCodes.UnknownFormReference,
-                    $"A score's name does not pick its form: this score plays the file's default "
-                    + $"form. To play form '{scoreName.Text}', write 'form {scoreName.Text}' in its body.");
         }
     }
 }

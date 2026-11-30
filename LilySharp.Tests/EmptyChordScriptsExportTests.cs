@@ -196,7 +196,7 @@ public class EmptyChordScriptsExportTests
     [InlineData("c''2 <>@accent@staccato s4 d''4 | c''1 |", 2)]
     [InlineData("c''2. <>@accent | s4 d''2. |", 1)]
     [InlineData("c''2 <>@p s4 d''4 | c''1 |", 0)]
-    [InlineData("c''2 <>@segno s4 d''4 | c''1 |", 0)]
+    [InlineData("c''2 <>@text(\"dolce\") s4 d''4 | c''1 |", 0)]
     [InlineData("c''2 <>@sustain s4 d''4@!sustain | c''1 |", 0)]
     [InlineData("c''2 <>@accent r4 d''4 | c''1 |", 0)]
     [InlineData("c''2 <>@accent d''2 | c''1 |", 0)]

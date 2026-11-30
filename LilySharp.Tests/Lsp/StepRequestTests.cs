@@ -88,7 +88,7 @@ public class StepRequestTests
 
     /// <summary>Steps the marked source; the response and the text with its edits applied.</summary>
     private static (StepResponse Response, string After) Step(string marked, int direction,
-        bool includeStretch = false, bool semitone = false)
+        bool semitone = false)
     {
         var (text, selections) = Marked(marked);
         var response = Open(text).Step(new StepParams
@@ -96,7 +96,6 @@ public class StepRequestTests
             TextDocument = new TextDocumentIdentifier { Uri = DocUri },
             Selections = selections.Select(s => new StepSelection { Start = s.Start, End = s.End }).ToArray(),
             Direction = direction,
-            IncludeStretch = includeStretch,
             Semitone = semitone,
         });
         string after = text;
@@ -345,16 +344,16 @@ public class StepRequestTests
         var (down, same) = Step(TableGuitar("c'1@chord(Cm7‸)"), +1, semitone: true);
         Assert.Empty(down.Edits);
         Assert.Equal(TableGuitar("c'1@chord(Cm7)"), same);
-        Assert.Contains("this score's layout table lists it, so it shows (guitar: x35343)", down.Message);
+        Assert.Contains("the file's chordShapes table lists it, so it shows (guitar: x35343)", down.Message);
 
         var (atTable, removed) = Step(TableGuitar("c'1@chord(Cm7 x35343‸)"), +1, semitone: true);
         Assert.Equal(TableGuitar("c'1@chord(Cm7)"), removed);
-        Assert.Contains("layout table lists it, so the name alone still shows it", atTable.Message);
+        Assert.Contains("chordShapes table lists it, so the name alone still shows it", atTable.Message);
 
         Assert.Equal(TableGuitar("c'1@chord(G 320003)"), Down("c'1@chord(G‸)", TableGuitar, semitone: true));
     }
 
-    // ---- chordDiagrams … all (owner's decision 2026-09-28): a name alone already draws the default
+    // ---- chordDiagrams all (owner's decision 2026-09-28): a name alone already draws the default
 
     private static string AllGuitar(string music) => "layout { chordDiagrams all }\n" + Guitar(music);
 
@@ -429,7 +428,8 @@ public class StepRequestTests
 
     /// <summary>The same walk on a named @chord in a part (owner's request 2026-11-03): the note is
     /// left alone, and a shape goes with the old chord. An @chord with no name has nothing to walk
-    /// from and keeps its own steps.</summary>
+    /// from and keeps its own steps. With the caret ON a shape word the octave pair steps that shape
+    /// instead (owner's decision 2026-11-30; <see cref="TheOctavePair_OnAShape_StepsIt_OnTheName_WalksTheSevenths"/>).</summary>
     [Theory]
     [InlineData("key c major\n", "c'4@chord(Cmaj7‸) d", +1, "c'4@chord(Dm7) d")]
     [InlineData("key c major\n", "c'4@chord(‸Cmaj7) d", +1, "c'4@chord(Dm7) d")]
@@ -437,8 +437,8 @@ public class StepRequestTests
     [InlineData("key c major\n", "c'4@chord(C‸) d", +1, "c'4@chord(Dm7) d")]             // C, C7, Cmaj7: all on I
     [InlineData("key c major\n", "c'4@chord(G‸7) d", +1, "c'4@chord(Am7) d")]
     [InlineData("key c major\n", "c'4@chord(C‸ x32010) d", +1, "c'4@chord(Dm7) d")]      // the shape was C's
-    [InlineData("key c major\n", "c'4@chord(C x32‸010) d", +1, "c'4@chord(Dm7) d")]      // the caret on the shape
-    [InlineData("key c major\n", "c'4@chord(C x32010 ukulele 0003‸) d", +1, "c'4@chord(Dm7) d")]
+    [InlineData("key c major\n", "c'4@ch‸ord(C x32010) d", +1, "c'4@chord(Dm7) d")]      // the caret on the mark's word
+    [InlineData("key c major\n", "c'4@chord(C‸ x32010 ukulele 0003) d", +1, "c'4@chord(Dm7) d")]
     [InlineData("", "c'4@chord(Cmaj7‸) d", +1, "c'4@chord(Dm7) d")]                      // no key: C major
     [InlineData("key a minor\n", "c'4@chord(Am7‸) d", +1, "c'4@chord(Bm7-5) d")]
     [InlineData("key g major\n", "c'4@chord(Gmaj7‸) d", +1, "c'4@chord(Am7) d")]
@@ -452,6 +452,35 @@ public class StepRequestTests
         Assert.False(response.Fallback, response.Error);
         Assert.Equal(Book(expected), after);
         Assert.False(LilySharp.Core.Syntax.SyntaxTree.Parse(after).HasErrors, after);
+    }
+
+    /// <summary>The octave pair on a named chord (owner's decision 2026-11-30): with the caret ON a
+    /// shape word it steps that shape — Up at the default takes it away, as the semitone pair does —
+    /// and anywhere else on the chord it walks the key's sevenths.</summary>
+    [Theory]
+    [InlineData("c'4@chord(C x32‸010) d", +1, "c'4@chord(C) d")]
+    [InlineData("c'4@chord(C x32010‸) d", +1, "c'4@chord(C) d")]
+    [InlineData("c'4@chord(C‸ x32010) d", +1, "c'4@chord(Dm7) d")]
+    [InlineData("c'4@chord(C x32010 ukulele 0003‸) d", +1, "c'4@chord(C x32010) d")]
+    [InlineData("c'4@chord(C x32010 ukulele‸ 0003) d", +1, "c'4@chord(Dm7) d")]
+    [InlineData("diagram(Cmaj7 x32‸000)1 |", +1, "diagram(Cmaj7)1 |")]
+    [InlineData("diagram(Cmaj7 x32000 ukulele 0002‸)1 |", +1, "diagram(Cmaj7 x32000)1 |")]
+    [InlineData("chord(Cmaj7 x32‸000)1 |", +1, "chord(Cmaj7)1 |")]
+    [InlineData("chord(Cmaj7‸ x32000)1 |", +1, "chord(Dm7)1 |")]
+    public void TheOctavePair_OnAShape_StepsIt_OnTheName_WalksTheSevenths(string music, int direction, string expected)
+    {
+        string Book(string m) => "key c major\npart gt { tuning guitar }\nsection A { gt { " + m + " e f | } }\nform { A }\nscore { staff gt }\n";
+        var (response, after) = Step(Book(music), direction);
+        Assert.False(response.Fallback, response.Error);
+        Assert.Equal(Book(expected), after);
+    }
+
+    /// <summary>Down on the shape, on the octave pair, writes the stretch-inclusive order's next.</summary>
+    [Fact]
+    public void TheOctavePair_DownOnAShape_WritesTheStretchInclusiveNext()
+    {
+        var c = Order("C", includeStretch: true);
+        Assert.Equal(Guitar($"c'1@chord(C {c[1]})"), Step(Guitar("c'1@chord(C x32‸010)"), -1).After);
     }
 
     [Fact]
@@ -483,20 +512,28 @@ public class StepRequestTests
         Assert.Equal(Changed("c'4@chord(F#m7-5) d"), Step(Changed("c'4@chord(‸Em7) d"), +1).After);
     }
 
-    /// <summary>What has no name to walk from keeps its steps, and the semitone pair its shape.</summary>
+    /// <summary>What has no name to walk from keeps its steps, and the semitone pair its shape; the
+    /// octave pair steps the shape too with the caret on it (owner's decision 2026-11-30).</summary>
     [Fact]
     public void AChordMarkWithNoName_KeepsItsSteps_AndTheSemitonePairTheShape()
     {
         string Book(string m) => "key c major\npart gt { clef treble }\nsection A { gt { " + m + " e f | } }\nform { A }\nscore { staff gt }\n";
-        // A shape alone: nothing moves on this pair, and it says why; Down and Up step its shape.
-        foreach (string at in new[] { "c'4@chord(x32010‸) d", "c'4@chord(x32‸010) d", "c'4@cho‸rd(x32010) d", "r4@chord(x32010‸) d" })
-            foreach (int direction in new[] { +1, -1 })
-            {
-                var (said, same) = Step(Book(at), direction);
-                Assert.False(said.Fallback);
-                Assert.Equal(Book(at.Replace("‸", "")), same);
-                Assert.Contains("no chord name", said.Message);
-            }
+        // A shape alone, the caret off the shape: nothing moves on this pair, and it says why.
+        foreach (int direction in new[] { +1, -1 })
+        {
+            var (said, same) = Step(Book("c'4@cho‸rd(x32010) d"), direction);
+            Assert.False(said.Fallback);
+            Assert.Equal(Book("c'4@chord(x32010) d"), same);
+            Assert.Contains("no chord name", said.Message);
+        }
+        // On the shape, Down steps it on either pair.
+        foreach (string at in new[] { "c'4@chord(x32010‸) d", "c'4@chord(x32‸010) d", "r4@chord(x32010‸) d" })
+        {
+            var (said, moved) = Step(Book(at), -1);
+            Assert.False(said.Fallback);
+            Assert.NotEqual(Book(at.Replace("‸", "")), moved);
+            Assert.DoesNotContain("no chord name", said.Message);
+        }
         Assert.NotEqual(Book("c'4@chord(x32010) d"), Step(Book("c'4@chord(x32010‸) d"), -1, semitone: true).After);
         // A bare @chord on <…> is its chord's: the octave pair moves the chord, as it did.
         var (_, bare) = Step(Book("<c' e g>4@chord‸ d"), -1);
@@ -511,17 +548,18 @@ public class StepRequestTests
     /// <summary>The same walk on a named diagram(…) or chord(…) item (owner's request 2026-11-03):
     /// its shape goes with the old chord, its length and marks stay. A shape alone has no name to
     /// walk from: nothing moves (owner's decision the same day). An @diagram takes a shape alone, and
-    /// its octave pair is its placement.</summary>
+    /// its octave pair is its placement. The caret on a shape word steps the shape instead (owner's
+    /// decision 2026-11-30).</summary>
     [Theory]
     [InlineData("diagram(Cmaj7‸)1 |", +1, "diagram(Dm7)1 |")]
     [InlineData("diagram(‸Cmaj7 x32000)1 |", +1, "diagram(Dm7)1 |")]
-    [InlineData("diagram(Cmaj7 x32‸000)1 |", +1, "diagram(Dm7)1 |")]
+    [InlineData("diagram(Cmaj7‸ x32000)1 |", +1, "diagram(Dm7)1 |")]
     [InlineData("diag‸ram(Cmaj7 x32000)1 |", +1, "diagram(Dm7)1 |")]              // from its word
     [InlineData("diagram(Dm7‸)1 |", -1, "diagram(Cmaj7)1 |")]
     [InlineData("diagram(C‸)2. r4 |", +1, "diagram(Dm7)2. r4 |")]                 // its length stays
-    [InlineData("diagram(Cmaj7 x32000 ukulele 0002‸)1 |", +1, "diagram(Dm7)1 |")]
+    [InlineData("diagram(Cmaj7‸ x32000 ukulele 0002)1 |", +1, "diagram(Dm7)1 |")]
     [InlineData("chord(Cmaj7‸)1 |", +1, "chord(Dm7)1 |")]
-    [InlineData("chord(Cmaj7 x32‸000)1 |", +1, "chord(Dm7)1 |")]
+    [InlineData("chord(‸Cmaj7 x32000)1 |", +1, "chord(Dm7)1 |")]
     [InlineData("diagram(Cmaj7 x32000)1@chord‸ |", +1, "diagram(Dm7)1@chord |")]  // a bare @chord on it is its name
     public void ANamedShapeItem_OnTheOctavePair_WalksTheKeysSeventhChords(string music, int direction, string expected)
     {
@@ -549,8 +587,8 @@ public class StepRequestTests
     public void WhatHasNoName_MovesNothingOnTheOctavePair_AndTheSemitonePairTheShape()
     {
         string Book(string m) => "key c major\npart gt { tuning guitar }\nsection A { gt { " + m + " } }\nform { A }\nscore { staff gt }\n";
-        // A shape alone: nothing moves, and it says why.
-        foreach (string item in new[] { "diagram(x32‸010)1 |", "diag‸ram(x32010)1 |", "chord(x32‸010)1 |", "diagram(x32010)1@chord‸ |" })
+        // A shape alone, the caret off the shape: nothing moves, and it says why.
+        foreach (string item in new[] { "diag‸ram(x32010)1 |", "diagram(x32010)1@chord‸ |" })
             foreach (int direction in new[] { +1, -1 })
             {
                 var (said, same) = Step(Book(item), direction);
@@ -558,6 +596,13 @@ public class StepRequestTests
                 Assert.Equal(Book(item.Replace("‸", "")), same);
                 Assert.Contains("no chord name", said.Message);
             }
+        // On the shape, Down steps it (owner's decision 2026-11-30).
+        foreach (string item in new[] { "diagram(x32‸010)1 |", "chord(x32‸010)1 |" })
+        {
+            var (said, moved) = Step(Book(item), -1);
+            Assert.False(said.Fallback);
+            Assert.NotEqual(Book(item.Replace("‸", "")), moved);
+        }
         // Its shape is the semitone pair's.
         Assert.NotEqual(Book("diagram(x32010)1 |"), Step(Book("diagram(x32‸010)1 |"), -1, semitone: true).After);
         // An @diagram: its placement.
@@ -670,9 +715,10 @@ public class StepRequestTests
         Assert.Equal(Guitar($"c'1@chord(Cm7 {order[1]})"), Down("c'1@chord(Cm7 x3534x‸)", Guitar, semitone: true));
     }
 
-    // ---- stretch shapes (owner's decision 2026-09-28: off by default, a setting turns them on)
+    // ---- stretch shapes (owner's decisions 2026-09-28 and 2026-11-30: the semitone pair walks the
+    //      normal order, the octave pair with the caret on the shape the stretch-inclusive one)
 
-    /// <summary>With the setting off the order holds no stretch shape; on, it holds the
+    /// <summary>The normal order holds no stretch shape; the stretch-inclusive one holds the
     /// stretch-inclusive rule's — the same drawn default first either way.</summary>
     [Fact]
     public void TheOrder_LeavesStretchShapesOut_UnlessAskedFor()
@@ -692,19 +738,60 @@ public class StepRequestTests
         Assert.True(on.Count > off.Count);
     }
 
-    /// <summary>The cycle differs: from x35346 Up is the normal order's next, xx5546 (on the upper
-    /// strings, since 2026-11-11), with the setting off, and the stretch shape 8xx546 with it on.</summary>
+    /// <summary>The cycle differs: from x35346 Down is the normal order's next, xx5546 (on the upper
+    /// strings, since 2026-11-11), on Ctrl+Shift+Down, and the stretch shape 8xx546 on
+    /// Ctrl+Shift+PageDown with the caret on the shape, the status bar marking it a stretch.</summary>
     [Fact]
-    public void TheStep_WalksTheOrderTheSettingChooses()
+    public void TheStep_WalksTheOrderItsPairChooses()
     {
         var off = Cm7Order(includeStretch: false);
         var on = Cm7Order(includeStretch: true);
         Assert.Equal("xx5546", off[off.IndexOf("x35346") + 1]);
         Assert.Equal("8xx546", on[on.IndexOf("x35346") + 1]);
-        Assert.Equal(Guitar("c'1@chord(Cm7 xx5546)"), Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, semitone: true).After);
-        var (response, after) = Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, includeStretch: true, semitone: true);
+        var (normal, normalAfter) = Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, semitone: true);
+        Assert.Equal(Guitar("c'1@chord(Cm7 xx5546)"), normalAfter);
+        Assert.Equal($"Cm7: shape {off.IndexOf("xx5546") + 1} of {off.Count} (xx5546)", normal.Message);
+        var (response, after) = Step(Guitar("c'1@chord(Cm7 x35346‸)"), -1, semitone: false);
         Assert.Equal(Guitar("c'1@chord(Cm7 8xx546)"), after);
-        Assert.Equal($"Cm7: shape {on.IndexOf("8xx546") + 1} of {on.Count} (8xx546)", response.Message);
+        Assert.Equal($"Cm7: shape {on.IndexOf("8xx546") + 1} of {on.Count} (8xx546, stretch)", response.Message);
+        // Back up on the octave pair: a shape of both orders, counted in the stretch-inclusive one.
+        var (back, backAfter) = Step(Guitar("c'1@chord(Cm7 8xx546‸)"), +1, semitone: false);
+        Assert.Equal(Guitar("c'1@chord(Cm7 x35346)"), backAfter);
+        Assert.Equal($"Cm7: shape {on.IndexOf("x35346") + 1} of {on.Count} (x35346)", back.Message);
+        // The caret on the name: the octave pair walks the key's sevenths, as before.
+        Assert.Equal(Guitar("c'1@chord(Dm7)"), Step(Guitar("c'1@chord(Cm7‸ x35346)"), +1, semitone: false).After);
+    }
+
+    /// <summary>Walked from the default to the end of the list, Ctrl+Shift+Down never lands on a
+    /// stretch shape; Ctrl+Shift+PageDown with the caret on the shape does (owner's decision
+    /// 2026-11-30), and says so.</summary>
+    [Fact]
+    public void TheSemitonePair_NeverLandsOnAStretchShape_TheOctavePairCan()
+    {
+        static List<(string Shape, string Message)> Walk(bool semitone)
+        {
+            var landed = new List<(string, string)>();
+            string shape = "x35343";   // the default
+            for (int i = 0; i < 200; i++)
+            {
+                var (response, after) = Step(Guitar($"c'1@chord(Cm7 {shape}‸)"), -1, semitone);
+                Assert.False(response.Fallback, response.Error);
+                if (response.Edits.Length == 0)
+                    break;
+                int from = after.IndexOf("@chord(Cm7 ", StringComparison.Ordinal) + "@chord(Cm7 ".Length;
+                shape = after[from..after.IndexOf(')', from)];
+                landed.Add((shape, response.Message!));
+            }
+            return landed;
+        }
+        static bool IsStretch(string s) => LilySharp.Core.Music.ChordVoicings.IsStretch(LilySharp.Core.Music.ChordShapes.Frets(s));
+        var normal = Walk(semitone: true);
+        var wide = Walk(semitone: false);
+        Assert.Equal(Cm7Order(includeStretch: false).Skip(1), normal.Select(l => l.Shape));
+        Assert.Equal(Cm7Order(includeStretch: true).Skip(1), wide.Select(l => l.Shape));
+        Assert.DoesNotContain(normal, l => IsStretch(l.Shape) || l.Message.Contains("stretch"));
+        Assert.Contains(wide, l => IsStretch(l.Shape));
+        Assert.All(wide, l => Assert.Equal(IsStretch(l.Shape), l.Message.EndsWith(", stretch)", StringComparison.Ordinal)));
     }
 
     /// <summary>A WRITTEN stretch shape with the setting off is not in the order, yet steps from

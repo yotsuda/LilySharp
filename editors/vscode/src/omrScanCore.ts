@@ -52,10 +52,10 @@ export interface ScanBar {
     readonly line?: number;
     readonly page: number;
     readonly box: Box;
-    /** The bar's staff alone, top line to bottom line, mapped as `box` is — the reader's `staff`,
-     *  written since LilySharp-Omr's "side file: staff" (Lily#'s proposal of 2026-10-14); absent from an older
-     *  side file (barStaff then takes the box's middle half). */
-    readonly staff?: Box;
+    /** The bar's staff alone, top line to bottom line, mapped as `box` is — the reader's `staff`
+     *  (Lily#'s proposal of 2026-10-14): what the scan tints, as the preview tints a bar from its
+     *  top line to its bottom one (the click still takes the whole box). */
+    readonly staff: Box;
 }
 
 export interface ScanTodo {
@@ -65,8 +65,8 @@ export interface ScanTodo {
     readonly page: number;
     readonly box: Box;
     readonly memo?: string;
-    /** How likely the place needs no edit, 0..1 (the reader's `confidence`, every todo since
-     *  LilySharp-Omr's reply of 2026-10-12); absent from an older reader. */
+    /** How likely the place needs no edit, 0..1 (the reader's `confidence`, on every todo it
+     *  writes — LilySharp-Omr's reply of 2026-10-12); absent from a mark written by hand. */
     readonly confidence?: number;
     /** The reader left the mark out of the .lys (`inSource: false`: above its threshold, or a
      *  bar the check found right) — kept here to be seen faintly, never in F8. */
@@ -78,10 +78,10 @@ export interface ScanTodo {
      *  a part left out means every part of that bar). Preferred over `parts` / `part` when present. */
     readonly bars?: readonly { readonly measure: number; readonly part?: string }[];
     /** What the mark is on: `note` (one event) or `bar` (a bar's length, stems or tuplets) —
-     *  the reader's `kind`; absent from an older side file. */
+     *  the reader's `kind`; absent from a mark written by hand. */
     readonly kind?: string;
     /** The lines of the .lys (from 1) the mark's bar is written on, one per part-bar it covers —
-     *  the reader's `lines`; absent from an older side file. */
+     *  the reader's `lines`; absent from a mark written by hand. */
     readonly lines?: readonly number[];
 }
 
@@ -197,21 +197,6 @@ export function resolvedTodoKeys(todos: readonly Pick<ScanTodo, 'key' | 'quiet'>
     const present = new Set(inSource.map(t => t.Key).filter((k): k is string => !!k));
     return [...new Set(todos.filter(t => !t.quiet && !present.has(t.key)).map(t => t.key))];
 }
-/**
- * The staff of a bar on the scan, which the scan tints as the preview tints a bar from its top
- * line to its bottom one (owner's request 2026-10-14: the two views alike; the click still takes
- * the whole box): the reader's `staff` where it writes one, else the box's middle half — an older
- * reader drew a part's bar two staff spaces past its outer lines (`Sidecar.AddPage`:
- * `st.Top - 2 * s` .. `st.Bottom + 2 * s`) and a staff is four spaces tall.
- */
-export function barStaff(bar: Pick<ScanBar, 'box' | 'staff'>): Box {
-    if (bar.staff) {
-        return bar.staff;
-    }
-    const box = bar.box, quarter = (box[3] - box[1]) / 4;
-    return [box[0], box[1] + quarter, box[2], box[3] - quarter];
-}
-
 /** The side file of a .lys: `x.lys` → `x.omr.json`. */
 export function sideFileOf(lysPath: string): string {
     return lysPath.replace(/\.lys$/i, '') + '.omr.json';
@@ -239,8 +224,8 @@ const int = (v: unknown): number | undefined => Number.isInteger(v) ? v as numbe
 
 /**
  * Reads the side file's text, or undefined when it is not one this reads. Entries without a
- * page and a box are dropped (they cannot be drawn); relative image paths are taken from the
- * side file's folder.
+ * page and a box — and a bar without its staff — are dropped (they cannot be drawn); relative
+ * image paths are taken from the side file's folder.
  */
 export function parseSideFile(text: string, sideFilePath: string): ScanSideFile | undefined {
     let root: any;
@@ -273,12 +258,11 @@ export function parseSideFile(text: string, sideFilePath: string): ScanSideFile 
     const measures: ScanBar[] = [];
     for (const m of list(root.measures)) {
         const measure = int(m?.measure), page = int(m?.page);
-        if (measure !== undefined && page !== undefined && isBox(m?.box)) {
+        if (measure !== undefined && page !== undefined && isBox(m?.box) && isBox(m?.staff)) {
             measures.push({
-                measure, page, box: m.box,
+                measure, page, box: m.box, staff: m.staff,
                 ...(str(m?.part) ? { part: m.part } : {}),
                 ...(int(m?.line) !== undefined && m.line > 0 ? { line: m.line } : {}),
-                ...(isBox(m?.staff) ? { staff: m.staff } : {}),
             });
         }
     }
@@ -411,7 +395,7 @@ export interface ScanTarget {
     readonly kind: 'todo' | 'bar';
     readonly page: number;
     readonly box: Box;
-    /** Kind 'bar': the part of the box the scan lights, the bar's staff (barStaff). */
+    /** Kind 'bar': the part of the box the scan lights, the bar's staff. */
     readonly staff?: Box;
     /** The mark's key (kind 'todo'), or the bar's number (kind 'bar'). */
     readonly label: string;
@@ -544,7 +528,7 @@ export function scanBarForPrinted(bars: readonly PrintedBar[], printed: number):
  *  line's own. */
 export function barOnLine(anchors: readonly BarAnchor[], lineStart: number, lineEnd: number): ScanTarget | undefined {
     const a = anchorOnLine(anchors, lineStart, lineEnd);
-    return a ? { kind: 'bar', page: a.bar.page, box: a.bar.box, staff: barStaff(a.bar), label: String(a.bar.measure) } : undefined;
+    return a ? { kind: 'bar', page: a.bar.page, box: a.bar.box, staff: a.bar.staff, label: String(a.bar.measure) } : undefined;
 }
 
 /** The anchor of the bar written on the line [lineStart, lineEnd] — barOnLine's choice. */

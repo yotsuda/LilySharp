@@ -1161,7 +1161,7 @@ internal static partial class SharedRenderer
     /// (<see cref="MultiStaffLayouter.LinePositionsOf"/>; <c>Staff.Lines</c> said five there,
     /// and the four-line notation table sits at −2…4, either of which hung a bass tab's
     /// whole-bar rest a string too high — user report 2026-09-29); the five-line staff's when
-    /// the layout carries no staff (a legacy single-staff run).</summary>
+    /// no staff carries that index (a defensive default: every score's staves enumerate).</summary>
     private static ReadOnlySpan<double> StaffLinePositionsAt(MultiStaffScore score, int staffIndex)
     {
         foreach (var (_, staff, index) in score.EnumerateStaves())

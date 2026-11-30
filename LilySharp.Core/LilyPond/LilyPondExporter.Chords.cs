@@ -197,7 +197,7 @@ public sealed partial class LilyPondExporter
             // (FretBoardPrefix). The context appears only when some entry DRAWS on the row's
             // tuning (the layout's, else the instrument of the staff the row stands over, else
             // the guitar): a written shape (owner's decision 2026-09-28), a chord the layout's
-            // shape table lists (2026-09-29), or — in a `chordDiagrams … all` score — every
+            // shape table lists (2026-09-29), or — in a `chordDiagrams all` score — every
             // entry. The track is spelled first and kept only when a prefix was written
             // (_fretPrefixes): a FretBoards context of silent slots alone would be an empty band.
             var rowStaffWord = _shared.Root is { } fileRoot && _renderSpec != null
@@ -257,7 +257,7 @@ public sealed partial class LilyPondExporter
     /// <summary>
     /// What a FretBoards entry needs before it so LilyPond draws the diagram the page draws:
     /// <c>\once \set predefinedDiagramTable = #lysFrets…</c>, a one-shape table holding the
-    /// shape WRITTEN for the row's tuning — in a <c>chordDiagrams … all</c> score, else the
+    /// shape WRITTEN for the row's tuning — in a <c>chordDiagrams all</c> score, else the
     /// default the page draws (<see cref="Music.ChordShapes.Drawn"/>); null when the page draws
     /// none (owner's decision 2026-09-28) — the FretBoards track then writes a silent
     /// <c>s</c> in its place, since LilyPond would compute a diagram of its own for any chord it

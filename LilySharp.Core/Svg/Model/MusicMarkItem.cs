@@ -504,9 +504,8 @@ public sealed record MusicMarkItem
         return (half ? "½C" : "C") + tens[Math.Clamp(fret, 0, 29) / 10] + ones[Math.Clamp(fret, 0, 29) % 10];
     }
 
-    /// <summary>Parses a mark NAME (e.g. <c>segno</c>, <c>ds.al.fine</c>,
-    /// <c>ottava.bassa</c>) into a <see cref="MusicMarkType"/>, or null if
-    /// unrecognized.</summary>
+    /// <summary>Parses a mark NAME (e.g. <c>rit</c>, <c>8va</c>, <c>sustain</c>) into a
+    /// <see cref="MusicMarkType"/>, or null if unrecognized.</summary>
     /// <remarks>
     /// A table of names, nothing else. The rehearsal mark used to be answered here too,
     /// by testing the dotted string for a <c>"mark."</c> prefix — but <c>@mark("A")</c>
@@ -528,18 +527,7 @@ public sealed record MusicMarkItem
     private static readonly Dictionary<string, MusicMarkType> MarkNameTable =
         new(StringComparer.Ordinal)
         {
-            ["segno"] = MusicMarkType.Segno,
-            ["coda"] = MusicMarkType.Coda,
-            ["fine"] = MusicMarkType.Fine,
-            ["ds"] = MusicMarkType.DalSegno,
-            ["dc"] = MusicMarkType.DaCapo,
-            ["ds.al.fine"] = MusicMarkType.DalSegnoAlFine,
-            ["ds.al.coda"] = MusicMarkType.DalSegnoAlCoda,
-            ["dc.al.fine"] = MusicMarkType.DaCapoAlFine,
-            ["dc.al.coda"] = MusicMarkType.DaCapoAlCoda,
-            // One spelling, like the form's `to coda` (the run-together `tocoda` left the
-            // language 2026-09-02).
-            ["to.coda"] = MusicMarkType.ToCoda,
+            // The navigation marks are bare words (NavigationMarkSyntax), not '@' names.
             // The text spanner: the general spelling plus the three sugar words. All four
             // open the SAME spanner and differ only in the text they print, which
             // TextSpanSugarText / the @textSpan argument supplies — see BuildPlain.
@@ -556,8 +544,8 @@ public sealed record MusicMarkItem
             ["cresc"] = MusicMarkType.Cresc,
             ["decresc"] = MusicMarkType.Decresc,
             ["dim"] = MusicMarkType.Dim,
-            // The ottava lines by the label they print (owner's decision 2026-10-28: the words
-            // '@ottava' / '@quindicesima' and their '(bassa)' forms are retired — one spelling).
+            // The ottava lines by the label they print (owner's decision 2026-10-28: one
+            // spelling, the page's).
             ["8va"] = MusicMarkType.OttavaUp,
             ["8vb"] = MusicMarkType.OttavaDown,
             ["15ma"] = MusicMarkType.QuindicesUp,
@@ -573,16 +561,16 @@ public sealed record MusicMarkItem
             //     sustainOff = #(make-span-event 'SustainEvent STOP)
             // — ONE span event named Sustain, with the direction as an argument. The
             // 'On'/'Off' suffix is how the SURFACE command spells that direction, and
-            // this language already spells a direction: the '!'. So '@sustain' /
-            // '@!sustain' were two names for one span, and are retired.
+            // this language already spells a direction: the '!'. So the span is
+            // '@sustain' … '@!sustain', with no 'On' / 'Off' names.
             // ⚠️ '@ped' was weighed and refused: LilyPond has no \ped at all (searched
             // ly/ and scm/), all THREE of these are pedals so 'ped' names a category
             // where its siblings name mechanisms, and "Ped." is not even printed in the
             // default style — MEASURED, the Bracket style (Lily#'s default) prints no
             // pedal word at all, only the bracket and its hooks.
             // ⚠️ '@treCorde' STAYS, as sugar for '@!unaCorda' (user decision): unlike
-            // 'Off', it is a real word that the Text style prints, so retiring it would
-            // take a word off the page out of the vocabulary. Both spellings make the
+            // 'Off', it is a real word that the Text style prints, and a word on the page
+            // belongs in the vocabulary. Both spellings make the
             // same mark, exactly as '@!rit' and '@!textSpan' do.
             ["sustain"] = MusicMarkType.SustainOn,
             ["sostenuto"] = MusicMarkType.SostenutoOn,

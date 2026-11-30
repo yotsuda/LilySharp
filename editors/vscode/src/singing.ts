@@ -29,7 +29,7 @@ import { CandidateSounds, CandidateVoice, CandidateVoices, candidateSilencedTrac
 import { PracticeState, VOICE_LEAD_S, voiceEntries } from './webview/playbackCore';
 import { CantoriaExtensionBackend, VoiceRenderer } from './singer';
 import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerGoesOnToSings, singerLineOf, singerSettingSlot, singMarkSlot, singersWritten, singParameterDetail, singProblems, SingSettingDto, SingParameter, SingProgress, CANTORIA_EXTENSION_ID, PREPARE_IDLE_MS, EngineWatch, prepareAllowanceMs, PrepareMode, PrepareQueue, StageClock, SungVoiceDto, sungKey, VOICE_RENDER_FIRST_RATE, VoiceSampleQueue, byVoiceId, cantoriaApiOf, fitsGender, learnRenderRate, prepareModeOf, afterSingerWord, voiceMenuKey, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, VoiceGuide, singerLanguageColumn, singerValueAt, singsLanguage, stepVoice, sungSeconds, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger, unsingableGuide, unsingableReason } from './singerCore';
-import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
+import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
 import { VoiceProblem, VoiceProblems, engineFailureProblem, engineSaid, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, vocoderMissing, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
 import { TimeWarp, timeWarp, warpKey } from './recordingCore';
 
@@ -318,8 +318,8 @@ const singMarkCompletion: vscode.CompletionItemProvider = {
  * engine says each takes (Cantoria's `parameters`) — a name it does not take, a value out of its
  * range, a setting that cannot change inside the music. The server does not know the engines and
  * the engine does not know the document, so the two are joined here, a moment after the text
- * rests. Nothing is marked without a Cantoria that says what a voice takes: its silence would
- * read as "takes nothing". A document that sets nothing asks no engine.
+ * rests. Nothing is marked without Cantoria to say what a voice takes. A document that sets
+ * nothing asks no engine.
  */
 const singDiagnostics = vscode.languages.createDiagnosticCollection('Lily# singer');
 const singTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -348,7 +348,7 @@ async function markSingProblems(document: vscode.TextDocument, tries = 0): Promi
     if (document.version !== version) { return; }
     if (!written.Settings || written.Settings.length === 0) { singDiagnostics.delete(document.uri); return; }
     const engine = await renderer();
-    const backend = engine?.backend instanceof CantoriaExtensionBackend && engine.backend.listsParameters ? engine.backend : undefined;
+    const backend = engine?.backend instanceof CantoriaExtensionBackend ? engine.backend : undefined;
     if (!backend) { singDiagnostics.delete(document.uri); return; }
     const takenBy = new Map<string, SingParameter[]>();
     try {
@@ -421,7 +421,7 @@ function samples(): VoiceSampleQueue {
 async function singVoiceSample(key: string): Promise<void> {
     const engine = await renderer();
     const backend = engine?.backend instanceof CantoriaExtensionBackend ? engine.backend : undefined;
-    if (!backend?.api.voices) { throw new Error('no engine that lists its voices'); }
+    if (!backend) { throw new Error('no engine that lists its voices'); }
     const { id, language: asked, octave, sing } = parseVoiceSampleKey(key);
     const voice = (await backend.api.voices()).find(v => v.id === id);
     const language = asked ?? voice?.language;
@@ -440,7 +440,7 @@ async function singVoiceSample(key: string): Promise<void> {
 async function auditionVoice(uri: string, id: string, clock: StageClock, language?: string, lineGender?: string | null,
     sing?: Record<string, number | string>): Promise<void> {
     const engine = await renderer();
-    const voice = engine?.backend instanceof CantoriaExtensionBackend ? (await engine.backend.api.voices?.())?.find(v => v.id === id) : undefined;
+    const voice = engine?.backend instanceof CantoriaExtensionBackend ? (await engine.backend.api.voices()).find(v => v.id === id) : undefined;
     const key = voiceSampleKey(id, sampleOctave(voice?.gender, lineGender), language, sing);
     voiceSampleWanted = key;
     const songAtStart = voiceRenderer?.singing ? 'being sung' : 'not being sung';
@@ -580,7 +580,7 @@ export async function firstSongFile(whole: boolean = hasNvidiaGpu(process.platfo
     try {
         const asked = (async () => {
             const engine = await renderer();
-            return engine?.backend instanceof CantoriaExtensionBackend ? await engine.backend.api.voices?.() ?? [] : [];
+            return engine?.backend instanceof CantoriaExtensionBackend ? await engine.backend.api.voices() : [];
         })().catch((): CantoriaVoice[] => []);      // (also when it fails after the wait is over: no one is listening then)
         voices = await Promise.race([asked, new Promise<CantoriaVoice[]>(resolve => setTimeout(() => resolve([]), 5000))]);
     } catch {
@@ -676,10 +676,24 @@ async function setUpVoices(guide: VoiceGuide): Promise<void> {
     if (vscode.extensions.getExtension(CANTORIA_EXTENSION_ID)) { await showVoiceSetup(guide); } else { await installCantoria(); }
 }
 
+/** Says, once a session, that the Cantoria installed is too old to sing (cantoriaTooOld), and
+ *  offers its update. */
+let cantoriaUpdateOffered = false;
+function offerCantoriaUpdate(text: string): void {
+    outputChannel.appendLine(`singer: ${text}`);
+    if (cantoriaUpdateOffered) { return; }
+    cantoriaUpdateOffered = true;
+    const update = 'Update Cantoria';
+    void vscode.window.showWarningMessage(`Lily#: ${text}`, update).then(async choice => {
+        if (choice === update) { await upgradeCantoria(); }
+    });
+}
+
 /** The one engine of this host, found on the first voice asked for: the Cantoria extension
  *  (CANTORIA_EXTENSION_ID, activated here; activating it starts no process), let go when the
  *  extensions change and on deactivate. Undefined when it is not installed: the lyrics are not
- *  sung and nothing is said. A developer's build of the program is Cantoria's own setting,
+ *  sung and nothing is said; and when it is older than CANTORIA_MIN_VERSION: not sung, and its
+ *  update offered. A developer's build of the program is Cantoria's own setting,
  *  `cantoria.developer.program`: the setting `lilysharp.playback.singer` that ran a program here, past the
  *  extension and its settings, doubled it and is gone (owner's decision 2026-11-26). */
 let voiceRenderer: VoiceRenderer | undefined;
@@ -687,6 +701,8 @@ export async function renderer(): Promise<VoiceRenderer | undefined> {
     if (voiceRenderer) { return voiceRenderer; }
     const ext = vscode.extensions.getExtension(CANTORIA_EXTENSION_ID);
     if (!ext) { return undefined; }
+    const old = cantoriaTooOld(ext.packageJSON?.version);
+    if (old) { offerCantoriaUpdate(old); return undefined; }
     try {
         const api = cantoriaApiOf(ext.isActive ? ext.exports : await ext.activate());
         if (!api) { outputChannel.appendLine(`singer: ${CANTORIA_EXTENSION_ID} is installed but its API is not the shape Lily# reads`); return undefined; }

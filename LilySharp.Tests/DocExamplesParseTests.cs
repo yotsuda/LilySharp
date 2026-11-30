@@ -37,12 +37,12 @@ namespace LilySharp.Tests;
 /// <list type="bullet">
 /// <item>SYNTAX_REFERENCE.md wrote every example's comment with LilyPond's <c>%</c>,
 ///   which is not a Lily# token at all (LYS0018) — 33 of its 57 blocks.</item>
-/// <item>its "Navigation Marks" block taught <c>c4@segno</c> and friends, all five
-///   LYS1022 — and the engine engraves them anyway, so no output ever looked wrong.</item>
+/// <item>its "Navigation Marks" block taught <c>c4@segno</c> and friends — all five
+///   errors, since a navigation mark is a bare word.</item>
 /// <item>its parallel-voices block held two <c>voice</c> spans in one block, i.e. the
 ///   LYS0019 that the paragraph beneath it explains.</item>
 /// <item>TUTORIAL.md's only multi-staff example — the first thing a reader copies —
-///   used the removed <c>clef:</c> form and <c>staff treble { rightHand }</c>.</item>
+///   wrote <c>clef:</c> with a colon and <c>staff treble { rightHand }</c>.</item>
 /// </list>
 /// ⚠️ The line that used to stand here — "GRAMMAR.md is still unobserved and CANNOT be added:
 /// it has ZERO plain fenced blocks" — was half wrong and is gone. That file HAS one fenced

@@ -665,9 +665,9 @@ public sealed class FontDeclarationSyntax : SyntaxNode
     /// is worse than one that refuses the unquoted name.
     /// <para>
     /// ⚠️ A bare family word after a key (<c>chord serif</c>) does NOT continue the
-    /// entry any more (2026-09-08): the redirect is spelled <c>chord as serif</c>, so a
-    /// role and a family may never both be bare words in one entry. The old spelling opens
-    /// a <c>serif</c> entry with no face, which the reader refuses and answers with the
+    /// entry (2026-09-08): the redirect is spelled <c>chord as serif</c>, so a role and a
+    /// family may never both be bare words in one entry. <c>chord serif</c> opens a
+    /// <c>serif</c> entry with no face, which the reader refuses and answers with the
     /// <c>as</c> form.
     /// </para>
     /// </remarks>
@@ -969,11 +969,9 @@ public sealed class PaperDeclarationSyntax : SyntaxNode
 /// <remarks>
 /// The green node holds the block's tokens FLAT, like the paper block's: the entries are
 /// read back here, so a growing layout vocabulary grows <c>LayoutPlanReader</c>'s table
-/// and nothing in the syntax tree. The one nested block — the shape table the OLD
-/// <c>chordDiagrams</c> key took (2026-09-29 to 2026-10-31; it is the top-level
-/// <c>chordShapes { }</c> now, and the reader refuses the old form naming the new); the parser
-/// refuses any other brace inside — belongs to its entry whole,
-/// braces included, and no word inside it is a key. An entry runs from its key to the next
+/// and nothing in the syntax tree. A brace inside the block — which the parser refuses, as no
+/// key opens a block — belongs to its entry whole with what it holds, braces included, and no
+/// word inside it is a key. An entry runs from its key to the next
 /// KEY, and a word is a key when it opens the block or is one of the known keys
 /// (<see cref="SyntaxFacts.LayoutKeyVocabulary"/>): the value words are a closed vocabulary
 /// disjoint from the keys, so <c>marks sideways</c> keeps <c>sideways</c> as the value the
@@ -1058,9 +1056,9 @@ public sealed class LayoutDeclarationSyntax : SyntaxNode
             {
                 if (GetChild(i) is not SyntaxTokenNode token)
                     continue;
-                // A nested block (chordDiagrams' shape table) is its entry's, braces and all,
-                // and nothing inside it is a key; a stray block the parser refused, with no
-                // key before it, is skipped with its contents. The block's own closer ends it.
+                // A block the parser refused is its entry's, braces and all, and nothing
+                // inside it is a key; with no key before it, it is skipped with its contents.
+                // The layout block's own closer ends it.
                 if (token.Kind == SyntaxKind.OpenBrace)
                 {
                     depth++;
@@ -1127,8 +1125,7 @@ public sealed class LayoutDeclarationSyntax : SyntaxNode
 /// The file's chord-shape table — <c>chordShapes { Cm7 x35343  G  section Chorus { C x35553 } }</c>,
 /// a top-level block written once: the shape each chord draws wherever it is named, the piece's
 /// DATA rather than one edition's display (owner's decision 2026-10-31, docs/ROADMAP.md
-/// "Chord diagrams: one key doing four jobs" §4; until then the table was the
-/// <c>chordDiagrams</c> key's, inside <c>layout { }</c>). A node whose <see cref="IsBlock"/> is
+/// "Chord diagrams: one key doing four jobs" §4). A node whose <see cref="IsBlock"/> is
 /// false is the refused blockless form, kept in the tree so no source position slides.
 /// </summary>
 /// <remarks>
@@ -1414,9 +1411,7 @@ public sealed class VariableReferenceSyntax : SyntaxNode
     }
 
     // The name is child 0. Trailing octave marks (' / ,) follow it, so slot count
-    // alone cannot locate it — the index can, now that nothing precedes the name.
-    // (The `$` sigil that used to sit at index 0 was removed 2026-08-22; see
-    // DiagnosticCodes.PhraseNameUnreachable for what it had been reaching.)
+    // alone cannot locate it — the index can, since nothing precedes the name.
     /// <summary>The referenced variable name token.</summary>
     public SyntaxTokenNode Name => (SyntaxTokenNode)GetChild(0)!;
 
@@ -1426,12 +1421,9 @@ public sealed class VariableReferenceSyntax : SyntaxNode
     /// spelling and meaning as a pitch's octave marks.
     /// </summary>
     /// <remarks>
-    /// ⚠️ A glued <c>(N)</c> after the marks used to make the LAST mark carry a diatonic
-    /// interval instead of a whole octave (<c>Melody'(3)</c> = up a third, no octave),
-    /// which is why this once had a companion <c>DiatonicShiftSteps</c> and a shared
-    /// token scan. The spelling was removed 2026-08-28 (user decision, unreadable — see
-    /// Parser.ParsePhraseOctaveMarks), so a mark is a whole octave again, always, and
-    /// counting them is the whole of it.
+    /// A mark is a whole octave, always — there is no per-reference interval (user
+    /// decision 2026-08-28, Parser.ParsePhraseOctaveMarks) — so counting them is the whole
+    /// of it.
     /// </remarks>
     public int OctaveOffset => SyntaxFacts.NetOctaveMarks(this);
 }

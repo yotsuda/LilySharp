@@ -550,9 +550,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .tip[hidden] { display: none; }
         /* The practice menu (owner's request 2026-10-25): the button opens it under itself; its
            rows are the tempo, the metronome and the parts. */
-        /* An icon button as Range is (owner's request 2026-11-02). It showed the tempo it plays at
-           too, until 2026-11-30: that is the header's display's now (#tempoTag), and the button keeps
-           one width. */
+        /* An icon button as Range is (owner's request 2026-11-02), one width: the tempo it plays at is
+           the header's display's (#tempoTag). */
         /* Taller than 60vh it scrolls: the scroll bar's room kept in its width, or the bar ate into
            the rows and a sideways bar came too (the recording's parts, §8, made it that tall). */
         .practice-panel { scrollbar-gutter: stable; }
@@ -3452,8 +3451,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  the list is timed (a recording's pace, the practice tempo), less where a stretch starts
          *  (origin), plus the count-in before the music (countInFix, set just before). Null where no
          *  clock can count the list: a loop's rounds, an A-B or a stretch played alone (the list
-         *  jumps back or starts mid-piece by its own rule), or no beats with their places (an older
-         *  server). */
+         *  jumps back or starts mid-piece by its own rule), or no beats with their places. */
         function midiClockMap(origin, span) {
             if (loopList || span || lastSpan !== undefined) return null;
             const beats = playedBeats();
@@ -5015,7 +5013,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
 
         // ---- The practice menu (owner's request 2026-10-25): a button that drops down the
         // controls a practice session wants and the header has no room for — the tempo (a slider,
-        // 50–200% since 2026-11-30, owner's request — it was 150), the loop, the metronome, the parts on and off (a toggle each). A change while
+        // 50–200%), the loop, the metronome, the parts on and off (a toggle each). A change while
         // playing goes on from the same place.
         // extraOn: the parts the score does not sound that the menu turned on; voicesOff: the sung
         // lyrics it turned off (owner's request 2026-11-08: both beside the parts).
@@ -7090,8 +7088,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         // A score arrived — it is CURRENT, so never dimmed. It may
                         // still carry an error banner: a file with parse errors
                         // renders best-effort (the bad parts are simply dropped).
-                        // It comes as one string (an older server) or as pages — a
-                        // delta against the picture on screen, or every page.
+                        // It comes as one string (the server's answer when its
+                        // incremental render failed) or as pages — a delta against
+                        // the picture on screen, or every page.
                         if (message.error) {
                             showErrorBanner(message.error);
                         } else {

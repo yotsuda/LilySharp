@@ -69,10 +69,9 @@ describe('the file beside a chart', () => {
         assert.deepEqual(r.bars.map(b => [b.start, b.end]), [[0.355, 1.9], [1.9, 3.96], [3.96, 6.0]]);
     });
 
-    it('takes a file with no format number as format 1 (written before 2026-11-14)', () => {
-        const r = ok(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] }));
-        assert.equal(r.format, 1);
-        assert.equal(r.pickup, false);
+    it('refuses a file with no format number', () => {
+        assert.deepEqual(parseRecording(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] })), { error: '"orecchiante" is not a format number' });
+        assert.equal(ok(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 0, end: 2 }] })).pickup, false);
     });
 
     it('refuses a newer format, an empty audio, and bars out of order', () => {

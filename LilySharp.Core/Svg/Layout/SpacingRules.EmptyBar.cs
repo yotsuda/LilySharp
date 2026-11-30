@@ -47,7 +47,7 @@ namespace LilySharp.Core.Svg.Layout;
 /// <para>
 /// MEASURED (2026-09-05, LilyPond 2.26.0, scratch/p332/t7, bar line to bar line, ragged):
 /// <c>c4 d e f | s1 | s1 | s1 | d4 e f g |</c> gives 5.51 for each skip bar, and
-/// <c>c4 d e f | repeat percent 4 { g,4 a, b, c } | d4 e f g |</c> gives the same 5.51 for
+/// <c>c4 d e f | \repeat percent 4 { g,4 a, b, c } | d4 e f g |</c> gives the same 5.51 for
 /// each covered bar — the pair that says a covered bar IS a skip bar. The formula below
 /// lands on the digit for four textures: quarters 5.51, eighths 8.07 (gs 1/8), a whole
 /// note 5.51, sixteenths 15.75 (gs 1/16). Lily# priced every one of them 6.39 — a spacer

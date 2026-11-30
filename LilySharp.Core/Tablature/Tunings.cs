@@ -88,14 +88,10 @@ public static class Tunings
     /// <para>
     /// The spelling rule: LilyPond's symbol without its <c>-tuning</c> suffix, with
     /// <c>&lt;n&gt;-string</c> written as the digit and the words camelCased — so
-    /// <c>bass-five-string-tuning</c> is <c>bass5</c> (which is what it already was) and
-    /// <c>guitar-drop-d-tuning</c> is <c>guitarDropD</c>. Until 2026-10-24 the hyphens were
-    /// only dropped (<c>banjoopend</c>); the owner camelCased them like every other name of
-    /// several words, with no word for the old spellings (they are unknown tunings now).
-    /// Every word is LilyPond's: the two
-    /// Lily#-own second spellings, <c>standard</c> (= <c>guitar</c>) and <c>uke</c>
-    /// (= <c>ukulele</c>), were retired on 2026-09-15 before 0.7.0 shipped (owner decision —
-    /// one spelling per tuning; the only doubles left are LilyPond's own).
+    /// <c>bass-five-string-tuning</c> is <c>bass5</c> and <c>guitar-drop-d-tuning</c> is
+    /// <c>guitarDropD</c> (owner decision 2026-10-24: camelCased like every other name of
+    /// several words). Every word is LilyPond's — one spelling per tuning (owner decision
+    /// 2026-09-15); the only doubles are LilyPond's own.
     /// </para>
     /// </remarks>
     private static readonly Dictionary<string, TuningType> ByName = new(StringComparer.Ordinal)

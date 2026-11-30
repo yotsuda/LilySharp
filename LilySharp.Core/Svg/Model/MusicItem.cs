@@ -1529,7 +1529,7 @@ public sealed record RestItem : MusicItem
     public bool IsSpanLead { get; init; }
 
     /// <summary>
-    /// A spacer the collector wrote for an iteration a <c>repeat percent</c> sign stands for
+    /// A spacer the collector wrote for an iteration a percent sign stands for
     /// (<c>MeasureCollector.MusicWalk</c>, <c>WriteRepetitionAsSpacers</c>) — the one event
     /// LilyPond's iterator hands the context in place of the body's music. Nothing a reader
     /// wrote stands here: a tie reaching it reaches no note (<c>TieTargetScanner</c>,
@@ -1675,7 +1675,7 @@ public sealed record RestItem : MusicItem
     /// <summary>
     /// LilyPond's <c>slash-count</c> when this spacer is the column a BEAT SLASH stands in —
     /// the RepeatSlash (N ≥ 1) or DoubleRepeatSlash (0, mixed durations) grob that each
-    /// repetition of a <c>repeat percent</c> with a body shorter than a bar engraves in place
+    /// repetition of a percent repeat with a body shorter than a bar engraves in place
     /// of the body — and null for every other spacer.
     /// </summary>
     /// <remarks>

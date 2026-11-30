@@ -160,7 +160,7 @@ public class GrammarEvaluation2FeaturesTests
         // The refused `name = { … }` form is still told about itself, not swallowed by the tempo.
         var legacy = SyntaxTree.Parse("tempo \"Largo\" 4 = 50\nbare = { c'4 }\n");
         Assert.False(legacy.GetRoot().DescendantNodes().OfType<TempoDeclarationSyntax>().Single().Value.CountHidden);
-        Assert.Contains(legacy.Diagnostics, d => d.Code == DiagnosticCodes.LegacyDeclarationForm);
+        Assert.Contains(legacy.Diagnostics, d => d.Code == DiagnosticCodes.AssignmentDeclaration);
     }
 
     /// <summary>A swing equation in the same run is still drawn: the word hides the count.</summary>

@@ -32,8 +32,7 @@ public enum TransposeSpelling
 }
 
 /// <summary>
-/// The file's top-level <c>transpose</c> (owner's decision 2026-11-16, which retired <c>shift N</c>
-/// into it): the whole piece moved — every pitched part with its key signatures, its own
+/// The file's top-level <c>transpose</c> (owner's decision 2026-11-16): the whole piece moved — every pitched part with its key signatures, its own
 /// <c>transpose</c> and a transposing instrument's shift included, and every chord row — on the
 /// page, in the MIDI, in the MusicXML and in the LilyPond twin. It composes OUTSIDE everything a
 /// part says for itself (the <c>fileShift</c> argument of <see cref="PartTranspose"/>'s
@@ -58,8 +57,6 @@ public enum TransposeSpelling
 /// the written chord: under a transpose the row's diagrams draw each chord's usual shape on its new
 /// root instead (ChordNameCollector.DiagramOf).
 /// </para>
-/// <para>Until 2026-11-16 a top-level <c>transpose</c> was only the default of the parts that
-/// wrote none, and moved no chord row; <c>shift N</c> did what this does.</para>
 /// <para>LILYSHARP-OWN: LilyPond has <c>\transpose FROM TO</c> and no number of semitones.</para>
 /// </remarks>
 public static class FileTranspose

@@ -86,7 +86,7 @@ describe('Arrange an Accompaniment', () => {
         assert.match(transform, /if \(topic === 'accompaniment'\) \{\s*return paged\('accompaniment guide', guidePages\(accompanimentGuide\(/);
         assert.match(transform, /if \(arranging\.has\(arrangedFor\) && addedParts\(current, text\)\.length > 0\) \{\s*arranging\.delete\(arrangedFor\);\s*void silenceRecordingUnder\(currentUri\(uri\)\);/);
         assert.match(silencedMessage('Band.lys'), /^Lily#: Band\.lys has its own accompaniment now, so its recording is silent/);
-        assert.equal(PLAY_RECORDING_TOO, 'Play the Audio Too');     // (the mixer's group is Audio since 2026-11-30)
+        assert.equal(PLAY_RECORDING_TOO, 'Play the Audio Too');
     });
 });
 

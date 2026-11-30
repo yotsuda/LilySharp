@@ -28,12 +28,10 @@ namespace LilySharp.Core.Semantics;
 /// </summary>
 /// <remarks>
 /// <para>
-/// ⚠️ THE RULE WAS WIDER UNTIL 2026-11-15 (owner's decision 2026-11-14, session 1243;
-/// docs/inline-repeat-design.md): from 2026-08-31 the signs — and from 2026-10-04 the marks —
-/// were legal in a <c>form</c> ALONE, because the readers of a sign written in the music
-/// disagreed (the page drew a score's repeat, the MIDI unfolded one part). Since the readers
-/// share one column of signs (<see cref="RepeatStream"/>), a section's music and a
-/// <c>chords</c> row write them too. A phrase stays out: it is a part played wherever it is
+/// ⚠️ ONLY THE PHRASE (owner's decision 2026-11-14, session 1243;
+/// docs/inline-repeat-design.md): the readers share one column of signs
+/// (<see cref="RepeatStream"/>), so a section's music, a <c>chords</c> row and the form all
+/// write them. A phrase stays out: it is a part played wherever it is
 /// named, and a sign in it would stand at a different bar line of a different repeat each time.
 /// </para>
 /// <para>
@@ -60,9 +58,9 @@ namespace LilySharp.Core.Semantics;
 /// a lyric row's barline stays a raw token inside <c>LyricMeasureGreen</c>, so it is not a
 /// <see cref="BarlineSyntax"/> at all. Both are invisible to a rule written on node types;
 /// they were NOT invisible to the text-matching counters that preceded it, which is how two of
-/// those three miscounts happened. <c>repeat percent</c> / <c>repeat unfold</c> /
-/// <c>tremolo</c> are likewise untouched — they are their own node, and they abbreviate notes
-/// rather than reorder them.
+/// those three miscounts happened. The percent mark <c>%</c> and <c>repeat tremolo</c> are
+/// likewise untouched — they are their own nodes, and they abbreviate notes rather than
+/// reorder them.
 /// </para>
 /// <para>
 /// ⚠️ Only nodes reached from <c>tree.GetRoot()</c> are asked. Two places build these node

@@ -23,7 +23,7 @@ using LilySharp.Core.Syntax;
 namespace LilySharp.Core.Music;
 
 /// <summary>
-/// One entry of a layout's shape table (<see cref="ChordShapeTable"/>): a chord symbol and the
+/// One entry of the file's shape table (<see cref="ChordShapeTable"/>): a chord symbol and the
 /// shapes written after it — <c>Cm7 x35343</c>, <c>F guitar 133211 ukulele 2010</c> — or none
 /// (<c>G</c> alone: the chord draws its usual shape, <see cref="ChordShapes.Default"/>).
 /// </summary>
@@ -42,18 +42,19 @@ public sealed record ChordShapeEntry(string Symbol, ChordStructure Chord, Immuta
 }
 
 /// <summary>
-/// The shape table a score's layout writes after the <c>chordDiagrams</c> words —
-/// <c>layout { chordDiagrams guitar { Cm7 x35343  G  section Chorus { C x35553 } } }</c>: the
-/// chords it lists draw a diagram wherever they are named (where a name alone drew none), the
-/// song's entries for the whole score and a <c>section NAME { … }</c>'s for the chords written
-/// in that section.
+/// The file's shape table, the top-level <c>chordShapes</c> block —
+/// <c>chordShapes { Cm7 x35343  G  section Chorus { C x35553 } }</c>
+/// (<see cref="Semantics.ChordShapesDirective"/>, which lays it on every score's
+/// <see cref="Semantics.LayoutPlan"/>): the chords it lists draw a diagram wherever they are
+/// named (where a name alone drew none), the song's entries for the whole file and a
+/// <c>section NAME { … }</c>'s for the chords written in that section.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Owner's design (HANDOFF §2 K, 2026-09-28; built 2026-09-29, K5 ③): the shape a diagram draws
 /// is decided strongest first — the shape WRITTEN at the chord (<c>@chord(C x32013)</c>, a row's
 /// <c>C(x32013)</c>), else the SECTION's table entry, else the SONG's, else — in a
-/// <c>chordDiagrams … all</c> score — the usual shape (<see cref="ChordShapes.Drawn"/>). The
+/// score whose layout writes <c>chordDiagrams all</c> — the usual shape (<see cref="ChordShapes.Drawn"/>). The
 /// section a chord belongs to is the <c>section</c> it is WRITTEN in (an <c>@chord</c>'s note,
 /// a row's bar — a by-part row's inner <c>section A { }</c> included); a phrase outside every
 /// section takes the song's entries alone. The section names are wrapped in the keyword so a
@@ -91,7 +92,7 @@ public sealed class ChordShapeTable : IEquatable<ChordShapeTable>
         Sections = sections;
     }
 
-    /// <summary>A table that lists nothing (<c>chordDiagrams guitar { }</c>).</summary>
+    /// <summary>A table that lists nothing (<c>chordShapes { }</c>).</summary>
     public bool IsEmpty => Song.IsEmpty && Sections.All(s => s.Entries.IsEmpty);
 
     /// <summary>

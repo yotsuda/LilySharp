@@ -82,7 +82,7 @@ public sealed partial class LilySharpLanguageServer
     /// <item><c>form</c> (declaration + <c>score NAME</c> references);</item>
     /// <item><c>lyrics</c> / <c>chords</c> block (declaration + <c>with …</c> clauses
     /// and rows);</item>
-    /// <item><c>phrase</c> / legacy variable (declaration + bare references).</item>
+    /// <item><c>phrase</c> / the refused <c>name = …</c> node (declaration + bare references).</item>
     /// </list>
     /// </summary>
     private static IReadOnlyList<SyntaxNode> SymbolOccurrences(Document doc, int offset)
@@ -100,7 +100,7 @@ public sealed partial class LilySharpLanguageServer
         if (OccurrencesAmong(names.Chords, offset) is { Count: > 0 } chords)
             return chords;
 
-        // Phrase / legacy variable: declaration + every bare reference.
+        // Phrase / refused `name = …` node: declaration + every bare reference.
         var root = doc.Tree.GetRoot();
         var node = doc.Tree.FindNode(offset);
         if (node != null && FindVariableNameAt(node) is { } variableName)
@@ -324,7 +324,7 @@ public sealed partial class LilySharpLanguageServer
         foreach (var diagnostic in doc.Tree.Diagnostics)
         {
             // By OVERLAP, like the semantic ones below: the caret sits inside the squiggle
-            // (on a letter of `score "tab"`'s name) more often than on its first character.
+            // more often than on its first character.
             if (diagnostic.Span.Start <= endOffset && diagnostic.Span.End >= startOffset)
             {
                 // Generate quick fixes based on diagnostic
@@ -334,12 +334,6 @@ public sealed partial class LilySharpLanguageServer
                     actions.Add(spelling);
                 if (PitchSpellingAction(doc, uri, diagnostic) is { } pitch)
                     actions.Add(pitch);
-                if (ScoreNameQuotedAction(doc, uri, diagnostic) is { } bareName)
-                    actions.Add(bareName);
-                if (ShiftRetiredAction(doc, uri, diagnostic) is { } retired)
-                    actions.Add(retired);
-                if (RepeatedStaffSelectorAsAction(doc, uri, diagnostic) is { } oneAs)
-                    actions.Add(oneAs);
                 if (LilyPondScriptAction(doc, uri, diagnostic) is { } script)
                     actions.Add(script);
             }
@@ -370,8 +364,6 @@ public sealed partial class LilySharpLanguageServer
                     actions.Add(split);
                 if (MissingScoreAction(doc, uri, diagnostic) is { } score)
                     actions.Add(score);
-                if (PercentRepeatAction(doc, uri, diagnostic) is { } percent)
-                    actions.Add(percent);
                 if (CaseSpellingAction(doc, uri, diagnostic) is { } spelling)
                     actions.Add(spelling);
                 if (PitchSpellingAction(doc, uri, diagnostic) is { } pitch)
@@ -784,73 +776,6 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>
-    /// The quick fix for LYS0042, a second <c>as</c> in a staff row (owner's decision
-    /// 2026-10-24): <c>as pitch transposed as lines 1</c> becomes <c>as pitch transposed lines 1</c>
-    /// — the extra word deleted with the spaces before it.
-    /// </summary>
-    private static CodeAction? RepeatedStaffSelectorAsAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
-    {
-        int start = diagnostic.Span.Start, end = diagnostic.Span.End;
-        if (diagnostic.Code != DiagnosticCodes.RepeatedStaffSelectorAs || end > doc.Text.Length
-            || doc.Text[start..end] != "as")
-            return null;
-        while (start > 0 && doc.Text[start - 1] is ' ' or '\t')
-            start--;
-        return QuickFix("Delete the extra 'as' - one 'as' takes every selector", doc, uri, diagnostic,
-            EditOf(doc.Text, start, end, ""));
-    }
-
-    /// <summary>The quick fix for LYS0047, a <c>shift N</c> (retired 2026-11-16): the word
-    /// <c>transpose</c> for <c>shift</c>, the number as written — <c>transpose N</c> moves the whole
-    /// piece as <c>shift N</c> did.</summary>
-    private static CodeAction? ShiftRetiredAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
-    {
-        if (diagnostic.Code != DiagnosticCodes.ShiftRetired)
-            return null;
-        var shift = doc.Tree.GetNodes<PropertyAssignmentSyntax>()
-            .FirstOrDefault(p => p.NameToken.Text == "shift"
-                                 && p.NameToken.Span.Start >= diagnostic.Span.Start && p.NameToken.Span.Start <= diagnostic.Span.End);
-        if (shift == null)
-            return null;
-        var word = shift.NameToken.Span;
-        string rest = string.Concat(shift.Values.OfType<SyntaxTokenNode>().Select(t => t.Text));
-        return QuickFix($"Write 'transpose{(rest.Length > 0 ? " " + rest : "")}'", doc, uri, diagnostic,
-            EditOf(doc.Text, word.Start, word.End, "transpose"));
-    }
-
-    /// <summary>
-    /// The quick fix for LYS0038, a score's name written as a quoted string: <c>score "tab"</c>
-    /// becomes <c>score tab</c> (the words joined camelCase when the text is not one name —
-    /// <see cref="RenderDeclarationSyntax.QuotedNameAsBareWord"/>, the word the error names), and the string beside
-    /// a bare name (<c>score tab "both"</c>) is deleted, the bare name being the score's.
-    /// </summary>
-    private static CodeAction? ScoreNameQuotedAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
-    {
-        if (diagnostic.Code != DiagnosticCodes.ScoreNameQuoted)
-            return null;
-        var render = doc.Tree.GetRoot().ChildNodes().OfType<RenderDeclarationSyntax>()
-            .FirstOrDefault(r => r.QuotedName is { } q && q.Span.Start == diagnostic.Span.Start);
-        if (render?.QuotedName is not { } quoted)
-            return null;
-        int start = quoted.Span.Start, end = quoted.Span.End;
-        string newText, title;
-        if (render.ScoreName is { } bare)
-        {
-            start = bare.Span.End;   // with the space before the string
-            newText = "";
-            title = $"Delete the quoted name — the score is '{bare.Text}'";
-        }
-        else
-        {
-            newText = render.QuotedNameAsBareWord ?? "";
-            if (newText.Length == 0)
-                return null;
-            title = $"Write 'score {newText}'";
-        }
-        return QuickFix(title, doc, uri, diagnostic, EditOf(doc.Text, start, end, newText));
-    }
-
-    /// <summary>
     /// The quick fix for LYS6014, a book with music and no score: append
     /// <see cref="LilySharp.Core.Editing.ScoreSkeleton"/>'s score — every chord track, a staff per
     /// part in declaration order, every lyrics track — at the end of the file, in its line endings.
@@ -866,31 +791,6 @@ public sealed partial class LilySharpLanguageServer
             EditOf(doc.Text, doc.Text.Length, doc.Text.Length, lead + score + eol));
     }
 
-    /// <summary>
-    /// The quick fix for LYS1047, the old <c>repeat percent</c> / <c>repeat unfold</c>: the item
-    /// rewritten (<see cref="LilySharp.Core.Editing.PercentRepeatConverter"/>)
-    /// — the bars once and a mark a repetition, or the music written out — as one edit over the
-    /// text that changes.
-    /// </summary>
-    private static CodeAction? PercentRepeatAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
-    {
-        if (diagnostic.Code != DiagnosticCodes.RepeatPercentRemoved)
-            return null;
-        string? rewritten = LilySharp.Core.Editing.PercentRepeatConverter.ConvertAt(doc.Text, diagnostic.Span.Start);
-        if (rewritten == null || rewritten == doc.Text)
-            return null;
-        string text = doc.Text;
-        int head = 0;
-        while (head < text.Length && head < rewritten.Length && text[head] == rewritten[head])
-            head++;
-        int tail = 0;
-        while (tail < text.Length - head && tail < rewritten.Length - head
-               && text[text.Length - 1 - tail] == rewritten[rewritten.Length - 1 - tail])
-            tail++;
-        bool marks = rewritten.AsSpan(head, rewritten.Length - head - tail).Contains('%');
-        return QuickFix(marks ? "Write it as % marks after the bars" : "Write the music out", doc, uri, diagnostic,
-            EditOf(text, head, text.Length - tail, rewritten.Substring(head, rewritten.Length - head - tail)));
-    }
 
     private static readonly System.Text.RegularExpressions.Regex SectionOfWarning =
         new(@"^Section '([^']+)' is not the same length", System.Text.RegularExpressions.RegexOptions.Compiled);

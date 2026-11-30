@@ -1490,14 +1490,11 @@ public class StepParams
     public TextDocumentIdentifier TextDocument { get; set; } = null!;
     public StepSelection[] Selections { get; set; } = System.Array.Empty<StepSelection>();
     public int Direction { get; set; }
-    /// <summary>lilysharp.editing.stretchChordShapes (owner's decision 2026-09-28): an
-    /// <c>@chord</c> also steps through stretch shapes (fretted frets five apart). Optional;
-    /// absent means false.</summary>
-    public bool IncludeStretch { get; set; }
     /// <summary>The Ctrl+Shift+Up / Down pair (owner's decisions 2026-10-15/16): a note steps to
     /// the next tone of the key instead of by an octave mark (<c>NoteStepper.Step</c>; the
     /// name is from when it stepped a semitone). Optional; absent means false — the octave step, as
-    /// every request before it.</summary>
+    /// every request before it. On a chord's shape the semitone pair walks the normal shapes and
+    /// the octave pair the stretch shapes too (owner's decision 2026-11-30).</summary>
     public bool Semitone { get; set; }
 }
 
@@ -1580,9 +1577,6 @@ public class AuditionAtParams
 {
     public TextDocumentIdentifier TextDocument { get; set; } = null!;
     public int Offset { get; set; }
-    /// <summary>lilysharp.editing.stretchChordShapes, as <see cref="StepParams.IncludeStretch"/>.
-    /// Optional; absent means false.</summary>
-    public bool IncludeStretch { get; set; }
 }
 
 /// <summary>

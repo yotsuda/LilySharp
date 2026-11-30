@@ -93,9 +93,9 @@
   <p>An import is a faithful <b>starting point</b>, not a byte-for-byte copy: what Lily# writes
   differently or leaves out is listed in a warning when it is done. Sections come from the
   rehearsal marks, or — with none — from each change of key, time or clef. The notes are
-  written with absolute octaves (<code>c'</code>, <code>d''</code>); set
-  <code>lilysharp.import.relativeOctave</code> for relative ones. The command line does the
-  same: <code>lysc import score.musicxml</code>.</p>
+  written with absolute octaves (<code>c'</code>, <code>d''</code>); <i>Convert Octaves to
+  Relative</i> rewrites them as relative ones. The command line does the same:
+  <code>lysc import score.musicxml</code>.</p>
   <p>A MIDI file (<code>.mid</code>) is imported by the same command. It is a performance, not a
   page, so more is Lily#'s reading: the notes are brought to sixteenths and triplet eighths (a
   played file is quantized), a part is read as two voices at most, and the spelling, the clefs
@@ -339,8 +339,8 @@ ges'4 aes' bes' ces'' | des''4 ees'' f'' ges'' | ges'1 |</pre>
     <tr><th>Command</th><th>Does</th></tr>
     <tr><td>Play Note at Cursor — <kbd>Alt+P</kbd></td><td>sounds the note or chord under the caret for as long as the key is held</td></tr>
     <tr><td>Play Current Measure — <kbd>Alt+M</kbd></td><td>plays the bar the caret is in</td></tr>
-    <tr><td>Step Up / Down in the Key — <kbd>Ctrl+Shift+Up/Down</kbd></td><td>moves the note to the next note of the key, a chord name to its next shape, a tempo by 1, a key a fifth round the circle, a clef to the next (bass, tenor, alto, treble), a dynamic a level (or a hairpin to cresc / decresc), an articulation along its group (downBow → upBow, pullOff → hammerOn …), a time's beats, a part's octave, a transpose a semitone, or the file's shift a semitone — <a href="editor.html#step">Stepping</a></td></tr>
-    <tr><td>Step Up / Down an Octave — <kbd>Ctrl+Shift+PageUp/PageDown</kbd></td><td>moves the note an octave mark, a chord name to its next shape, a tempo by 10, a key to its parallel (PageUp) / relative (PageDown) key, a treble or bass clef an octave, a dynamic a level, a time to the next common meter, a part's octave by 1, a transpose an octave, or the file's shift a semitone — <a href="editor.html#step">Stepping</a></td></tr>
+    <tr><td>Step Up / Down in the Key — <kbd>Ctrl+Shift+Up/Down</kbd></td><td>moves the note to the next note of the key, a chord name to its next shape, a tempo by 1, a key a fifth round the circle, a clef to the next (bass, tenor, alto, treble), a dynamic a level (or a hairpin to cresc / decresc), an articulation along its group (downBow → upBow, pullOff → hammerOn …), a time's beats, a part's octave, or a transpose a semitone —<a href="editor.html#step">Stepping</a></td></tr>
+    <tr><td>Step Up / Down an Octave — <kbd>Ctrl+Shift+PageUp/PageDown</kbd></td><td>moves the note an octave mark, a chord name to its next shape, a tempo by 10, a key to its parallel (PageUp) / relative (PageDown) key, a treble or bass clef an octave, a dynamic a level, a time to the next common meter, a part's octave by 1, a transpose to a pitch an octave, or a transpose by a number a semitone —<a href="editor.html#step">Stepping</a></td></tr>
     <tr><td>Choose Sound Font…</td><td>picks what the preview plays with: the default (the General MIDI bank your computer already has) or an <code>.sf2</code> / <code>.sf3</code> / <code>.dls</code> of yours — <a href="editor.html#soundfonts">three free ones, and how</a></td></tr>
     <tr><td>Choose MIDI Output…</td><td>picks a MIDI output port of the machine to play through instead of the preview's synth — Windows' own synth, or a loopMIDI / IAC bus into a DAW or a VST host — <a href="editor.html#midi-out">how</a></td></tr>
   </table>

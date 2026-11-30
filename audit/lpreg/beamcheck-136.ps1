@@ -17,7 +17,7 @@ $books += Get-ChildItem -Filter *.lys 'C:\MyProj\LilySharp\audit\lpreg'
 
 $failed = 0
 foreach ($b in $books) {
-    & dotnet $lysc svg --no-embed-font -o "$env:TEMP\bc136.svg" $b.FullName 2>&1 | Out-Null
+    & dotnet $lysc svg --no-embed-font -d "$env:TEMP\bc136" $b.FullName 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { $failed++ }
 }
 Remove-Item Env:\LILYSHARP_STAGE_TIMING, Env:\LILYSHARP_BEAM_DOUBLECHECK

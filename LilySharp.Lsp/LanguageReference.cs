@@ -61,7 +61,7 @@ internal static class LanguageReference
     internal static readonly SignatureEntry[] Signatures =
     {
         // The kinds are joined from the compiler's list (SyntaxFacts.RepeatKindVocabulary),
-        // not spelled here — this row carried its own copy of the three until 2026-09-03.
+        // not spelled here, so the two cannot part.
         new("repeat", $"repeat ({string.Join("|", LilySharp.Core.Semantics.LanguageVocabulary.RepeatKinds)}) count {{ music }}",
             "A tremolo: the music alternated count times. A percent repeat is written after the "
                 + "bars it repeats, one mark a repetition: 'c4 d e f | % | % |', 'a2 b | c d | %2 |'. "

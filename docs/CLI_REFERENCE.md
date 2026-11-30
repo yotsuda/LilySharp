@@ -886,8 +886,7 @@ unless `--score` picks one, and `-d <folder>` chooses where (default: the input'
 
 Two scores that would get one name (two unnamed `score`) are refused rather than
 written over each other — give one a name. `--score NAME` picks a named score; the unnamed one
-is written whenever `--score` is left out. `-o/--output`, an output argument and
-`--all` are gone: an old script using them is told what to write instead.
+is written whenever `--score` is left out.
 
 ## Font Requirements
 

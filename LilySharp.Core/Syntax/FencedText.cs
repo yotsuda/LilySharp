@@ -145,11 +145,6 @@ public sealed record FencedText(
     /// a little, or make it settable" — both: the default is wider, and this sets it).</summary>
     public const string YMarginWord = "yMargin";
 
-    /// <summary>What <see cref="XMarginWord"/> was called for the hours before it was paired
-    /// with <see cref="YMarginWord"/> (2026-11-13, never released). No word of the line now:
-    /// the validator's sentence for it alone says to write <c>xMargin</c>.</summary>
-    public const string FormerXMarginWord = "indent";
-
     /// <summary>The word that centres each line in the text's width.</summary>
     public const string CenterWord = "center";
 
@@ -253,10 +248,6 @@ public sealed record FencedText(
                     break;
                 default:
                     problems?.Add((offset, word.Length, null));
-                    // (The lengths after xMargin's first name go with it: one error, which
-                    // says the word to write, and none on each length.)
-                    while (word == FormerXMarginWord && i + 1 < Words.Count && LooksLikeLength(Words[i + 1].Text))
-                        i++;
                     break;
             }
         }

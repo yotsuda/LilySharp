@@ -5728,7 +5728,7 @@ public sealed partial class MeasureCollector
 
     /// <summary>
     /// Total expansion budget for ONE collect: the number of sites the score's
-    /// phrase-reference DAG, <c>repeat unfold/percent</c> passes and <c>R1*N</c>
+    /// phrase-reference DAG, repeat passes (<c>:|*N</c>, <c>| % |</c>) and <c>R1*N</c>
     /// interiors may emit before expansion is cut off. Without it this walk held
     /// the repository's only unbounded blowup: <c>ExpandVariable</c> re-expands
     /// sibling references, so <c>phrase p2 { p1 p1 } … p30 { p29 p29 }</c> is
@@ -7426,10 +7426,9 @@ public sealed partial class MeasureCollector
     /// ABOVE it, so a container standing inside a processed container yielded NOTHING,
     /// and an ancestor pre-check kept that boundary until 2026-09-30. It was a defect,
     /// not a rule: the processed container is the one walking its own body, and a
-    /// <c>voice { } { }</c> in a repeat's body gathered no note for either voice —
-    /// <c>repeat percent 3 { voice { … } { … } | }</c> drew its first bar empty
-    /// (LilySharp-Omr docs/repro/percent-around-voice.lys), and <c>unfold</c> lost every
-    /// pass the same way.
+    /// <c>voice { } { }</c> in a repeat's body gathered no note for either voice — a
+    /// percent repeat around a voice span drew its first bar empty
+    /// (LilySharp-Omr docs/repro/percent-around-voice.lys).
     /// </remarks>
     internal static IEnumerable<SyntaxNode> MusicSites(SyntaxNode container, bool includeParallel)
         => container.GreenSites(MusicSiteRule(includeParallel));
@@ -7887,8 +7886,8 @@ public sealed partial class MeasureCollector
     }
 
     /// <summary>
-    /// Processes a <c>repeat tremolo</c>. The old <c>repeat percent</c> / <c>repeat unfold</c>
-    /// is reported where written and drawn as its body once; a percent repeat is
+    /// Processes a <c>repeat tremolo</c>. A repeat of any other word is refused by the parser
+    /// (an unknown repeat type) and drawn as its body once; a percent repeat is
     /// <see cref="ProcessPercentRepeat"/>.
     /// </summary>
     private async ValueTask ProcessRepeatExpression(RepeatExpressionSyntax repeat, MeasureBuilder builder)
@@ -7897,10 +7896,10 @@ public sealed partial class MeasureCollector
         int count = int.TryParse(repeat.Count.Text, out int c) ? c : 2;
 
         // Expand phrase references in the body ONCE. The per-item dispatcher
-        // ignores VariableReferenceSyntax, so `repeat unfold 8 { $ground }`
+        // ignores VariableReferenceSyntax, so `repeat tremolo 8 { ground }`
         // previously produced NOTHING, silently. ExpandVariable also inserts
         // the phrase-boundary reset marker; honour it like the main loop does
-        // (each $call evaluates in the default frame). The body items are reds
+        // (each reference evaluates in the default frame). The body items are reds
         // already (a repeat body is always live), so the sites wrap them preset.
         // Lent, and given back at the end of this method (see RentRepeatBody).
         var bodyNodes = RentRepeatBody();
@@ -7918,8 +7917,8 @@ public sealed partial class MeasureCollector
         ValueTask ProcessBodyOnce() => ProcessMusicNodeSequence(bodyNodes, builder);
 
         // Every pass beyond the first re-emits the whole body, and passes nest
-        // (an unfold inside an unfold multiplies) — the expansion budget charges
-        // each EXTRA pass by the body's size so `repeat unfold 2000000 { c4 }`
+        // (a repeat inside a repeat multiplies) — the expansion budget charges
+        // each EXTRA pass by the body's size so `repeat tremolo 2000000 { c4 d }`
         // truncates instead of hanging the per-keystroke collect. The first pass
         // is the written music and stays free (a budget already spent by an
         // enclosing construct still plays the body once, like a plain block).
@@ -7964,16 +7963,15 @@ public sealed partial class MeasureCollector
         else
         {
             // A tremolo whose total will not print as one note: the body is drawn count
-            // times. The old `repeat percent` / `repeat unfold` (reported where written,
-            // RepeatPercentRemoved) is drawn once — the bars as written, nothing invented.
+            // times. A repeat of an unknown word (refused by the parser) is drawn once — the
+            // bars as written, nothing invented.
             // ⚠️ EVERY COPY IS THE SAME MUSIC, so each pass re-opens the relative frame
             // where the repeat OPENED it rather than continuing from what the last copy
-            // left. `repeat unfold N` means "play this N times" (decided 2026-08-17,
-            // HANDOFF §3) and that is the reading LilyPond gives it too — \relative
-            // resolves the chain once and copies the RESULT, so its copies are identical.
-            // Without this `repeat unfold 4 { g''8 a }` printed four pairs a rising octave
-            // apart (SVG notehead y = 28.7 / 21.7 / 14.7 / 7.7, measured), because `''`
-            // counts from the nearest g and the nearest g was the previous copy's.
+            // left. That is the reading LilyPond gives a repeat too — \relative resolves the
+            // chain once and copies the RESULT, so its copies are identical. Without this a
+            // body like `{ g''8 a }` printed its copies a rising octave apart (SVG notehead
+            // y = 28.7 / 21.7 / 14.7 / 7.7, measured), because `''` counts from the nearest
+            // g and the nearest g was the previous copy's.
             // ⚠️ The duration default is part of the frame for the same reason: the second
             // copy of `{ c4 d }` is two quarters, not whatever the last note left behind.
             var frame = new OctaveSnapshot(_v.Octave.CurrentOctave, _v.Octave.LastPitchName);
@@ -8077,7 +8075,7 @@ public sealed partial class MeasureCollector
         var openAtStart = builder.CurrentDuration;
         // The running note value AS THE BODY OPENS, kept because the slash count is read
         // from the body's written durations and the first of them may inherit it
-        // (`repeat percent 2 { c16 d e f }` writes the value once). Captured BEFORE the
+        // (a body `c16 d e f` writes the value once). Captured BEFORE the
         // first pass, which advances it.
         var defaultAtBody = _v.DefaultDuration.Dotted(_v.DefaultDots);
         // …and the relative frame, for a mark that is written out (below).
@@ -8128,7 +8126,7 @@ public sealed partial class MeasureCollector
         // ⚠️ RE-WALKING THE BODY AND HIDING IT SPACES IT WRONG, which is what Lily# did
         // for the two measure-wide signs until session 332: the hidden notes' springs
         // stayed in the measure, so a repeated bar was as wide as the music underneath it.
-        // Measured on 2.26.0 (scratch/p332/t7): `repeat percent 4 { g,4 a, b, c }` gives
+        // Measured on 2.26.0 (scratch/p332/t7): `\repeat percent 4 { g,4 a, b, c }` gives
         // LilyPond bars of 5.51 ss for the repetitions and Lily# gave 13.11 — and 5.51 is
         // EXACTLY what LilyPond gives a bar holding nothing but `s1` (probe pc5), which is
         // the check that says a repeated bar is an empty bar and not a bar of its own kind.
@@ -8335,7 +8333,7 @@ public sealed partial class MeasureCollector
     /// list of its own, which it does because the drawer is empty while the outer one is out.
     /// MEASURED (session 461): with the rent leaving the drawer filled, the inner repeat appends
     /// to the OUTER list and walks it from the start, meets itself again, and the collect
-    /// overflows the stack (<c>repeat unfold 2 { repeat percent 2 { … } }</c>). Held by
+    /// overflows the stack (a repeat nested in a repeat's body). Held by
     /// <c>UnfoldRepeatFrameTests.ARepeatNestedInARepeatBody_IsCollectedAsWritten</c>, whose book
     /// puts a plain repeat FIRST: a thread's first repeat finds the drawer empty either way.
     /// THE CLEARING IS ON GIVE (session 456) — a list given back dirty would open the next

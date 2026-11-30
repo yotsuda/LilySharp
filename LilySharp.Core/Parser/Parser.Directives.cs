@@ -28,8 +28,8 @@ internal sealed partial class Parser
         int startPos = _textPosition;
         var repeatKeyword = Expect(SyntaxKind.RepeatKeyword);
 
-        // The repeat kind is a plain word — unfold, percent, tremolo
-        // (SyntaxFacts.RepeatKindVocabulary) — read by its text, not by a keyword kind.
+        // The repeat kind is a plain word — tremolo (SyntaxFacts.RepeatKindVocabulary) — read
+        // by its text, not by a keyword kind.
         SyntaxToken repeatType;
         if (Check(SyntaxKind.Identifier))
         {
@@ -51,6 +51,18 @@ internal sealed partial class Parser
                     + "repeat bar lines round the bars: '|: c4 d e f :|' (explicit count "
                     + "':|*N', volta endings '|: … [1. … :| [2. … ]'). Whole sections repeat "
                     + "in the form: 'form { |: A :| }'.");
+            }
+            // Any other word that is not a repeat kind: said at the word, and the count and the
+            // body parsed as for a known one (the readers take the body once), so nothing cascades.
+            else if (!Syntax.SyntaxFacts.RepeatKindVocabulary.Contains(repeatType.Text))
+            {
+                var wordSpan = new TextSpan(_textPosition - repeatType.Width - repeatType.TrailingTriviaWidth,
+                    Math.Max(1, repeatType.Width));
+                _diagnostics.Error(wordSpan, DiagnosticCodes.ExpectedToken,
+                    $"Unknown repeat type '{repeatType.Text}': a repeat takes "
+                    + $"{string.Join(", ", Syntax.SyntaxFacts.RepeatKindVocabulary)} ('repeat tremolo 8 {{ c32 }}'). "
+                    + "Bars played again go between repeat bar lines, '|: c4 d e f :|'; a bar repeated "
+                    + "as a sign is a percent mark after it, 'c4 d e f | % |'.");
             }
         }
         else
@@ -102,7 +114,7 @@ internal sealed partial class Parser
             var span = new TextSpan(_textPosition, Current.FullWidth);
             _diagnostics.Error(span, DiagnosticCodes.NestedVoiceBlock,
                 "voice { } blocks do not nest — close the enclosing voice's braces first; "
-                + "voices are written as SIBLINGS: voice { … } voice { … }.");
+                + "the voices are blocks of ONE voice keyword: voice { … } { … }.");
             var voiceKeyword = Advance();
             SyntaxToken? name = Check(SyntaxKind.Identifier) ? Advance() : null;
             var block = ParseMusicBlock();
@@ -134,9 +146,8 @@ internal sealed partial class Parser
         }
         while (StartsAnotherVoiceBlock());
 
-        // `voice { … } voice { … }` — the spelling before the keyword became a one-time
-        // opener. It is reported rather than left alone because it still PARSES: the
-        // second `voice` would open a SECOND span, and two one-voice spans sound one after
+        // `voice { … } voice { … }` — the keyword written again. It is reported rather than
+        // left alone because it still PARSES: the second `voice` would open a SECOND span, and two one-voice spans sound one after
         // the other instead of together, so the file would quietly hold different music.
         while (Check(SyntaxKind.VoiceKeyword))
         {
@@ -173,9 +184,9 @@ internal sealed partial class Parser
            || (Check(SyntaxKind.Identifier) && Peek().Kind == SyntaxKind.OpenBrace);
 
     /// <summary>
-    /// Reports that the old <c>&lt;&lt; … \\ … &gt;&gt;</c> polyphony was removed in
-    /// favor of <c>voice { … }</c> blocks, then recovers by parsing the old shape
-    /// into the same ParallelExpression so the rest of the file still parses.
+    /// Reports LilyPond's <c>&lt;&lt; … \\ … &gt;&gt;</c> polyphony, which Lily# writes as
+    /// <c>voice { … } { … }</c>, then recovers by parsing that shape into the same
+    /// ParallelExpression so the rest of the file still parses.
     /// </summary>
     private ParallelExpressionGreen ParseRemovedParallelExpression()
     {
@@ -193,11 +204,11 @@ internal sealed partial class Parser
         var close = Expect(SyntaxKind.DoubleCloseAngle);
 
         var span = new TextSpan(startPos, Math.Max(1, _textPosition - startPos));
-        // Worded for LilyPond newcomers (who reach for << … \\ … >> by habit) as
-        // much as for old Lily# files: state the Lily# form, don't assume history.
+        // Worded for LilyPond newcomers, who reach for << … \\ … >> by habit: state the
+        // Lily# form.
         _diagnostics.Error(span, DiagnosticCodes.ParallelSyntaxRemoved,
             "Lily# writes parallel voices as 'voice { … }' blocks, not '<< … \\\\ … >>' "
-            + "— e.g. 'voice { c d } voice { e f }'.");
+            + "— e.g. 'voice { c d } { e f }'.");
 
         return new ParallelExpressionGreen(open, [.. children], close);
     }
@@ -239,11 +250,10 @@ internal sealed partial class Parser
     /// Lily# spelling that the very next dispatch would have parsed.
     /// </para>
     /// <para>
-    /// ⚠️ The old doc claimed "backslashes that ARE valid Lily# (\tabStaff, \tuning)" were
-    /// deliberately left alone. Measured 2026-08-16: they are not valid — <c>\tabStaff</c>
-    /// reports "Undefined variable or phrase: 'tabStaff'" — and NO book in the tree writes
-    /// either spelling. An unrecognised <c>\word</c> now gets the general hint rather than
-    /// nothing, because a leading backslash is wrong in Lily# whatever follows it.
+    /// ⚠️ No backslash spelling is valid Lily# (measured 2026-08-16: <c>\tabStaff</c> reports
+    /// "Undefined variable or phrase: 'tabStaff'", and NO book in the tree writes one). An
+    /// unrecognised <c>\word</c> gets the general hint rather than nothing, because a leading
+    /// backslash is wrong in Lily# whatever follows it.
     /// </para>
     /// </remarks>
     private GreenNode ParseLilypondBackslashCommand()
@@ -262,25 +272,24 @@ internal sealed partial class Parser
                 + "'\\times 2/3' turned over, as LilyPond's own '\\tuplet 3/2' has it.",
             "tuplet" => "Lily# commands take no leading backslash — write 'tuplet 3/2 { … }', not '\\tuplet 3/2 { … }'.",
             // The break family is LilyPond's own spelling minus the backslash (`noBreak`,
-            // `pageBreak`, `noPageBreak` — owner's decision 2026-09-02, which retired the
-            // lowercase `nobreak`), so it takes the general command hint like `tempo` does.
-            "tempo" or "clef" or "key" or "time" or "transpose" or "shift" or "octave"
+            // `pageBreak`, `noPageBreak` — owner's decision 2026-09-02), so it takes the
+            // general command hint like `tempo` does.
+            "tempo" or "clef" or "key" or "time" or "transpose" or "octave"
                 or "break" or "noBreak" or "pageBreak" or "noPageBreak"
                 => $"Lily# commands take no leading backslash — write '{word} …', not '\\{word} …'.",
             // A phrase reference is the commonest thing a LilyPond habit puts a backslash
-            // on, and it is written bare (or with '$'), so that is what the general hint
-            // says. It is right for any word: nothing in Lily# takes a leading backslash.
+            // on, and it is written bare, so that is what the general hint says. It is
+            // right for any word: nothing in Lily# takes a leading backslash.
             _ => $"Lily# has no leading backslash — write '{word}', not '\\{word}' "
-                + "(a phrase reference is bare, or 'name').",
+                + "(a phrase reference is the bare name).",
         };
 
         int startPos = _textPosition;
         var backslash = Advance();
         var span = new TextSpan(startPos, Math.Max(1, _textPosition - startPos));
         _diagnostics.Error(span, DiagnosticCodes.LilypondBackslashCommand, hint);
-        // No `topLevel` switch any more: the word after the backslash is parsed by whichever
-        // loop called this, at its own level, on its next turn — which is exactly what the
-        // old `topLevel ? ParseTopLevelItem() : ParseMusicItem()` re-dispatch was for.
+        // No `topLevel` switch: the word after the backslash is parsed by whichever loop
+        // called this, at its own level, on its next turn.
         return backslash;
     }
 
@@ -460,10 +469,11 @@ internal sealed partial class Parser
     }
 
 
-    // ========== New Section-Oriented Parsing ==========
+    // ========== Section-Oriented Parsing ==========
 
     /// <summary>
-    /// Parse variable declaration: identifier = { ... } (legacy)
+    /// Recovers <c>identifier = { ... }</c>, which is no Lily# declaration: an error, and the
+    /// node kept so the name still resolves.
     /// </summary>
     private VariableDeclarationGreen ParseNewVariableDeclaration()
     {
@@ -476,9 +486,9 @@ internal sealed partial class Parser
 
         // Lily# has no '=' assignment — declarations are written 'keyword name { … }'.
         // Reject neutrally (don't presume which keyword was meant — phrase, section, …)
-        // and recover by keeping the parsed node so $name still resolves.
+        // and recover by keeping the parsed node so a reference to the name still resolves.
         var span = new TextSpan(startPos, Math.Max(1, _textPosition - startPos));
-        _diagnostics.Error(span, DiagnosticCodes.LegacyDeclarationForm,
+        _diagnostics.Error(span, DiagnosticCodes.AssignmentDeclaration,
             $"'{name.Text} = …' is not valid; Lily# declarations use a keyword and braces, " +
             $"e.g. 'phrase {name.Text} {{ … }}' or 'section {name.Text} {{ … }}'.");
 

@@ -35,7 +35,7 @@ namespace LilySharp.Tests.LpFidelity;
 /// <code>
 /// dotnet test --filter "FullyQualifiedName~ProbeSourceDump" -- xUnit.ExplicitTests=on
 /// # or drop the Skip= for one run, then:
-/// #   lysc ly &lt;TEMP&gt;\lys-probe-sources\&lt;id&gt;.lys -o &lt;…&gt;\gen\&lt;id&gt;.ly   (one per distinct source)
+/// #   lysc ly -d &lt;…&gt;\gen &lt;TEMP&gt;\lys-probe-sources\&lt;id&gt;.lys   (one per distinct source; writes gen\&lt;id&gt;.ly)
 /// #   audit\scripts\Audit-ProbeOctaves.ps1
 /// </code>
 /// </para>

@@ -1303,8 +1303,9 @@ public class ChordDiagramTests
 
     /// <summary>
     /// The first tuning's line also says where the shape stands in the editor's order, with
-    /// both counts — a hover carries no setting (owner's decision 2026-09-28,
-    /// <c>lilysharp.editing.stretchChordShapes</c>); a stretch shape counts in the wider order.
+    /// both counts — Ctrl+Shift+Up / Down walk the normal order, Ctrl+Shift+PageUp / PageDown on
+    /// the shape the wider one (owner's decisions 2026-09-28 and 2026-11-30); a stretch shape
+    /// counts in the wider order.
     /// </summary>
     [Fact]
     public void Hover_SaysWhereTheShapeStands_WithAndWithoutStretch()
@@ -1363,7 +1364,7 @@ public class ChordDiagramTests
         Assert.Contains("`chordDiagrams none`", HoverAt(doc, "@chord(Cm7"));
     }
 
-    // ================================================================ chordDiagrams … all
+    // ================================================================ chordDiagrams all
     // Owner's decision 2026-09-28: the scope word `all` (after the tuning, or alone) makes EVERY
     // chord name draw a diagram — the written shape, else ChordShapes.Default — and a chord with
     // no shape at all on the tuning is warned once per symbol and tuning. Without it, nothing moves.
@@ -1753,8 +1754,7 @@ public class ChordDiagramTests
     }
 
     // ================================================================ the file's shape table
-    // Owner's design (HANDOFF §2 K5 ③; built 2026-09-29 as the layout's `chordDiagrams … { }`,
-    // the top-level `chordShapes { }` since 2026-10-31): `chordShapes { Cm7 x35343  G  section B
+    // Owner's design (HANDOFF §2 K5 ③): `chordShapes { Cm7 x35343  G  section B
     // { C x35553 } }` lists the chords that draw a diagram wherever they are named. Strongest
     // first: the shape written at the chord, the entry of the section the chord is written in,
     // the song's entry, then — under `all` — the default. A name listed alone draws the default;
@@ -2473,18 +2473,15 @@ public class ChordDiagramTests
     }
 
     /// <summary>No layout key opens a block (the parser's rule): a key's brace is refused where
-    /// it stands, naming the top-level <c>chordShapes { }</c> — the table <c>chordDiagrams</c>
-    /// took until 2026-10-31 included (no old form is recognized).</summary>
+    /// it stands, and skipped with what it holds — a block inside it too, so its closer does
+    /// not end the layout.</summary>
     [Fact]
     public void NoLayoutKey_OpensABlock()
     {
-        foreach (string block in new[] { "layout { barNumbers every 4 { x }  markTempo beside }\n",
-                                         "layout { chordDiagrams guitar { C#m7 x46654  section A { F/A x03211 } } }\n" })
-        {
-            var tree = SyntaxTree.Parse(block);
-            var refusal = Assert.Single(tree.Diagnostics, d => d.Message.Contains("does not open a block", StringComparison.Ordinal));
-            Assert.Contains("the chord-shape table is the top-level 'chordShapes { Cm7 x35343 }'", refusal.Message);
-        }
+        var tree = SyntaxTree.Parse("layout { barNumbers every 4 { x }  markTempo beside }\n");
+        Assert.Single(tree.Diagnostics, d => d.Message.Contains("does not open a block", StringComparison.Ordinal));
+        var nested = SyntaxTree.Parse("layout { barNumbers every 4 { x  section A { y } }  markTempo beside }\nform { A }\n");
+        Assert.Contains("does not open a block", Assert.Single(nested.Diagnostics).Message);
         Assert.Empty(SyntaxTree.Parse("chordShapes { C#m7 x46654  section A { F/A x03211 } }\n").Diagnostics);
     }
 

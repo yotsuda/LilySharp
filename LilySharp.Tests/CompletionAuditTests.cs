@@ -103,8 +103,6 @@ public class CompletionAuditTests
     [InlineData("score transpose ", "AfterTransposePitch")]
     [InlineData("transpose ", "AfterTransposePitch")]
     [InlineData("part sax { transpose ", "AfterTransposePitch")]
-    // `shift |` wants a number of semitones: its own (empty) list, not the pitches.
-    [InlineData("shift ", "AfterShiftAmount")]
     // `transposition |` in a part header: the octave markers.
     [InlineData("part gtr { transposition ", "AfterTransposition")]
     [InlineData("part gtr { clef treble_8 transposition ", "AfterTransposition")]
@@ -153,8 +151,6 @@ public class CompletionAuditTests
             string caret = label switch { "transpose" => "+2", "using" => "other.lys", _ => "" };
             AssertCompiles(Book(top: Resolved(item, caret)), $"top-level `{label}`");
         }
-        // `shift` was retired into `transpose` (2026-11-16): never offered.
-        Assert.DoesNotContain(items, i => i.Label == "shift");
         // `transpose` is a file singleton — dropped once written, as `octave` is.
         var after = LilySharpLanguageServer.GetTopLevelCompletions("transpose d\n").Items.Select(i => i.Label).ToList();
         Assert.DoesNotContain("transpose", after);
@@ -402,10 +398,8 @@ public class CompletionAuditTests
         AssertCompiles(Book(header: Resolved(items.Single(i => i.Label == "pitch"), "concert")), "a score's pitch");
         // The braces item opens the body where the render items are offered.
         Assert.Equal("editor.action.triggerSuggest", items.Single(i => i.Label == "{ }").Command?.CommandIdentifier);
-        // …and `transpose` opens its targets (TransposeTargets_CompileInEveryHome_…); `shift`
-        // still has nothing to list.
+        // …and `transpose` opens its targets (TransposeTargets_CompileInEveryHome_…).
         Assert.Equal("editor.action.triggerSuggest", items.Single(i => i.Label == "transpose").Command?.CommandIdentifier);
-        Assert.Empty(LilySharpLanguageServer.GetShiftAmountCompletions().Items);
     }
 
     [Fact]

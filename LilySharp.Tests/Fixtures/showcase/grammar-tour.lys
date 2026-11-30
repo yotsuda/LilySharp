@@ -25,11 +25,7 @@ tempo 96
 time 4/4
 key g major
 
-// --- パート定義（G1: ヘッダ属性はすべて裸で書く。コロン形式は無い）-----------
-// ⚠️ この行は 2026-08-16 まで「すべてコロン形式 attr: value」と書いていた。実測：
-//    `part m { clef: treble }` は error「Attributes are written bare (e.g. 'clef treble');
-//    the ':' form has been removed.」で、真下の 2 つの part 宣言自身が裸で書いている。
-//    正典も同じ（SYNTAX_REFERENCE.md「Header attributes are written bare (no colon)」）。
+// --- パート定義（G1: ヘッダ属性はすべて裸で書く: 名前 値）---------------------
 part rh {
   clef treble
 }

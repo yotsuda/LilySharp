@@ -393,8 +393,8 @@ function sessionOf(panel: vscode.WebviewPanel): PreviewSession {
     return session;
 }
 
-// The `lilysharp` settings as last read, for the places a keystroke reaches (the refresh's
-// delay, the singer's): read again when a setting changes (activate), not on each keystroke.
+// The `lilysharp` settings as last read, for the places a keystroke reaches (the singer's):
+// read again when a setting changes (activate), not on each keystroke.
 let lilysharpSettings: vscode.WorkspaceConfiguration | undefined;
 function settings(): vscode.WorkspaceConfiguration {
     return lilysharpSettings ??= vscode.workspace.getConfiguration('lilysharp');
@@ -573,10 +573,9 @@ const selectedRenders = new Map<string, string>();
 // The LONGEST a change waits for the next one before the preview is refreshed. The wait itself is
 // as long as the last incremental refreshes of that preview took (PreviewSession.refreshDelay,
 // owner's decision 2026-11-18): 20-odd ms on a score of a few pages, this on one too slow to
-// follow the hand, and on a preview just opened. `lilysharp.preview.refreshDelay` is no longer in
-// the Settings UI (owner's decision 2026-10-25: a tuning value), so this is the ceiling unless
-// settings.json still names one. It was the wait itself until session 1302 (and 60 before).
-const DEBOUNCE_DELAY_DEFAULT = 100;
+// follow the hand, and on a preview just opened. It was the wait itself until session 1302 (and
+// 60 before).
+const REFRESH_DELAY_CEILING = 100;
 // The wait last said in the output channel, by panel: said again when it has changed.
 const saidRefreshDelay = new WeakMap<vscode.WebviewPanel, number>();
 // The longest a change waits for the preview while more changes keep coming (a held key): the
@@ -1284,22 +1283,15 @@ export function activate(context: vscode.ExtensionContext) {
                 const panel = previewPanels.get(uri);
                 if (panel) {
                     lastEditAt.set(uri, Date.now());
-                    // Neither is in the Settings UI since 2026-10-25 (settings.json only).
-                    const cfg = settings();
-                    const autoRefresh = cfg.get<boolean>('preview.autoRefresh', true);
-                    const ceiling = cfg.get<number>('preview.refreshDelay', DEBOUNCE_DELAY_DEFAULT);
-                    // As long as a refresh of this score takes, the setting at most (refreshDelay).
-                    const delay = sessionOf(panel).refreshDelay(ceiling);
-
-                    if (autoRefresh) {
-                        // …but never later than PREVIEW_MAX_WAIT after the first change still
-                        // waiting (owner's report 2026-11-16): a held step key (Ctrl+Shift+Up on
-                        // `tempo 130`) edits every ~30 ms, each edit pushed the refresh back again,
-                        // and the preview stood still until the key was let go. Now it follows the
-                        // held key, a render each PREVIEW_MAX_WAIT, and the last edit still renders.
-                        sessionOf(panel).refreshAfter(delay, PREVIEW_MAX_WAIT, Date.now(),
-                            () => updatePreviewContent(event.document, panel, context));
-                    }
+                    // As long as a refresh of this score takes, the ceiling at most (refreshDelay).
+                    const delay = sessionOf(panel).refreshDelay(REFRESH_DELAY_CEILING);
+                    // …but never later than PREVIEW_MAX_WAIT after the first change still
+                    // waiting (owner's report 2026-11-16): a held step key (Ctrl+Shift+Up on
+                    // `tempo 130`) edits every ~30 ms, each edit pushed the refresh back again,
+                    // and the preview stood still until the key was let go. Now it follows the
+                    // held key, a render each PREVIEW_MAX_WAIT, and the last edit still renders.
+                    sessionOf(panel).refreshAfter(delay, PREVIEW_MAX_WAIT, Date.now(),
+                        () => updatePreviewContent(event.document, panel, context));
                 }
             }
         })
@@ -2487,7 +2479,7 @@ async function updatePreviewContent(
         // request asked for: a selection the document no longer has (a block renamed or
         // removed since it was picked) resolves to the default score, and a picker still
         // naming the old one would make the preview look stuck on the default score with
-        // nothing to say why. Older servers do not answer this; then the request stands.
+        // nothing to say why. An answer that names none (an error) leaves the request standing.
         // What the drawn score transposes the music by: a recording beside the chart follows it.
         panel.webview.postMessage({ type: 'chartTranspose', semitones: response.ChartTranspose ?? 0 });
         const drawnRender = response.SelectedRender ?? selectedRender ?? '';
@@ -2523,12 +2515,11 @@ async function updatePreviewContent(
             // next change's wait is read off (PreviewSession.refreshDelay).
             if (pages.BaseVersion != null) {
                 session.tookRoundTrip(Date.now() - requestedAt);
-                const ceiling = settings().get<number>('preview.refreshDelay', DEBOUNCE_DELAY_DEFAULT);
-                const wait = session.refreshDelay(ceiling);
+                const wait = session.refreshDelay(REFRESH_DELAY_CEILING);
                 if (saidRefreshDelay.get(panel) !== wait) {
                     saidRefreshDelay.set(panel, wait);
                     outputChannel.appendLine(`Preview refresh waits ${wait} ms after a change`
-                        + ` (a refresh costs ${session.refreshCost === undefined ? 'not known yet' : Math.round(session.refreshCost) + ' ms'}, the ceiling is ${ceiling})`);
+                        + ` (a refresh costs ${session.refreshCost === undefined ? 'not known yet' : Math.round(session.refreshCost) + ' ms'}, the ceiling is ${REFRESH_DELAY_CEILING})`);
                 }
             }
             outputChannel.appendLine(`Sending pages to webview (${pagesSummary(pages)}`
@@ -2632,8 +2623,8 @@ interface RenderInfo {
 }
 
 interface SvgResponse {
-    // The whole picture as one string — null when Pages carries it instead (servers
-    // from 2026-09-18 on, asked with pageDiff), and on an error.
+    // The whole picture as one string — null when Pages carries it instead (asked with
+    // pageDiff), and on an error.
     Svg: string | null;
     Pages?: SvgPages | null;
     Error: string | null;
@@ -2642,18 +2633,17 @@ interface SvgResponse {
     // request named no score of this document — a selection left over from an edit that
     // renamed or removed the block — the server draws the default one and says so here, and
     // the picker follows, so the mismatch is visible instead of a picture that looks stuck
-    // on the default score. Absent on servers older than 2026-09-06.
+    // on the default score. Absent on an error.
     SelectedRender?: string | null;
     // True when the server's latest-wins machinery skipped this render because a
     // newer request for the same (document, render name) had already arrived —
-    // no Svg, no Error; the newer response carries the picture. Absent on servers
-    // older than 2026-08-27.
+    // no Svg, no Error; the newer response carries the picture.
     Superseded?: boolean;
     // The semitones the drawn score moves the music by (the file's top-level transpose and the
     // score's own): a recording beside the chart is played moved by them.
     ChartTranspose?: number;
-    // Where the server spent this request's time (absent on servers older than
-    // 2026-09-04). Same machine, so the client's clock and ServerSentAt compare.
+    // Where the server spent this request's time. Same machine, so the client's clock
+    // and ServerSentAt compare.
     Timing?: {
         ReceivedAfterMs: number | null;   // client send -> dispatch-thread receipt
         QueuedMs: number;                 // receipt -> thread-pool pickup

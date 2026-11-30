@@ -22,9 +22,8 @@
 import { createHash } from 'crypto';
 
 /** The fence info word that means "this is a Lily# score": `lily#`, the
- * language's own name and its only spelling. Owner decisions: `lily#` over
- * `lilysharp` (2026-09-09), and `lys` retired before 0.7.0 shipped (2026-09-15)
- * — one spelling per construct. markdown-it puts no limit on an info string's
+ * language's own name and its only spelling (owner decisions 2026-09-09 and
+ * 2026-09-15: one spelling per construct). markdown-it puts no limit on an info string's
  * characters, so the `#` is fine. */
 export const FENCE_LANGUAGES: readonly string[] = ['lily#'];
 

@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// "Convert Audio to Lily# (.lys)… (Preview)" (it said Recording until 2026-11-30) — Orecchiante is a Preview (owner's decision 2026-11-15;
+// "Convert Audio to Lily# (.lys)… (Preview)" — Orecchiante is a Preview (owner's decision 2026-11-15;
 // Calamo's menu says "(Preview)" too since 2026-11-18): runs Orecchiante on a recording and opens the chart it writes,
 // with the file beside it (`x.orecchiante.json`) that the preview plays the recording by
 // (docs/recording-design.md §2). The menu shows on Windows whether or not Orecchiante is installed; run
@@ -27,7 +27,7 @@ import * as path from 'path';
 import {
     ORECCHIANTE_EXTENSION_ID, OrecchianteLocation, OrecchianteVersion, chartForConversion, orecchianteArgs, orecchianteFailure, judgeOrecchiante,
     besideChart, locateOrecchiante, parseOrecchianteVersion, replaceQuestion,
-    LyricsList, LyricsSong, canFetchLyrics, lyricsArgs, lyricsIdArgs, lyricsListArgs, lyricsOutcome, lyricsPathFor, lyricsQuestion,
+    LyricsList, LyricsSong, lyricsArgs, lyricsIdArgs, lyricsListArgs, lyricsOutcome, lyricsPathFor, lyricsQuestion,
     lyricsSearchStart, lyricsSongItem, parseLyricsList,
 } from './orecchianteCore';
 import { parseRecording, recordingPathFor } from './recordingCore';
@@ -155,14 +155,6 @@ function bundledLysc(context: vscode.ExtensionContext): string | undefined {
     return fs.existsSync(p) ? p : undefined;
 }
 
-/** Whether a version string ("0.3.1") is at least major.minor.patch. */
-function versionAtLeast(version: string | undefined, major: number, minor: number, patch: number): boolean {
-    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '');
-    if (!m) { return false; }
-    const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    return a !== major ? a > major : b !== minor ? b > minor : c >= patch;
-}
-
 /** Puts words the person chose (an `.lrc`, or a `.txt` a line a line) beside the recording as `<name>.lrc`,
  *  where the conversion reads them. False when it could not be written. */
 async function copyLyrics(recording: string, output: vscode.OutputChannel): Promise<boolean> {
@@ -187,8 +179,7 @@ async function copyLyrics(recording: string, output: vscode.OutputChannel): Prom
 
 /**
  * Before a conversion, the words of the song (Orecchiante's request 25, 2026-11-26): words already beside
- * the recording (`<name>.lrc`) are read by the conversion itself, unasked; otherwise, with a reader that can
- * fetch them, the person is asked first — nothing is sent unless they choose to. The words found are named
+ * the recording (`<name>.lrc`) are read by the conversion itself, unasked; otherwise the person is asked first — nothing is sent unless they choose to. The words found are named
  * and may be changed for another song; none found, the songs LRCLIB has are listed to choose from, searched
  * again by other words (chooseLyrics; Orecchiante's request 28). A file of their own may be chosen too.
  * False only when the person cancelled the conversion.
@@ -201,7 +192,7 @@ async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion,
         return true;
     }
     const setting = vscode.workspace.getConfiguration('lilysharp.recordings');
-    if (!canFetchLyrics(v) || setting.get<string>('fetchLyrics', 'ask') === 'never') {
+    if (setting.get<string>('fetchLyrics', 'ask') === 'never') {
         return true;
     }
     const name = path.basename(recording);
@@ -395,7 +386,8 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
         void vscode.window.showErrorMessage(`Lily#: ${judged.text}`);
         return;
     }
-    if (judged.kind === 'offerUpdate' && (await offerOrecchianteUpdate(judged.text) || !judged.goesOn)) {
+    if (judged.kind === 'offerUpdate') {
+        await offerOrecchianteUpdate(judged.text);
         return;
     }
     const inputs = v.inputs ?? [...reader.inputs];
@@ -479,21 +471,6 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
             void vscode.window.showErrorMessage(failure.text);
         }
         return;
-    }
-    // A chart written in another folder: Orecchiante 0.3.0 and later write the way to the recording in
-    // the file beside the chart (`audio`, read by recordingCore.resolveAudio — Orecchiante's request 6),
-    // and the recording stays where it is. An older reader names it without a path, so the
-    // recording goes beside the chart, or the preview cannot find it.
-    if (path.dirname(chart).toLowerCase() !== path.dirname(recording).toLowerCase() && !versionAtLeast(v.version, 0, 3, 0)) {
-        const copy = path.join(path.dirname(chart), path.basename(recording));
-        try {
-            if (!fs.existsSync(copy)) {
-                await fs.promises.copyFile(recording, copy);
-                output.appendLine(`copied ${recording} → ${copy} (the preview plays the recording beside the chart)`);
-            }
-        } catch (e) {
-            void vscode.window.showWarningMessage(`Lily#: ${path.basename(recording)} could not be copied beside the chart, so the preview cannot play it: ${(e as Error).message ?? e}`);
-        }
     }
     // The chart and its preview beside it (as Calamo's read opens the score) — with the recording on,
     // so Play sounds it at once (owner's request 2026-11-16; recording.ts justConverted).

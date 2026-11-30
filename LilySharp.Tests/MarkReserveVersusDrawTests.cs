@@ -261,8 +261,7 @@ public class MarkReserveVersusDrawTests
         Assert.NotEqual(engageCentre - engageHalf - starHalf - gap, starCentre, 2);
     }
 
-    // ⚠️ The navigation marks are BARE tokens, not '@' post-events (the '@' form is LYS1022);
-    // the pedal words are '@' post-events on a staff that asks for `pedal text`. Two
+    // ⚠️ The navigation marks are BARE tokens, not '@' post-events; the pedal words are '@' post-events on a staff that asks for `pedal text`. Two
     // spellings and two gates, one family downstream.
     // ⚠️ The SUSTAIN pedal is not in this theory: since 2026-08-18 its word is a glyph run,
     // and SustainPedalWord_IsDrawnAsMusicGlyphs above is what asserts it.

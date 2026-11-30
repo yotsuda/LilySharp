@@ -84,5 +84,5 @@ export function silencedMessage(fileName: string): string {
         + 'Turn it on again in the preview\'s mixer (Audio), or here.';
 }
 
-/** That message's button. (The mixer's group is Audio since 2026-11-30: the button says the same word.) */
+/** That message's button (the mixer's group is Audio: the button says the same word). */
 export const PLAY_RECORDING_TOO = 'Play the Audio Too';

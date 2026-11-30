@@ -20,7 +20,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
     ORECCHIANTE_INPUTS, chartForConversion, orecchianteArgs, orecchianteFailure, judgeOrecchiante, locateOrecchiante, parseOrecchianteVersion,
-    besideChart, replaceQuestion, canFetchLyrics, lyricsArgs, lyricsIdArgs, lyricsListArgs, lyricsOutcome, lyricsPathFor, lyricsQuestion,
+    besideChart, replaceQuestion, lyricsArgs, lyricsIdArgs, lyricsListArgs, lyricsOutcome, lyricsPathFor, lyricsQuestion,
     lyricsSearchStart, lyricsSongItem, parseLyricsList,
 } from '../src/orecchianteCore';
 import { newScoreStarts } from '../src/menuContextCore';
@@ -45,10 +45,7 @@ describe('Orecchiante, the recording reader', () => {
         assert.equal(parseOrecchianteVersion('{"version":2}'), undefined);
     });
 
-    it('fetches the words only with a reader that can list them to choose from, into <name>.lrc beside the recording', () => {
-        assert.equal(canFetchLyrics({ version: '0.18.0', protocol: 1, commands: ['read', 'lyrics', 'lyrics-choose'] }), true);
-        assert.equal(canFetchLyrics({ version: '0.17.0', protocol: 1, commands: ['read', 'lyrics'] }), false);
-        assert.equal(canFetchLyrics({ version: '0.2.0', protocol: 1 }), false);
+    it('fetches the words into <name>.lrc beside the recording', () => {
         assert.equal(lyricsPathFor('C:\\m\\今宵の月のように.mp3'), 'C:\\m\\今宵の月のように.lrc');
         assert.equal(lyricsPathFor('C:\\m.d\\song'), 'C:\\m.d\\song.lrc');
         assert.deepEqual(lyricsArgs('C:\\m\\a.mp3'), ['lyrics', 'C:\\m\\a.mp3']);
@@ -98,20 +95,17 @@ describe('Orecchiante, the recording reader', () => {
         assert.equal(lyricsSearchStart(undefined), '');
     });
 
-    it('is judged as Calamo is: a newer protocol asks to update Lily#, an older one or an old version offers its update', () => {
-        // (0.11.0 is the floor: the reader under its new name, Orecchiante — its request 20, 2026-11-20)
-        assert.deepEqual(judgeOrecchiante({ version: '0.11.0', protocol: 1 }), { kind: 'ok' });
-        assert.deepEqual(judgeOrecchiante({ version: '0.12.3', protocol: 1 }), { kind: 'ok' });
-        const beforeTheName = judgeOrecchiante({ version: '0.10.0', protocol: 1 });
-        assert.deepEqual([beforeTheName.kind, (beforeTheName as { goesOn: boolean }).goesOn], ['offerUpdate', true]);
-        const newer = judgeOrecchiante({ version: '0.5.0', protocol: 2 });
+    it('is judged as Calamo is: a newer protocol asks to update Lily#, an older one or an old version offers its update and stops', () => {
+        // (0.18.0 is the floor: the words listed to choose from, `lyrics --list` and `--id`)
+        assert.deepEqual(judgeOrecchiante({ version: '0.18.0', protocol: 1 }), { kind: 'ok' });
+        assert.deepEqual(judgeOrecchiante({ version: '0.19.3', protocol: 1 }), { kind: 'ok' });
+        const newer = judgeOrecchiante({ version: '0.18.0', protocol: 2 });
         assert.equal(newer.kind, 'updateLilySharp');
         assert.match((newer as { text: string }).text, /Update Lily#\.$/);
-        const older = judgeOrecchiante({ version: '0.1.0', protocol: 0 });
-        assert.deepEqual([older.kind, (older as { goesOn: boolean }).goesOn], ['offerUpdate', false]);
-        const old = judgeOrecchiante({ version: '0.1.9', protocol: 1 });
-        assert.deepEqual([old.kind, (old as { goesOn: boolean }).goesOn], ['offerUpdate', true]);
-        assert.match((old as { text: string }).text, /goes on with this one otherwise/);
+        const older = judgeOrecchiante({ version: '0.18.0', protocol: 0 });
+        assert.equal(older.kind, 'offerUpdate');
+        const old = judgeOrecchiante({ version: '0.17.2', protocol: 1 });
+        assert.deepEqual(old, { kind: 'offerUpdate', text: 'Orecchiante 0.17.2 is older than this Lily# needs (0.18.0 or newer). Update Orecchiante?' });
     });
 
     it('is called with the recording and the chart, --force only when the person agreed to replace it', () => {

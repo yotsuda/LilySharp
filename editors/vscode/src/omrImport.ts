@@ -24,7 +24,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFile } from 'child_process';
 import {
-    OMR_INPUT_EXTENSIONS, OMR_MIN_VERSION, OMR_PROTOCOLS, canVerify, exitMeaning, launchOf, parseVersion,
+    OLD_READER_TEXT, OMR_INPUT_EXTENSIONS, OMR_PROTOCOLS, exitMeaning, launchOf, parseVersion,
     ReadProgress, readArguments, readerIsOld, runOmr, speaksProtocol,
 } from './omrCore';
 import { findOmr, noteOmrBeta, offerOmrExtension, offerOmrUpdate } from './omrReader';
@@ -87,10 +87,10 @@ export async function importFromImage(
         }
         return undefined;
     }
-    // Lily#'s own floor (OMR_MIN_VERSION): an older reader is offered its update, and the read
-    // goes on with it when the offer is declined. New versions as such are VS Code's auto-update.
-    if (readerIsOld(v) && await offerOmrUpdate(v,
-        `is older than this Lily# is written for (${OMR_MIN_VERSION} or newer). Update it? The read goes on with this one otherwise.`)) {
+    // Lily#'s own floor (OMR_MIN_VERSION): an older reader is offered its update and does not
+    // read. New versions as such are VS Code's auto-update.
+    if (readerIsOld(v)) {
+        await offerOmrUpdate(v, OLD_READER_TEXT);
         return undefined;
     }
 
@@ -110,7 +110,7 @@ export async function importFromImage(
     }
 
     const name = path.basename(inputs[0].fsPath) + (inputs.length > 1 ? ` (+${inputs.length - 1})` : '');
-    const args = readArguments(inputs.map(u => u.fsPath), outDir, deps.lysc(), canVerify(v));
+    const args = readArguments(inputs.map(u => u.fsPath), outDir, deps.lysc(), true);
     void noteOmrBeta(context);
     deps.output.appendLine(`OMR ${v.version}: read ${inputs.map(u => u.fsPath).join(', ')} → ${outDir}`);
 
@@ -123,7 +123,7 @@ export async function importFromImage(
         token.onCancellationRequested(() => abort.abort());
         // (the step, the page and the time so far, told again every second: a step can run for
         // minutes with no event — the staves looked for on every page before the reading proper)
-        const where = new ReadProgress(Date.now(), canVerify(v));
+        const where = new ReadProgress(Date.now());
         let shown = 0;
         const show = () => {
             const at = where.percent();

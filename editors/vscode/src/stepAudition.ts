@@ -56,9 +56,9 @@ interface StepResponse {
     Message?: string | null;
     Pitches: number[];
     Timbre: number;
-    /** The part's General MIDI program for the preview's SoundFont synth; -1 (or absent,
-     *  from an older server) when no part names one — the synth then voices the timbre. */
-    Program?: number;
+    /** The part's General MIDI program for the preview's SoundFont synth; -1 when no part
+     *  names one — the synth then voices the timbre. */
+    Program: number;
     Version: number;
     Error?: string | null;
     /** "absolute" / "relative": the step was on an `octave absolute` / `octave relative`,
@@ -93,14 +93,6 @@ interface AuditionAtResponse {
 /** lilysharp.playback.audition: gates the three automatic auditions and the step's. */
 function auditionEnabled(): boolean {
     return vscode.workspace.getConfiguration('lilysharp').get<boolean>('playback.audition', true);
-}
-
-/** lilysharp.editing.stretchChordShapes (owner's decision 2026-09-28): an @chord also
- * steps through stretch shapes (fretted frets five apart). Sent with every step and
- * audition request (IncludeStretch; the server reads a missing one as false). Not in the
- * Settings UI since 2026-10-25 — settings.json only. */
-function includeStretch(): boolean {
-    return vscode.workspace.getConfiguration('lilysharp').get<boolean>('editing.stretchChordShapes', false);
 }
 
 export function registerStepAudition(context: vscode.ExtensionContext, deps: StepAuditionDeps) {
@@ -139,7 +131,6 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
         try {
             const answer = await client.sendRequest<AuditionAtResponse>('lilysharp/auditionAt', {
                 TextDocument: { uri: doc.uri.toString() }, Offset: offset,
-                IncludeStretch: includeStretch(),
             });
             // Moved on while the server thought: the answer is about a caret or a
             // text that no longer exists.
@@ -183,7 +174,6 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
             TextDocument: { uri: doc.uri.toString() },
             Selections: editor.selections.map(s => ({ Start: doc.offsetAt(s.start), End: doc.offsetAt(s.end) })),
             Direction: direction,
-            IncludeStretch: includeStretch(),
             Semitone: semitone,
         });
         if (response.Fallback) {

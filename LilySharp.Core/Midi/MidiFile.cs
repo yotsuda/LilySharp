@@ -171,7 +171,7 @@ public class MidiFile
     public SortedDictionary<int, string> SectionStarts { get; } = [];
 
     /// <summary>The ticks a key begins at as the music plays, each with the pitch class of its
-    /// major scale's tonic AS IT SOUNDS (the file's <c>shift</c> and the score's <c>transpose</c>
+    /// major scale's tonic AS IT SOUNDS (the file's and the score's <c>transpose</c>
     /// in; a minor key's is its relative major's) — the scale a voice that sings a third above
     /// steps along (<see cref="SungVoices"/>). Not written to .mid files.</summary>
     public SortedDictionary<int, int> KeyStarts { get; } = [];

@@ -152,7 +152,7 @@ public enum TieTargetProblem
     PitchMismatch,
     /// <summary>The following timed item is an audible rest.</summary>
     IntoRest,
-    /// <summary>The following timed item is the spacer a <c>repeat percent</c> iteration is
+    /// <summary>The following timed item is the spacer a percent repeat iteration is
     /// written as (<see cref="Svg.Model.RestItem.IsRepetitionSpacer"/>): the tie sits on the
     /// body's last note and the sign that follows holds no note to reach. MEASURED, LilyPond
     /// 2.26.0 (Lab sessions/p884/px/px1): "warning: unterminated tie", no tie drawn; Lily#

@@ -273,8 +273,8 @@ public static partial class NoteStepper
             : $"{(semis > 0 ? "up" : "down")} {Math.Abs(semis)} semitone{(Math.Abs(semis) == 1 ? "" : "s")}";
     }
 
-    /// <summary>One step of a numeric <c>transpose N</c> (<see cref="FileTranspose"/>; <c>shift N</c>
-    /// was retired into it 2026-11-16): either pair moves it a semitone, −11 to +11, the
+    /// <summary>One step of a numeric <c>transpose N</c> (<see cref="FileTranspose"/>): either
+    /// pair moves it a semitone, −11 to +11, the
     /// <c>sharp</c> / <c>flat</c> after it kept; the status bar names the key it lands in.</summary>
     private static (Edit? Edit, string Message) AmountEdit(SyntaxTree tree,
         System.Collections.Generic.List<SyntaxTokenNode> values, TransposeValue.Amount amount, int dir)

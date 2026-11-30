@@ -25,7 +25,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFile } from 'child_process';
 import {
-    OmrVersion, canVerify, checksOnSave, clockOf, exitMeaning, launchOf, parseVersion, runOmr, verifyArguments,
+    OLD_READER_TEXT, OmrVersion, checksOnSave, clockOf, exitMeaning, launchOf, parseVersion, readerIsOld, runOmr, verifyArguments,
 } from './omrCore';
 import { findOmr } from './omrReader';
 import { sideFileOf } from './omrScanCore';
@@ -64,10 +64,11 @@ export function registerVerifyOnSave(context: vscode.ExtensionContext, deps: Omr
                     (err, stdout) => resolve(err ? undefined : parseVersion(stdout)))));
         }
         const v = await versions.get(where.path);
-        if (!v || !canVerify(v)) {
+        if (!v || readerIsOld(v)) {
             if (!saidNoVerify) {
                 saidNoVerify = true;
-                deps.output.appendLine(`OMR: the reader at ${where.path} has no 'verify'; checking on save is skipped.`);
+                deps.output.appendLine(v ? `OMR: Calamo ${v.version} at ${where.path} ${OLD_READER_TEXT.replace(/ Update Calamo\?$/, '')} Checking on save is skipped until it is updated.`
+                    : `OMR: the reader at ${where.path} did not answer '--version --json'; checking on save is skipped.`);
             }
             return;
         }

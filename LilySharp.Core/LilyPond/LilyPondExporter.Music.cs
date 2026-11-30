@@ -2630,7 +2630,7 @@ public sealed partial class LilyPondExporter
     }
 
     /// <summary>
-    /// A <c>voice { … } voice { … }</c> run as LilyPond's simultaneous-voice shorthand.
+    /// A <c>voice { … } { … }</c> run as LilyPond's simultaneous-voice shorthand.
     /// </summary>
     /// <remarks>
     /// LilyPond's <c>&lt;&lt; { … } \\ { … } &gt;&gt;</c> is not merely "these play together":
@@ -2843,7 +2843,7 @@ public sealed partial class LilyPondExporter
         // many times it is played, so its frame carries out like a tuplet's.
         CarryFrameBack(buf);
         string body = NestedText(buf);
-        // The old `repeat percent` / `repeat unfold` (LYS1047) is its body once, as the page
+        // A repeat of an unknown word (refused by the parser) is its body once, as the page
         // draws it.
         return type == "tremolo" ? $"\\repeat {type} {count} {{ {body} }}" : body;
     }

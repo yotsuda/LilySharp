@@ -72,7 +72,6 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /practiceOn = speedOn \|\| practice\.click \|\| practice\.countIn;/);
         // Pause is drawn (two bars), not the thin glyph (owner's report 2026-11-19).
         assert.match(html, /<button id="pauseBtn" class="toggle icon"[^>]*><svg [^>]*fill="currentColor"[^>]*><rect [^>]*\/><rect [^>]*\/><\/svg><\/button>/);
-        // (50–200 % since 2026-11-30, owner's request)
         assert.match(html, /<input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100"/);
         // The whole score round and round goes as it plays (its repeats kept): once is false.
         assert.match(html, /const list = spanOf\(playbackNotes, span, false\);/);
@@ -225,7 +224,7 @@ describe('the preview\'s Range panel', () => {
         // "118 bars placed" line took room there): the bar lit while it plays, else the A flag's.
         // The two "/" one over the other (owner's request 2026-11-19): each its own cell of a grid.
         assert.match(html, /<span class="where"><span id="barNow" class="length"[^>]*hidden><\/span><span id="barSlash" class="length" hidden>\/<\/span><span id="barLast" class="length"[^>]*hidden><\/span><span id="posInfo"/);
-        // (a fourth column since 2026-11-30: the practice tempo, over both lines — showTempoTag)
+        // (a fourth column: the practice tempo, over both lines — showTempoTag)
         assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto auto;/);
         assert.match(html, /\.toolbar \.where #barNow \{ grid-area: 1 \/ 1; justify-self: end; \}/);
         assert.match(html, /\.toolbar \.where #posInfo \{ grid-area: 2 \/ 1; justify-self: end; \}/);

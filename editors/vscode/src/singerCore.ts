@@ -150,28 +150,37 @@ export function singsLanguage(voice: Pick<CantoriaVoice, 'language' | 'languages
     return voice.languages?.includes(language) ?? voice.language === language;
 }
 
+/** The oldest Cantoria Lily# sings with (0.5.0: `plan`, `parameters` and `sing`'s `onProgress`,
+ *  with `resolveSinger` and `voices`). An older one is told to update and does not sing. */
+export const CANTORIA_MIN_VERSION = '0.5.0';
+
+/** What to tell the writer when the Cantoria installed is under {@link CANTORIA_MIN_VERSION}, or
+ *  undefined when it is not (or its version is not numbers: a developer's build). */
+export function cantoriaTooOld(installed: string | undefined): string | undefined {
+    if (!installed || !/^\d+(\.\d+)*$/.test(installed) || !olderVersion(installed, CANTORIA_MIN_VERSION)) { return undefined; }
+    return `Cantoria ${installed} is older than this Lily# needs (${CANTORIA_MIN_VERSION} or newer), so the lyrics are not sung. Update Cantoria?`;
+}
+
 /** What that extension's `activate` returns, as far as Lily# reads it (its README, "For extension
- *  authors"). `status().voice` is the setting's voice as `engine/name`; `voices()` came with
- *  Cantoria 0.2 and an older extension has none. */
+ *  authors"). `status().voice` is the setting's voice as `engine/name`. */
 export interface CantoriaApi {
     readonly version: string;
     readonly apiVersion: number;
     status(): Promise<{ ready: boolean; voice: string; problems: string[] }>;
-    voices?(): Promise<CantoriaVoice[]>;
-    /** `options.signal` lets go of a render no longer wanted (a Cantoria that does not know it sings on). */
-    /** `options.onProgress` (a Cantoria after 0.4.0; an older one never calls it) hears how far the
+    voices(): Promise<CantoriaVoice[]>;
+    /** `options.signal` lets go of a render no longer wanted; `options.onProgress` hears how far the
      *  render is: what has to be sung anew, and how much of it is done (SingProgress). */
     sing(score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<{ wav: string; duration: number; cached?: boolean }>;
-    /** The settings a voice takes in a score's `sing` (a Cantoria after 0.4.0; an older one has none). */
-    parameters?(voice?: string): Promise<SingParameter[]>;
+    /** The settings a voice takes in a score's `sing`. */
+    parameters(voice?: string): Promise<SingParameter[]>;
     release(): void;
     /** The voice a `.lys` file's `singer` string comes to on this machine, and what to tell the
-     *  writer when it was not the one asked for. Cantoria 0.4 on. */
-    resolveSinger?(singer: string, options?: { language?: string; gender?: string }): Promise<{ voice: string; note?: string }>;
-    /** Who would sing what a score asks for, without singing (Cantoria's design §4.3, from
-     *  2026-11-13; an older extension has none): for each voice asked, the installed voice, or
-     *  `voice: null` and the `reason` in words for whoever wrote the score. */
-    plan?(input: { asked: PlanAsk[] }): Promise<SingerPlanAnswer>;
+     *  writer when it was not the one asked for. */
+    resolveSinger(singer: string, options?: { language?: string; gender?: string }): Promise<{ voice: string; note?: string }>;
+    /** Who would sing what a score asks for, without singing (Cantoria's design §4.3): for each
+     *  voice asked, the installed voice, or `voice: null` and the `reason` in words for whoever
+     *  wrote the score. */
+    plan(input: { asked: PlanAsk[] }): Promise<SingerPlanAnswer>;
 }
 
 /** One voice asked of `plan`: by `voice` (an `engine/name`), or by `gender` alone, in a `language`;
@@ -208,17 +217,6 @@ export function unsingableIn(answer: SingerPlanAnswer | undefined, voices: reado
         if (s && s.voice === null) { out.set(sungKey(voices[i]), (s.reason ?? '').trim() || 'no installed voice sings it'); }
     });
     return out;
-}
-
-/** With a Cantoria that has no `plan`: why the voice a singer came to (`resolveSinger`) cannot sing
- *  words in `language` — it says what it sings, and this is not among it — or undefined. In the
- *  words Cantoria's own `sing` refuses with. (An older Cantoria sang such words as silence, and the
- *  silent voice took the instrument's place: owner's report 2026-11-13, a Latin alto.) */
-export function languageRefusal(voiceId: string, language: string, voices: readonly CantoriaVoice[]): string | undefined {
-    const voice = voices.find(v => v.id === voiceId);
-    if (!voice) { return undefined; }
-    const sings = voice.languages ?? (voice.language ? [voice.language] : []);
-    return sings.length > 0 && !sings.includes(language) ? `${voiceId} sings ${sings.join(', ')}, and these words are ${language}` : undefined;
 }
 
 /** Whether what an engine threw says the WORDS cannot be sung by what is installed — a language no
@@ -563,7 +561,7 @@ export function voiceListText(voices: readonly CantoriaVoice[], filter: { provid
 export interface VoiceGuide { label: string; detail: string; documentation: string; message: string; actions: readonly { label: string; command?: string; url?: string }[] }
 
 /** The steps to install each engine: this extension's own walkthrough (package.json "singing"),
- *  opened by its command, and until 2026-11-18 a page of the site. What is linked is only an
+ *  opened by its command. What is linked is only an
  *  address that does not move: an engine's own site by its domain, a project by its repository
  *  (the owner, 2026-11-18: those are kinder to the reader than a name to search for; a page
  *  deep in a site is not linked). singingWalkthrough.test.ts holds the list. */
@@ -1051,7 +1049,8 @@ export class VoiceSampleQueue {
 /** The API from an extension's exports, or undefined when they are not that shape. */
 export function cantoriaApiOf(exports: unknown): CantoriaApi | undefined {
     const e = exports as Partial<CantoriaApi> | undefined;
-    return e && typeof e.sing === 'function' && typeof e.status === 'function' && e.apiVersion === 1 ? e as CantoriaApi : undefined;
+    return e && e.apiVersion === 1 && (['sing', 'status', 'voices', 'parameters', 'resolveSinger', 'plan'] as const).every(m => typeof e[m] === 'function')
+        ? e as CantoriaApi : undefined;
 }
 
 const round = (x: number): number => Math.round(x * 1e4) / 1e4;

@@ -184,7 +184,6 @@ public class DurationAdjacencyTests
     [InlineData("{ c4. g a4 }")]           // inheritance carries the dot
     [InlineData("{ r2. R1*4 }")]
     [InlineData("{ c4@staccato.up d4 }")]  // a dotted PLACEMENT qualifier is not a duration
-    [InlineData("{ c4@ds.al.fine d4 }")]   // nor is a dotted annotation name
     [InlineData("{ c4@text(\"a\").down }")]
     [InlineData("{ c4 ds al fine d4 }")]   // the bare navigation mark takes no dots at all
     public void DotsThatBelongToSomething_StayClean(string source)

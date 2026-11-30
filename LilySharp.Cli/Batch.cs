@@ -108,15 +108,6 @@ internal static class Batch
 
         // ⚠️ AN OUTPUT IS NAMED FOR ITS BOOK (Program's "Where the outputs go"), so a batch
         // chooses only FOLDERS: -d for all of them, or the list's second column per book.
-        if (args.Contains("-o") || args.Contains("--output"))
-        {
-            Console.Error.WriteLine(
-                "Error: -o/--output is gone — output names are fixed (<input>[-<alias>].<ext>).");
-            Console.Error.WriteLine(
-                "       Choose the folder: -d <folder> for every book, or '<input>\\t<folder>' per line.");
-            return 1;
-        }
-
         List<Entry> entries;
         try
         {

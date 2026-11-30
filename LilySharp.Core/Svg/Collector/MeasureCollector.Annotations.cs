@@ -108,19 +108,12 @@ public sealed partial class MeasureCollector
     /// One question, asked once: <see cref="Semantics.AnnotationValues.Chord(MusicMarkSyntax, ChordSpelling, out ChordStructure?, int)"/> answers
     /// null for "not a chord annotation", the empty string for "a chord annotation that
     /// names nothing itself" (bare <c>@chord</c>, and the <c>@chord()</c> the completion
-    /// leaves behind), and the symbol otherwise. This used to be two questions asked of
-    /// two different things — the dotted <see cref="MusicMarkSyntax.MarkName"/> compared
-    /// against "chord" for the bare case, and the reader for the rest
-    /// (VALUE_SITE_AUDIT §9.5.3 ⑶).
+    /// leaves behind), and the symbol otherwise (VALUE_SITE_AUDIT §9.5.3 ⑶).
     /// </para>
     /// <para>
-    /// ⚠️ The two forms are equivalent for every spelling that parses, which is not
-    /// self-evident and was measured: <c>MarkName == "chord"</c> also holds for the
-    /// legacy dotted <c>@chord.c</c> (the parser leaves the '.c' outside the node, where
-    /// it is now LYS0023), and it is exactly there that "no argument" has to agree —
-    /// it does, because that spelling reaches the node with no argument at all.
-    /// <c>@chord.up</c>, the one shape that could have disagreed, parses to no music
-    /// mark whatsoever. The net is <c>ChordNameTests.ABareChord_…</c>.
+    /// ⚠️ <c>@chord.c</c> leaves the '.c' outside the node (LYS0023), so it reaches here as a
+    /// bare <c>@chord</c> with no argument; <c>@chord.up</c> parses to no music mark
+    /// whatsoever. The net is <c>ChordNameTests.ABareChord_…</c>.
     /// </para>
     /// <para>
     /// <paramref name="anchorTiming"/> is the note's onset from its bar's start — the same
@@ -182,7 +175,7 @@ public sealed partial class MeasureCollector
         bool graceTime = _v.GraceDepth > 0;
         {
             // The chord diagram (owner's decisions 2026-09-28, HANDOFF §2 K): drawn where a
-            // shape is WRITTEN — and, in a `chordDiagrams … all` score, for every name, the
+            // shape is WRITTEN — and, in a `chordDiagrams all` score, for every name, the
             // default shape when none is written (a bare @chord's derived name included) — on the
             // part's fretted instrument's tuning, else the one the score's layout names, else the
             // guitar's (ChordDiagramsKey.Resolve); `chordDiagrams none` draws none.

@@ -77,7 +77,7 @@ public static class ChordSymbolSpelling
     /// <c>#</c> (the sharp), <c>♭</c>/<c>♯</c> (its glyphs), <c>°</c> (diminished) and
     /// <c>△</c> (the major seventh). <c>Δ</c>, <c>ø</c> and <c>Ø</c> are letters and lex
     /// into the identifier. Tolerated in a chords body, a <c>@chord(…)</c> argument and a
-    /// layout's shape table; flagged everywhere else as before.</summary>
+    /// chordShapes table; flagged everywhere else as before.</summary>
     public static bool IsSymbolGlyph(string text) => text is "#" or "♭" or "♯" or "°" or "△";
 
     /// <summary>

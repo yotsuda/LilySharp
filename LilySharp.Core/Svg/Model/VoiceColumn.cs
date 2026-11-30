@@ -93,7 +93,7 @@ public static class VoiceDefaults
 
     /// <summary>
     /// Whether measure <paramref name="measureIndex"/> lies inside a
-    /// <c>voice { } voice { }</c> span — the only measures where a voice's stem
+    /// <c>voice { } { }</c> span — the only measures where a voice's stem
     /// direction is forced.
     /// </summary>
     /// <remarks>

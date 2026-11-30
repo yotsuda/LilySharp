@@ -236,7 +236,7 @@ score { staff solo  ossia alt }                 // after its staff = drawn above
 - Not inside a group's braces (LYS6011): for a staff in a `staffGroup` the ossia goes after the
   group and stands above the whole group.
 - Silent bars are EMPTY bars (`|`). A bar of spacers, of `r` rests alone or a bar rest `R` is
-  not drawn either (until 2026-11-13 an `R` drew a rest floating with no staff lines). Between
+  not drawn either. Between
   two bars of notes the ossia is one piece, and a rest written there is drawn on its lines.
 - The notes are read in the ossia part's own clef (`part alt { clef bass }`), or in the clef
   word the item writes (`ossia bass alt`, as `staff bass alt`). No clef is drawn either way.
@@ -411,7 +411,7 @@ verbatim `@"C:\music"` / `@"say ""hi"""` (backslash as written, `""` = one quote
   included), the key signatures, the chord rows and `@chord`s. In a part header it is that
   part's (`part m { clef treble transpose d }` prints and plays a C major tune in D major) and
   leaves a chords row where it is; on a score header (`score high transpose +2 { … }`) it moves
-  that score, rows included. (`shift N` was retired into it: write `transpose N`.) ⚠️ It is NOT how a transposing instrument is written: nothing in it makes the
+  that score, rows included. ⚠️ It is NOT how a transposing instrument is written: nothing in it makes the
   page and the sound differ. That difference comes from the `instrument` preset alone (`clarinet`,
   `clarinet-a`, `trumpet`, `horn`, `soprano-sax` `alto-sax` `tenor-sax` `baritone-sax`), and a
   `transpose` beside a preset is added on top of it — the page moves and the sound with it.
@@ -790,8 +790,8 @@ Value words inside the parentheses are lowercase too (`@notehead(triangle)`,
   with a ninth is the 6/9 chord (`F6(9)` and `F69` print F6/9 — and `F6/9` is read back; a
   slash BASS is a note letter, `F6/9/A`). `C°`, `C+`, `Cø`, `C°7`, `Calt`, `C5` and the sus
   names print as before; an omitted third or fifth prints nothing. The LilyPond twin prints
-  LilyPond's own names for the same tones (C7♯9add♭13, C6add9). The retired
-  lowercase `:` entry (`@chord(a:m)`) is not recognised (LYS1008 warns, no symbol is
+  LilyPond's own names for the same tones (C7♯9add♭13, C6add9). A
+  lowercase `:` entry (`@chord(a:m)`) is not a chord name (LYS1008 warns, no symbol is
   engraved). A bare `@chord` derives it from the notes. The symbol is the FIRST word only:
   `@chord(C 7)` is C with a one-character shape (warns) — write `@chord(C7)` for C7; the
   alteration list is part of that word (`@chord(C7(b9, #11) x32310)`).
@@ -834,7 +834,7 @@ Value words inside the parentheses are lowercase too (`@notehead(triangle)`,
   LYS4031 and the note stays; a moved note that runs into the other staff's own notes on the
   page — a beam, a notehead, a stem, a rest — is drawn as written and warned by `lysc check`, LYS4078 (one a bar; grace notes not judged): drop the
   `@cross`, turn the other hand's stems with `@stemUp` / `@stemDown`, or change the clef). In a chord, `<c e@dead>4` mutes that member and
-  `<c e>4@dead` every member (since 2026-11-13; before, both drew nothing). `@notehead(cross)`
+  `<c e>4@dead` every member. `@notehead(cross)`
   is the head alone — `<c e@notehead(cross)>4`, `<c e>4@notehead(cross)`. Other heads the
   same way: `c2@notehead(diamond)`, `<c f@notehead(diamond)>2` (a stopped note and the touched
   fourth over it). Also `@parenthesize` (head in parentheses, a ghost note:
@@ -1033,7 +1033,7 @@ score { staff melody }
   lines — `%` repeats the bar before it, `%N` the N bars before it:
   `c4 d e f | % | % | % |` (the bar four times), `a2 b | c'2 d' | %2 | %2 |` (two bars three
   times). The bars repeated must be whole bars; a mark of another length cannot follow a run
-  of marks. `repeat percent` / `repeat unfold` are gone (LYS1047; the editor's quick fix rewrites them).
+  of marks.
 - Beat repeat (a figure SHORTER than a bar, repeated inside the bar): the figure in braces, then
   one plain `%` per repetition — `c4 { d8 e } % %` is one 4/4 bar (the figure three times),
   `{ c16 d e f } % % %` a bar of four. Each `%` is as long as the figure; the figure and its
@@ -1600,8 +1600,8 @@ inside a section — no need to cut the section there (`c4 d e f | segno g4 a b 
 `… c1 | ds al fine`). `segno` and `coda` belong to the bar AFTER their bar line, the others to
 the bar BEFORE it; a mark with notes on both sides of it in its bar is an error (LYS1071).
 A mark in the music is the score's: every part follows it, whichever part wrote it. A
-`phrase` takes none (LYS1034). They are landmarks, never note modifiers, so `c4@segno` is an
-error too (LYS1022).
+`phrase` takes none (LYS1034). They are landmarks, never note modifiers: bare words, with no
+`@`.
 
 ### Repeats in the music
 
@@ -1656,9 +1656,9 @@ too: the tempo slows over the line to 70% of the one it began at, `@accel` speed
 tempo comes back after the line's end — write a `tempo` there to stay slow; `@textSpan` is printed only),
 the guitar lines `@palmMute` ... `@!palmMute`, `@letRing` ... `@!letRing`, `@barre(7)` ... `@!barre`
 (see the guitar marks above),
-ottava `@8va` / `@8vb` / `@15ma` / `@15mb` ... `@!8va` (the label the page prints; `@ottava` / `@quindicesima` are retired)
+ottava `@8va` / `@8vb` / `@15ma` / `@15mb` ... `@!8va` (the label the page prints)
 (**the end is REQUIRED**, and **it repeats the name the span was opened with** — `@8va` ... `@!15ma` is
-an error; `@loco` is retired),
+an error; there is no `@loco`),
 trill spanner `@trillSpan` ... `@!trillSpan` (an ottava's and a trill's end goes on the LAST note
 the line covers — `c4@8va d e f@!8va` moves f too),
 pedals `@sustain` ... `@!sustain`, `@sostenuto` ... `@!sostenuto`, `@unaCorda` ... `@!unaCorda`
@@ -1701,7 +1701,7 @@ instead (`@fermata.up`), so `@notehead.x` does not work either.
 ## Multiple forms (excerpts)
 
 The unnamed `form { }` is the file's default; a score plays another with a `form NAME`
-item. A score's name is its own, a bare word (`score practice`, never `score "practice"`):
+item. A score's name is its own, a bare word (`score practice`):
 the unnamed score writes to the input file's name and is `(Default)` in the preview,
 `score NAME` writes `<input>-NAME`.
 
@@ -2295,7 +2295,7 @@ mix stage {                        // a mix: ALWAYS 'mix NAME {' — never 'mix 
   bass            volume +2dB
   chords harmony  volume -6dB              // a chord track's sound ('chords' alone: the unnamed track)
   voice melody    volume +1.5dB            // the voice that SINGS the part melody
-  audio           volume -4dB              // the recording beside the file (NOT 'recording')
+  audio           volume -4dB              // the recording beside the file
   master          pan C                    // everything together
 }
 mix quiet { melody volume -6dB  bass volume -4dB }   // a second mix; no score names it, which is fine
@@ -2411,8 +2411,7 @@ layout {
   or listed shape, else the usual one (LilyPond's predefined, else Lily#'s first; a chord with
   no shape on the tuning warns once per symbol and tuning); `none` draws no diagram at all,
   even where a shape is written — the same source makes a piano score and a guitar score. One
-  word; the old `chordDiagrams guitar capo 3 all { … }` (a tuning, a capo, a table on this key)
-  is an error that names the new spelling, and the editor rewrites it.
+  word.
 - `chordTuning ukulele` (or `guitar`, `mandolin`, `guitarDropD`, … — the words a tab's
   `tuning` takes) is the tuning the chord diagrams no fretted part owns draw on (a piano's, a
   voice's, a lead-sheet row's). A fretted part's chords always take its own instrument (an
@@ -2484,7 +2483,7 @@ music, so it is an identifier, a clef word (`treble bass alto tenor`) or a dynam
 Keywords:
 
 ```text
-section form using tab ossia transpose shift octave pitch instrument percussion drummap
+section form using tab ossia transpose octave pitch instrument percussion drummap
 score part strokes staff grandStaff staffGroup choirStaff condensedStaff combinedStaff
 voice phrase repeat break noBreak pageBreak noPageBreak partial cue embedded fonts paper layout
 title subtitle composer poet arranger copyright tempo time key clef

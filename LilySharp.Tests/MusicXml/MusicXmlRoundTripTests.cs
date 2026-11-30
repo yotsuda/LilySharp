@@ -1323,10 +1323,9 @@ public class MusicXmlRoundTripTests
     }
 
     /// <summary>
-    /// A percent repetition is exported as the bars it repeats, a measure a bar. Until
-    /// 2026-09-30 each pass of the old <c>repeat percent 2 { r2. | r2. }</c> ran on into the
-    /// next: it exported as <c>r | r r | r c</c>. The mark itself reads back since session 1406
-    /// (MusicXmlPercentImportTests); until then the bars came back written out.
+    /// A percent repetition is exported as the bars it repeats, a measure a bar: each pass
+    /// closes on its full bar rather than running on into the next. The mark itself reads back
+    /// (MusicXmlPercentImportTests).
     /// </summary>
     [Theory]
     [InlineData("r2. | r2. | %2 | c'2. |", "r | r | r | r | C")]

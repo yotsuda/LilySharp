@@ -208,11 +208,11 @@ describe('a fader dragged while the preview plays', () => {
         assert.match(extension, /fader\.addEventListener\('input', \(\) => \{\s*shownDb = null;\s*const db = dbOfPlace\(fader\.value\);\s*setMixLive\(kind, track, gainOfDb\(db\), null\);\s*say\(\);/);
         assert.match(extension, /if \(audioCtx && \(kind === 'master' \|\| kind === 'recording'\)\) tellMix\(\);\s*liveLevels\(\);/);
         assert.match(extension, /vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', kind: kind, track: track, volume: db, pan: pan, mixName: mixChoice \}\);\s*levelsChanged\(\);/);
-        // (the score group's fader in dB on the same law since 2026-11-30: a place read as a whole dB, kept as a gain)
+        // (the score group's fader in dB on the same law: a place read as a whole dB, kept as a gain)
         assert.match(extension, /scoreLevel = scoreLevelOfPlace\(scoreLevelSlider\.value\);\s*liveLevels\(\);/);
         assert.match(extension, /function scoreLevelOfPlace\(p\) \{ const db = dbOfPlace\(p\); return db === 0 \? 1 : Math\.min\(FADER_MAX, gainOfDb\(db\)\); \}/);
         assert.match(extension, /id="scoreLevelSlider" class="fader db" min="0" max="1000" step="1" value="820"/);
-        // (the group is called Audio since 2026-11-30; the strip's kind is still the recording's)
+        // (the group is called Audio; the strip's kind is the recording's)
         assert.match(extension, /mixControls\('recording', '', 'Audio', recLevelSlider, document\.getElementById\('recLevelValue'\)\)/);
         // The number says the mix's own level after the text changed, not the fader's whole percent
         // (owner's report 2026-11-28: -39dB in the text showed as -40dB, both 1 %).

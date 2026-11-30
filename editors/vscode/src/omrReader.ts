@@ -58,10 +58,10 @@ export async function offerOmrExtension(): Promise<void> {
     }
 }
 
-/** Says the reader is older than this Lily# is written for — or speaks an older protocol — and
- *  offers its update, which is the Marketplace's newest (the same install command). True when
- *  the user took it; the caller then leaves the read for after the update. Only a floor of
- *  Lily#'s own: keeping the extension current is VS Code's auto-update, not repeated here. */
+/** Says the reader is older than this Lily# needs — or speaks an older protocol — and offers
+ *  its update, which is the Marketplace's newest (the same install command); the caller does
+ *  not read with it either way. True when the user took it. Only a floor of Lily#'s own:
+ *  keeping the extension current is VS Code's auto-update, not repeated here. */
 export async function offerOmrUpdate(v: OmrVersion, why: string): Promise<boolean> {
     const update = 'Update Calamo';
     const choice = await vscode.window.showWarningMessage(`Lily#: Calamo ${v.version} ${why}`, update);

@@ -180,8 +180,8 @@ public static class LanguageVocabulary
     public static string? LayoutNumberKeyExample(string key)
         => LayoutPlanReader.NumberKeys.TryGetValue(key, out var v) ? v.Example : null;
 
-    /// <summary>The three kinds <c>repeat</c> takes in music (<c>repeat unfold 2 { … }</c>),
-    /// in the order the parser's own message names them.</summary>
+    /// <summary>The kinds <c>repeat</c> takes in music (<c>repeat tremolo 8 { … }</c>), in the
+    /// order the parser's own message names them.</summary>
     public static IReadOnlyCollection<string> RepeatKinds => Syntax.SyntaxFacts.RepeatKindVocabulary;
 
     /// <summary>The nine modes a <c>key</c> takes after its tonic, in the parser's order

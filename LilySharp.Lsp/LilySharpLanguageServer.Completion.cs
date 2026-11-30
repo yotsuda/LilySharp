@@ -650,8 +650,6 @@ public sealed partial class LilySharpLanguageServer
                 GetDeclaredNameCompletions(doc.Text, "form", "Form this score plays"),
             // `transpose |`: the target pitches from c, up and down.
             CompletionContext.AfterTransposePitch => GetTransposePitchCompletions(),
-            // `shift |`: a number of semitones is typed; nothing to list.
-            CompletionContext.AfterShiftAmount => GetShiftAmountCompletions(),
             // A lyrics body: the verses (`verse N { … }`).
             CompletionContext.LyricsBody => GetLyricVerseCompletions(),
             CompletionContext.AfterChordsRef => GetDeclaredNameCompletions(doc.Text, "chords", "Chord part"),

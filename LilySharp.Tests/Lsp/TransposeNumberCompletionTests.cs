@@ -24,10 +24,9 @@ using Xunit;
 namespace LilySharp.Tests.Lsp;
 
 /// <summary>
-/// The top-level <c>transpose</c> through the editor's own doors (owner's request 2026-10-17 for
-/// <c>shift</c>, retired into <c>transpose</c> 2026-11-16): the completion REQUEST offers the
-/// word at a top-level caret and the numbers after it, the step request moves a number, and a
-/// <c>shift</c> left in a file is rewritten by its quick fix. <c>‸</c> marks the caret.
+/// The top-level <c>transpose</c> through the editor's own doors (owner's request 2026-10-17):
+/// the completion REQUEST offers the word at a top-level caret and the numbers after it, and
+/// the step request moves a number. <c>‸</c> marks the caret.
 /// </summary>
 [Trait("Category", "Unit")]
 public class TransposeNumberCompletionTests
@@ -64,12 +63,8 @@ public class TransposeNumberCompletionTests
     [InlineData("tr‸")]
     [InlineData("key c major\n‸")]
     [InlineData("time 4/4\nkey c major\nt‸")]
-    public void ATopLevelCaret_IsOfferedTranspose_AndNotShift(string head)
-    {
-        var labels = Labels(head + Rest);
-        Assert.Contains("transpose", labels);
-        Assert.DoesNotContain("shift", labels);
-    }
+    public void ATopLevelCaret_IsOfferedTranspose(string head)
+        => Assert.Contains("transpose", Labels(head + Rest));
 
     [Fact]
     public void OnceWritten_ItIsNotOfferedAgain()
@@ -100,22 +95,5 @@ public class TransposeNumberCompletionTests
         var edit = Assert.Single(response.Edits);
         Assert.Equal("+6", edit.NewText);
         Assert.Equal("transpose +6: key c major -> ges major", response.Message);
-    }
-
-    [Fact]
-    public void AShiftLeftInAFile_IsRewrittenByItsQuickFix()
-    {
-        var (server, text, _) = Open("key c major\nshift -2‸" + Rest);
-        int at = text.IndexOf("shift", StringComparison.Ordinal);
-        var (line, character) = LilySharpLanguageServer.GetLineAndCharacter(text, at);
-        var actions = server.GetCodeActions(new CodeActionParams
-        {
-            TextDocument = new TextDocumentIdentifier { Uri = DocUri },
-            Range = new LilySharp.Lsp.Protocol.Range(new Position(line, character), new Position(line, character)),
-            Context = new CodeActionContext(),
-        }) ?? [];
-        var fix = Assert.Single(actions, a => a.Title == "Write 'transpose -2'");
-        var edit = Assert.Single(fix.Edit!.Changes![DocUri.ToString()]);
-        Assert.Equal("transpose", edit.NewText);
     }
 }

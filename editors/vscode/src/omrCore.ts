@@ -27,13 +27,14 @@ import * as fs from 'fs';
 /** The CLI-and-output agreement versions this extension speaks (the reader's `protocol`). */
 export const OMR_PROTOCOLS = { min: 1, max: 1 } as const;
 
-/** The oldest Calamo this Lily# is written for. A reader answering a lower `--version` is
- *  offered its update when a scan is read (the Marketplace keeps the extension current on its
- *  own — VS Code's auto-update, not duplicated here; this is only Lily#'s own floor). Raised with
- *  OMR_PROTOCOLS when a release leans on a newer reader (RELEASING.md §2). 0.4.0 since Lily#
- *  0.14.0: Fix OMR Marks with AI checks a proposal with `calamo verify --candidate --bars` and reads
- *  the reader's `readings`, both new in Calamo 0.4.0 (the protocol is unchanged). */
-export const OMR_MIN_VERSION = '0.4.0';
+/** The oldest Calamo this Lily# runs. A reader answering a lower `--version` is told to update
+ *  and does not run: a scan is not read, a save is not checked, and Fix OMR Marks with AI does not
+ *  ask it (the Marketplace keeps the extension current on its own — VS Code's auto-update, not
+ *  duplicated here; this is only Lily#'s own floor). Raised with OMR_PROTOCOLS when a release
+ *  leans on a newer reader (RELEASING.md §2). 0.6.0: the version the Marketplace's `yotsuda.calamo`
+ *  starts at (owner's decision 2026-11-30), with `calamo verify --candidate --bars --no-write`, the
+ *  reader's `readings`, and the side file's `staff`, `confidence`, `kind` and `lines`. */
+export const OMR_MIN_VERSION = '0.6.0';
 
 /** The environment variable that points at a reader by hand (development; L1 ①). */
 export const OMR_PATH_VARIABLE = 'LILYSHARP_OMR_PATH';
@@ -75,10 +76,8 @@ export interface OmrLocation {
  * Finds the reader: ① the environment variable (a reader under development), ② the reader's
  * extension ({@link OMR_EXTENSION_ID}; `fromExtension` is its exported path, when it exists on
  * disk), else undefined (the caller offers the extension). Not a setting on purpose (the
- * agreement §1: the reader's place is not shown in Settings). A third place — a copy under
- * Lily#'s own storage, from the download plan of 2026-10-05 — was dropped on 2026-10-17: nothing
- * wrote there once the reader became an extension, and a copy left there would have stayed old
- * outside the Marketplace's updates.
+ * agreement §1: the reader's place is not shown in Settings). No copy under Lily#'s own storage:
+ * a copy there would stay old outside the Marketplace's updates.
  */
 export function locateOmr(
     env: Record<string, string | undefined>, fromExtension?: string,
@@ -164,16 +163,6 @@ export interface OmrVersion {
     readonly version: string;
     readonly protocol: number;
     readonly inputs?: readonly string[];
-    /** The commands it has beyond `read` (`verify`); absent in a reader that has only `read`. */
-    readonly commands?: readonly string[];
-    /** What its commands can do beyond the agreement's floor (`verify-bars`: `calamo verify
-     *  --candidate --bars --no-write` with a `bar` event); absent before 2026-10-23. */
-    readonly features?: readonly string[];
-}
-
-/** Whether the reader says it has `calamo verify` (B5 asks it only then). */
-export function canVerify(v: OmrVersion): boolean {
-    return Array.isArray(v.commands) && v.commands.includes('verify');
 }
 
 /** Whether a save checks the file against the scan (`lilysharp.scans.verifyOnSave`): a save the
@@ -184,12 +173,6 @@ export function canVerify(v: OmrVersion): boolean {
  *  announced with (1 Manual, 2 AfterDelay, 3 FocusOut); a save not announced counts as the writer's. */
 export function checksOnSave(reason: number | undefined): boolean {
     return reason === undefined || reason === 1;
-}
-
-/** Whether the reader's `verify` takes a candidate text and reports bars (the AI fix's third
- *  gate asks it only then; docs/omr-ai-fix-design.md §3.2 ③). */
-export function canVerifyBars(v: OmrVersion): boolean {
-    return canVerify(v) && Array.isArray(v.features) && v.features.includes('verify-bars');
 }
 
 /** Reads `calamo --version --json`'s output, or undefined when it is not that. */
@@ -214,6 +197,9 @@ export function readerIsOld(v: OmrVersion): boolean {
     return numbers !== null && compareVersions(numbers[0], OMR_MIN_VERSION) < 0;
 }
 
+/** What an old reader is told, after "Calamo <version> ". */
+export const OLD_READER_TEXT = `is older than this Lily# needs (${OMR_MIN_VERSION} or newer). Update Calamo?`;
+
 /** One line of `--progress json` (§3.2). */
 export type OmrEvent =
     | { event: 'start'; pages: number }
@@ -221,8 +207,7 @@ export type OmrEvent =
     | { event: 'warning'; message: string }
     /** A step of the reading begun (asked of LilySharp-Omr 2026-10-26): `layout` a page's staves
      *  looked for before the reading proper, `read` the reading proper, `verify` the reading drawn
-     *  again and held against the pages, `write` the files written. A reader without them still
-     *  reads: the steps are then told from `start`, `page` and the end (ReadProgress). */
+     *  again and held against the pages, `write` the files written. */
     | { event: 'stage'; stage: string; page?: number; of?: number }
     /** One part-bar of `verify --bars` (the reply of 2026-10-23): `differs` when the comparison
      *  marks anything there — a tie or a slur too, so `confidence` (the todo's, 1 for no mark)
@@ -288,25 +273,22 @@ type ReadStep = 'open' | 'layout' | 'read' | 'verify' | 'write';
 /**
  * Where a reading is, from its events, for the progress notification: the step, the page, the
  * time so far, and — from the pace of the pages done — about how long the step has left.
- * A `page` event comes when that page is read, so the page being read is the next one; with no
- * `stage` events (a reader before 2026-10-26) the time from `start` to the first page is the
- * staves looked for on every page, and after the last page the check and the files.
+ * The step is the reader's own `stage`; a `page` event comes when that page is read, so the page
+ * being read is the next one.
  */
 export class ReadProgress {
     private step: ReadStep = 'open';
     private pages = 0;
     private done = 0;                       // pages through the current step (layout or read)
-    private stepFrom?: number;              // when the current step began, when known
-    private firstAt?: number;               // when its first page was done
+    private stepFrom = 0;                   // when the current step began
     private lastAt?: number;                // when its last page was done
 
-    constructor(private readonly started: number, private readonly verifies: boolean) { }
+    constructor(private readonly started: number) { }
 
     on(e: OmrEvent, now: number): void {
         switch (e.event) {
             case 'start':
                 this.pages = e.pages;
-                this.enter('layout', now);
                 break;
             case 'stage':
                 if (e.of !== undefined) { this.pages = e.of; }
@@ -318,35 +300,30 @@ export class ReadProgress {
                 break;
             case 'page':
                 this.pages = e.of;
-                if (this.step !== 'read') { this.enter('read', undefined); }
                 this.pageDone(e.page, now);
-                if (e.page >= e.of) { this.enter(this.verifies ? 'verify' : 'write', now); }
                 break;
         }
     }
 
-    private enter(step: ReadStep, now: number | undefined): void {
+    private enter(step: ReadStep, now: number): void {
         this.step = step;
         this.done = 0;
         this.stepFrom = now;
-        this.firstAt = this.lastAt = undefined;
+        this.lastAt = undefined;
     }
 
     private pageDone(page: number, now: number): void {
         this.done = page;
-        this.firstAt ??= now;
         this.lastAt = now;
     }
 
     /** About how long the step's pages have left, or undefined while there is no pace yet. */
     private left(now: number): number | undefined {
-        if (this.lastAt === undefined || this.pages <= this.done) {
+        if (this.lastAt === undefined || this.done <= 0 || this.pages <= this.done) {
             return undefined;
         }
-        // (the pace: from the step's start, or between its pages when its start is not known)
-        const each = this.stepFrom !== undefined ? (this.lastAt - this.stepFrom) / this.done
-            : this.done >= 2 ? (this.lastAt - this.firstAt!) / (this.done - 1) : undefined;
-        return each === undefined ? undefined : Math.max(0, (this.pages - this.done) * each - (now - this.lastAt));
+        const each = (this.lastAt - this.stepFrom) / this.done;
+        return Math.max(0, (this.pages - this.done) * each - (now - this.lastAt));
     }
 
     text(now: number): string {

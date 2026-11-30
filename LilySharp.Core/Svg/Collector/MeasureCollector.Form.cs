@@ -1640,7 +1640,7 @@ public sealed partial class MeasureCollector
                     // (the page expands an in-music `repeat volta 2` into two bars too:
                     // audit/lpreg/voltagrace-probe.lys draws 2). Without durations this walk
                     // can only multiply the body's CLOSED bars: a body with no bar line at all
-                    // is music like a note (`repeat percent 2 { c16 d e f }` is a beat, not a
+                    // is music like a note (a beat repeat of `c16 d e f` is a beat, not a
                     // bar — audit/lpreg/slashprobe.lys drew 4 bars for 1 when a turn counted
                     // as a bar), an open tail carries over ONCE, and music pending at the
                     // entry is absorbed by the body's first close (`grace { f8 } repeat volta
@@ -1653,7 +1653,7 @@ public sealed partial class MeasureCollector
                             pendingMusic = true;
                             break;
                         }
-                        // The old `repeat percent` / `repeat unfold` is reported and played once.
+                        // A repeat of an unknown word is refused by the parser and played once.
                         const int turns = 1;
                         int bodyBars = 0; bool bodyPending = false; bool bodyConfirmable = false;
                         if (child.GetSlot(3) is { } body)
@@ -1669,7 +1669,7 @@ public sealed partial class MeasureCollector
                         if (child.GetSlot(4) is { } alternative)
                             WalkBars(alternative, ref bars, ref pendingMusic, ref confirmable, ref meter, phrases, activeRefs, ref budget);
                         // A closed body's exit is a bar boundary: a `|` right after it confirms
-                        // the close (`repeat percent 2 { c4 e g e | } |` is two bars, not three).
+                        // the close (a body `c4 e g e |` played twice, then `|`, is two bars, not three).
                         confirmable = !pendingMusic;
                     }
                     break;

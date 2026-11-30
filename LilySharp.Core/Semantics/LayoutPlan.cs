@@ -145,8 +145,7 @@ public sealed record LayoutPlan(
 /// in different places and neither absorbs the other. That clause says WHICH QUANTITY the
 /// row shows — the absolute chord, or its degree in the key — and it is written per ROW
 /// because one score writes BOTH at once (<c>chords prog as roman</c> above
-/// <c>chords prog as names</c> is how a track is shown two ways, since <c>as both</c> was
-/// retired). A <c>layout { }</c> key is score-wide by admission, so it could not carry a
+/// <c>chords prog as names</c> is how a track is shown two ways). A <c>layout { }</c> key is score-wide by admission, so it could not carry a
 /// setting a single score needs two values of. This is the SPELLING of whatever that clause
 /// chose — and the two compose: a roman row is byte-identical under either vocabulary,
 /// because <see cref="Music.ChordStructure"/>'s roman table already spells the same four
@@ -167,8 +166,8 @@ public sealed record LayoutPlan(
 /// <see cref="CapoDirective"/>; laid on the plan by <see cref="ChordShapesDirective.Apply"/>),
 /// 0 for none: a name is then the PRESSED chord's, the sounding chord that many semitones down
 /// (<see cref="Music.ChordStructure.Pressed"/>) — unless <paramref name="Names"/> says
-/// otherwise. Owner's design 2026-09-28 (HANDOFF §2 K2), built 2026-09-29 as the layout's
-/// <c>chordDiagrams … capo N</c>; the piece's own line since 2026-10-31.</param>
+/// otherwise. Owner's design 2026-09-28 (HANDOFF §2 K2); the piece's own line (owner's
+/// grammar 2026-10-31).</param>
 /// <param name="Names">What a name shows under a capo (<c>chordNames shape|sounding|both</c>,
 /// <see cref="ChordNamesKey"/>): the pressed shape's name (the default, the guitarist's
 /// chart), the sounding chord's, or both — <c>E♭ (C)</c>.</param>
@@ -567,8 +566,7 @@ public static class PartCombineTexts
     public const string Key = "partCombineText";
 
     /// <summary>The two words, the default first — <c>true</c> / <c>false</c>, the language's
-    /// one boolean spelling (as <c>removeEmpty</c>; owner decision 2026-09-15, which retired
-    /// <c>on</c> / <c>off</c> before 0.7.0 shipped).</summary>
+    /// one boolean spelling (as <c>removeEmpty</c>; owner decision 2026-09-15).</summary>
     public static readonly IReadOnlyList<string> Words = ["true", "false"];
 
     /// <summary>True for <c>true</c>, false for <c>false</c>, null for anything else.</summary>
@@ -583,8 +581,8 @@ public static class PartCombineTexts
 /// <summary>WHICH chords of a score draw a diagram — the <c>chordDiagrams</c> key's value.</summary>
 /// <remarks>
 /// Owner's grammar 2026-10-31 (docs/ROADMAP.md "Chord diagrams: one key doing four jobs" §4, Q3:
-/// "one key, one question"): until then the key also named the tuning, the capo and the shape
-/// table. <see cref="Written"/> is the default and the enum's zero.
+/// "one key, one question"): the tuning, the capo and the shape table have keys and lines of
+/// their own. <see cref="Written"/> is the default and the enum's zero.
 /// </remarks>
 public enum ChordDiagramScope
 {
@@ -619,12 +617,6 @@ public enum ChordDiagramScope
 /// F; the score's word speaks for the chords no fretted part owns — a piano part's, a lead
 /// sheet's chords row. A staff-level override (<c>staff melody with chords prog on ukulele</c>)
 /// was considered and NOT added: the layout suffices.
-/// </para>
-/// <para>
-/// Until 2026-10-31 the key also took a tuning word, <c>capo N</c> and a shape table; those words
-/// are wrong words now, like any other (the owner's rule: "a well-ordered, consistent grammar;
-/// no regard for backward compatibility" — and no machinery for it, the owner's decision the
-/// same day: the old form is not recognized, named or rewritten).
 /// </para>
 /// <para>
 /// LILYSHARP-OWN: LilyPond's FretBoards context carries its own <c>stringTunings</c>
