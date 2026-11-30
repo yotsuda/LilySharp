@@ -49,7 +49,7 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
   `probes/<名前>/`、直下の単発ファイルは `probes/loose/YYYY-MM/`）。**生成物（絵・trx・バイナリ）は移していない**
   ＝要るなら取り直す。コード内コメントや ARCHIVE の `scratch/` 表記は書き換えない。
 - ★★★ **開始時に `C:\MyProj\Calamo\docs\repro\REQUESTS.md` の `open` を見る＝open があればそれに優先的に着手する**（ユーザー指示 2026-10-23・第961）。OMR 側（楽譜画像 → `.lys`）からの依頼の 1 枚で、状態は両側で書き換える（直したら `fixed <commit>`・直さないなら `won't`・聞くなら `question`。長い返事は Lab の `sessions/pNNN/` に置いて行から指す）。
-- ★ **Orecchiante（録音 → `.lys` のコード譜・旧名 Dettato、2026-11-20 改名）も同じ使い方の 1 枚**: `C:\MyProj\Orecchiante\docs\repro\REQUESTS.md`。拡張 `yotsuda.orecchiante`（床 0.11.0）・隣のファイル `<stem>.orecchiante.json`。以下の「Dettato」は旧名。Calamo の依頼との優先順はオーナーに聞く。
+- ★ **Orecchiante（録音 → `.lys` のコード譜・旧名 Dettato、2026-11-20 改名）も同じ使い方の 1 枚**: `C:\MyProj\Orecchiante\docs\repro\REQUESTS.md`。拡張 `yotsuda.orecchiante`（床 0.18.0）・隣のファイル `<stem>.orecchiante.json`。以下の「Dettato」は旧名。Calamo の依頼との優先順はオーナーに聞く。
 - ★ **`C:\MyProj\Shosa\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-20〜・Shosa は Lily# の曲に合わせて踊る言語）。依頼 1〜5 は閉じた（1・4・5 は Shosa が `done`、2 は取り下げ、3 は `fixed`。§1.1 第1339）。6（`timeline` の `sung`）・7（サウンドフォントを替えると歌声が消える＝`5708accf3`・オーナーが確かめた）・8（`sung` の 4 つ目の `true`）も `done`（2026-11-27）＝open は 0。Shosa との約束は 2 つあり、形を変えるときはそれぞれの網も直す。
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
   - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
@@ -102,6 +102,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の項目）。**第1423: mix には必ず名前・Save／Duplicate（同 §4.8）＝実装済み・Duplicate の形はオーナーの返事待ち。** **次**: 同 §6 の 6（設計 §8）: 6a は済み・6b は DSP まで・訊かずに進められるのは 6d。**オーナー待ち＝同 §7 の 10〜13**（文法・既定の音＝Lab `p1422/reverb/ear/` の WAV を聴いて）＝6c と 6b の後半はその後。小さい残りは同 §4.7 の「未」。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
+- **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）（手書きの `pan … volume …` の mix 行は順を保つ＝オーナー確認 2026-12-01）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
 - **★ Cantoria の依頼 1（音節の音素 `병[/pp.y.eo.NG/]`）・2（歌う `bend`・お試し）＝第1375 で実装済み**（`singing-design.md` §3）。残りは Cantoria の done とオーナーの耳（`MANUAL-CHECKS` 第1375）。
 - **★ コード行の中に書けるもの（オーナー決定 2026-11-16・第1285）**: `time`・`tempo`・`%`・`key` は済み（§1.1）。**残り＝コードに付ける印 `@rit`／`@accel`／`@rall`（`…@!rit`）・`@fermata`・`@text("…")`**（今は `@todo` だけ）。強弱は見送り。
@@ -127,7 +128,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **GitHub Pages の OMR デモ動画の撮影＝ユーザーのタスク（第961）**: `site/videos/SHOTLIST.md` の 16・17。置き場は `site/scan-body.html` の `figure.demo-video[data-pending]`（置いたら `data-pending` を外す）。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
 - **学習セットと Pages＝`docs/HANDOFF-LEARNING.md`**（レッスン 12 本・Pages の段 1〜4 は全部済＝判断待ちは無い・細かい残りはそこ。第910 が「段 1／3 済・判断待ち」の古い記述を直した）。
 - **プレビューの音源＝第901 で SoundFont シンセ（`docs/playback-design.md`）**: 音源は同梱しない（2026-10-12 決定・既定は OS の GM バンク）。LSP からの MIDI 出力は第911（Windows は網で実走・**mac／Linux は未実走＝MANUAL-CHECKS §3.5**）。`lysc wav` は第916・エディタの Export に第1030 で接続（C44 未確認）。`midiChannel` は要るときに。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
-- OMR の床 `OMR_MIN_VERSION` 0.4.0。手動確認の `[ ]` は MANUAL-CHECKS §3.6・§3.5 末尾。CHANGELOG は両方の `## Unreleased` に書き release 時に版番号へ（`RELEASING.md` §3）。Lab の本の警告は直さない（ユーザー決定 2026-10-17）。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
+- OMR の床 `OMR_MIN_VERSION` 0.6.0（Calamo）。手動確認の `[ ]` は MANUAL-CHECKS §3.6・§3.5 末尾。CHANGELOG は両方の `## Unreleased` に書き release 時に版番号へ（`RELEASING.md` §3）。Lab の本の警告は直さない（ユーザー決定 2026-10-17）。全文は ARCHIVE「§1.0 から移した閉じた段落（2026-11-01）」。
 - ⚠️ **quartet の bar 25 の tempo mark の越境は段割れの差（T7 の族）**＝LP の MetronomeMark も右余白へ押し戻さない（第642）
 - **U9 ユーザー報告 `space.lys` の小節頭の余白＝保留（ユーザー判断「一旦この件は忘れて」・第477）**。4 通りすべてで再現せず LP とも同比率（Lab `sessions/p477/`）。⚠️ **毒は今後も同じフォルダで回してよい**（ユーザー決定）＝毒の最中のビルドはユーザー側で避ける
 - ⏸ **perf の島（⒭⁸・⒮*・⒩⁴・⒨・⒯ …）は第615 で区切り＝一時停止（ユーザー判断・忠実度が先）**。本文と掃き終わった島（第434〜第456）の教訓は `HANDOFF-ARCHIVE.md`「§1.0 から移した perf の島」（第660）・閉じた島の一覧は第654 が畳んだ（各便の §1＝ARCHIVE・RULES §5.4 末尾）
@@ -154,20 +155,18 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1427セッション（2026-11-30〜12-01・YT-DELL2）
+
+commit `d5e81abb3`〜`9d541f30e`。終了時 full 18989 / 0 / skip 2 / 18991。`npm test` 1546 本（skip 1）。
+- 中身は各 commit と `mix-engine-design.md` §4.19。床 Orecchiante 0.18.0／Cantoria 0.5.0／Calamo 0.6.0。
+- 小さい残り: 外側の section の Split が CRLF に LF を書く・`score` 行は MIDI 出力と DAW に効かない。
+
+## 以下は第1425セッションの経緯
+
 ### 1.1 第1425セッション（2026-11-28・YT-DELL2）
 
 base `19b236dab`。開始時 full 18870 / 0 / skip 2 / 18872。終了時 18897（+27）。拡張の `npm test` 1497 本（+8）。毒は C# 15 本・TS 17 本とも赤（Lab `p1425/poisons-*.ps1`）。
 - オーナー決定＝mix に行のオン／オフを書く（`on`／`off`・score に無いパートを鳴らすのも）。全部 `mix-engine-design.md` §4.12。実機（耳・ボタン）は `MANUAL-CHECKS`。
-
-## 以下は第1424セッションの経緯
-
-### 1.1 第1424セッション（2026-11-28・YT-DELL2）
-
-base `6c5bd0608`。開始時 full 18840 / 0 / skip 2 / 18842。終了時 18870（+30）。拡張の `npm test` 1489 本（+6）。オーナー要望 4 つ・毒は赤・実機は `MANUAL-CHECKS`。
-- 畳んでもミキサーの幅は同じ（`ac8553055`・`transport-mixer-design.md` §16）。高さは中身のまま（Claude の読み）。
-- テキストの mix がミキサーに付いて来る（`mix-engine-design.md` §4.9）＝長さの書き出しの答えの `Mix` を使い、問い合わせは増えない（Lab `p1424/vscode-e2e`）。
-- フェーダーはドラッグ中もテキストに書く・Undo は 1 回（同 §4.10）。
-- mix の volume・pan にステップキー（同 §4.11）。
 
 ## 2. 開いている作業
 
