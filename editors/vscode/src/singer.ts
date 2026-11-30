@@ -21,11 +21,11 @@
 // the status bar and the previews are singing.ts's.
 
 import * as fs from 'fs';
-import { CantoriaApi, CantoriaScore, SingParameter, SingProgress, SungVoiceDto, cantoriaScore, planAsked, unsingableIn, voiceKey } from './singerCore';
+import { CantoriaApi, CantoriaScore, Said, SingParameter, SingProgress, SungVoiceDto, cantoriaScore, planAsked, unsingableIn, voiceKey } from './singerCore';
 
-/** A voice the engine rendered: the WAV's path and its length. */
-/** `notes`: what the engine had to say of the score it sang (a setting the voice does not take). */
-export interface RenderedVoice { wav: string; duration: number; notes?: string[] }
+/** A voice the engine rendered: the WAV's path and its length. `said`: what the engine had to say
+ *  of the score it sang, as data (a setting the voice does not take, a syllable it left silent). */
+export interface RenderedVoice { wav: string; duration: number; said?: Said[] }
 
 /** What sings: the extension's API, or the program here. */
 export interface VoiceBackend {
@@ -53,7 +53,7 @@ export class CantoriaExtensionBackend implements VoiceBackend {
     }
     async sing(_key: string, score: CantoriaScore, voice: string, signal?: AbortSignal, onProgress?: (progress: SingProgress) => void): Promise<RenderedVoice> {
         const v = await this.api.sing(score, { voice, signal, onProgress });
-        return { wav: v.wav, duration: v.duration, notes: (v as { notes?: string[] }).notes };
+        return { wav: v.wav, duration: v.duration, said: v.said };
     }
     /**
      * The voices of `voices` nobody installed can sing, by key, each with why (owner's decision

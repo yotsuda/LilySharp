@@ -31,11 +31,11 @@ namespace LilySharp.Core.Audio;
 /// own message, as it gave it, at the end. LILYSHARP-OWN.
 /// </summary>
 /// <remarks>
-/// ⚠️ TWO COPIES OF THE WORDING: <c>editors/vscode/src/singerCore.ts</c>
-/// (<c>singerFailureCause</c>, <c>singerFailureText</c>) says the same sentences in the editor,
-/// where the engine is the Cantoria extension and this assembly is not asked. A cause added
-/// here is added there (<c>SingerFailureTests</c> and <c>test/singerFailure.test.ts</c> hold
-/// the same table).
+/// The editor says the same causes (<c>editors/vscode/src/singerCore.ts</c>,
+/// <c>singerFailureCause</c>), but reads them off Cantoria's data (its <c>said</c> and
+/// <c>problem</c>, by kind). This class still reads <c>cantoria sing</c>'s sentences: the command
+/// line gives no data yet (docs/singing-design.md, "What the engine says, as data"). When it
+/// does, the patterns here go and the causes are chosen by kind, as there.
 /// </remarks>
 public static class SingerFailure
 {

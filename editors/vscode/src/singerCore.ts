@@ -170,7 +170,7 @@ export interface CantoriaApi {
     voices(): Promise<CantoriaVoice[]>;
     /** `options.signal` lets go of a render no longer wanted; `options.onProgress` hears how far the
      *  render is: what has to be sung anew, and how much of it is done (SingProgress). */
-    sing(score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<{ wav: string; duration: number; cached?: boolean }>;
+    sing(score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<{ wav: string; duration: number; cached?: boolean; said?: Said[] }>;
     /** The settings a voice takes in a score's `sing`. */
     parameters(voice?: string): Promise<SingParameter[]>;
     release(): void;
@@ -219,11 +219,13 @@ export function unsingableIn(answer: SingerPlanAnswer | undefined, voices: reado
     return out;
 }
 
-/** Whether what an engine threw says the WORDS cannot be sung by what is installed — a language no
- *  voice sings — and not that a render went wrong: its sentence then, without the error's wrapping. */
-export function unsingableReason(error: unknown): string | undefined {
-    const text = (error instanceof Error ? error.message : String(error)).replace(/^(Error: )+/, '').trim();
-    return /\bsings\b.*\band these words are\b/i.test(text) || /^no installed voice\b/i.test(text) || vocoderMissing(text) ? text.replace(/\.$/, '') : undefined;
+/** Whether why an engine did not sing (engineProblem) is that what is installed cannot sing these
+ *  WORDS — a voice that does not sing their language (`language`) — or that a DiffSinger voice has
+ *  no vocoder (a failure of no kind of its own, known by its sentence), and not that a render went
+ *  wrong: its sentence then. */
+export function unsingableReason(problem: Said): string | undefined {
+    const text = problem.message.trim();
+    return problem.kind === 'language' || vocoderMissing(text) ? text.replace(/\.$/, '') : undefined;
 }
 
 /** Whether what Cantoria said of a voice is that a DiffSinger voice has no vocoder to sing with
@@ -256,75 +258,82 @@ export function unsingableGuide(reason: string): Pick<VoiceGuide, 'message' | 'a
 }
 
 /**
- * The engine messages Lily# can put a plain cause to (owner, 2026-11-13, kaze.lys: the alto's
- * "Failed to load phrase data" was shown as it came, for eight seconds, in the status bar).
- * ⚠️ THE SAME TABLE AS Core's Audio.SingerFailure, which says these sentences for `lysc wav
- * --singer`: a cause added here is added there. Kept small - a message that is not here is shown
- * as the engine said it.
+ * One thing Cantoria says of a score, as data (its docs/design.md §4.1, "What a singer says";
+ * Lily#'s request 3, 2026-11-30): its `kind` (a name that never changes), the `notes` it is about
+ * by their place in the score's notes from 0 (all of them; the score's notes are the voice's,
+ * one for one: cantoriaScore), its kind's fields, and the sentence. A sung voice's `said`; a
+ * failure's `problem`, which Cantoria's SingError carries.
  */
-const SINGER_FAILURE_CAUSES: readonly (readonly [RegExp, string])[] = [
-    [/Failed to load phrase data/i,
-        'NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)'],
-    [/did not start|did not become ready|before it was ready/i, "the engine's program did not start"],
-    [/did not finish within|gave no answer in/i, 'the engine took too long and was given up'],
-    [/did not answer at/i, 'the engine is not running'],
-    // Cantoria's DiffSingerSinger.NoSoundFor (owner's report 2026-11-19, Moon-on-the-River.lys:
-    // TIGER's dictionary spells 思 "s iz" and its pitch model has no "iz" - the warning named a
-    // phoneme and a file of the voice, and no word of the song). $1 is the syllable.
-    // FIRST the syllable whose phonemes the file wrote (`병[/pp.yeo/]`, session 1375): the voice
-    // lacks a symbol the writer chose, and other words are not the remedy. $2 is the symbol.
-    [/has no sound for "([^"]+)" \(note \d+[^)]*\): its phonemes are written "[^"]*", and .*?has no phoneme "([^"]+)"/,
-        'the phonemes written on the syllable "$1" are not all the voice\'s own: it has no "$2" - write its own symbols in the [/…/] there, or give the singer line another voice'],
-    [/has no sound for "([^"]+)" \(note (\d+)/,
-        'the voice has no sound for the syllable "$1" (its models were not taught a phoneme the syllable needs): write other words there, or give the singer line another voice'],
-];
-
-/** What Cantoria says of a syllable a voice has no sound for: the syllable, and its note among
- *  the voice's notes, from 0. Core's SingerFailure.UnsungPattern. */
-const UNSUNG_SYLLABLE = /has no sound for "([^"]+)" \(note (\d+)/;
-
-/**
- * The note under the syllable the engine says the voice has no sound for: the syllable and the
- * note's source offset. Undefined for another message, for a note the voice does not have, and
- * where that note's syllable is not the one named (the engine was sent other notes than these).
- * Core's SingerFailure.UnsungAt.
- */
-export function unsungSyllable(voice: Pick<SungVoiceDto, 'Notes'>, engineMessage: string): { syllable: string; at: number } | undefined {
-    const m = UNSUNG_SYLLABLE.exec(engineMessage);
-    if (!m) { return undefined; }
-    const note = voice.Notes[Number(m[2])];
-    return note && note.L === m[1] && typeof note.S === 'number' && note.S >= 0 ? { syllable: m[1], at: note.S } : undefined;
-}
-
-/** Where to look first when the engine failed on a voice: the line of the note under a syllable
- *  the voice has no sound for, else where the server found the first syllable that is not kana. */
-export function failurePlace(voice: Pick<SungVoiceDto, 'Notes' | 'WarningPlace'>, engineMessage: string, text: string): string | null | undefined {
-    const unsung = unsungSyllable(voice, engineMessage);
-    return unsung && unsung.at < text.length ? `line ${text.slice(0, unsung.at).split('\n').length}` : voice.WarningPlace;
-}
+export interface Said { kind: string; notes?: number[]; message: string; [field: string]: unknown }
 
 /** What an engine threw, as it said it: without the error's wrapping. */
 export function engineSaid(error: unknown): string {
     return (error instanceof Error ? error.message : String(error)).replace(/^(Error: )+/, '').trim();
 }
 
-/** The plain cause of an engine's message, or undefined for one Lily# does not know. A `$1` in a
- *  cause is what its pattern caught (the syllable). */
-export function singerFailureCause(engineMessage: string): string | undefined {
-    for (const [pattern, cause] of SINGER_FAILURE_CAUSES) {
-        const m = pattern.exec(engineMessage);
-        if (m) { return cause.split('$1').join(m[1] ?? '').split('$2').join(m[2] ?? ''); }
+/** Why an engine did not sing, as data: Cantoria's SingError's `problem` (another extension's
+ *  class, so read by its field, not instanceof); any other error is a problem of no kind Lily#
+ *  knows, its sentence the error's. */
+export function engineProblem(error: unknown): Said {
+    const p = (error as { problem?: unknown } | null)?.problem as Said | undefined;
+    return p && typeof p.kind === 'string' && typeof p.message === 'string' ? p : { kind: '', message: engineSaid(error) };
+}
+
+/** The voice's note of a thing said, by its place in the score sent: its syllable and source offset. */
+function noteOf(voice: Pick<SungVoiceDto, 'Notes'>, place: number): { syllable: string; at: number } | undefined {
+    const note = voice.Notes[place];
+    return note && typeof note.S === 'number' && note.S >= 0 ? { syllable: note.L ?? '', at: note.S } : undefined;
+}
+
+/** The note under the syllable the voice has no sound for (`no-sound`): its syllable and source offset. */
+export function unsungSyllable(voice: Pick<SungVoiceDto, 'Notes'>, problem: Said): { syllable: string; at: number } | undefined {
+    return problem.kind === 'no-sound' && problem.notes?.length ? noteOf(voice, problem.notes[0]) : undefined;
+}
+
+/** Where to look first when the engine failed on a voice: the line of the note under a syllable
+ *  the voice has no sound for, else where the server found the first syllable that is not kana. */
+export function failurePlace(voice: Pick<SungVoiceDto, 'Notes' | 'WarningPlace'>, problem: Said, text: string): string | null | undefined {
+    const unsung = unsungSyllable(voice, problem);
+    return unsung && unsung.at < text.length ? `line ${text.slice(0, unsung.at).split('\n').length}` : voice.WarningPlace;
+}
+
+/** The symbol the voice lacks among the phonemes the file wrote on the syllable (`병[/pp.yeo/]`,
+ *  session 1375), or undefined when the voice lacks one of the syllable's own reading. */
+export function missingWrittenPhoneme(problem: Said): string | undefined {
+    return problem.kind === 'no-sound' && typeof problem.written === 'string' && typeof problem.phoneme === 'string' ? problem.phoneme : undefined;
+}
+
+/**
+ * The plain cause of a failure, or undefined for a kind Lily# has no words of its own for (owner,
+ * 2026-11-13, kaze.lys: the alto's "Failed to load phrase data" was shown as it came, for eight
+ * seconds, in the status bar). A syllable the voice has no sound for (owner's report 2026-11-19,
+ * Moon-on-the-River.lys) is named by the voice's note; its phonemes written by the file
+ * (`병[/pp.yeo/]`) have another remedy than other words.
+ */
+export function singerFailureCause(problem: Said, voice?: Pick<SungVoiceDto, 'Notes'>): string | undefined {
+    switch (problem.kind) {
+        case 'phrase-failed': return 'NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)';
+        case 'engine-not-started': return "the engine's program did not start";
+        case 'engine-timeout': return 'the engine took too long and was given up';
+        case 'no-sound': {
+            const syllable = voice ? unsungSyllable(voice, problem)?.syllable : undefined;
+            const symbol = missingWrittenPhoneme(problem);
+            if (symbol !== undefined) {
+                return `the phonemes written on ${syllable ? `the syllable "${syllable}"` : 'a syllable'} are not all the voice's own: it has no "${symbol}" - write its own symbols in the [/…/] there, or give the singer line another voice`;
+            }
+            return `the voice has no sound for ${syllable ? `the syllable "${syllable}"` : 'a syllable'} (its models were not taught a phoneme the syllable needs): write other words there, or give the singer line another voice`;
+        }
+        default: return undefined;
     }
-    return undefined;
 }
 
 /** The sentence said when the engine FAILS on a voice it agreed to sing: who (the voice, with its
- *  singer line where known), why in plain words when the message is known, where to look first,
- *  and the engine's own message verbatim at the end, for searching. Core's SingerFailure.Sentence. */
-export function singerFailureText(who: string, engineMessage: string, place?: string | null): string {
-    const said = engineSaid(engineMessage) || 'nothing';
+ *  singer line where known), why in plain words when the kind is known, where to look first, and
+ *  the engine's own sentence verbatim at the end, for searching. */
+export function singerFailureText(who: string, problem: Said, place?: string | null, voice?: Pick<SungVoiceDto, 'Notes'>): string {
+    const said = problem.message.trim() || 'nothing';
     const look = place ? ` Look first at ${place}.` : '';
-    const cause = singerFailureCause(said);
+    const cause = singerFailureCause(problem, voice);
     return cause
         ? `${who} is not sung: ${cause}. Its instrument plays instead.${look} The engine said: ${said}`
         : `${who} is not sung; its instrument plays instead.${look} The engine said: ${said}`;
@@ -357,13 +366,13 @@ function wordEnd(text: string, at: number): number {
  * place to look first, and a related place of the warning.
  */
 export function engineFailureProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'SingerStart' | 'SingerEnd' | 'WarningAt' | 'WarningPlace' | 'Notes'>,
-    engineMessage: string, text: string): VoiceProblem {
+    failure: Said, text: string): VoiceProblem {
     const onLine = typeof voice.SingerStart === 'number' && typeof voice.SingerEnd === 'number' && voice.SingerEnd > voice.SingerStart;
     const first = voice.Notes.find(n => typeof n.S === 'number' && n.S >= 0)?.S ?? 0;
     const start = onLine ? voice.SingerStart! : first;
     const end = onLine ? voice.SingerEnd! : wordEnd(text, first);
-    const problem: VoiceProblem = { start, end, message: singerFailureText(voiceWho(voice, text), engineMessage, failurePlace(voice, engineMessage, text)) };
-    const unsung = unsungSyllable(voice, engineMessage);
+    const problem: VoiceProblem = { start, end, message: singerFailureText(voiceWho(voice, text), failure, failurePlace(voice, failure, text), voice) };
+    const unsung = unsungSyllable(voice, failure);
     if (unsung) {
         problem.related = { start: unsung.at, end: wordEnd(text, unsung.at), message: `the syllable "${unsung.syllable}" stands under this note` };
     } else if (typeof voice.WarningAt === 'number' && voice.WarningAt >= 0) {
@@ -378,17 +387,11 @@ export function engineFailureProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 
  * the word that has to change): what cannot be sung, by whom, and the two ways out. None for any
  * other failure of the engine.
  */
-/** The symbol the voice lacks among the phonemes the file wrote on the syllable (`병[/pp.yeo/]`,
- *  session 1375), or undefined when the engine spoke of the syllable's own reading. */
-export function missingWrittenPhoneme(engineMessage: string): string | undefined {
-    return /: its phonemes are written "[^"]*", and .*?has no phoneme "([^"]+)"/.exec(engineMessage)?.[1];
-}
-
-export function unsungSyllableProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, engineMessage: string, text: string): VoiceProblem | undefined {
-    const unsung = unsungSyllable(voice, engineMessage);
+export function unsungSyllableProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, failure: Said, text: string): VoiceProblem | undefined {
+    const unsung = unsungSyllable(voice, failure);
     if (!unsung || unsung.at >= text.length) { return undefined; }
     const who = voice.Singer && voice.Singer.includes('/') ? voice.Singer : 'the voice';
-    const symbol = missingWrittenPhoneme(engineMessage);
+    const symbol = missingWrittenPhoneme(failure);
     return {
         start: unsung.at, end: wordEnd(text, unsung.at),
         message: symbol !== undefined
@@ -399,34 +402,27 @@ export function unsungSyllableProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' |
 
 /**
  * The notes a voice SANG AROUND: the syllables its dictionary has no entry for, which the engine
- * leaves silent and says so with the sung voice (Cantoria's DiffSingerSinger.NotInDictionary,
- * `… does not sing "岸" (note 46 at 57.25 s), …`; owner's report 2026-11-19, Moon-on-the-River.lys:
- * TIGER's Chinese dictionary has no "an", 岸 was silent, and nothing said so). Each with its
- * syllable and its note's source offset; a note the voice does not have, or whose syllable is
- * another, is left out. Empty for any other sentence of the engine's. Core's SingerFailure.SilentAt.
+ * leaves silent and says so with the sung voice (Cantoria's `not-in-dictionary`; owner's report
+ * 2026-11-19, Moon-on-the-River.lys: TIGER's Chinese dictionary has no "an", 岸 was silent, and
+ * nothing said so). Each with its syllable and its note's source offset. Empty for any other kind.
  */
-export function silentSyllables(voice: Pick<SungVoiceDto, 'Notes'>, engineNote: string): { syllable: string; at: number }[] {
-    if (!/ does not sing "/.test(engineNote)) { return []; }
-    const found: { syllable: string; at: number }[] = [];
-    for (const m of engineNote.matchAll(/"([^"]+)" \(note (\d+) at/g)) {
-        const note = voice.Notes[Number(m[2])];
-        if (note && note.L === m[1] && typeof note.S === 'number' && note.S >= 0) { found.push({ syllable: m[1], at: note.S }); }
-    }
-    return found;
+export function silentSyllables(voice: Pick<SungVoiceDto, 'Notes'>, said: Said): { syllable: string; at: number }[] {
+    if (said.kind !== 'not-in-dictionary') { return []; }
+    return (said.notes ?? []).map(p => noteOf(voice, p)).filter((n): n is { syllable: string; at: number } => !!n);
 }
 
 /** A warning on each note a voice leaves silent (silentSyllables): what, why, and the two ways out. */
-export function silentSyllableProblems(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, engineNote: string, text: string): VoiceProblem[] {
+export function silentSyllableProblems(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, said: Said, text: string): VoiceProblem[] {
     const who = voice.Singer && voice.Singer.includes('/') ? voice.Singer : `the voice of ${sungKey(voice)}`;
-    return silentSyllables(voice, engineNote).filter(s => s.at < text.length).map(s => ({
+    return silentSyllables(voice, said).filter(s => s.at < text.length).map(s => ({
         start: s.at, end: wordEnd(text, s.at),
         message: `${who} is silent on this note: the syllable "${s.syllable}" under it is not in the voice's dictionary. Write other words here, or give the singer line another voice.`,
     }));
 }
 
 /** The same, as a notification says it: every such syllable with its line, the first five. */
-export function silentSyllablesNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, engineNote: string, text: string): string | undefined {
-    const silent = silentSyllables(voice, engineNote).filter(s => s.at < text.length);
+export function silentSyllablesNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, said: Said, text: string): string | undefined {
+    const silent = silentSyllables(voice, said).filter(s => s.at < text.length);
     if (silent.length === 0) { return undefined; }
     const who = voice.Singer && voice.Singer.includes('/') ? voice.Singer : 'its voice';
     const listed = silent.slice(0, 5).map(s => `"${s.syllable}" (line ${text.slice(0, s.at).split('\n').length})`).join(', ') + (silent.length > 5 ? ', …' : '');
@@ -435,12 +431,12 @@ export function silentSyllablesNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' |
 }
 
 /** The same, as a notification says it: away from the note, so with its line. */
-export function unsungSyllableNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, engineMessage: string, text: string): string | undefined {
-    const unsung = unsungSyllable(voice, engineMessage);
+export function unsungSyllableNotice(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Singer' | 'Notes'>, failure: Said, text: string): string | undefined {
+    const unsung = unsungSyllable(voice, failure);
     if (!unsung || unsung.at >= text.length) { return undefined; }
     const who = voice.Singer && voice.Singer.includes('/') ? voice.Singer : 'its voice';
     const line = text.slice(0, unsung.at).split('\n').length;
-    const symbol = missingWrittenPhoneme(engineMessage);
+    const symbol = missingWrittenPhoneme(failure);
     return symbol !== undefined
         ? `${sungKey(voice)} is not sung: ${who} has no "${symbol}" among the phonemes written on the syllable "${unsung.syllable}" (line ${line}). Write its own symbols there, or give the singer line another voice.`
         : `${sungKey(voice)} is not sung: ${who} has no sound for the syllable "${unsung.syllable}" (line ${line}). Write other words there, or give the singer line another voice.`;

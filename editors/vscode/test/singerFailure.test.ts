@@ -16,13 +16,13 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { SungVoiceDto, VoiceProblems, engineFailureProblem, engineSaid, failurePlace, silentSyllableProblems, silentSyllables, silentSyllablesNotice, singerFailureCause, singerFailureText, unsungSyllable, unsungSyllableNotice, unsungSyllableProblem, voiceWho, wordsProblems } from '../src/singerCore';
+import { Said, SungVoiceDto, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, silentSyllableProblems, silentSyllables, silentSyllablesNotice, singerFailureCause, singerFailureText, unsungSyllable, unsungSyllableNotice, unsungSyllableProblem, voiceWho, wordsProblems } from '../src/singerCore';
 
 // Owner, 2026-11-13 (kaze.lys): the engine failed on the alto - NEUTRINO's "Failed to load phrase
 // data" - and the editor showed its words for eight seconds in the status bar, naming no line of
 // the file and no cause. The failure is a warning on the voice's `singer` line in the Problems
 // panel: which line, what happened in plain words, where to look, the engine's own words last.
-// The wording is Core's Audio.SingerFailure (`lysc wav --singer` says the same sentences).
+// Core's Audio.SingerFailure says the same causes for `lysc wav --singer`.
 
 const TEXT = [
     'part alt "Alto" { instrument alto  lyrics aw }',
@@ -42,9 +42,13 @@ const alto: SungVoiceDto = {
     Notes: [{ T: 0, D: 1, P: 69, L: 'ど', S: firstNote }],
 };
 
+// What Cantoria says, as data (Lily#'s request 3, 2026-11-30): a kind, the notes by their place in the score sent, the sentence.
+const PHRASE: Said = { kind: 'phrase-failed', engine: 'neutrino', message: 'Failed to load phrase data' };
+const say = (message: string): Said => ({ kind: '', message });
+
 describe('what is said when the engine fails on a voice', () => {
     it('names the singer line, the cause in plain words, and the engine\'s own message last', () => {
-        const problem = engineFailureProblem(alto, 'Failed to load phrase data', TEXT);
+        const problem = engineFailureProblem(alto, PHRASE, TEXT);
         assert.equal(problem.message,
             'alt (singer female "neutrino/REINA" on alt, line 3) is not sung: NEUTRINO could not make a phrase out of the notes it was given '
             + '(seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for). '
@@ -55,15 +59,16 @@ describe('what is said when the engine fails on a voice', () => {
 
     it('says where to look first when the server found a syllable that is not kana', () => {
         const voice = { ...alto, Warnings: ['1 syllable(s) are not kana'], WarningAt: strange, WarningPlace: 'line 5 (section Verse3, bar 1)' };
-        const problem = engineFailureProblem(voice, 'Error: Failed to load phrase data', TEXT);
+        const problem = engineFailureProblem(voice, PHRASE, TEXT);
         assert.match(problem.message, /Its instrument plays instead\. Look first at line 5 \(section Verse3, bar 1\)\. The engine said: Failed to load phrase data$/);
         assert.equal(TEXT.slice(problem.related!.start, problem.related!.end), "a'4");
     });
 
     // Owner's report 2026-11-19 (Moon-on-the-River.lys): TIGER's dictionary spells 思 "s iz", its
     // pitch model has no "iz", and the warning was `the phoneme "iz" is not in …phonemes.txt`.
-    // Cantoria names the syllable and its note; the editor points at the note.
-    const NO_SOUND = 'diffsinger/V has no sound for "だ" (note 3 at 1.5 s): its dictionary spells it "d a", and its pitch model has no phoneme "a" (C:\\v\\dspitch\\phonemes.txt). Write other words there, or take another voice';
+    // Cantoria names the syllable's note; the editor points at it.
+    const NO_SOUND: Said = { kind: 'no-sound', notes: [3], phoneme: 'a',
+        message: 'diffsinger/V has no sound for "だ" (note 3 at 1.5 s): its dictionary spells it "d a", and its pitch model has no phoneme "a" (C:\\v\\dspitch\\phonemes.txt). Write other words there, or take another voice' };
     const four: SungVoiceDto = { ...alto, Singer: 'diffsinger/V', Notes: [
         { T: 0, D: 0.5, P: 69, L: 'ど', S: firstNote }, { T: 0.5, D: 0.5, P: 69, L: 'い', S: firstNote + 4 },
         { T: 1, D: 0.5, P: 69, L: 'た', S: firstNote + 7 }, { T: 1.5, D: 1, P: 69, L: 'だ', S: strange },
@@ -85,12 +90,13 @@ describe('what is said when the engine fails on a voice', () => {
         // The notification stands away from the note: it says the line.
         assert.equal(unsungSyllableNotice(four, NO_SOUND, TEXT),
             'alt is not sung: diffsinger/V has no sound for the syllable "だ" (line 5). Write other words there, or give the singer line another voice.');
-        assert.equal(unsungSyllableNotice(four, 'Failed to load phrase data', TEXT), undefined);
+        assert.equal(unsungSyllableNotice(four, PHRASE, TEXT), undefined);
     });
 
     // Session 1375 (Cantoria's request 1): the file wrote the syllable's phonemes, `だ[/d.ax/]`, and
-    // the voice has no "ax" - other words are not the remedy, its own symbols are. Cantoria's words.
-    const NO_SYMBOL = 'diffsinger/V has no sound for "だ" (note 3 at 1.5 s): its phonemes are written "d ax", and its duration model has no phoneme "ax" (C:\\v\\dsdur\\phonemes.json)';
+    // the voice has no "ax" - other words are not the remedy, its own symbols are.
+    const NO_SYMBOL: Said = { kind: 'no-sound', notes: [3], phoneme: 'ax', written: 'd ax',
+        message: 'diffsinger/V has no sound for "だ" (note 3 at 1.5 s): its phonemes are written "d ax", and its duration model has no phoneme "ax" (C:\\v\\dsdur\\phonemes.json)' };
     it('says a symbol of the written phonemes the voice lacks, by the symbol, on the note and in the notice', () => {
         const problem = engineFailureProblem(four, NO_SYMBOL, TEXT);
         assert.match(problem.message, /is not sung: the phonemes written on the syllable "だ" are not all the voice's own: it has no "ax" - write its own symbols in the \[\/…\/\] there, or give the singer line another voice\. Its instrument plays instead\. Look first at line 5\./);
@@ -101,16 +107,18 @@ describe('what is said when the engine fails on a voice', () => {
             'alt is not sung: diffsinger/V has no "ax" among the phonemes written on the syllable "だ" (line 5). Write its own symbols there, or give the singer line another voice.');
     });
 
-    it('points at no note when the engine\'s note is not the voice\'s (other notes were sent), or for another failure', () => {
+    it('points at no note the voice does not have, nor for another failure', () => {
         assert.equal(unsungSyllable(alto, NO_SOUND), undefined);                                   // the voice has one note
-        assert.equal(unsungSyllable(four, NO_SOUND.replace('note 3', 'note 1')), undefined);       // another syllable stands there
-        assert.equal(unsungSyllableProblem(four, 'Failed to load phrase data', TEXT), undefined);
-        assert.equal(failurePlace({ ...four, WarningPlace: 'line 9' }, 'Failed to load phrase data', TEXT), 'line 9');
+        assert.equal(unsungSyllableProblem(four, PHRASE, TEXT), undefined);
+        assert.equal(failurePlace({ ...four, WarningPlace: 'line 9' }, PHRASE, TEXT), 'line 9');
+        // The syllable is the voice's own note's, whatever the sentence says.
+        assert.equal(singerFailureCause({ ...NO_SOUND, message: 'anything' }, four)?.includes('the syllable "だ"'), true);
     });
 
     // Owner's report 2026-11-19 (Moon-on-the-River.lys): TIGER's Chinese dictionary has no "an", 岸
     // was a silent note in a voice that sang, and nothing said so. Cantoria says it with the voice.
-    const SILENT = 'diffsinger/V does not sing "い" (note 1 at 0.8 s), "だ" (note 3 at 1.8 s), "だ" (note 9 at 9 s): these syllables are not in its dictionary (dsdict-zh.yaml), and their notes are silent. Write other words there, or take another voice';
+    const SILENT: Said = { kind: 'not-in-dictionary', notes: [1, 3, 9],
+        message: 'diffsinger/V does not sing "い" (note 1 at 0.8 s), "だ" (note 3 at 1.8 s), "だ" (note 9 at 9 s): these syllables are not in its dictionary (dsdict-zh.yaml), and their notes are silent. Write other words there, or take another voice' };
 
     it('warns on every note the voice left silent, and says them with their lines', () => {
         const problems = silentSyllableProblems(four, SILENT, TEXT);
@@ -121,29 +129,32 @@ describe('what is said when the engine fails on a voice', () => {
         assert.deepEqual(silentSyllables(four, SILENT).map(s => s.syllable), ['い', 'だ']);
     });
 
-    it('takes no other sentence of the engine for a silent note', () => {
+    it('takes no other kind for a silent note', () => {
+        const setting: Said = { kind: 'unknown-setting', name: 'tension', message: 'diffsinger/V does not take the setting "tension"' };
         assert.deepEqual(silentSyllables(four, NO_SOUND), []);
-        assert.deepEqual(silentSyllableProblems(four, 'diffsinger/V does not take the setting "tension"', TEXT), []);
-        assert.equal(silentSyllablesNotice(four, 'diffsinger/V does not take the setting "tension"', TEXT), undefined);
+        assert.deepEqual(silentSyllableProblems(four, setting, TEXT), []);
+        assert.equal(silentSyllablesNotice(four, setting, TEXT), undefined);
     });
 
-    it('shows a message it does not know as the engine said it', () => {
-        assert.equal(singerFailureCause('the acoustic model wants energy'), undefined);
-        assert.equal(singerFailureText('alt', ' the acoustic model wants energy\n'),
+    it('shows a kind it does not know, and an error with no kind, as the engine said it', () => {
+        assert.equal(singerFailureCause({ kind: 'failed', message: 'the acoustic model wants energy' }), undefined);
+        assert.equal(singerFailureText('alt', say(' the acoustic model wants energy\n')),
             'alt is not sung; its instrument plays instead. The engine said: the acoustic model wants energy');
-        assert.equal(engineSaid(new Error('Error: NEUTRINO did not sing')), 'NEUTRINO did not sing');
+        assert.deepEqual(engineProblem(new Error('Error: NEUTRINO did not sing')), say('NEUTRINO did not sing'));
+        // Cantoria's SingError: another extension's class, read by its field.
+        const thrown = Object.assign(new Error(NO_SOUND.message), { problem: NO_SOUND });
+        assert.equal(engineProblem(thrown), NO_SOUND);
     });
 
-    it('knows the engine that did not start, took too long, or is not running', () => {
-        assert.equal(singerFailureCause('neutrino_server.exe did not become ready within 60 s'), "the engine's program did not start");
-        assert.equal(singerFailureCause('the engine gave no answer in 120 s'), 'the engine took too long and was given up');
-        assert.equal(singerFailureCause('VOICEVOX did not answer at http://127.0.0.1:50021/: is it running?'), 'the engine is not running');
+    it('knows the engine that did not start or took too long', () => {
+        assert.equal(singerFailureCause({ kind: 'engine-not-started', engine: 'neutrino', message: 'neutrino_server.exe did not become ready within 60 s' }), "the engine's program did not start");
+        assert.equal(singerFailureCause({ kind: 'engine-timeout', seconds: 120, message: 'the engine gave no answer in 120 s' }), 'the engine took too long and was given up');
     });
 
     it('stands on the voice\'s first note when no line of the file asks for the voice', () => {
         const bare = { ...alto, SingerStart: null, SingerEnd: null };
         assert.equal(voiceWho(bare, TEXT), 'alt');
-        const problem = engineFailureProblem(bare, 'boom', TEXT);
+        const problem = engineFailureProblem(bare, say('boom'), TEXT);
         assert.equal(TEXT.slice(problem.start, problem.end), "a'8");
         assert.equal(problem.message, 'alt is not sung; its instrument plays instead. The engine said: boom');
     });
@@ -170,7 +181,7 @@ describe('the words a voice will not sing', () => {
 });
 
 describe('the Problems panel\'s voices', () => {
-    const failed = engineFailureProblem(alto, 'boom', TEXT);
+    const failed = engineFailureProblem(alto, say('boom'), TEXT);
     it('keeps a failure until the voice is sung', () => {
         const problems = new VoiceProblems();
         assert.equal(problems.set('a.lys', 'engine', 'alt', [failed]), true);

@@ -27,10 +27,10 @@ import * as path from 'path';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { CandidateSounds, CandidateVoice, CandidateVoices, candidateSilencedTrack, candidateSings } from './aiTransformCore';
 import { PracticeState, VOICE_LEAD_S, voiceEntries } from './webview/playbackCore';
-import { CantoriaExtensionBackend, VoiceRenderer } from './singer';
+import { CantoriaExtensionBackend, RenderedVoice, VoiceRenderer } from './singer';
 import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerGoesOnToSings, singerLineOf, singerSettingSlot, singMarkSlot, singersWritten, singParameterDetail, singProblems, SingSettingDto, SingParameter, SingProgress, CANTORIA_EXTENSION_ID, PREPARE_IDLE_MS, EngineWatch, prepareAllowanceMs, PrepareMode, PrepareQueue, StageClock, SungVoiceDto, sungKey, VOICE_RENDER_FIRST_RATE, VoiceSampleQueue, byVoiceId, cantoriaApiOf, fitsGender, learnRenderRate, prepareModeOf, afterSingerWord, voiceMenuKey, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, VoiceGuide, singerLanguageColumn, singerValueAt, singsLanguage, stepVoice, sungSeconds, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger, unsingableGuide, unsingableReason } from './singerCore';
 import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
-import { VoiceProblem, VoiceProblems, engineFailureProblem, engineSaid, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, vocoderMissing, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
+import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, vocoderMissing, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
 import { TimeWarp, timeWarp, warpKey } from './recordingCore';
 
 export interface SingingDeps {
@@ -430,7 +430,7 @@ async function singVoiceSample(key: string): Promise<void> {
     // The phrase as the line says the voice sings (its `with …`): what a setting does is heard.
     if (sing && Object.keys(sing).length > 0) { score.sing = sing; }
     const v = await backend.sing(`sample-${key}`, score, id);
-    for (const note of v.notes ?? []) { tellSingerSetting(note); }
+    for (const said of v.said ?? []) { tellSingerSetting(said.message); }
     await fs.promises.mkdir(path.dirname(voiceSampleFile(key)), { recursive: true });
     await fs.promises.copyFile(v.wav, voiceSampleFile(key));
     if (key.includes('!')) { trimTriedSamples(); }
@@ -853,7 +853,7 @@ function tellSingerOnce(panel: vscode.WebviewPanel, text: string): void {
 
 /** The pane's voice badge (owner's request 2026-11-08): a voice that will not be sung, with the
  *  engine's sentence (`ready` is the page's own, when it has decoded the WAV). */
-function failVoice(panel: vscode.WebviewPanel, part: string, speed: number, why: string, voice?: SungVoiceDto): void {
+function failVoice(panel: vscode.WebviewPanel, part: string, speed: number, why: Said, voice?: SungVoiceDto): void {
     forgetAskedVoice(panel, part);
     // The words themselves cannot be sung by what is installed (a language no voice sings): that
     // is the writer's to know, not a render gone wrong - said as tellUnsingable says it.
@@ -868,7 +868,7 @@ function failVoice(panel: vscode.WebviewPanel, part: string, speed: number, why:
         const uri = voiceDocs.get(panel)?.split('\n')[0];
         const document = uri ? vscode.workspace.textDocuments.find(d => d.uri.toString() === uri) : undefined;
         const text = document?.getText() ?? '';
-        const sentence = singerFailureText(voice ? voiceWho(voice, text) : part, why, voice ? failurePlace(voice, why, text) : undefined);
+        const sentence = singerFailureText(voice ? voiceWho(voice, text) : part, why, voice ? failurePlace(voice, why, text) : undefined, voice);
         outputChannel.appendLine(`singer: ${clockNow()} ${sentence}`);
         // A syllable the voice has no sound for (owner, 2026-11-19, Moon-on-the-River.lys: the
         // engine's `the phoneme "iz" is not in …phonemes.txt` on the singer line, and eight
@@ -888,7 +888,7 @@ function failVoice(panel: vscode.WebviewPanel, part: string, speed: number, why:
         }
     }
     missingVoices.get(panel)?.add(part);
-    void panel.webview.postMessage({ type: 'voiceState', part, speed, state: 'failed', detail: unsingable ?? why });
+    void panel.webview.postMessage({ type: 'voiceState', part, speed, state: 'failed', detail: unsingable ?? why.message });
 }
 
 /** What is wrong with each document's voices now (singerCore.VoiceProblems), and its warnings in
@@ -1077,7 +1077,7 @@ export async function prepareVoices(panel: vscode.WebviewPanel, uri: string, rea
         try {
             key = await engine.key(sungVoice, speed);
         } catch (e) {
-            failVoice(panel, id, speed, engineSaid(e), voice);
+            failVoice(panel, id, speed, engineProblem(e), voice);
             continue;
         }
         if (!current()) { return; }
@@ -1187,7 +1187,7 @@ async function renderVoice(job: PrepareJob): Promise<void> {
         && (sungParts.get(panel)?.has(id) ?? true);
     const engine = voiceRenderer;
     if (!engine || !wanted()) { return; }
-    let key: string, rendered: Promise<{ wav: string; duration: number; notes?: string[] }>, cached: boolean;
+    let key: string, rendered: Promise<RenderedVoice>, cached: boolean;
     // What the engine says of this render (owner's request 2026-11-11): the seconds of music it
     // has to sing ANEW - it keeps every phrase it sang, so after an edit that is the phrases
     // changed - and how many are done. The page's bar is counted on these; `msPerSecond` is the
@@ -1202,7 +1202,7 @@ async function renderVoice(job: PrepareJob): Promise<void> {
         outputChannel.appendLine(`singer: ${clockNow()} ${id}: to the engine`);
         ({ key, rendered, cached } = await engine.render(voice, speed, job.letGo.signal, onProgress));
     } catch (e) {
-        if (wanted()) { failVoice(panel, id, speed, engineSaid(e), voice); }
+        if (wanted()) { failVoice(panel, id, speed, engineProblem(e), voice); }
         return;
     }
     // Asked again after the await: the preview may have turned to a file with no lyrics
@@ -1220,7 +1220,11 @@ async function renderVoice(job: PrepareJob): Promise<void> {
     const timeout = new Promise<never>((_, reject) => { giveUp = reject; });
     const secondsLeft = () => told ? told.toSing - told.sung : sungSeconds(voice, speed);
     const unwatch = cached ? () => undefined : engineWatch.watch(() => prepareAllowanceMs(secondsLeft(), voiceRenderRate, voiceRenderTimed),
-        ms => { gaveUp = true; giveUp(new Error(`the engine gave no answer in ${Math.round(ms / 1000)} s`)); });
+        ms => {
+            gaveUp = true;
+            const seconds = Math.round(ms / 1000), message = `the engine gave no answer in ${seconds} s`;
+            giveUp(Object.assign(new Error(message), { problem: { kind: 'engine-timeout', seconds, message } satisfies Said }));
+        });
     const singing = (async () => {
         try {
             const v = await (cached ? rendered : Promise.race([rendered, timeout]));
@@ -1236,11 +1240,11 @@ async function renderVoice(job: PrepareJob): Promise<void> {
             const saidDocument = saidUri ? vscode.workspace.textDocuments.find(d => d.uri.toString() === saidUri) : undefined;
             const saidText = saidDocument?.getText() ?? '';
             const silent: VoiceProblem[] = [];
-            for (const note of v.notes ?? []) {
-                const here = saidDocument ? silentSyllableProblems(voice, note, saidText) : [];
-                const notice = here.length > 0 ? silentSyllablesNotice(voice, note, saidText) : undefined;
+            for (const said of v.said ?? []) {
+                const here = saidDocument ? silentSyllableProblems(voice, said, saidText) : [];
+                const notice = here.length > 0 ? silentSyllablesNotice(voice, said, saidText) : undefined;
                 if (saidDocument && notice) { silent.push(...here); tellUnsungSyllable(saidDocument, here[0], notice); }
-                else { tellSingerSetting(note); }
+                else { tellSingerSetting(said.message); }
             }
             // Only of the render still asked for: a voice a newer one took the place of says nothing here.
             if (saidUri && wanted() && voiceProblems.set(saidUri, 'silent', id, silent)) { showVoiceProblems(saidUri); }
@@ -1269,7 +1273,7 @@ async function renderVoice(job: PrepareJob): Promise<void> {
             void panel.webview.postMessage({ type: 'voice', part: id, key, speed, warp: job.warp, lead: VOICE_LEAD_S, bytes: new Uint8Array(bytes), entries: voiceEntries(voice.Notes) });
             outputChannel.appendLine(`singer: ${clockNow()} ${id} ${cached ? 'from the cache' : 'sung'} (${v.duration.toFixed(1)} s at speed ${speed})`);
         } catch (e) {
-            if (wanted()) { failVoice(panel, id, speed, engineSaid(e), voice); }
+            if (wanted()) { failVoice(panel, id, speed, engineProblem(e), voice); }
             // Said first: a voice let go of is not `wanted`, and its failure would go unsaid.
             if (gaveUp) { job.letGo.abort(); }
         } finally {

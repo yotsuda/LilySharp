@@ -191,6 +191,15 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   vowel sung again after a breath has its own tick, which the table is not keyed by; ⑸ no file
   but the sung score writes them (the VSQX's symbols are VOCALOID's, not the voice's). ⚠️ `[//]`
   is a line comment, not an empty bracket (`//`).
+- **What the engine says, as data** (Lily#'s request 3 to Cantoria, 2026-11-30; Cantoria's
+  `docs/design.md` §4.1 holds the kinds): the editor reads the `said` of a voice sung and the
+  `problem` of a failure (Cantoria's `SingError`) — a `kind`, the `notes` by their place in the
+  score sent (the voice's notes, one for one: `cantoriaScore`), its fields, the `message`. Never
+  the sentence's wording: `singerCore.ts` (`singerFailureCause` by kind, `unsungSyllable` and
+  `silentSyllables` by `notes`, `missingWrittenPhoneme` by `written`). A kind Lily# has no words
+  for shows its `message`; Lily#'s own give-up is an `engine-timeout` of its own making. ⚠️ Core's
+  `lysc wav --singer` still reads `cantoria sing`'s stderr sentences (`Audio.SingerFailure`): the
+  command line gives no data yet (asked of Cantoria in the same request file, §7).
 - **Kanji with a reading** (owner's decision 2026-11-08, session 1138): the reading is glued to
   the word in the syllable — `漢[かん]` prints 漢 and sings かん, `大[おお]空[ぞら]` prints 大空
   and sings おおぞら (`Music.LyricReading`; GRAMMAR.md `LyricText`). One row, one place: the file

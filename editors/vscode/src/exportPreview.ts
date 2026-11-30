@@ -36,7 +36,7 @@ import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
 import { wavSoundFont } from './soundFont';
 import { leftToTheInstrument, SungVoiceDto, sungKey, unsingableReason, voiceOnWarp } from './singerCore';
-import { engineSaid, singerFailureText } from './singerCore';
+import { engineProblem, singerFailureText } from './singerCore';
 import { timeWarp } from './recordingCore';
 import { dawPlayerOf } from './link';
 
@@ -566,9 +566,10 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
                 const sungOnly = sungParts.has(voice.Part) && !playedParts.has(voice.Part);
                 if (track >= 0 && sungOnly && !(menu.instrumentsOn ?? []).includes(voice.Part)) { silenced.add(track); }
             } catch (e) {
-                const refused = unsingableReason(e);
+                const problem = engineProblem(e);
+                const refused = unsingableReason(problem);
                 if (refused) { tellUnsingable(key, refused); }
-                else { outputChannel.appendLine(`singer: export: ${singerFailureText(key, engineSaid(e), voice.WarningPlace)}`); }
+                else { outputChannel.appendLine(`singer: export: ${singerFailureText(key, problem, voice.WarningPlace, voice)}`); }
                 notSung.add(key);
             }
         }

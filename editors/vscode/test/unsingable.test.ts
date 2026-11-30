@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { CantoriaApi, PlanAsk, SungVoiceDto, leftToTheInstrument, planAsked, noVocoderGuide, unsingableGuide, unsingableIn, unsingableReason, vocoderMissing } from '../src/singerCore';
+import { CantoriaApi, PlanAsk, SungVoiceDto, engineProblem, leftToTheInstrument, planAsked, noVocoderGuide, unsingableGuide, unsingableIn, unsingableReason, vocoderMissing } from '../src/singerCore';
 import { CantoriaExtensionBackend, PLAN_KEPT_MS, VoiceRenderer } from '../src/singer';
 import { extensionSource } from './extensionSource';
 
@@ -117,11 +117,10 @@ describe('what is said of a line nobody can sing', () => {
         assert.notEqual(unsingableGuide('no voice is installed').message, guide.message);
     });
 
-    it('is told from a render gone wrong by what the engine threw', () => {
-        assert.equal(unsingableReason(new Error('neutrino/MERROW sings ja, and these words are la')), 'neutrino/MERROW sings ja, and these words are la');
-        assert.equal(unsingableReason('Error: no installed voice sings Latin (la); installed voices sing ja.'), 'no installed voice sings Latin (la); installed voices sing ja');
-        assert.equal(unsingableReason(new Error('the engine gave no answer in 180 s')), undefined);
-        assert.equal(unsingableReason('cancelled'), undefined);
+    it('is told from a render gone wrong by the kind of what the engine threw', () => {
+        assert.equal(unsingableReason({ kind: 'language', language: 'la', message: 'neutrino/MERROW sings ja, and these words are la.' }), 'neutrino/MERROW sings ja, and these words are la');
+        assert.equal(unsingableReason({ kind: 'engine-timeout', seconds: 180, message: 'the engine gave no answer in 180 s' }), undefined);
+        assert.equal(unsingableReason(engineProblem('cancelled')), undefined);
     });
 
     // Cantoria's own two sentences (its DiffSingerOptions.Validate; read off `cantoria plan` and
@@ -143,7 +142,8 @@ describe('what is said of a line nobody can sing', () => {
 
         // From the score's own singing (Cantoria's plan, or what its sing refused with): the same
         // guide, in the place of the one that only names the page.
-        assert.equal(unsingableReason(new Error(NO_VOCODER)), NO_VOCODER);
+        assert.equal(unsingableReason({ kind: 'failed', message: NO_VOCODER }), NO_VOCODER);
+        assert.equal(unsingableReason(engineProblem(new Error(NO_VOCODER))), NO_VOCODER);
         const sung = unsingableGuide(NO_VOCODER);
         assert.match(sung.message, /^Lily#: a DiffSinger voice cannot sing yet: it has no vocoder of its own/);
         assert.deepEqual(sung.actions, actions);

@@ -1095,7 +1095,7 @@ describe('a singer line\'s settings', () => {
         assert.match(ext, /registerCompletionItemProvider\(\{ language: 'lilysharp' \}, singerSettingCompletion, ' '\)/);
         assert.match(ext, /voice = await backend\.voiceName\(named\?\.\[2\] \|\| named\?\.\[1\] \|\| null, where\?\.Language \?\? undefined, where\?\.Gender\);\s*taken = await backend\.parameters\(voice\);/);
         assert.match(ext, /return taken\.filter\(p => !slot\.written\.includes\(p\.name\)\)\.map\(/);
-        assert.match(ext, /for \(const note of v\.notes \?\? \[\]\) \{ tellSingerSetting\(note\); \}/);
+        assert.match(ext, /for \(const said of v\.said \?\? \[\]\) \{ tellSingerSetting\(said\.message\); \}/);
         assert.match(ext, /void vscode\.window\.showWarningMessage\(`Lily#: \$\{text\}`\);/);
         const singer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'singer.ts'), 'utf8');
         assert.match(singer, /return \(await this\.api\.parameters\(voice\)\)\.filter\(p => p\.name !== 'transpose'\);/);
