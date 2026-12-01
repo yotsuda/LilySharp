@@ -53,6 +53,12 @@ describe('the preview\'s page, built', () => {
         // …and the big one is the page's: it is where the page tells the host it is ready.
         assert.match(inline[1], /vscode\.postMessage\(\{ type: 'webviewReady' \}\);\s*$/);
     });
+    // Owner's report 2026-12-01: the step keys stepped a midiInstrument in silence — the preview,
+    // never clicked, could not sound (the browser's autoplay rule), and only the status bar said so.
+    it('says on the page itself that a click lets the sound through, and replaces a context a click cannot wake', () => {
+        assert.match(html, /vscode\.postMessage\(\{ type: 'audioBlocked', state: audioCtx\.state \}\);[\s\S]{0,300}?flashInfo\('Click the preview once to hear its sound', 4000\);/);
+        assert.match(html, /function resumeAudioOnGesture\(\) \{[\s\S]{0,500}?ensureRunning\(ctx, AUDIO_WAKE_WAIT_MS\)[\s\S]{0,300}?rebuildAudio\('a click did not wake it'\)/);
+    });
 });
 
 // Owner's decision 2026-11-30: the deck's skin, lilysharp.preview.deck — black, walnut, or black

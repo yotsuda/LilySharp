@@ -2453,6 +2453,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (audioCtx && audioCtx.state !== 'running' && Date.now() - audioBlockedAt > 5000) {
                         audioBlockedAt = Date.now();
                         vscode.postMessage({ type: 'audioBlocked', state: audioCtx.state });
+                        // …and said here, where the click goes (owner's report 2026-12-01: the step keys
+                        // stepped a midiInstrument in silence, the status bar's word unseen).
+                        flashInfo('Click the preview once to hear its sound', 4000);
                     }
                 }, 300);
             }
@@ -2493,7 +2496,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         function resumeAudioOnGesture() {
             if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume().then(() => { audioBlockedAt = 0; }).catch(() => { /* noop */ });
+                const ctx = audioCtx;
+                // A context the click does not wake is stuck: replaced, as a Play replaces it
+                // (ensureRunning) — else the auditions, which press no Play, stayed silent for good.
+                ensureRunning(ctx, AUDIO_WAKE_WAIT_MS).then(ok => {
+                    if (ok) { audioBlockedAt = 0; return; }
+                    if (audioCtx === ctx && Date.now() - audioRebuiltAt > AUDIO_REBUILD_GAP_MS) { rebuildAudio('a click did not wake it'); }
+                });
             }
         }
         window.addEventListener('pointerdown', resumeAudioOnGesture, true);
