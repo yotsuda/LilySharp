@@ -24,8 +24,9 @@
  * so the page needs no file of the extension's for them and they are sharp at any zoom.
  *
  * Nothing here moves a control's place or size: the header keeps its 28px keys, so how it wraps
- * when narrow (the separators' tidy) is as before. The rules hang on #deck and #practicePanel (an
- * id each), so they win over the page's own class rules for the light and dark schemes.
+ * when narrow (the separators' tidy) is as before. The rules hang on #deck and the panels' ids
+ * (#practicePanel the mixer, #tempoPanel, #rangePanel), so they win over the page's own class rules
+ * for the light and dark schemes.
  *
  * DECK_JS: makeKnob(input) wraps a pan's range input in its knob (the input stays inside it, on
  * top and transparent: the keys, the focus, the double-click reset and the input/change events are
@@ -250,7 +251,7 @@ const WOOD_CSS = `
             border-bottom-color: #1c0f07;
             box-shadow: inset 0 1px 0 rgba(255, 225, 190, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.55);
         }
-        :root.deck-walnut #practicePanel, :root.deck-walnut #rangePanel {
+        :root.deck-walnut #practicePanel, :root.deck-walnut #tempoPanel, :root.deck-walnut #rangePanel {
             background: ${grain(600, 600, 9)}, ${WALNUT};
             border-color: #1c0f07; color: #f1e4d2;
         }
@@ -263,7 +264,8 @@ const WOOD_CSS = `
         :root.deck-walnut #rangePanel .note { color: #e2cfb3; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
         /* The words burnt in light on the wood, a shadow under them so they read on its grain. */
         :root.deck-walnut #deck label, :root.deck-walnut #deck #pageCount,
-        :root.deck-walnut #practicePanel .mlabel, :root.deck-walnut #practicePanel button.mfold, :root.deck-walnut #practicePanel .plbl {
+        :root.deck-walnut #practicePanel .mlabel, :root.deck-walnut #practicePanel button.mfold, :root.deck-walnut #practicePanel .plbl,
+        :root.deck-walnut #tempoPanel .mlabel {
             color: #f3e2c8; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
         }
         :root.deck-walnut #deck .sep { background: linear-gradient(90deg, #2a170b 50%, rgba(255, 220, 180, 0.18) 50%); }
@@ -280,7 +282,7 @@ const WOOD_CSS = `
                 ${grain(CHEEK, 120, 5)} right top / ${CHEEK}px 100% no-repeat, ${CHEEK_RIGHT} right top / ${CHEEK}px 100% no-repeat,
                 ${BRUSHED}, linear-gradient(#3b3f45, #2a2d32 48%, #1f2124 52%, #18191c);
         }
-        :root.deck-walnutCheeks #practicePanel, :root.deck-walnutCheeks #rangePanel {
+        :root.deck-walnutCheeks #practicePanel, :root.deck-walnutCheeks #tempoPanel, :root.deck-walnutCheeks #rangePanel {
             padding-left: ${8 + PANEL_CHEEK}px; padding-right: ${8 + PANEL_CHEEK}px;
             background:
                 ${grain(PANEL_CHEEK, 600, 9)} left top / ${PANEL_CHEEK}px 100% no-repeat, ${CHEEK_LEFT} left top / ${PANEL_CHEEK}px 100% no-repeat,
@@ -321,13 +323,13 @@ export const DECK_CSS = `
         /* A key that cannot be pressed — a part not heard, a fader not in use — stays solid, only
            darker, in every skin (owner's reports 2026-11-30: faded by opacity, the panel's metal or
            wood showed through it). */
-        #deck button:disabled, #practicePanel button:disabled:not(.mfold), #deck input:disabled,
+        #deck button:disabled, #practicePanel button:disabled:not(.mfold), #tempoPanel button:disabled:not(.mfold), #deck input:disabled,
         #practicePanel .pline.unheard button.pname {
             opacity: 1; filter: brightness(0.7);
         }
-        #deck button:disabled, #practicePanel button:disabled:not(.mfold) { color: #5d6268; }
+        #deck button:disabled, #practicePanel button:disabled:not(.mfold), #tempoPanel button:disabled:not(.mfold) { color: #5d6268; }
         #deck input:disabled { color: #3f7f8f; }
-        #practicePanel input[type="range"]:disabled { opacity: 1; filter: brightness(0.55); }
+        #practicePanel input[type="range"]:disabled, #tempoPanel input[type="range"]:disabled { opacity: 1; filter: brightness(0.55); }
         #deck button:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
         /* Pressed in and lit: sunk, its icon an LED of its own colour. */
         #deck button.toggle[aria-pressed="true"],
@@ -380,8 +382,9 @@ export const DECK_CSS = `
         }
         #deck .where #barNow, #deck .where #barSlash, #deck .where #barLast { color: #5fd0ef; opacity: 0.9; }
         #deck .length { color: ${LCD_TEXT}; }
-        /* The practice tempo on the display: amber, as a level off its mark — the music is not at the score's tempo. */
-        #deck .where #tempoTag { color: ${LED_AMBER}; text-shadow: 0 0 4px rgba(255, 191, 60, 0.55); font-size: 12px; }
+        /* The practice tempo over the Tempo key's metronome: amber, as a level off its mark — the music is
+           not at the score's tempo. */
+        #deck #tempoBtn .tempo-tag { color: ${LED_AMBER}; text-shadow: 0 0 4px rgba(255, 191, 60, 0.55); }
         #deck #pageInput {
             background: #0b1a1f; color: ${LCD_TEXT}; border: 1px solid #000; border-radius: 3px;
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace;
@@ -394,8 +397,9 @@ export const DECK_CSS = `
            2026-11-30: a little longer side to side): their own width at the icons' 15px height. */
         #deck button.icon svg.wide { width: 19px; }
 
-        /* ---- The mixer panel: the same metal, faders with caps, pans as knobs. ---- */
-        #practicePanel {
+        /* ---- The mixer panel and the tempo panel (owner's decision 2026-12-01: the mixer's top row,
+           a panel of its own): the same metal, faders with caps, pans as knobs. ---- */
+        #practicePanel, #tempoPanel {
             color-scheme: dark;
             background: ${BRUSHED}, linear-gradient(#2e3136, #1d1f22);
             color: #d3d8de;
@@ -404,10 +408,10 @@ export const DECK_CSS = `
         }
         #practicePanel .mgroup + .mgroup { border-top: 1px solid #0b0c0d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
         /* (the Audio group's Octave too — owner's report 2026-11-30: bold and white, it stood apart) */
-        #practicePanel .mlabel, #practicePanel button.mfold, #practicePanel .plbl {
+        #practicePanel .mlabel, #practicePanel button.mfold, #practicePanel .plbl, #tempoPanel .mlabel {
             color: #9aa3ad; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 1px 0 #000;
         }
-        #practicePanel button:not(.mfold):not(.panel-close) {
+        #practicePanel button:not(.mfold):not(.panel-close), #tempoPanel button:not(.mfold):not(.panel-close) {
             background: ${KEY} center / 100% 100%;
             border: 1px solid #0b0c0e; border-radius: 3px; color: #c9ced6;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
@@ -415,16 +419,18 @@ export const DECK_CSS = `
         /* Hovered, the face lightens and the caption keeps its colour (owner's reports 2026-11-30: a
            caption gone white read as a button turned on — Play, the recording's name, Metronome,
            Count-in). */
-        #practicePanel button:not(.mfold):not(.panel-close):hover { background-image: ${KEY_HOVER}; }
+        #practicePanel button:not(.mfold):not(.panel-close):hover, #tempoPanel button:not(.mfold):not(.panel-close):hover { background-image: ${KEY_HOVER}; }
         /* Pressed in, it keeps its lit colour under the pointer too (owner's report 2026-11-30: the
            Score's Play and the recording's name went white on hover): as specific as the hover rule
            above and after it, so the hover only brightens it. */
-        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close) {
+        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close),
+        #tempoPanel button[aria-pressed="true"]:not(.mfold):not(.panel-close) {
             background-image: ${KEY_DOWN}; color: ${LED_BLUE}; border-color: #000;
             box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
             text-shadow: 0 0 5px rgba(79, 182, 255, 0.7);
         }
-        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close):hover { filter: brightness(1.25); }
+        #practicePanel button[aria-pressed="true"]:not(.mfold):not(.panel-close):hover,
+        #tempoPanel button[aria-pressed="true"]:not(.mfold):not(.panel-close):hover { filter: brightness(1.25); }
         #practicePanel button.msolo[aria-pressed="true"]:not(.mfold):not(.panel-close) { color: ${LED_AMBER}; text-shadow: 0 0 5px rgba(255, 191, 60, 0.7); }
         /* (a part let out stays grey under the pointer, a little lighter) */
         #practicePanel .parts button[aria-pressed="false"]:not(.mfold):not(.panel-close) { color: #7d848d; }
@@ -434,20 +440,27 @@ export const DECK_CSS = `
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
         }
         #practicePanel .rec-status .rec-file { color: ${LED_BLUE}; }
-        #practicePanel .flevel, #practicePanel .plevel, #practicePanel .tval {
+        #practicePanel .flevel, #practicePanel .plevel, #practicePanel .tval, #tempoPanel .flevel {
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT}; opacity: 1;
             text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);
         }
-        /* The top as tight as the foot (owner's request 2026-11-30, MEASURED: 27px above Metronome,
-           15px under the last row): the close key takes no height of its own (its margins sum to
-           none), its top and the tempo row's both 8px down — Metronome's top on its top — and the
-           tempo row, with the mix row's buttons under it, keeps 36px at its right for it — 16px
-           between Metronome and it (owner's request 2026-11-30: a little wider than the keys' own
-           gap). */
+        /* A panel's top as tight as its foot (owner's request 2026-11-30): the close key takes no
+           height of its own (its margins sum to none) and its top is 8px down, as the first row's
+           is; the first row keeps the room at its right for it, 16px between its last key and the
+           close key (owner's request 2026-11-30: a little wider than the keys' own gap). MEASURED
+           2026-12-01 (headless Edge): the gap is the row's right padding + 2 (the group's own
+           padding) - the key's right margin - its 26px.
+           The tempo panel (its own since 2026-12-01): Metronome's top on the close key's top, the
+           key 18px in from the panel's right edge as in the mixer below it (where the scroll bar's
+           kept room puts it). */
+        #tempoPanel .panel-close { margin: 8px 9px -34px 8px; }
+        #tempoPanel .mgroup { padding-top: 8px; }
+        #tempoPanel .mhead.mtempo { padding-right: 49px; }
+        /* The mixer, its top the MIX row since the tempo row left it (2026-12-01): the close key's top
+           on the row's, Save 16px left of it; a DAW's note over the row keeps the room too. */
         #practicePanel .panel-close { margin: 8px -6px -34px 8px; }
-        #practicePanel .mgroup:has(> .mtempo) { padding-top: 8px; }
-        #practicePanel .mhead.mtempo { padding-right: 36px; }
-        #practicePanel #mixGroup .mcol { margin-right: 36px; }
+        #practicePanel #mixGroup { padding-top: 8px; }
+        #practicePanel #mixGroup > .mhead:first-child, #practicePanel #dawMixNote { padding-right: 34px; }
         /* The Score's and the Recording's heads, column for column (owner's request 2026-11-30): the
            group's on/off — Play, the recording's name — as wide as each other (the room the row
            leaves, shared alike: neither one's text widens it), All, the fader, its number, the knob.
@@ -468,15 +481,14 @@ export const DECK_CSS = `
            drawn in to 3px and 2px. */
         /* (34px: the number shows while a fader moves — the knob keeps that room; silence is -∞.
            Set by its fader, not by the knob: owner's report 2026-11-30, it read as the knob's.) */
-        #practicePanel .flevel.fdb, #practicePanel #scoreLevelValue, #practicePanel #tempoValue {
+        #practicePanel .flevel.fdb, #practicePanel #scoreLevelValue, #tempoPanel #tempoValue {
             width: 34px; margin-left: -3px; margin-right: -4px; text-align: left;
         }
         #practicePanel .plevel { width: 29px; }
         /* Every fader the same part (owner's request 2026-11-30: "as if built of the same physical
-           parts"): 148px, the tempo's too, each in the same column at the row's right — fader 148,
-           number 34, knob 28, place 29, with their gaps: 252px. The mix's row holds that column all
-           the same (.mcol), so its Save / Duplicate starts where the faders below start. */
-        #practicePanel input.fader { width: 148px; flex: 0 0 148px; min-width: 0; }
+           parts"): 148px, the tempo panel's too, each in the same column at the row's right — fader
+           148, number 34, knob 28, place 29, with their gaps: 252px. */
+        #practicePanel input.fader, #tempoPanel input.fader { width: 148px; flex: 0 0 148px; min-width: 0; }
         /* A level fader's "-inf" a little left of its track's end (owner's requests 2026-11-30): the
            input 4px wider on the left, that 4px pulled back by a margin (the track, the thumb and
            every column stay where they were), and the label drawn on the input's own background
@@ -485,36 +497,34 @@ export const DECK_CSS = `
             box-sizing: border-box; width: 156px; flex: 0 0 156px; padding: 0 4px; margin: 0 -4px;
             background: ${DB_SILENCE} 1px 0 / 20px 26px no-repeat, ${DB_TOP} right 6px top 0 / 16px 26px no-repeat;
         }
-        #practicePanel .mcol { flex: 0 0 252px; width: 252px; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+        #practicePanel .mcol { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
         #practicePanel .mcol > button { flex: 0 0 auto; white-space: nowrap; }
-        /* TEMPO and MASTER: their names in the left column as every group's, their faders right after
-           them, where the buttons below start (owner's request 2026-11-30, after the names stood by
-           the faders and looked odd); the tempo's keys after its number. */
+        /* MASTER: its name in the left column as every group's, its fader right after it, where the
+           buttons below start (owner's request 2026-11-30, after the names stood by the faders and
+           looked odd). */
         #practicePanel #masterStrip { flex: 0 0 auto; justify-content: flex-start; }
-        #practicePanel .mhead.mtempo > #countInBtn { margin-left: auto; }
         /* Count-in and Metronome drawn (owner's request 2026-11-30: the words stood apart from the deck):
-           the metronome the header's mixer button once wore, beats leading into Play for the count-in;
-           square keys, lit as the header's toggles are. */
-        #practicePanel button.picto {
+           the metronome the header's mixer button once wore — the header's Tempo key wears it now —,
+           beats leading into Play for the count-in; square keys, lit as the header's toggles are. */
+        #tempoPanel button.picto {
             display: inline-flex; align-items: center; justify-content: center;
             width: 36px; height: 26px; padding: 0; line-height: 0;
         }
-        #practicePanel button.picto svg { width: 16px; height: 16px; display: block; }
-        #practicePanel button.picto[aria-pressed="true"] svg { filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 1px currentColor); }
-        /* The mix list as long as the tempo's fader and its number, so the buttons after it (Use in
-           This Score, Save / Duplicate) start where Count-in starts above (owner's request
-           2026-11-30): fader 148 + the number's 3px and 34px + Count-in's 6px. */
-        /* (2026-11-30, balanced: the tempo's two keys stand at the row's right end, as every row
-           ends there — so the list fills the room up to them, and Save / Duplicate sit in the keys'
-           80px, starting where Count-in starts.) */
+        #tempoPanel button.picto svg { width: 16px; height: 16px; display: block; }
+        #tempoPanel button.picto[aria-pressed="true"] svg { filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 1px currentColor); }
+        /* The mix list fills the MIX row up to its buttons (Use in This Score, Save / Duplicate). */
         #practicePanel #mixSelect { flex: 1 1 auto; width: auto; min-width: 6em; }
         /* The mix's name lit as the lines' names are (owner's request 2026-11-30: white, it stood apart). */
         #practicePanel #mixSelect { color: ${LED_BLUE}; text-shadow: 0 0 5px rgba(79, 182, 255, 0.7); }
         #practicePanel #mixSelect option { color: #d8dde3; text-shadow: none; }
-        #practicePanel #mixGroup .mcol { flex: 0 0 80px; width: 80px; margin-left: 0; }
+        /* Save's room as wide as Duplicate, the word it turns into, so the list does not jump with it;
+           Save at its right, 16px from the close key. */
+        #practicePanel #mixGroup .mcol { flex: 0 0 80px; width: 80px; }
         /* (the groups' names in capitals: MASTER the longest since RECORDING became AUDIO, owner's
            decision 2026-11-30 — the column as wide as it, with the fold mark before SCORE and AUDIO) */
         #practicePanel .mtitle { width: 6.6em; white-space: nowrap; }
+        /* (TEMPO alone in its panel: as wide as its word, the fader 8px after it) */
+        #tempoPanel .mtitle { width: auto; white-space: nowrap; }
         #practicePanel .plbl { opacity: 1; padding-top: 0; font-weight: 600; }
         /* Octave's − and +: square keys, the sign in the middle of each (owner's requests 2026-11-30:
            as text, the font's own glyphs stood off the middle) — drawn, not typed. */
@@ -526,7 +536,7 @@ export const DECK_CSS = `
         #practicePanel .voice-badge { background: #1b1d20; }
         /* A fader: the cap in its slot, its scale under it — laid over the cap's travel, half a cap
            (6.5px) in from either end, so a mark is where the cap's centre line stands at that level. */
-        #practicePanel input[type="range"].fader {
+        #practicePanel input[type="range"].fader, #tempoPanel input[type="range"].fader {
             -webkit-appearance: none; appearance: none; height: 26px; background: transparent; cursor: pointer;
         }
         #practicePanel input[type="range"].fader::-webkit-slider-runnable-track {
@@ -535,18 +545,19 @@ export const DECK_CSS = `
         #practicePanel input[type="range"].fader.db::-webkit-slider-runnable-track {
             background: ${DB_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
         }
-        #practicePanel input[type="range"]#tempoSlider::-webkit-slider-runnable-track {
-            background: ${TEMPO_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
+        #tempoPanel input[type="range"]#tempoSlider::-webkit-slider-runnable-track {
+            height: 26px; background: ${TEMPO_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
         }
-        #practicePanel input[type="range"].fader::-webkit-slider-thumb {
+        #practicePanel input[type="range"].fader::-webkit-slider-thumb, #tempoPanel input[type="range"].fader::-webkit-slider-thumb {
             -webkit-appearance: none; appearance: none; width: 13px; height: 16px; border: none; border-radius: 2px;
             background: ${FADER_CAP} center / 100% 100% no-repeat;
             box-shadow: 0 2px 3px rgba(0, 0, 0, 0.65);
         }
-        #practicePanel input[type="range"].fader:hover::-webkit-slider-thumb { filter: brightness(1.08); }
-        #practicePanel input[type="range"].fader:focus-visible { outline: none; }
-        #practicePanel input[type="range"].fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px ${LED_BLUE}, 0 2px 3px rgba(0, 0, 0, 0.65); }
-        #practicePanel input[type="range"].fader:disabled { cursor: default; }
+        #practicePanel input[type="range"].fader:hover::-webkit-slider-thumb, #tempoPanel input[type="range"].fader:hover::-webkit-slider-thumb { filter: brightness(1.08); }
+        #practicePanel input[type="range"].fader:focus-visible, #tempoPanel input[type="range"].fader:focus-visible { outline: none; }
+        #practicePanel input[type="range"].fader:focus-visible::-webkit-slider-thumb,
+        #tempoPanel input[type="range"].fader:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px ${LED_BLUE}, 0 2px 3px rgba(0, 0, 0, 0.65); }
+        #practicePanel input[type="range"].fader:disabled, #tempoPanel input[type="range"].fader:disabled { cursor: default; }
         /* A pan: a knob, its arc lit from the middle to where it points. */
         .knob {
             position: relative; flex: 0 0 auto; width: 28px; height: 28px; display: inline-block;
@@ -614,23 +625,24 @@ export const DECK_CSS = `
         /* ---- A panel's close: a key of the deck, not a small × (owner's request 2026-11-30), drawn
            as the panel going back up into the header it came down from — a bar, a chevron rising
            to it. ---- */
-        #practicePanel .panel-close, #rangePanel .panel-close {
+        #practicePanel .panel-close, #tempoPanel .panel-close, #rangePanel .panel-close {
             display: inline-flex; align-items: center; justify-content: center;
             width: 26px; height: 26px; padding: 0; line-height: 0; opacity: 1;
             background: ${KEY} center / 100% 100%;
             border: 1px solid #0b0c0e; border-radius: 3px; color: #c9ced6;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
         }
-        #practicePanel .panel-close:hover, #rangePanel .panel-close:hover { background: ${KEY_HOVER} center / 100% 100%; color: #fff; }
-        #practicePanel .panel-close:active, #rangePanel .panel-close:active {
+        #practicePanel .panel-close:hover, #tempoPanel .panel-close:hover, #rangePanel .panel-close:hover { background: ${KEY_HOVER} center / 100% 100%; color: #fff; }
+        #practicePanel .panel-close:active, #tempoPanel .panel-close:active, #rangePanel .panel-close:active {
             background: ${KEY_DOWN} center / 100% 100%; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
         }
-        #practicePanel .panel-close svg, #rangePanel .panel-close svg { width: 14px; height: 14px; display: block; }
-        #practicePanel .panel-close:focus-visible, #rangePanel .panel-close:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
-        /* (in the Range panel too it takes no height, its top on the table's: the table keeps 32px
-           at its right for it, as the mixer's tempo row does) */
+        #practicePanel .panel-close svg, #tempoPanel .panel-close svg, #rangePanel .panel-close svg { width: 14px; height: 14px; display: block; }
+        #practicePanel .panel-close:focus-visible, #tempoPanel .panel-close:focus-visible, #rangePanel .panel-close:focus-visible { outline: 1px solid ${LED_BLUE}; outline-offset: 1px; }
+        /* (in the Range panel too it takes no height, its top on the table's: what the panel says —
+           the table, or a line alone: "Reading the ranges…", none, an error — keeps 32px at its right
+           for it, as the mixer's and the tempo panel's first rows do) */
         #rangePanel .panel-close { margin: 0 -2px -26px 8px; }
-        #rangePanel table { margin-right: 32px; }
+        #rangePanel #rangeBody { margin-right: 32px; }
 ${WOOD_CSS}`;
 
 export const DECK_JS = `

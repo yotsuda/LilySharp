@@ -151,3 +151,15 @@ Recording のグループから **Speed and pitch の折りたたみを無くし
 同じ組の中は .lys が最初に書いた順（宣言 `part x { … }`・`chords x {}`、宣言の無いパートは section の中の最初のブロック `x { … }`。コメントと文字列の中は数えない）。声は、そのパートの後にその `singer` の行の順。楽器は `instrument` の名前、無ければ `midiInstrument` の音の名前、`clef percussion`、パートの名前（vocal・guitar・piano・keys・bass・drums…）で読む（`mixerOrderCore.ts` `familyOfWord`）。**other＝5 つのどれでもないもの**: 先頭に和音の行（伴奏の骨組みで、どのパートからも読まれる）、その後に木管・金管・弦・読めないパートを .lys の順だけで（オーナー決定 2026-11-27・3 案から「和音の行を other の先頭に、残りは .lys の順」）。
 
 仕組み: `mixerRanks` が順位を出し、拡張が `partsData` に `partRanks`・`voiceRanks` を添え、ページの `renderParts` が並べる。打鍵での並べ替え: 再生の長さを読み直すたび（`requestLength`）に拡張が文字から順位を出し直し（大きな .lys で約 1.5 ms・サーバーには訊かない）、変わったときだけ `mixerRanks` を送る＝ページは最後の一覧を描き直す。
+
+## 17. Tempo・Count-in・Metronome はヘッダのキーの小さなパネルへ（オーナー決定 2026-12-01）
+
+ミキサーの一番上の行（**Tempo** のフェーダー `#tempoSlider` 50–200%・値 `#tempoValue`・**Count-in** `#countInBtn`・**Metronome** `#clickBtn`）を、ミキサー（`#practicePanel`）から出して**専用の小さなパネル `#tempoPanel`** に移した。ミキサーは MIX から下＝ミックスの操作だけ。§11 の「1 行・開閉なし」はそのまま、置き場所が替わっただけ（id もハンドラも同じ）。
+
+- **ヘッダのキー `#tempoBtn`**: ミキサーのキーの左（練習の操作 → ミックスの順。下のヘッダの並べ替えで、この 2 つで 1 グループ）。絵はパネルの Metronome のキーと同じメトロノームの SVG。title／aria は「Tempo, Count-in and Metronome」。ミキサーのキーと同じく開閉し（`aria-expanded`）、**テンポが 100% でない・Count-in か Metronome がオンのあいだ光る**（`showPractice`・パネルを閉じていても変えてあるのが見える）。練習テンポ（100% でないあいだ・引いている間も追いかける）は**このキーのメトロノームの上に琥珀で**（`#tempoTag`・`showTempoTag`・オーナー決定 2026-12-01: 小節と時刻の表示にはもう出さない）。ミキサーのキーの押し込みはミキサーの変更だけ（`mixerChanged`）になり、title は「Mixer: the mix, the parts, the recording」。
+- **パネル**: `range-panel` の 1 つ（`raisePanel` の並び・`installPanelDrag`・`clampPanel`・`fitPanelHeight`・閉じるキー `.panel-close`）。キーの下に開き、動かしたら覚える（ミキサーと同じ）。開いているかどうかは読み直しで覚えない（ミキサーも覚えない）。デッキの皮（black・walnut・walnutCheeks）はミキサーと同じ規則に `#tempoPanel` を並べた。閉じるキーは Metronome の右 16px・上端を揃え、パネルの右端から 18px（ミキサーではスクロールバーの取り置きでそうなっている位置に揃えた）。TEMPO の名前は自分の語の幅（ミキサーの名前の列 6.6em は要らない）。
+- **ミキサーの上**: 閉じるキーは MIX の行の右（上端を揃え、Save との間 16px）。Save の箱（`.mcol` 80px）は Count-in の下に揃える必要が無くなり、Duplicate に変わっても一覧の幅が動かないための幅として残した。
+- **Reset All**: ミキサーのものとして残し、テンポ・Count-in・Metronome は**戻さない**（一覧と押せる条件 `paintResetAll` と title から外した）。テンポはフェーダーのダブルクリックで 100%、ほかの 2 つは押し込み式で、それぞれ 1 回で戻せる。
+- **キーボード**: ミキサーを開閉するショートカットは無いので、このパネルにも作らない。
+- 確かめたこと: 実物のページ（`getPreviewHtml` を esbuild で束ね、ヘッドレスの Edge）で black・walnut・walnutCheeks の写真と寸法（Metronome の右端 910.1 → 閉じるキーの左端 926.1＝16px、上端はどちらも 66、ミキサーの Save → 閉じるキーも 16px）、テンポ 125%・Metronome オンでパネルを閉じてもキーが光ること。網は `previewRanges.test.ts`・`previewToolbar.test.ts`・`webviewScript.test.ts`・`previewHtml.test.ts`。
+- **ヘッダの並べ替え（オーナー決定 2026-12-01）**: よく使うものを左に、関わるキーを隣に、5 つのグループ＝①Score の選択と Export と ✨ Ask AI（選んだ譜が先、その譜を書き出す・AI に訊く。Ask AI は Lily# を一番特徴づけるのでできるだけ左）②⏮ ▶ ⏸ ⏹ Repeat と小節・時刻の表示（鳴らすことと、今どこか）③Tempo とミキサーのキー（練習のテンポとミックス）④ページ ⑤Range。マークアップを動かしただけ（id・属性・ハンドラは同じ）。区切りの片付けはグループの並びを問わず、Tempo とミキサーはその時のキーの位置の下に、Range は右上に開くので、どれも直さずに済んだ。網は `previewToolbar.test.ts` の 5 グループの順。

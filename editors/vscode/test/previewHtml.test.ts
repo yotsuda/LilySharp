@@ -87,11 +87,32 @@ describe('the deck\'s skin', () => {
     it('has rules for each wood skin, and the page swaps it on setDeckSkin', () => {
         const html = build('black');
         assert.match(html, /:root\.deck-walnut #deck \{/);
-        // (the mixer and the Range panel alike — owner's request 2026-11-30)
-        assert.match(html, /:root\.deck-walnut #practicePanel, :root\.deck-walnut #rangePanel \{/);
+        // (the mixer and the Range panel alike — owner's request 2026-11-30 — and the tempo panel, 2026-12-01)
+        assert.match(html, /:root\.deck-walnut #practicePanel, :root\.deck-walnut #tempoPanel, :root\.deck-walnut #rangePanel \{/);
+        assert.match(html, /:root\.deck-walnut #tempoPanel \.mlabel \{/);
         assert.match(html, /:root\.deck-walnutCheeks #deck \{/);
-        assert.match(html, /:root\.deck-walnutCheeks #practicePanel, :root\.deck-walnutCheeks #rangePanel \{/);
+        assert.match(html, /:root\.deck-walnutCheeks #practicePanel, :root\.deck-walnutCheeks #tempoPanel, :root\.deck-walnutCheeks #rangePanel \{/);
         assert.match(html, /\n\s*#rangePanel \{/);
+    });
+    // The tempo panel in the deck's skin as the mixer is (owner's decision 2026-12-01): its metal, its
+    // keys, its fader and scale, its close key; its one line laid out for itself, the mixer's top
+    // for the MIX row.
+    it('dresses the tempo panel as the mixer, and lays out both panels\' tops', () => {
+        const html = build('black');
+        assert.match(html, /\n\s*#practicePanel, #tempoPanel \{\s*color-scheme: dark;/);
+        assert.match(html, /#practicePanel \.mlabel, #practicePanel button\.mfold, #practicePanel \.plbl, #tempoPanel \.mlabel \{/);
+        assert.match(html, /#tempoPanel button\[aria-pressed="true"\]:not\(\.mfold\):not\(\.panel-close\) \{/);
+        assert.match(html, /#practicePanel input\.fader, #tempoPanel input\.fader \{ width: 148px;/);
+        assert.match(html, /#tempoPanel input\[type="range"\]#tempoSlider::-webkit-slider-runnable-track \{/);
+        assert.match(html, /#tempoPanel input\[type="range"\]\.fader::-webkit-slider-thumb \{/);
+        assert.match(html, /#tempoPanel button\.picto \{/);
+        assert.match(html, /#practicePanel \.panel-close, #tempoPanel \.panel-close, #rangePanel \.panel-close \{/);
+        assert.match(html, /#tempoPanel button:disabled:not\(\.mfold\)/);
+        // The tempo panel's line: the close key right of Metronome, 16px between, the tops aligned.
+        assert.match(html, /#tempoPanel \.panel-close \{ margin: 8px 9px -34px 8px; \}\s*#tempoPanel \.mgroup \{ padding-top: 8px; \}\s*#tempoPanel \.mhead\.mtempo \{ padding-right: 49px; \}/);
+        // The mixer's top: the MIX row beside the close key; nothing of the tempo row is left there.
+        assert.match(html, /#practicePanel #mixGroup \{ padding-top: 8px; \}\s*#practicePanel #mixGroup > \.mhead:first-child, #practicePanel #dawMixNote \{ padding-right: 34px; \}/);
+        assert.doesNotMatch(html, /#practicePanel[^{,]*(mtempo|tempoSlider|tempoValue|countInBtn|picto)/);
         assert.match(html, /case 'setDeckSkin':\s*applyDeckSkin\(message\.skin\);/);
     });
 });

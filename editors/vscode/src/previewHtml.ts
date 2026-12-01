@@ -491,10 +491,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
            "Bar 12 / 118" (owner's request 2026-11-19): two small lines in the header's one. */
         /* The two lines' "/" stand one over the other (owner's request 2026-11-19): a grid of three
            columns, what is before the "/" set right, what is after it set left. */
-        .toolbar .where { display: inline-grid; grid-template-columns: auto auto auto auto; column-gap: 3px; align-content: center; line-height: 1.15; }
-        /* The practice tempo, while not 100 % (showTempoTag): a fourth column over both lines. */
-        .toolbar .where #tempoTag { grid-area: 1 / 4 / 3 / 5; align-self: center; margin-left: 6px; }
-        .toolbar .where #tempoTag[hidden] { display: none; }
+        .toolbar .where { display: inline-grid; grid-template-columns: auto auto auto; column-gap: 3px; align-content: center; line-height: 1.15; }
+        /* The practice tempo, while not 100 % (showTempoTag), over the Tempo key's metronome (owner's request
+           2026-12-01: there, not on the bar and time's display): a small line over the icon, in the key. */
+        .toolbar #tempoBtn { flex-direction: column; gap: 1px; }
+        .toolbar #tempoBtn .tempo-tag { font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
+        .toolbar #tempoBtn .tempo-tag[hidden] { display: none; }
         .toolbar .where .length { font-size: 11px; white-space: nowrap; }
         .toolbar .where #barNow { grid-area: 1 / 1; justify-self: end; }
         .toolbar .where #barSlash { grid-area: 1 / 2; }
@@ -546,10 +548,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             white-space: pre-line; overflow-wrap: anywhere;
         }
         .tip[hidden] { display: none; }
-        /* The practice menu (owner's request 2026-10-25): the button opens it under itself; its
-           rows are the tempo, the metronome and the parts. */
-        /* An icon button as Range is (owner's request 2026-11-02), one width: the tempo it plays at is
-           the header's display's (#tempoTag). */
+        /* The mixer (owner's request 2026-10-25, then a practice menu): its key opens it under itself.
+           The tempo, Count-in and Metronome are the tempo panel's since 2026-12-01 (#tempoPanel). */
+        /* An icon button as Range is (owner's request 2026-11-02), one width: the tempo it plays at stands
+           over the Tempo key's metronome (#tempoTag). */
         /* Taller than 60vh it scrolls: the scroll bar's room kept in its width, or the bar ate into
            the rows and a sideways bar came too (the recording's parts, §8, made it that tall). */
         .practice-panel { scrollbar-gutter: stable; }
@@ -580,7 +582,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
            others soloed) is dimmed. */
         .mixer-panel .mgroup { padding: 4px 2px 8px; clear: both; }   /* (under the floated ×, not around it) */
         .mixer-panel .mgroup + .mgroup { border-top: 1px solid rgba(128, 128, 128, 0.35); padding-top: 8px; }
-        .mixer-panel { min-width: min(400px, calc(100vw - 16px)); }
+        #practicePanel { min-width: min(400px, calc(100vw - 16px)); }
         .mixer-panel .mhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
         .mixer-panel .mtitle { width: 6.5em; flex: 0 0 auto; }
         .mixer-panel .mhead > button.toggle:not(.msmall) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
@@ -615,8 +617,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* (the rows' sliders take the room there is, so the panel needs no sideways scroll) */
         .mixer-panel .prow .tempo { flex: 1 1 auto; min-width: 0; }
         .mixer-panel .prow .tempo input[type="range"] { width: auto; flex: 1 1 100px; min-width: 70px; max-width: 160px; }
-        /* Tempo's one line: its name (as a group's, with no fold), the slider in the room there is, the
-           two toggles as wide as their words. */
+        /* The tempo panel's one line: its name (as a group's, with no fold), the slider in the room there
+           is, the two toggles as wide as their words. */
         .mixer-panel .mlabel { font-weight: 600; opacity: 0.85; padding: 2px 0 2px 1em; box-sizing: border-box; }
         .mixer-panel .mhead.mtempo { margin-bottom: 0; flex-wrap: wrap; row-gap: 4px; }
         .mixer-panel .mhead.mtempo .fader { width: auto; flex: 1 1 70px; min-width: 70px; }
@@ -680,18 +682,17 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
      below refreshes them for each click. -->
 <body data-vscode-context='{"preventDefaultContextMenuItems": true, "lysPlaying": false}'>
     <div class="toolbar" id="deck">
-        <!-- Each group wraps as one when the preview is narrow (owner's request 2026-10-25). -->
+        <!-- Each group wraps as one when the preview is narrow (owner's request 2026-10-25). The most used
+             first, related keys together (owner's decision 2026-12-01): the score with its Export and Ask AI
+             (what most marks Lily#, as far left as it goes), playing and where it stands, the tempo and the
+             mixer, the pages, then Range. -->
         <span class="group">
         <label for="renderSelect">Score:</label>
         <select id="renderSelect">
             <option value="">(Default)</option>
         </select>
         <button id="exportBtn" class="icon" type="button" aria-label="Export" title="Export…"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5v4h11v-4"/><path d="M8 2v8.5"/><path d="M4.8 5.2 8 2l3.2 3.2"/></svg></button>
-        </span>
-        <span class="sep"></span>
-        <span class="group">
         <button id="aiTransformBtn" class="ai icon" type="button" title="Ask AI in Chat (Ctrl+I)">✨</button>
-        <button id="rangeBtn" class="toggle icon" type="button" aria-pressed="false" aria-label="Range" title="Each part's range"><svg viewBox="0 -.25 16.5 16.5" fill="currentColor" aria-hidden="true"><path d="M3 1.5 5.95 5.3H3.8v6.6h2.15L3 15.7.05 11.9H2.2V5.3H.05z"/><g transform="translate(.8 0)"><ellipse cx="9.4" cy="12.4" rx="2.8" ry="2" transform="rotate(-22 9.4 12.4)"/><rect x="11.35" y="1.5" width="1.05" height="10.8"/><path d="M12.4 1.5c.3 2 1.6 2.8 2.4 3.9.9 1.5 1.1 3.6.3 5.5.1-2.1-.9-3.6-2.7-4.2z"/></g></svg></button>
         </span>
         <span class="sep"></span>
         <span class="group">
@@ -713,9 +714,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         <button id="stopBtn" class="drawn" type="button" aria-label="Stop" title="Stop here (Play starts from the A flag)" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx=".9"/></svg></button>
         <!-- Repeat (owner's decision 2026-11-19: here, the practice panel's Loop group gone). -->
         <button id="loopBtn" class="toggle icon" type="button" aria-pressed="false" aria-label="Repeat" title="Repeat: play round and round — the bars A to B when A-B is on, else the whole score as it plays"><svg class="wide" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 7.2V6.4a2.2 2.2 0 0 1 2.2-2.2h11.6"/><path d="M14.4 2l2.2 2.2-2.2 2.2"/><path d="M17.2 8.8v.8a2.2 2.2 0 0 1-2.2 2.2H3.4"/><path d="M5.6 14l-2.2-2.2 2.2-2.2"/></svg></button>
-        <button id="practiceBtn" class="toggle icon practice" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-label="Practice and mixer" title="Practice and mixer: tempo, the parts, the recording"><svg class="wide" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2.4" width="18" height="1.2" rx=".6"/><rect x="1" y="7.4" width="18" height="1.2" rx=".6"/><rect x="1" y="12.4" width="18" height="1.2" rx=".6"/><rect x="12" y="1.2" width="2.6" height="3.6" rx=".8"/><rect x="4" y="6.2" width="2.6" height="3.6" rx=".8"/><rect x="8.6" y="11.2" width="2.6" height="3.6" rx=".8"/></svg></button>
         <!-- The bar over the time (owner's request 2026-11-19): "Bar 12 / 118" over "0:21 / 4:38". -->
-        <span class="where" role="button" tabindex="0" title="Show it in the score"><span id="barNow" class="length" title="The bar playing — stopped, the A flag's bar, where Play starts. Click: show it in the score" hidden></span><span id="barSlash" class="length" hidden>/</span><span id="barLast" class="length" title="The last bar printed" hidden></span><span id="posInfo" class="length" title="Where the playback stands, in the score's time. Click: show it in the score" hidden></span><span id="posSlash" class="length" hidden>/</span><span id="lengthInfo" class="length" title="Length, as played"></span><span id="tempoTag" class="length tempo-tag" hidden></span></span>
+        <span class="where" role="button" tabindex="0" title="Show it in the score"><span id="barNow" class="length" title="The bar playing — stopped, the A flag's bar, where Play starts. Click: show it in the score" hidden></span><span id="barSlash" class="length" hidden>/</span><span id="barLast" class="length" title="The last bar printed" hidden></span><span id="posInfo" class="length" title="Where the playback stands, in the score's time. Click: show it in the score" hidden></span><span id="posSlash" class="length" hidden>/</span><span id="lengthInfo" class="length" title="Length, as played"></span></span>
+        </span>
+        <span class="sep"></span>
+        <span class="group">
+        <!-- Tempo, Count-in and Metronome (owner's decision 2026-12-01: out of the mixer, a panel of their
+             own): a practice key, with the mixer's; drawn as the panel's Metronome key is. Lit while the
+             tempo is not 100% or Count-in or Metronome is on, its panel closed too. -->
+        <button id="tempoBtn" class="toggle icon practice" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-label="Tempo, Count-in and Metronome" title="Tempo, Count-in and Metronome"><span id="tempoTag" class="tempo-tag" hidden></span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button>
+        <button id="practiceBtn" class="toggle icon practice" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-label="Mixer" title="Mixer: the mix, the parts, the recording"><svg class="wide" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2.4" width="18" height="1.2" rx=".6"/><rect x="1" y="7.4" width="18" height="1.2" rx=".6"/><rect x="1" y="12.4" width="18" height="1.2" rx=".6"/><rect x="12" y="1.2" width="2.6" height="3.6" rx=".8"/><rect x="4" y="6.2" width="2.6" height="3.6" rx=".8"/><rect x="8.6" y="11.2" width="2.6" height="3.6" rx=".8"/></svg></button>
         </span>
         <span class="sep"></span>
         <span class="group">
@@ -726,25 +734,32 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         <span id="pageCount">/ 1</span>
         <button id="lastPageBtn" class="drawn" type="button" aria-label="Last page" title="Last page"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.6 3.2v9.6L6.6 8z"/><path d="M7.2 3.2v9.6L12.2 8z"/><rect x="12.6" y="3" width="1.8" height="10" rx=".5"/></svg></button>
         </span>
+        <span class="sep"></span>
+        <span class="group">
+        <button id="rangeBtn" class="toggle icon" type="button" aria-pressed="false" aria-label="Range" title="Each part's range"><svg viewBox="0 -.25 16.5 16.5" fill="currentColor" aria-hidden="true"><path d="M3 1.5 5.95 5.3H3.8v6.6h2.15L3 15.7.05 11.9H2.2V5.3H.05z"/><g transform="translate(.8 0)"><ellipse cx="9.4" cy="12.4" rx="2.8" ry="2" transform="rotate(-22 9.4 12.4)"/><rect x="11.35" y="1.5" width="1.05" height="10.8"/><path d="M12.4 1.5c.3 2 1.6 2.8 2.4 3.9.9 1.5 1.1 3.6.3 5.5.1-2.1-.9-3.6-2.7-4.2z"/></g></svg></button>
+        </span>
     </div>
     <div id="errorBanner" class="error-banner" role="alert"></div>
     <button id="followBtn" class="follow-btn" type="button" title="Scroll back to the notes sounding, and follow them again" hidden>↓ Follow</button>
     <div id="rangePanel" class="range-panel" hidden><button type="button" id="rangeClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button><div id="rangeBody"></div></div>
-    <!-- Practice and the mixer in one panel (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a
-         heading; Score and Recording folded or opened by their names (remembered), their heads — the on/off,
-         All, the fader — usable folded. -->
+    <!-- Tempo, Count-in and Metronome, a panel of their own opened by the header's tempoBtn (owner's decision
+         2026-12-01: they were the mixer's top row; the mixer is the mix alone). One line, the mixer's rows'
+         look (mixer-panel): the name, the fader — as long as the mixer's and drawn as they are — its
+         number, then Count-in and Metronome (owner's requests 2026-11-30). -->
+    <div id="tempoPanel" class="range-panel mixer-panel" hidden>
+        <button type="button" id="tempoClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button>
+        <div class="mgroup">
+            <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
+        </div>
+    </div>
+    <!-- The mixer (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a heading; Score and
+         Recording folded or opened by their names (remembered), their heads — the on/off, All, the fader —
+         usable folded. -->
     <div id="practicePanel" class="range-panel practice-panel mixer-panel" hidden>
         <button type="button" id="practiceClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button>
         <!-- A DAW plays the file for Play (dawPlayer): what is heard is its mixer's; these faders still set the exports and
              the file's mix (owner's decision 2026-11-29: the faders kept, said so). -->
         <div id="dawMixNote" class="mnote" hidden></div>
-        <!-- Tempo: one line, never folded (owner's decision 2026-11-19: folded, the line showed all of it). -->
-        <div class="mgroup">
-            <!-- (the name at the left as every group's, the slider right after it — as long as the
-                 other faders and drawn as they are — then Count-in and Metronome; owner's requests
-                 2026-11-30, after several arrangements tried) -->
-            <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
-        </div>
         <!-- The mix (docs/mix-engine-design.md §4.2): what the faders and the pans below WRITE — the
              file's mix the score shown sounds with, or another of the file's chosen to be heard
              (a trial: the score's text stands until Use in This Score). Never folded. Its Master
@@ -758,7 +773,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true">Score</button><button type="button" id="scoreOnBtn" class="toggle" aria-pressed="true" title="The score sounds: the parts turned on below — press to silence it, each part's own on or off kept">Play</button><button type="button" id="scoreAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the score on, as the score has them — or every one off">All</button><input type="range" id="scoreLevelSlider" class="fader db" min="0" max="1000" step="1" value="820" aria-label="Score volume"><span id="scoreLevelValue" class="flevel"></span></div>
             <div class="mbody">
                 <span id="partsList" class="parts"></span>
-                <div class="prow presets"><span class="plbl"></span><span class="tempo"><button type="button" id="partsReset" title="The parts the selected score plays">As scored</button><button type="button" id="resetAll" title="What this panel does not write in the file, as it starts: the tempo, Metronome and Count-in, the parts as scored, no solo, the Master at 0dB and C, the recording's parts and octave. The mix — the Score's and the lines' faders and pans — is the file's, and stays">Reset All</button></span></div>
+                <div class="prow presets"><span class="plbl"></span><span class="tempo"><button type="button" id="partsReset" title="The parts the selected score plays">As scored</button><button type="button" id="resetAll" title="What this panel does not write in the file, as it starts: the parts as scored, no solo, the Master at 0dB and C, the recording's parts and octave. The mix — the Score's and the lines' faders and pans — is the file's, and stays">Reset All</button></span></div>
             </div>
         </div>
         <div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>
@@ -5094,9 +5109,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         const ONLY_THIS_HINT = 'Shift+click: only this one (the others off)';
         /** A Shift+press on a line's button selects no text: the click is the line's. */
         function noShiftSelect(b) { b.addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); }); }
-        // The panel's button pressed while anything in it is not as it was (§6): the practice's or the mixer's.
-        var practiceOn = false, mixerChanged = false;
-        function paintPracticeBtn() { document.getElementById('practiceBtn').setAttribute('aria-pressed', String(practiceOn || mixerChanged)); }
+        // The mixer's key pressed while anything in it is not as it was (§6). (The tempo, Count-in and
+        // Metronome light their own key since 2026-12-01: showPractice.)
+        var mixerChanged = false;
+        function paintPracticeBtn() { document.getElementById('practiceBtn').setAttribute('aria-pressed', String(mixerChanged)); }
         /** Reset All live while anything in the panel differs from how it starts — the recording on
          *  among them, as the mixer button's own 'changed' counts it. One place, painted from both
          *  ways the panel is drawn again (showPractice, showMixerHead) and after the octave (recChanged):
@@ -5107,7 +5123,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const parts = document.getElementById('partsReset');
             if (!btn || !parts || typeof solo === 'undefined' || !solo) return;
             btn.disabled = parts.disabled
-                && practice.speed === 1 && !practice.click && !practice.countIn && solo.size === 0
+                && solo.size === 0
                 && Object.keys(practice.levels).length === 0 && Object.keys(practice.voiceLevels).length === 0
                 && Object.keys(recLevels || {}).length === 0 && Object.keys(recPartLevels || {}).length === 0 && masterLevel === 1
                 && Object.keys(recPartPans || {}).length === 0
@@ -5686,28 +5702,30 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function playedSpeed() { return playBasis ? playBasis.speed : practice.speed; }
         const practiceBtn = document.getElementById('practiceBtn');
         const practicePanel = document.getElementById('practicePanel');
+        const tempoBtn = document.getElementById('tempoBtn');
+        const tempoPanel = document.getElementById('tempoPanel');
         const clickBtn = document.getElementById('clickBtn');
         const countInBtn = document.getElementById('countInBtn');
         const tempoSlider = document.getElementById('tempoSlider');
-        /** The practice tempo on the header's display, beside the bar and the time (owner's decision
-         *  2026-11-30: a DAW shows its tempo on its transport's display — it stood on the mixer's
-         *  button, whose faders it read as a level of): only while it is not 100 %, and while the
+        /** The practice tempo over the Tempo key's metronome (owner's request 2026-12-01 — on the header's
+         *  display beside the bar and the time from 2026-11-30, and before that on the mixer's button):
+         *  only while it is not 100 %, and while the
          *  tempo's fader is dragged at each step of it, ahead of the drop. */
         function showTempoTag(percent) {
             const tag = document.getElementById('tempoTag');
             if (!tag) return;
             tag.hidden = percent === 100;
             tag.textContent = percent + '%';
-            tag.title = 'Playing at ' + percent + '% of the score\\'s tempo (the practice tempo: the mixer\\'s TEMPO)';
+            tag.title = 'Playing at ' + percent + '% of the score\\'s tempo (the practice tempo: the Tempo key\\'s panel)';
         }
         function showPractice() {
             const speedOn = practice.speed !== 1;
             showTempoTag(Math.round(practice.speed * 100));
-            // Pressed in while anything differs from the score as written.
-            // (the parts are the mixer's, its own button says them: showMixerHead; Repeat has its
-            // own button in the header, and A-B its flags on the page)
-            practiceOn = speedOn || practice.click || practice.countIn;
-            paintPracticeBtn();
+            // The Tempo key lit while the tempo is not 100% or Count-in or Metronome is on (owner's
+            // decision 2026-12-01: a changed tempo seen with its panel closed). (The parts are the
+            // mixer's, its own key says them: showMixerHead; Repeat has its own key, and A-B its
+            // flags on the page.)
+            tempoBtn.setAttribute('aria-pressed', String(speedOn || practice.click || practice.countIn));
             if (typeof showMixerHead === 'function' && document.getElementById('scoreAllBtn')) showMixerHead();
             // Repeat, the header's button (owner's decision 2026-11-19; it was a row of the panel).
             loopBtn.setAttribute('aria-pressed', String(loopOn));
@@ -6116,6 +6134,27 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // It closes as the Range panel does, by its × and its button, and stays open beside the
         // score (owner's request 2026-11-02: a click on the score closed it).
         document.getElementById('practiceClose').addEventListener('click', closePractice);
+        // The tempo panel (owner's decision 2026-12-01): opened and closed as the mixer is, by its key
+        // and its ×, under its key; not kept open across a reload, as the mixer is not.
+        function closeTempo() {
+            tempoPanel.hidden = true;
+            tempoBtn.setAttribute('aria-expanded', 'false');
+        }
+        tempoBtn.addEventListener('click', () => {
+            if (!tempoPanel.hidden) { closeTempo(); return; }
+            const b = tempoBtn.getBoundingClientRect();
+            tempoPanel.hidden = false;
+            raisePanel(tempoPanel);
+            fitPanelHeight(tempoPanel);
+            if (tempoPanel.dataset.moved) clampPanel(tempoPanel);
+            else {
+                tempoPanel.style.top = (document.querySelector('.toolbar').getBoundingClientRect().bottom + 6) + 'px';
+                tempoPanel.style.right = 'auto';
+                tempoPanel.style.left = Math.max(6, Math.min(b.left, window.innerWidth - tempoPanel.offsetWidth - 6)) + 'px';
+            }
+            tempoBtn.setAttribute('aria-expanded', 'true');
+        });
+        document.getElementById('tempoClose').addEventListener('click', closeTempo);
         // Each group folded or opened by its name (owner's decision 2026-11-17, §6), kept PER FILE in the
         // workspace by the extension (panelFolds, beside the A-B ranges); folded, its head (All, the
         // fader) stays. A file whose panel was never opened opens with every group folded.
@@ -6149,7 +6188,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             });
         }
         showFolds();
-        // The Range and practice panels move where they are dragged (owner's request
+        // The Range, tempo and mixer panels move where they are dragged (owner's request
         // 2026-10-29), inside the preview: what goes past its edge is cut off there, and a panel
         // keeps PANEL_KEEP pixels in sight on all four sides alike, the top one being the toolbar's
         // lower edge, behind which it goes (owner's request 2026-11-02), so it can always be taken
@@ -6173,11 +6212,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             panel.style.left = left + 'px';
             panel.style.top = top + 'px';
         }
-        // The one pressed or opened last stands in front of the other (owner's request
-        // 2026-11-02: the practice panel always did, being later in the page). Both stay under
+        // The one pressed or opened last stands in front of the others (owner's request
+        // 2026-11-02: the practice panel always did, being later in the page). All stay under
         // the toolbar's z-index.
         function raisePanel(panel) {
-            for (const p of [rangePanel, practicePanel]) p.style.zIndex = p === panel ? '6' : '5';
+            for (const p of [rangePanel, tempoPanel, practicePanel]) p.style.zIndex = p === panel ? '6' : '5';
         }
         // A press anywhere but an input starts it, once it has gone 4 px: a click on a
         // button or a cell stays a click, and the click a drag ends with does nothing.
@@ -6222,10 +6261,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }, true);
         }
         installPanelDrag(rangePanel);
+        installPanelDrag(tempoPanel);
         installPanelDrag(practicePanel);
         window.addEventListener('resize', () => {
-            fitPanelHeight(rangePanel); fitPanelHeight(practicePanel);
-            clampPanel(rangePanel); clampPanel(practicePanel);
+            fitPanelHeight(rangePanel); fitPanelHeight(tempoPanel); fitPanelHeight(practicePanel);
+            clampPanel(rangePanel); clampPanel(tempoPanel); clampPanel(practicePanel);
         });
 
         // ---- The recording beside the chart (docs/recording-design.md) ----------------------
@@ -6819,21 +6859,18 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             showMixerHead();
             practiceChanged(practice.speed);
         });
-        // Reset All (owner's request 2026-11-27; it was Faders 100%): the panel as it starts — the tempo
-        // at 100%, no Metronome or Count-in, the score's group as scored, no solo, the Master at 0dB and
-        // in the middle, every fader the listener holds at 100% (a mix's rows — the Score's, the lines'
-        // — are the text's, and stay), the recording off (a page starts with it off, and the mixer
+        // Reset All (owner's request 2026-11-27; it was Faders 100%): the mixer as it starts — the score's
+        // group as scored, no solo, the Master at 0dB and in the middle, every fader the listener holds
+        // at 100% (a mix's rows — the Score's, the lines' — are the text's, and stay), the recording off (a page starts with it off, and the mixer
         // button counts it on as a change — owner's report the same day: kept on, the button stayed pressed and "the recording was not
         // put back"), its parts all on and its octave as recorded. Repeat and the A-B flags stay: they
-        // are the header's and the page's, not this panel's.
+        // are the header's and the page's, not this panel's — and so do the tempo, Count-in and
+        // Metronome since they have a panel of their own (owner's decision 2026-12-01): the tempo is
+        // 100% by a double-click on its fader, the other two are toggles.
         // (The fader objects stay — the lines hold them — their entries go.)
         document.getElementById('resetAll').addEventListener('click', () => {
-            const oldSpeed = practice.speed;
             const recWasOn = recOn;
             recOn = false;
-            practice.speed = 1;
-            practice.click = false;
-            practice.countIn = false;
             scoreOn = true;
             scoreAll = false;
             practice.muted = []; practice.extraOn = []; practice.voicesOff = []; practice.voicesOn = []; practice.instrumentsOn = [];
@@ -6863,7 +6900,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 return;
             }
             recReplayIfSwitched();
-            practiceChanged(oldSpeed);
+            practiceChanged(practice.speed);
         });
         clickBtn.addEventListener('click', () => {
             practice.click = !practice.click;

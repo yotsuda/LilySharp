@@ -60,23 +60,55 @@ test('rewind, play, stop and the first and last page are icons, centred in a but
     assert.match(source, /\.toolbar button\.drawn \{\s*display: inline-flex; align-items: center; justify-content: center;\s*height: 28px;/);
 });
 
-// The tempo it plays at is the header's display's (owner's decision 2026-11-30: a DAW shows its
-// tempo on its transport's display), amber, only while it is not 100 %, and following the tempo's
-// fader while it is dragged.
-test('it looks pressed while its menu is open; the practice tempo is on the display, not on it', () => {
+// The tempo it plays at stands over the Tempo key's metronome (owner's request 2026-12-01; it was on
+// the bar and time's display), only while it is not 100 %, and following the tempo's fader while it
+// is dragged.
+test('it looks pressed while its menu is open; the practice tempo is over the Tempo key, not on it', () => {
     assert.doesNotMatch(button('practiceBtn'), /practiceSpeed/);
     assert.match(source, /button\.practice\[aria-expanded="true"\] \{\s*background: #d6e6f8/);
-    assert.match(source, /<span id="lengthInfo"[^>]*><\/span><span id="tempoTag" class="length tempo-tag" hidden><\/span><\/span>/);
+    assert.match(button('tempoBtn'), /<span id="tempoTag" class="tempo-tag" hidden><\/span><svg/);
+    assert.match(source, /<span id="lengthInfo"[^>]*><\/span><\/span>/);
     assert.match(source, /tag\.hidden = percent === 100;/);
     assert.match(source, /showTempoTag\(Math\.round\(practice\.speed \* 100\)\);/);
     assert.match(source, /tempoSlider\.addEventListener\('input', \(\) => \{\s*document\.getElementById\('tempoValue'\)\.textContent = tempoSlider\.value \+ '%';\s*showTempoTag\(Number\(tempoSlider\.value\)\);/);
 });
 
-test('the two panels close alike: by the × and the button, not by a click beside them or a key', () => {
-    for (const panel of ['rangePanel', 'practicePanel']) {
+test('the three panels close alike: by the × and the button, not by a click beside them or a key', () => {
+    for (const panel of ['rangePanel', 'tempoPanel', 'practicePanel']) {
         assert.doesNotMatch(source, new RegExp(`document\\.addEventListener\\('(?:click|keydown)'[^\\n]*${panel}\\.hidden`), panel);
     }
     assert.doesNotMatch(source, /practicePanel\.addEventListener\('click', \(e\) => e\.stopPropagation\(\)\)/);
     assert.match(source, /getElementById\('rangeClose'\)\.addEventListener\('click'/);
+    assert.match(source, /getElementById\('tempoClose'\)\.addEventListener\('click', closeTempo\)/);
     assert.match(source, /getElementById\('practiceClose'\)\.addEventListener\('click', closePractice\)/);
+});
+
+// The header's order (owner's decision 2026-12-01): the most used first, related keys together — the
+// score with its Export and Ask AI, playing and where it stands, the tempo and the mixer, the pages,
+// then Range; five groups, a separator between two.
+test('the header holds five groups in order: the score, playing, the tempo and mixer, the pages, Range', () => {
+    const deck = /<div class="toolbar" id="deck">([^]*?)\n    <\/div>/.exec(source)?.[1] ?? '';
+    const parts = deck.split(/<span class="sep"><\/span>/);
+    assert.equal(parts.length, 5);
+    const ids = (part: string) => [...part.matchAll(/<(?:button|select|input|span) (?:id="(\w+)"|class="(where)")/g)]
+        .map(m => m[1] ?? m[2])
+        .filter(id => !['voiceBadge', 'voiceBar', 'tempoTag', 'barNow', 'barSlash', 'barLast', 'posInfo', 'posSlash', 'lengthInfo'].includes(id));
+    assert.deepEqual(parts.map(ids), [
+        ['renderSelect', 'exportBtn', 'aiTransformBtn'],
+        ['rewindBtn', 'playBtn', 'pauseBtn', 'stopBtn', 'loopBtn', 'where'],
+        ['tempoBtn', 'practiceBtn'],
+        ['firstPageBtn', 'pageInput', 'pageCount', 'lastPageBtn'],
+        ['rangeBtn'],
+    ]);
+    // (each part one group, the Score label with its select)
+    for (const part of parts) assert.equal(part.split('<span class="group">').length, 2);
+    assert.match(parts[0], /<label for="renderSelect">Score:<\/label>\s*<select id="renderSelect">/);
+});
+
+// The Tempo key (owner's decision 2026-12-01): an icon key as the mixer's is, lit as it is — while
+// pressed (the tempo not 100%, Count-in or Metronome on) and while its panel is open.
+test('the Tempo key is an icon key as the mixer key is, with the open panel\'s look', () => {
+    assert.match(button('tempoBtn'), /class="toggle icon practice"/);
+    assert.match(button('tempoBtn'), /<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">/);
+    assert.doesNotMatch(button('tempoBtn'), /caret|▼|▾/);
 });

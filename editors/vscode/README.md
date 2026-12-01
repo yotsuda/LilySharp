@@ -25,8 +25,8 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
 - **Score and editor in step**: click a note or a bar to put the caret there; move the caret
   and its note lights. Right-click a note or a bar and choose *Ask AI in Chat…* to hand it to
   the chat as a hint; to hint several bars, select them in the editor.
-- **The header**: the score to show, Export (PDF, SVG, PNG, MIDI, MusicXML, LilyPond `.ly`,
-  WAV through a SoundFont 2, VOCALOID `.vsqx`), ✨ Ask AI, Range, ▶ ⏹ and Repeat, the practice menu, the score's length, the pages.
+- **The header**, from the left: the score to show, Export (PDF, SVG, PNG, MIDI, MusicXML, LilyPond `.ly`,
+  WAV through a SoundFont 2, VOCALOID `.vsqx`) and ✨ Ask AI; ⏮ ▶ ⏸ ⏹ and Repeat, with the bar and the time it stands at; the Tempo key and the mixer; the pages; Range.
   On a narrow pane the header's groups wrap onto the next row.
 - **Range**: each part's lowest (▼) and highest (▲) note, spelled as written, with the bar it
   stands in — click to find it on the score — and its **tessitura**, where it spends four-fifths
@@ -38,8 +38,9 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
   bar for B), **the bars A to B**, every part sounding there. The
   notes playing light as they sound. Hold `Alt+P` to hear the note under the caret; `Alt+M`
   plays its bar.
-- **The practice menu** (the metronome beside ⏹): the **tempo** on a slider, 50–150%; the **metronome**, a click on every beat, the bar's first louder; the **count-in**, one
-  bar of clicks before the music comes in; and **each part on or off** — sing yours against the others. A change while playing goes on from the same place — and so does an edit of the score itself, heard at once (a `midiInstrument` rewritten changes the sound without a restart).
+- **The Tempo key** (a metronome, before the mixer's): the **tempo** on a fader, 50–200% (a double-click: 100%); the **count-in**, one
+  bar of clicks before the music comes in; the **metronome**, a click on every beat, the bar's first louder. The key stays lit while any of them is changed.
+- **The mixer** (three faders, beside it): **each part on or off** — sing yours against the others —, its fader and pan, the file's mixes. A change while playing goes on from the same place — and so does an edit of the score itself, heard at once (a `midiInstrument` rewritten changes the sound without a restart).
 
 (The sound — a SoundFont, or your own MIDI instruments — is under [Sound](#sound) below.)
 

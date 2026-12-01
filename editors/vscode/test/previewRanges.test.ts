@@ -46,6 +46,43 @@ describe('the preview\'s Range panel', () => {
         }
     });
 
+    // Owner's decision 2026-12-01: Tempo, Count-in and Metronome out of the mixer, into a panel of
+    // their own opened by one header key; the mixer is the mix alone.
+    it('has a Tempo key beside the mixer\'s that opens the tempo panel, which holds the tempo row the mixer no longer has', () => {
+        const key = /<button id="tempoBtn"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
+        assert.match(key, /class="toggle icon practice" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-label="Tempo, Count-in and Metronome" title="Tempo, Count-in and Metronome"/);
+        // (a group of their own, the Tempo key first, then the mixer's — owner's decision 2026-12-01)
+        assert.match(html, /<span class="group">\s*(<!--[^>]*-->\s*)?<button id="tempoBtn"[^>]*>[\s\S]*?<\/button>\s*<button id="practiceBtn"[^>]*>[\s\S]*?<\/button>\s*<\/span>/);
+        // (drawn as the panel's Metronome key is)
+        const svg = (s: string) => /<svg[\s\S]*?<\/svg>/.exec(s)?.[0] ?? '';
+        const metronome = /<button type="button" id="clickBtn"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
+        assert.ok(svg(key).length > 0);
+        assert.equal(svg(key), svg(metronome));
+        // It opens and closes the panel as the mixer's key does the mixer, under itself.
+        assert.match(html, /tempoBtn\.addEventListener\('click', \(\) => \{\s*if \(!tempoPanel\.hidden\) \{ closeTempo\(\); return; \}\s*const b = tempoBtn\.getBoundingClientRect\(\);\s*tempoPanel\.hidden = false;/);
+        assert.match(html, /tempoPanel\.style\.left = Math\.max\(6, Math\.min\(b\.left, window\.innerWidth - tempoPanel\.offsetWidth - 6\)\) \+ 'px';\s*\}\s*tempoBtn\.setAttribute\('aria-expanded', 'true'\);/);
+        assert.match(html, /function closeTempo\(\) \{\s*tempoPanel\.hidden = true;\s*tempoBtn\.setAttribute\('aria-expanded', 'false'\);\s*\}/);
+        assert.match(html, /<div id="tempoPanel" class="range-panel mixer-panel" hidden>\s*<button type="button" id="tempoClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg [^>]*><path d="M3 3\.2h10"\/><path d="M4 12\.2 8 8\.2l4 4"\/><\/svg><\/button>/);
+        assert.match(html, /getElementById\('tempoClose'\)\.addEventListener\('click', closeTempo\);/);
+        // The panel holds the four controls; the mixer holds none of them, its first group the mix.
+        const tempoPanel = html.slice(html.indexOf('<div id="tempoPanel"'), html.indexOf('<div id="practicePanel"'));
+        const mixer = html.slice(html.indexOf('<div id="practicePanel"'), html.indexOf('id="recStatus"'));
+        assert.ok(tempoPanel.length > 0 && mixer.length > 0);
+        for (const id of ['tempoSlider', 'tempoValue', 'countInBtn', 'clickBtn']) {
+            assert.match(tempoPanel, new RegExp(`id="${id}"`), id);
+            assert.doesNotMatch(mixer, new RegExp(`id="${id}"`), id);
+            assert.equal(html.split(`id="${id}"`).length, 2, id);   // (once in the page)
+        }
+        assert.doesNotMatch(mixer, /mtempo/);
+        assert.match(mixer, /<div id="dawMixNote" class="mnote" hidden><\/div>\s*<!--[^>]*-->\s*<div class="mgroup" id="mixGroup">/);
+        // The Tempo key lit while the tempo is not 100% or Count-in or Metronome is on — its panel
+        // closed too; the mixer's key by the mixer alone.
+        assert.match(html, /const speedOn = practice\.speed !== 1;[\s\S]{0,700}tempoBtn\.setAttribute\('aria-pressed', String\(speedOn \|\| practice\.click \|\| practice\.countIn\)\);/);
+        assert.match(html, /function paintPracticeBtn\(\) \{ document\.getElementById\('practiceBtn'\)\.setAttribute\('aria-pressed', String\(mixerChanged\)\); \}/);
+        assert.doesNotMatch(html, /practiceOn/);
+        assert.match(/<button id="practiceBtn"[^>]*>/.exec(html)?.[0] ?? '', /aria-label="Mixer" title="Mixer: the mix, the parts, the recording"/);
+    });
+
     it('asks the server for the score shown, and again after every render while open', () => {
         assert.match(extension, /'lilysharp\/ranges', \{ textDocument: \{ uri \}, renderName: selectedRenders\.get\(uri\) \|\| null \}/);
         assert.match(html, /function refreshRanges\(\) \{\s*if \(!rangePanel\.hidden\) vscode\.postMessage\(\{ type: 'requestRanges' \}\);/);
@@ -68,7 +105,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /loopBtn\.setAttribute\('aria-pressed', String\(loopOn\)\);/);
         assert.doesNotMatch(html, /loopBtn\.textContent/);
         assert.match(html, /if \(abOn && line === abTo \+ 1\) \{ abOff\(\); return; \}/);
-        assert.match(html, /practiceOn = speedOn \|\| practice\.click \|\| practice\.countIn;/);
+        assert.match(html, /tempoBtn\.setAttribute\('aria-pressed', String\(speedOn \|\| practice\.click \|\| practice\.countIn\)\);/);
         // Pause is drawn (two bars), not the thin glyph (owner's report 2026-11-19).
         assert.match(html, /<button id="pauseBtn" class="toggle icon"[^>]*><svg [^>]*fill="currentColor"[^>]*><rect [^>]*\/><rect [^>]*\/><\/svg><\/button>/);
         assert.match(html, /<input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100"/);
@@ -96,7 +133,8 @@ describe('the preview\'s Range panel', () => {
         // next round and a seek do not.
         // Tempo is one line, never folded (owner's decision 2026-11-19): its slider, Metronome and
         // Count-in themselves — no copies of them for a folded head, no Reset (a double-click is 100%).
-        // (2026-11-30: the name, the slider and its number, then Count-in and Metronome drawn as keys)
+        // (2026-11-30: the name, the slider and its number, then Count-in and Metronome drawn as keys;
+        // 2026-12-01: the tempo panel's one line, out of the mixer)
         assert.match(html, /<div class="mhead mtempo"><span class="mtitle mlabel">Tempo<\/span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%<\/span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in"[^>]*><svg[\s\S]*?<\/svg><\/button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome"[^>]*><svg[\s\S]*?<\/svg><\/button><\/div>/);
         assert.doesNotMatch(html, /data-fold="tempo"|data-mini|syncMinis|tempoReset|clickBtn\.textContent|countInBtn\.textContent/);
         assert.match(html, /resetOnDoubleClick\(tempoSlider, \(\) => \{ tempoSlider\.value = '100'; setSpeed\(100\); showPractice\(\); \}\);/);
@@ -240,8 +278,8 @@ describe('the preview\'s Range panel', () => {
         assert.doesNotMatch(html, /bar-shown/);
         assert.match(html, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);/);
         assert.match(html, /where\.addEventListener\('click', showWhere\);/);
-        // (a fourth column: the practice tempo, over both lines — showTempoTag)
-        assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto auto;/);
+        // (three columns: the practice tempo stands over the Tempo key since 2026-12-01 — showTempoTag)
+        assert.match(html, /\.toolbar \.where \{ display: inline-grid; grid-template-columns: auto auto auto;/);
         assert.match(html, /\.toolbar \.where #barNow \{ grid-area: 1 \/ 1; justify-self: end; \}/);
         assert.match(html, /\.toolbar \.where #posInfo \{ grid-area: 2 \/ 1; justify-self: end; \}/);
         assert.match(html, /now\.textContent = num\(Math\.min\(m, last\)\);/);
@@ -424,10 +462,17 @@ describe('the preview\'s Range panel', () => {
         // …and it resets the whole panel, the recording off too (owner's request and report 2026-11-27:
         // kept on, the mixer button — which counts it on as a change — stayed pressed).
         const reset = /getElementById\('resetAll'\)\.addEventListener\('click', \(\) => \{([^]*?)\n {8}\}\);/.exec(html)?.[1] ?? '';
-        for (const part of ['practice.speed = 1', 'practice.click = false', 'practice.countIn = false', 'scoreAll = false',
-            'practice.muted = []', 'solo.clear()', 'masterLevel = 1', 'masterPan = 0', 'recOn = false', 'recPartsOff = []', 'recSettings.octave = 0', 'practiceChanged(oldSpeed)']) {
+        for (const part of ['scoreAll = false',
+            'practice.muted = []', 'solo.clear()', 'masterLevel = 1', 'masterPan = 0', 'recOn = false', 'recPartsOff = []', 'recSettings.octave = 0', 'practiceChanged(practice.speed)']) {
             assert.ok(reset.includes(part), part);
         }
+        // The tempo, Count-in and Metronome are the tempo panel's since 2026-12-01 (owner's decision):
+        // Reset All, the mixer's, leaves them — the tempo is 100% by a double-click on its fader.
+        for (const part of ['practice.speed', 'practice.click', 'practice.countIn']) {
+            assert.ok(!reset.replace('practiceChanged(practice.speed)', '').includes(part), part);
+        }
+        assert.doesNotMatch(/function paintResetAll\(\) \{([^]*?)\n {8}\}/.exec(html)?.[1] ?? '', /practice\.speed|practice\.click|practice\.countIn/);
+        assert.doesNotMatch(/<button type="button" id="resetAll"[^>]*>/.exec(html)?.[0] ?? '', /tempo|Metronome|Count-in/);
         assert.match(html, /\|\| Object\.keys\(practice\.voiceLevels\)\.length > 0 \|\| recOn\s*\|\|/);   // (what the mixer button counts)
         // Live while anything differs — the recording on among them — painted from both ways the panel
         // is drawn and after the octave: from showPractice alone, a change of the recording's left it greyed.

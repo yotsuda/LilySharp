@@ -592,27 +592,35 @@ describe('the preview\'s panels are dragged, and kept where they can be taken ba
         const h = panel(-500, 100); h.hidden = true; clamp(h);
         assert.deepEqual(at(h), [-500, 100]);
     });
-    it('stands the panel pressed or opened last in front of the other, both under the toolbar', () => {
+    it('stands the panel pressed or opened last in front of the others, all under the toolbar', () => {
         const range = { style: {} as { zIndex?: string } };
+        const tempo = { style: {} as { zIndex?: string } };
         const practice = { style: {} as { zIndex?: string } };
-        const raise = pageFunction('raisePanel', { rangePanel: range, practicePanel: practice }) as (p: unknown) => void;
+        const raise = pageFunction('raisePanel', { rangePanel: range, tempoPanel: tempo, practicePanel: practice }) as (p: unknown) => void;
         raise(range);
         assert.ok(Number(range.style.zIndex) > Number(practice.style.zIndex));
+        assert.ok(Number(range.style.zIndex) > Number(tempo.style.zIndex));
         raise(practice);
         assert.ok(Number(practice.style.zIndex) > Number(range.style.zIndex));
-        assert.ok(Number(practice.style.zIndex) < 10, 'the toolbar is 10');
+        assert.ok(Number(practice.style.zIndex) > Number(tempo.style.zIndex));
+        raise(tempo);
+        assert.ok(Number(tempo.style.zIndex) > Number(range.style.zIndex));
+        assert.ok(Number(tempo.style.zIndex) > Number(practice.style.zIndex));
+        assert.ok(Number(tempo.style.zIndex) < 10, 'the toolbar is 10');
         const source = extensionSource();
         assert.match(source, /addEventListener\('pointerdown', \(e\) => \{\s*raisePanel\(panel\);/);
         assert.match(source, /if \(rangePanel\.hidden\) return;\s*raisePanel\(rangePanel\);/);
         assert.match(source, /practicePanel\.hidden = false;\s*raisePanel\(practicePanel\);/);
+        assert.match(source, /tempoPanel\.hidden = false;\s*raisePanel\(tempoPanel\);/);
     });
-    it('is installed on both panels, left alone by their inputs, and kept on a resize', () => {
+    it('is installed on the three panels, left alone by their inputs, and kept on a resize', () => {
         const source = extensionSource();
-        assert.match(source, /installPanelDrag\(rangePanel\);\s*installPanelDrag\(practicePanel\);/);
+        assert.match(source, /installPanelDrag\(rangePanel\);\s*installPanelDrag\(tempoPanel\);\s*installPanelDrag\(practicePanel\);/);
         assert.match(source, /e\.target\.closest\('input, select, textarea'\)\) return;/);
         // …each as tall as the room under the header, again on a resize (owner's report 2026-11-30).
-        assert.match(source, /window\.addEventListener\('resize', \(\) => \{\s*fitPanelHeight\(rangePanel\); fitPanelHeight\(practicePanel\);\s*clampPanel\(rangePanel\); clampPanel\(practicePanel\);\s*\}\);/);
+        assert.match(source, /window\.addEventListener\('resize', \(\) => \{\s*fitPanelHeight\(rangePanel\); fitPanelHeight\(tempoPanel\); fitPanelHeight\(practicePanel\);\s*clampPanel\(rangePanel\); clampPanel\(tempoPanel\); clampPanel\(practicePanel\);\s*\}\);/);
         assert.match(source, /fitPanelHeight\(practicePanel\);\s*if \(practicePanel\.dataset\.moved\)/);
+        assert.match(source, /fitPanelHeight\(tempoPanel\);\s*if \(tempoPanel\.dataset\.moved\) clampPanel\(tempoPanel\);/);
         assert.match(source, /fitPanelHeight\(rangePanel\);\s*if \(rangePanel\.dataset\.moved\)/);
         assert.match(source, /panel\.style\.maxHeight = Math\.max\(160, window\.innerHeight - under - 12\) \+ 'px';/);
         assert.doesNotMatch(source, /recPanel/);   // (one panel: the mixer is in the practice panel, §6)
