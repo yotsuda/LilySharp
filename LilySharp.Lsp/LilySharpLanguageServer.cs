@@ -102,6 +102,24 @@ public sealed partial class LilySharpLanguageServer
             paths.Select(p => p.ToString()).Select(Environment.ExpandEnvironmentVariables));
     }
 
+    /// <summary>
+    /// Applies <c>lilysharp.library.folders</c> — <c>{ library: { folders: ["…", …] } }</c> — as the folders a
+    /// <c>using</c> is looked for in after the one beside its file, before Documents\Lily#\Library
+    /// (<see cref="LilySharp.Core.Parser.UsingExpander.LibraryFolders"/>, owner's decision 2026-12-01).
+    /// Settings without the key leave them as they are; true when they changed.
+    /// </summary>
+    internal static bool ApplyLibraryFolders(Newtonsoft.Json.Linq.JObject? settings)
+    {
+        if (settings?["library"]?["folders"] is not Newtonsoft.Json.Linq.JArray folders)
+            return false;
+        var next = folders.Select(p => Environment.ExpandEnvironmentVariables(p.ToString().Trim())).Where(p => p.Length > 0)
+            .Append(LilySharp.Core.Parser.UsingExpander.DefaultLibrary).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (next.SequenceEqual(LilySharp.Core.Parser.UsingExpander.LibraryFolders, StringComparer.OrdinalIgnoreCase))
+            return false;
+        LilySharp.Core.Parser.UsingExpander.LibraryFolders = next;
+        return true;
+    }
+
     public LilySharpLanguageServer(Stream input, Stream output)
     {
         var handler = new HeaderDelimitedMessageHandler(output, input);
@@ -155,6 +173,7 @@ public sealed partial class LilySharpLanguageServer
         _flatSpellingContracted = ParseFlatSpellingContracted(
             @params.InitializationOptions as Newtonsoft.Json.Linq.JObject);
         ApplyFontPaths(@params.InitializationOptions as Newtonsoft.Json.Linq.JObject);
+        ApplyLibraryFolders(@params.InitializationOptions as Newtonsoft.Json.Linq.JObject);
         _locale = @params.Locale;
 
         return new InitializeResult
@@ -261,7 +280,25 @@ public sealed partial class LilySharpLanguageServer
         if (ApplyFontPaths(@params.Settings as Newtonsoft.Json.Linq.JObject))
             lock (_svgSessionLock)
                 _svgSessions.Clear();
+        // (the library's folders: the next expansion of a book looks in them)
+        ApplyLibraryFolders(@params.Settings as Newtonsoft.Json.Linq.JObject);
     }
+
+    /// <summary>The file a <c>using "…"</c> of the document reads (<c>lilysharp/usingTarget</c>): the editor's
+    /// Ctrl+click on the path reveals it in the system's file explorer (owner's request 2026-12-01). Null
+    /// when none is found; <c>Looked</c> says where it looked.</summary>
+    [JsonRpcMethod("lilysharp/usingTarget", UseSingleObjectParameterDeserialization = true)]
+    public Task<UsingTargetResponse> UsingTargetAsync(UsingTargetParams @params, CancellationToken token)
+        => OffDispatch(() =>
+        {
+            string from = FilePathOf(@params.TextDocument.Uri);
+            string dir = Path.GetDirectoryName(Path.GetFullPath(from)) ?? "";
+            return new UsingTargetResponse
+            {
+                Path = LilySharp.Core.Parser.UsingExpander.Resolve(@params.Path ?? "", from),
+                Looked = [.. LilySharp.Core.Parser.UsingExpander.Candidates(@params.Path ?? "", dir)],
+            };
+        }, token);
 
     [JsonRpcMethod(Methods.ShutdownName)]
     public object? Shutdown()

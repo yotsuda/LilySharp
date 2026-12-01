@@ -374,7 +374,11 @@ FenceClose     = (* a line that begins, after blanks, with as many backticks as 
 UsingDecl      = 'using' , String ;
                  (* 'using "other.lys"': the named file's declarations join this file's
                     before validation (UsingExpander). Top level only — inside a section
-                    or a score it is LYS0029. *)
+                    or a score it is LYS0029. Looked for beside the file first, then in the
+                    library (decided 2026-12-01): the folders of lilysharp.library.folders,
+                    then Documents\Lily#\Library. With no extension written, .lys first
+                    ('using "halion-sonic"'). In the editor, Ctrl+click on the path shows
+                    its file in the file explorer. *)
 
 CheckDecl      = 'check' , CheckRule , { PartRef } ;   (* to the end of its line *)
 CheckRule      = 'voiceLeading' ;

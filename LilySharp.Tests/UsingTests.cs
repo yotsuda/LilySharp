@@ -46,6 +46,41 @@ public sealed class UsingTests
     }
 
     [Fact]
+    public void AUsing_IsLookedForBesideItsFile_ThenInTheLibrary_WithOrWithoutItsExtension()
+    {
+        // Owner's decision 2026-12-01: a file shared by many books (an instrument's expression map) stands once in the
+        // library — the folders of lilysharp.library.folders, then Documents\Lily#\Library — as C's #include "…" falls
+        // back to the include path; the one beside the book wins.
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Path.GetFullPath("C:/lib/halion-sonic.lys")] = "part lib { }\n",
+            [Path.GetFullPath("C:/lib/maps/strings.lys")] = "part strings { }\n",
+            [Path.GetFullPath("C:/proj/chords.lys")] = "part local { }\n",
+            [Path.GetFullPath("C:/lib/chords.lys")] = "part shadowed { }\n",
+        };
+        var before = UsingExpander.LibraryFolders;
+        try
+        {
+            UsingExpander.LibraryFolders = ["C:/lib"];
+            string Read(string p) => files.TryGetValue(Path.GetFullPath(p), out var t) ? t : null!;
+            var text = UsingExpander.Expand("using \"halion-sonic\"\nusing \"maps/strings.lys\"\nusing \"chords\"\n", "C:/proj/main.lys", Read, out var diagnostics);
+            Assert.Empty(diagnostics);
+            Assert.Contains("part lib", text);
+            Assert.Contains("part strings", text);
+            Assert.Contains("part local", text);
+            Assert.DoesNotContain("part shadowed", text);
+            Assert.Equal(Path.GetFullPath("C:/lib/halion-sonic.lys"), Path.GetFullPath(UsingExpander.Resolve("halion-sonic", "C:/proj/main.lys", p => files.ContainsKey(Path.GetFullPath(p)))!));
+            // Nowhere: the warning says where it looked.
+            UsingExpander.Expand("using \"nothing\"\n", "C:/proj/main.lys", Read, out var missing);
+            Assert.Contains("C:/lib", Assert.Single(missing).Message.Replace('\\', '/'));
+        }
+        finally
+        {
+            UsingExpander.LibraryFolders = before;
+        }
+    }
+
+    [Fact]
     public void Parses_UsingDirective()
     {
         var tree = SyntaxTree.Parse("using \"parts.lys\"\nscore { staff rh }\n");

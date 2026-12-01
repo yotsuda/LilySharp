@@ -148,17 +148,20 @@ public static class UsingExpander
                 continue;
             }
 
-            var resolved = Path.IsPathRooted(usingPath) ? usingPath : Path.Combine(dir, usingPath);
-
             // Read here rather than inside Walk, so "unreadable" and "already included"
             // stay distinguishable: both make Walk return at once, and only the first is
-            // a mistake.
-            var included = readFile(resolved);
-            if (included == null)
+            // a mistake. Beside the file first, then the library's folders (Candidates).
+            string? resolved = null, included = null;
+            foreach (var candidate in Candidates(usingPath, dir))
+            {
+                included = readFile(candidate);
+                if (included != null) { resolved = candidate; break; }
+            }
+            if (included == null || resolved == null)
             {
                 bag.Warning(combined, DiagnosticCodes.UsingFileUnreadable,
-                    $"cannot read \"{usingPath}\" — this `using` is ignored, so every part, "
-                    + "section and setting it declares is absent.");
+                    $"cannot read \"{usingPath}\" — looked for {string.Join(", ", Candidates(usingPath, dir).Select(c => $"'{c}'"))}. "
+                    + "This `using` is ignored, so every part, section and setting it declares is absent.");
                 continue;
             }
 
@@ -171,6 +174,43 @@ public static class UsingExpander
     // readers of that fact stay spelt the same way.
     private static IReadOnlyList<(string Path, TextSpan Span)> FindUsings(string text)
         => UsingsOf(SyntaxTree.Parse(text));
+
+    /// <summary>The library: the folders a <c>using</c> is looked for in when its file is not
+    /// beside the file that names it (owner's decision 2026-12-01, as C's <c>#include "…"</c> falls
+    /// back to the include path): the folders the setting <c>lilysharp.library.folders</c> adds,
+    /// then <see cref="DefaultLibrary"/>. A file shared by many books — an expression map for an
+    /// instrument, a mix, chord shapes — stands there once.</summary>
+    public static IReadOnlyList<string> LibraryFolders { get; set; } = [DefaultLibrary];
+
+    /// <summary>Documents\Lily#\Library (the user's Documents, wherever Windows keeps them).</summary>
+    public static string DefaultLibrary =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Lily#", "Library");
+
+    /// <summary>Where a <c>using "…"</c> written in a file of <paramref name="dir"/> is looked for, in
+    /// order: beside the file, then in each of the <see cref="LibraryFolders"/> — the name as written,
+    /// and, with no extension of its own, with <c>.lys</c> first (<c>using "halion-sonic"</c>). A
+    /// rooted path is that path alone.</summary>
+    public static IEnumerable<string> Candidates(string usingPath, string dir)
+    {
+        var names = Path.HasExtension(usingPath) ? [usingPath] : new[] { usingPath + ".lys", usingPath };
+        if (Path.IsPathRooted(usingPath))
+        {
+            foreach (var n in names) yield return n;
+            yield break;
+        }
+        foreach (var n in names) yield return Path.Combine(dir, n);
+        foreach (var lib in LibraryFolders)
+            foreach (var n in names) yield return Path.Combine(lib, n);
+    }
+
+    /// <summary>The file a <c>using "…"</c> written in <paramref name="fromFile"/> reads (the first
+    /// of <see cref="Candidates"/> there is), or null.</summary>
+    public static string? Resolve(string usingPath, string fromFile, Func<string, bool>? exists = null)
+    {
+        exists ??= File.Exists;
+        var dir = Path.GetDirectoryName(Path.GetFullPath(fromFile)) ?? string.Empty;
+        return usingPath.Length == 0 ? null : Candidates(usingPath, dir).FirstOrDefault(exists);
+    }
 
     /// <summary>The <c>using</c> directives of an ALREADY-PARSED text, in order: each one's
     /// path and where the path is written.</summary>

@@ -31,6 +31,7 @@ import { registerSmartTyping } from './smartTyping';
 import { registerPageText } from './pageText';
 import { registerStaffGroupWrap, staffGroupsOffered } from './staffGroupWrap';
 import { registerStepAudition } from './stepAudition';
+import { registerUsingLinks } from './usingLinks';
 import { registerCaretInfo } from './caretInfo';
 import { registerExportBatch } from './exportBatch';
 import { OmrImportDeps, importFromImage } from './omrImport';
@@ -607,6 +608,8 @@ export function activate(context: vscode.ExtensionContext) {
     useExportHost({ getClient: () => client, isReady: () => clientReady, outputChannel, previewPanels, practiceFor });
     // The MusicXML and MIDI import (musicXmlImport.ts).
     useMusicXmlImportHost({ getClient: () => client, outputChannel, openPreview });
+    // A `using`'s path: Ctrl+click shows its file in the file explorer (usingLinks.ts).
+    registerUsingLinks(context, { getClient: () => client, isReady: () => clientReady });
     // The ways into the AI from a score (aiEntry.ts): a score with no tab open is opened as a
     // click on its preview opens it.
     useAiEntryHost({
@@ -733,7 +736,7 @@ export function activate(context: vscode.ExtensionContext) {
         }),
         vscode.workspace.onDidChangeConfiguration(e => {
             const fonts = e.affectsConfiguration('lilysharp.fonts.folders');
-            if ((!fonts && !e.affectsConfiguration('lilysharp.editing.flatSpelling')) || !client || !clientReady) {
+            if ((!fonts && !e.affectsConfiguration('lilysharp.editing.flatSpelling') && !e.affectsConfiguration('lilysharp.library.folders')) || !client || !clientReady) {
                 return;
             }
             // The whole settings object every time: the server reads each key it finds.
@@ -2713,6 +2716,10 @@ function serverSettings(config: vscode.WorkspaceConfiguration) {
         },
         fonts: {
             paths: config.get<string[]>('fonts.folders', [])
+        },
+        // (the library a `using` falls back to, before Documents\Lily#\Library: 2026-12-01)
+        library: {
+            folders: config.get<string[]>('library.folders', [])
         }
     };
 }

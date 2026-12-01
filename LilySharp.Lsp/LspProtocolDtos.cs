@@ -1571,6 +1571,20 @@ public class StepSound
     public bool Semitone { get; set; }
 }
 
+/// <summary>Parameters for lilysharp/usingTarget: the document and a <c>using</c>'s path as written.</summary>
+public class UsingTargetParams
+{
+    public TextDocumentIdentifier TextDocument { get; set; } = null!;
+    public string? Path { get; set; }
+}
+
+/// <summary>Response for lilysharp/usingTarget: the file it reads (null: none found), and every place looked.</summary>
+public class UsingTargetResponse
+{
+    public string? Path { get; set; }
+    public string[] Looked { get; set; } = [];
+}
+
 /// <summary>Parameters for lilysharp/link/song: the open document, or a file on the disk; and the
 /// score (null: the first, as the preview).</summary>
 public class LinkSongParams
