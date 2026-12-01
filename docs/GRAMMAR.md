@@ -381,7 +381,7 @@ UsingDecl      = 'using' , String ;
                     too: a file's path is a string, and what it names is plain (a bare
                     name would read as something declared). In the editor, typing the path
                     lists the files beside the book and in the library, and Ctrl+click on
-                    it shows its file in the file explorer. *)
+                    it opens its file in an editor. *)
 
 CheckDecl      = 'check' , CheckRule , { PartRef } ;   (* to the end of its line *)
 CheckRule      = 'voiceLeading' ;

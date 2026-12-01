@@ -1,5 +1,5 @@
-// A `using`'s path, as the link on it covers it (src/usingPaths.ts; owner's request 2026-12-01: Ctrl+click shows the
-// file in the file explorer).
+// A `using`'s path, as the link on it covers it (src/usingPaths.ts; owner's request 2026-12-01: Ctrl+click opens the
+// file in an editor).
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { usingPaths } from '../src/usingPaths';

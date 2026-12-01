@@ -624,7 +624,7 @@ export function activate(context: vscode.ExtensionContext) {
     useExportHost({ getClient: () => client, isReady: () => clientReady, outputChannel, previewPanels, practiceFor });
     // The MusicXML and MIDI import (musicXmlImport.ts).
     useMusicXmlImportHost({ getClient: () => client, outputChannel, openPreview });
-    // A `using`'s path: Ctrl+click shows its file in the file explorer (usingLinks.ts).
+    // A `using`'s path: Ctrl+click opens its file in an editor (usingLinks.ts).
     registerUsingLinks(context, { getClient: () => client, isReady: () => clientReady });
     // The ways into the AI from a score (aiEntry.ts): a score with no tab open is opened as a
     // click on its preview opens it.
