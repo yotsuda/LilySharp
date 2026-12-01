@@ -61,6 +61,8 @@ import { PlaybackMix, PracticeState, mixLevels, practiceSummary } from './webvie
 import { writeVideos } from './videoExport';
 import { registerSinging, deactivateSinging, installCantoria, upgradeCantoria, checkCantoriaUpgrade, firstSongFile, hearSinger, stepSingerAt, renderer, disposeSinger, menuVoices, missingVoices, followVoices, forgetVoices, pageReloaded, prepareVoices, candidateVoices } from './singing';
 import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, previewResourceRoots, synthUrls, previewSoundFontPath } from './soundFont';
+import { fontGainFor, useFontLevelCache } from './fontLevel';
+import { gainOfDb } from './fontLevelCore';
 import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
 import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
 import { useAiEntryHost, askAiInChat, noteSelectionEnd } from './aiEntry';
@@ -95,6 +97,18 @@ const previewPanels = new Map<string, vscode.WebviewPanel>();
 // the WAV, MP3 and MP4 exports of the file a page shows play under it (owner's request
 // 2026-11-07). A page's, not a file's — the follower keeps its menu as it turns to another file.
 const previewPractice = new WeakMap<vscode.WebviewPanel, PracticeState>();
+/** Tells a preview its sound font's level (fontLevelCore.ts): the gain that brings the font to the
+ *  default font's, measured once a font file and kept (fontLevel.fontGainFor), on the page's synth
+ *  before the voices meet it. Owner's decision 2026-12-01: the voices sank some 10 dB under a font
+ *  that plays hotter. */
+async function tellSynthLevel(panel: vscode.WebviewPanel, extensionUri: vscode.Uri): Promise<void> {
+    const file = previewSoundFontPath(extensionUri);
+    if (!file) { return; }
+    const db = await fontGainFor(file);
+    outputChannel.appendLine(`Preview synth level: ${path.basename(file)} at ${db > 0 ? '+' : ''}${db} dB, to the default font's`);
+    void panel.webview.postMessage({ type: 'synthLevel', gain: gainOfDb(db) });
+}
+
 /** What the mixer's list shows of an answer's mix: the mix read (null: none), the one the score
  *  itself names, and the file's mixes. */
 function mixInfoOf(mix: PlaybackMix | null | undefined): { name: string | null; own: string | null; names: string[] } {
@@ -603,6 +617,8 @@ export function activate(context: vscode.ExtensionContext) {
     // The preview's sound font and the MIDI output (soundFont.ts, midiOut.ts): what they say
     // goes to the output channel, and the MIDI output asks the server.
     useSoundFontLog(outputChannel);
+    // (a font's level is measured once and kept here: fontLevel.ts)
+    useFontLevelCache(path.join(context.globalStorageUri.fsPath, 'font-levels.json'));
     useMidiOutHost({ getClient: () => client, isReady: () => clientReady, ensureClientReady, outputChannel });
     // The preview's Export (exportPreview.ts).
     useExportHost({ getClient: () => client, isReady: () => clientReady, outputChannel, previewPanels, practiceFor });
@@ -843,6 +859,7 @@ export function activate(context: vscode.ExtensionContext) {
                     panel.webview.postMessage({
                         type: 'setSoundFont', uri: synthUrls(panel.webview, context.extensionUri).soundFont,
                     });
+                    void tellSynthLevel(panel, context.extensionUri);
                 }
             }
             if (e.affectsConfiguration('lilysharp.playback.MIDIOutput')) {
@@ -1775,6 +1792,8 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 sessionOf(panel).pageLoaded();
                 postedToPage.delete(panel);
                 if (scanDeps) { previewReady(uri, scanDeps); }
+                // (and its sound font's level, at each load: a page reloaded lost it)
+                void tellSynthLevel(panel, context.extensionUri);
                 // A page that loaded before and loads again — VS Code reloads it when its options
                 // change, as a new sound font's folder does — is drawn again and told the sound
                 // font now: nothing else would draw it (owner's report 2026-11-27: "Loading

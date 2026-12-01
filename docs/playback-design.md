@@ -128,6 +128,30 @@ Now:
 - **Loading** happens at page boot (a suspended context parses a bank fine), so the first Play
   does not wait; the output channel logs `Preview synth ready: N MB in M ms`. Each preview
   keeps its own synth and bank (the panels retain their context when hidden).
+- **A sound font's level — DECIDED 2026-12-01 (owner): the band is as loud whichever font
+  plays it.** Fonts differ in level by much more than taste: the same band of this repo's
+  `site/songs/Zunda-to-Metan-no-Jikoshokai.lys` measured, in the preview, -23.0 dB (RMS p50)
+  with MuseScore_General, -25.9 with Windows' `gm.dls` and -13.1 with Timbres of Heaven (XGM)
+  4.00(G) — and a sung voice, whose WAV comes at the engine's level whatever the font, went from
+  about 6 dB over the band to 4 dB under it when the owner chose Timbres of Heaven (owner's
+  report 2026-12-01, "the voices are very quiet"). So each font is measured once: a reference
+  of a few General MIDI sounds — acoustic grand, electric piano, strings, nylon guitar, finger
+  bass, the kit — each a second alone at velocity 90 in the middle register, rendered offline
+  by the exports' synth and its RMS averaged in dB (`fontLevelCore.ts`, `fontLevel.ts`). The
+  gain is the default font's level minus the font's, to a tenth of a dB and within ±18 dB:
+  MuseScore_General's level is the constant `DEFAULT_FONT_LEVEL_DB` (-29.59 dB), so its gain is
+  0 dB and the default sound is unchanged (Timbres of Heaven: -11.6 dB; `gm.dls`: +2.5 dB). It
+  is kept per font file — path, size and time, and the reference's version — in the
+  extension's storage (`font-levels.json`), so a font is measured once, not at every load (a
+  first measure of a 420 MB font takes about half a second after the file is read). It is
+  applied to the band alone, before the voices meet it: on the preview's synth output before
+  its limiter (`PreviewSynth.setLevel`, the extension's `synthLevel` message at each page load
+  and at a new font), and on the band's render in the WAV, MP3 and MP4 exports and `lysc wav`
+  (`renderAudioFiles`, which measures the bank it has read). The mixer's faders, the score and
+  master buses and the voices are untouched. Measured after: the preview's band -22.7 dB with
+  Timbres of Heaven, -23.0 with MuseScore_General, -23.4 with `gm.dls`, the voices at -16.9
+  over all three; an export, the band within 0.9 dB between the two fonts. Not covered: a stem
+  (`renderPartSound`, the synth's own level by design) and the AI candidate panel's own synth.
 
 ## 5. The auditions
 

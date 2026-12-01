@@ -200,6 +200,9 @@ export class Player {
     }
 }
 
+/** The synth's output gain before its limiter, at the default font's level. */
+const MASTER_GAIN = 0.9;
+
 /**
  * The synth of one preview page: Lily#'s worklet (SynthLink) on the page's AudioContext, its
  * sound font fetched from the URL the extension gave, its output through a gain and a
@@ -221,7 +224,7 @@ export class PreviewSynth {
     constructor(readonly ctx: AudioContext, processorUrl: string, soundFontUrl: string,
                 private readonly onStatus: (s: SynthStatus) => void) {
         this.master = ctx.createGain();
-        this.master.gain.value = 0.9;
+        this.master.gain.value = MASTER_GAIN;
         const limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -10;
         limiter.knee.value = 12;
@@ -242,6 +245,14 @@ export class PreviewSynth {
     }
 
     get ready(): boolean { return this.state === 'ready' && this.synth !== null; }
+
+    /** The sound font's level brought to the default font's (fontLevelCore.ts; the extension
+     *  measures it and says it: 'synthLevel'): a factor on the synth's output, before its limiter
+     *  and before the voices meet it — the band as loud whichever font plays it. */
+    setLevel(gain: number): void {
+        const g = Number.isFinite(gain) && gain > 0 ? gain : 1;
+        this.master.gain.setTargetAtTime(MASTER_GAIN * g, this.ctx.currentTime, 0.01);
+    }
 
     private readonly waiters: ((ready: boolean) => void)[] = [];
 

@@ -2530,12 +2530,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     flashInfo('Sound: ' + (status.detail || 'the sound font did not load'), 4000);
                 }
             });
+            if (synthLevel !== 1 && sfSynth.setLevel) { sfSynth.setLevel(synthLevel); }
             return sfSynth;
         }
         setTimeout(() => {
             try { soundFontSynth(); }
             catch (e) { vscode.postMessage({ type: 'synthStatus', state: 'failed', detail: String(e) }); }
         }, 0);
+        // The sound font's level brought to the default font's, as the extension measured it
+        // (fontLevelCore.ts): kept for a synth made later (rebuildAudio), and given to the one there.
+        var synthLevel = 1;
+        function setSynthLevel(gain) {
+            synthLevel = typeof gain === 'number' && isFinite(gain) && gain > 0 ? gain : 1;
+            if (sfSynth && sfSynth.setLevel) { sfSynth.setLevel(synthLevel); }
+        }
         // lilysharp.playback.soundFont changed: the extension sends the new URL ('' = none).
         function setSoundFont(uri) {
             if (!window.lysSynthConfig) { window.lysSynthConfig = {}; }
@@ -7466,6 +7474,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     break;
                 case 'setSoundFont':
                     setSoundFont(message.uri);
+                    break;
+                case 'synthLevel':
+                    setSynthLevel(message.gain);
                     break;
                 case 'setMidiOutput':
                     setMidiOutput(message.name);

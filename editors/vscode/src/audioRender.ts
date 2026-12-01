@@ -29,6 +29,8 @@ import {
     MP3_KBPS, OfflineSynth, RecordingTrack, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, encodeMp3, fileLevel, mixIn, mixInStereo, renderNotes, setFile,
 } from './audioRenderCore';
 import type { RecordingPlay } from './recordingExportCore';
+import { fontGainFor } from './fontLevel';
+import { gainOfDb } from './fontLevelCore';
 
 /** One file to write, as the server gives it (PlaybackExport): where it goes and the notes it
  *  sounds, with what the practice menu needs (the parts, the beats) and its score's name. */
@@ -71,6 +73,12 @@ export type AudioFormat = 'wav' | 'mp3';
 /** Lets the extension host take other work between stretches of a long render. */
 const breathe = () => new Promise<void>(resolve => setImmediate(resolve));
 
+/** The band's two channels times `gain` (the font's level: fontLevel.fontGainFor). */
+function scaleBand(left: Float32Array, right: Float32Array, gain: number): void {
+    if (gain === 1) { return; }
+    for (let i = 0; i < left.length; i++) { left[i] *= gain; right[i] *= gain; }
+}
+
 /**
  * Renders every job through the sound font at `bankPath` and writes it as `format`. The bank is
  * read once; each job gets a synth of its own, so one score's programs and pedal do not carry
@@ -80,6 +88,9 @@ export async function renderAudioFiles(jobs: readonly AudioJob[], bankPath: stri
     progress?: (file: string, index: number) => void): Promise<void> {
     const bytes = fs.readFileSync(bankPath);
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    // The font's level brought to the default font's (fontLevelCore.ts), as the preview's synth is:
+    // the band as loud whichever font plays it, so the voices keep their place over it.
+    const bandGain = gainOfDb(await fontGainFor(bankPath, buffer));
     for (let i = 0; i < jobs.length; i++) {
         const job = jobs[i];
         progress?.(job.OutputPath, i);
@@ -93,6 +104,7 @@ export async function renderAudioFiles(jobs: readonly AudioJob[], bankPath: stri
         // own: the same voice cap, effects on), so nothing is set here.
         let [left, right] = await renderNotes(synth as unknown as OfflineSynth, job.Notes, WAV_SAMPLE_RATE, breathe);
         synth.destroySynthProcessor();
+        scaleBand(left, right, bandGain);
         // The sung voices, in the instruments' place, from the music's zero (after a count-in).
         for (const voice of job.Voices ?? []) {
             [left, right] = mixIn(left, right, decodeWav(fs.readFileSync(voice.wav)), voice.at, WAV_SAMPLE_RATE, voice.gain ?? 1, voice.pan ?? 0);
