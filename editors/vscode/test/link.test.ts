@@ -35,9 +35,9 @@ describe('the link on the exports', () => {
     });
 
     it('follows the DAW: its place goes to the .lys\'s preview, which lights the notes there and sounds nothing', () => {
-        assert.match(link, /follow: \(lys, at\) => \{[\s\S]*?deps\.postToPreview\(lys, playing \? \{ type: 'dawPosition', playing: true, q: at!\.q, bpm: at!\.bpm, \.\.\.when, \.\.\.lead, \.\.\.cycle \} : \{ type: 'dawPosition', playing: false \}\);/);
-        // …with when the DAW was there, placed then on the page's clock (not when the word came: it was late).
-        assert.match(link, /const when = playing && typeof at!\.at === 'number' && Number\.isFinite\(at!\.at\) \? \{ at: at!\.at \} : \{\};/);
+        // …with when the DAW was there, placed then on the page's clock (not when the word came: it was late), and how far ahead
+        // of what is heard it computes.
+        assert.match(link, /follow: \(lys, at\) => \{[\s\S]*?deps\.postToPreview\(lys, playing \? \{ type: 'dawPosition', playing: true, q: at!\.q, bpm: at!\.bpm, at: at!\.at, lead: Math\.max\(0, at!\.lead\), \.\.\.cycle \} : \{ type: 'dawPosition', playing: false \}\);/);
         const page = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
         assert.match(page, /const age = typeof message\.at === 'number' \? Date\.now\(\) - message\.at : -1;[\s\S]{0,400}const lead = typeof message\.lead === 'number' && message\.lead >= 0 && message\.lead < 2000 \? message\.lead : 0;\s*const now = performance\.now\(\) - \(age >= 0 && age < 1000 \? age : 0\) \+ lead;/);
     });

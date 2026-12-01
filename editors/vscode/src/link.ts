@@ -67,12 +67,12 @@ export interface LinkApi {
     /** Where the DAW plays (§6): the .lys's preview lights the notes there, as when it plays itself —
      *  `q` in quarter notes from the start, `bpm` the DAW's tempo there; null or not playing ends it.
      *  Told again and again while the DAW plays (a few times a second); the preview runs on between.
-     *  `at`, when known: when the DAW was at `q` (the system clock's ms since 1970, as Date.now) — the preview
+     *  `at`: when the DAW was at `q` (the system clock's ms since 1970, as Date.now) — the preview
      *  places `q` then, not when the word reached it (owner's report 2026-11-29: the lit notes a little late).
      *  `cycleStart`/`cycleEnd`, when the DAW loops: the preview lights nothing past the end before the turn is told.
-     *  `lead`, when known: how far ahead of what is heard the DAW computes (ms) — the preview places `q` that much later
+     *  `lead`: how far ahead of what is heard the DAW computes (ms) — the preview places `q` that much later
      *  (owner's report 2026-11-29: REAPER computing 0.2 s ahead, the first notes never lit). */
-    follow(lys: vscode.Uri, at: { playing: boolean; q: number; bpm: number; at?: number; lead?: number; cycleStart?: number; cycleEnd?: number } | null): void;
+    follow(lys: vscode.Uri, at: { playing: boolean; q: number; bpm: number; at: number; lead: number; cycleStart?: number; cycleEnd?: number } | null): void;
     /** The sound font the preview plays (its file), so that a DAW plays the score with the same sound;
      *  undefined when it plays none. It changes with the setting lilysharp.playback.soundFont. */
     soundFont(): string | undefined;
@@ -80,10 +80,10 @@ export interface LinkApi {
      *  and asks the DAW to play from the A flag's bar (`play(q)`, in quarter notes from the start), and its Stop asks it
      *  to stop; with A-B on or the loop button in, where to stop or turn (`to`, `repeat`). The preview follows the DAW as ever (follow).
      *  undefined: the preview plays itself again. */
-    setDawPlayer?(lys: vscode.Uri, player: DawPlayer | undefined): void;
+    setDawPlayer(lys: vscode.Uri, player: DawPlayer | undefined): void;
     /** What steps a part's `sound "PLUGIN/SOUND"` (owner's request 2026-12-01): the step keys on it ask this for the sound
      *  before or after and write it; undefined: none (they say Suonatore is needed). */
-    setSoundStepper?(stepper: SoundStepper | undefined): void;
+    setSoundStepper(stepper: SoundStepper | undefined): void;
 }
 
 /** Steps a part's `sound` (setSoundStepper): the VST3 sounds are Suonatore's — it knows the instruments and their saved
@@ -151,11 +151,9 @@ export function linkApi(deps: LinkDeps): LinkApi {
         onDidChangeSong: changed.event,
         follow: (lys, at) => {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
-            const when = playing && typeof at!.at === 'number' && Number.isFinite(at!.at) ? { at: at!.at } : {};
-            const lead = playing && typeof at!.lead === 'number' && Number.isFinite(at!.lead) && at!.lead >= 0 ? { lead: at!.lead } : {};
             const cs = at?.cycleStart, ce = at?.cycleEnd;
             const cycle = playing && typeof cs === 'number' && typeof ce === 'number' && Number.isFinite(cs) && Number.isFinite(ce) && ce > cs ? { cycleStart: cs, cycleEnd: ce } : {};
-            deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm, ...when, ...lead, ...cycle } : { type: 'dawPosition', playing: false });
+            deps.postToPreview(lys, playing ? { type: 'dawPosition', playing: true, q: at!.q, bpm: at!.bpm, at: at!.at, lead: Math.max(0, at!.lead), ...cycle } : { type: 'dawPosition', playing: false });
         },
         soundFont: () => deps.soundFont(),
         setDawPlayer: (lys, player) => {
