@@ -3882,6 +3882,19 @@ TwoDigitFret   = Digit , Digit ;                                 (* 10-15 *)
                     note, with its string. MusicXML: the sounding pitch, notehead diamond, a
                     harmonic element natural with sounding-pitch, and string and fret on the
                     tab staff. *)
+   - Playing techniques:  c4@pizz d e f@arco , c1@conSord … c1@senzaSord ,
+                    @colLegno @sulPont @sulTasto @flautando @flz … @ordinario ,
+                    c4@tech("Leg Agile") … c4@!tech
+                    (* owner's decision 2026-12-01 (option C; Semantics.PlayingTechniques).
+                    Each word prints its text above the staff, as @text("pizz.").up does
+                    (pizz., arco, col legno, sul pont., sul tasto, flautando, con sord.,
+                    senza sord., flz., ord.; .down puts it below), in the page, LilyPond and
+                    MusicXML alike, and holds from its note until another of its line or the
+                    word that ends it: @arco ends pizz., col legno, sul pont., sul tasto and
+                    flautando; @ordinario those and flz.; @senzaSord the mute. A technique a
+                    library names and these words do not is @tech("…"): it prints nothing
+                    and holds until another @tech or @!tech. An expression map (§2.8) plays
+                    them all. *)
    - Guitar lines:  e8@palmMute e e e@!palmMute , e8@letRing b e g@!letRing ,
                     b8@barre(7) fis b d@!barre , b8@barre(7 half) … @!barre
                     (* owner-approved 2026-11-13. Text spanners of their own, each closed by

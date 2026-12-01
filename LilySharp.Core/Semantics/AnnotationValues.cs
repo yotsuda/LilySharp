@@ -277,6 +277,17 @@ public static class AnnotationValues
     public static bool IsTextAnnotation(MusicMarkSyntax mark)
         => Named(mark, "text") && mark.Arguments.Length > 0;
 
+    /// <summary>The technique of <c>@tech("Leg Agile")</c> — a library's, played by an expression map, printed nowhere
+    /// (<see cref="PlayingTechniques.TechName"/>) — or null when the annotation is none or names nothing.</summary>
+    public static string? Tech(MusicMarkSyntax mark)
+        => Named(mark, PlayingTechniques.TechName) && !mark.IsSpanEnd
+            ? mark.Arguments.Select(a => a.Value).OfType<LysValue.Str>().FirstOrDefault()?.V is { Length: > 0 } t ? t : null
+            : null;
+
+    /// <summary>Whether this is <c>@!tech</c>: the library's technique held until here ends (back to the natural playing).</summary>
+    public static bool IsTechEnd(MusicMarkSyntax mark)
+        => Named(mark, PlayingTechniques.TechName) && mark.IsSpanEnd;
+
     /// <summary>
     /// The printed word of <c>@textSpan("poco rit.")</c> — the string's CONTENT, without
     /// its quotes — or null when the annotation is not one, is the TERMINATOR

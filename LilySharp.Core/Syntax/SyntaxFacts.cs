@@ -778,6 +778,9 @@ internal static class SyntaxFacts
             // @barre(7) / @barre(7 half) — a barre at a fret (owner-approved 2026-11-13,
             // grammar evaluation 3; AnnotationValues.Barre).
             "barre",
+            // @tech("Leg Agile") — a playing technique a library names and Lily#'s words do not (owner's decision
+            // 2026-12-01; Semantics.PlayingTechniques): played by an expression map, printed nowhere.
+            "tech",
         };
 
     /// <summary>

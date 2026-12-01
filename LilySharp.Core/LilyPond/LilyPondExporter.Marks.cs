@@ -361,6 +361,11 @@ public sealed partial class LilyPondExporter
                     suffix.Append("\\startTrillSpan");
                     Trail("<>\\stopTrillSpan");
                     break;
+                // A playing-technique word (@pizz → "pizz.": Semantics.PlayingTechniques) — the text the page prints,
+                // above unless written .down, as @text("pizz.").up is written out.
+                case ArticulationSyntax tech when Semantics.PlayingTechniques.Printed(tech.Name) is { } techText:
+                    suffix.Append(tech.ForcedAbove == false ? "_" : "^").Append("\\markup { \\italic \"").Append(Escape(techText)).Append("\" }");
+                    break;
                 case ArticulationSyntax art when TextSpanEvents(art.NameToken.Text) is { } tsw:
                     if (tsw.Prefix is { } tswPrefix) prefix.Append(tswPrefix).Append(' ');
                     suffix.Append(tsw.Suffix);

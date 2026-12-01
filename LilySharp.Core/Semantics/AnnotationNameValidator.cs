@@ -67,6 +67,8 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
             "todo",
             // The chords a chords-row symbol may be instead (OrAnnotation); '@or(Bm Dm)'.
             "or",
+            // The playing-technique words (PlayingTechniques, owner's decision 2026-12-01): '@pizz … @arco', '@conSord'.
+            "pizz", "colLegno", "sulPont", "sulTasto", "flautando", "arco", "conSord", "senzaSord", "flz", "ordinario",
         };
 
     /// <summary>
@@ -236,6 +238,10 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
                     {
                         // The trill spanner's end — paired by the collector's trill events,
                         // not a MusicMarkItem, so ParseSpanEndName does not know it.
+                    }
+                    else if (name == PlayingTechniques.TechName)
+                    {
+                        // '@!tech': a library's technique held until here ends (PlayingTechniques, 2026-12-01).
                     }
                     else if (ArticulationRuns.IsRunEndName(name))
                     {
@@ -440,6 +446,8 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
             || AnnotationValues.Sing(mark) is not null
             || AnnotationValues.Notehead(mark) is not null
             || AnnotationValues.IsTextAnnotation(mark)
+            // A library's technique, '@tech("Leg Agile")' (PlayingTechniques, 2026-12-01): an expression map plays it.
+            || mark is { Name: PlayingTechniques.TechName, IsSpanEnd: false }
             || AnnotationValues.IsTextSpanAnnotation(mark)
             // A barre, read or not: GuitarMarkValidator says what a miswritten one lacks (LYS4065).
             || mark is { Name: MusicMarkItem.BarreName, IsSpanEnd: false }

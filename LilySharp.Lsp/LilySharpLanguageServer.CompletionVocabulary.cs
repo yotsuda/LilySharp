@@ -5453,6 +5453,20 @@ public sealed partial class LilySharpLanguageServer
                 new CompletionItem { Label = "fall", Kind = CompletionItemKind.Value, Detail = "Fall (jazz articulation off the note)", SortText = "0fall" },
                 new CompletionItem { Label = "doit", Kind = CompletionItemKind.Value, Detail = "Doit (jazz articulation off the note)", SortText = "0doit" },
 
+                // The playing-technique words (Semantics.PlayingTechniques, owner's decision 2026-12-01): each prints its word
+                // above and holds until another of its line or the word that ends it; an expression map plays them.
+                new CompletionItem { Label = "pizz", Kind = CompletionItemKind.Value, Detail = "pizz. — plucked from here, until @arco", SortText = "0pizz" },
+                new CompletionItem { Label = "arco", Kind = CompletionItemKind.Value, Detail = "arco — bowed again (ends pizz., col legno, sul pont., sul tasto, flautando)", SortText = "0arco" },
+                new CompletionItem { Label = "colLegno", Kind = CompletionItemKind.Value, Detail = "col legno — with the wood of the bow, until @arco", SortText = "0colLegno" },
+                new CompletionItem { Label = "sulPont", Kind = CompletionItemKind.Value, Detail = "sul pont. — near the bridge, until @ordinario or @arco", SortText = "0sulPont" },
+                new CompletionItem { Label = "sulTasto", Kind = CompletionItemKind.Value, Detail = "sul tasto — over the fingerboard, until @ordinario or @arco", SortText = "0sulTasto" },
+                new CompletionItem { Label = "flautando", Kind = CompletionItemKind.Value, Detail = "flautando — light and airy, until @ordinario or @arco", SortText = "0flautando" },
+                new CompletionItem { Label = "conSord", Kind = CompletionItemKind.Value, Detail = "con sord. — muted from here, until @senzaSord", SortText = "0conSord" },
+                new CompletionItem { Label = "senzaSord", Kind = CompletionItemKind.Value, Detail = "senza sord. — the mute off", SortText = "0senzaSord" },
+                new CompletionItem { Label = "flz", Kind = CompletionItemKind.Value, Detail = "flz. — flutter-tongued, until @ordinario", SortText = "0flz" },
+                new CompletionItem { Label = "ordinario", Kind = CompletionItemKind.Value, Detail = "ord. — back to the ordinary playing (ends sul pont., sul tasto, flautando, col legno, pizz., flz.)", SortText = "0ordinario" },
+                new CompletionItem { Label = "tech", Kind = CompletionItemKind.Value, Detail = "A technique your library names and Lily# does not — @tech(\"Leg Agile\"), held until another @tech or @!tech; an expression map plays it, nothing is printed", SortText = "0tech", InsertTextFormat = InsertTextFormat.Snippet, InsertText = "tech(\"$1\")" },
+
                 // Fretted-instrument techniques.
                 new CompletionItem { Label = "hammerOn", Kind = CompletionItemKind.Value, Detail = "Hammer-on (H)", SortText = "0hammerOn" },
                 new CompletionItem { Label = "pullOff", Kind = CompletionItemKind.Value, Detail = "Pull-off (P)", SortText = "0pullOff" },

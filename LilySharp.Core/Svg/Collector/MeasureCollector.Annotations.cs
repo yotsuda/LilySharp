@@ -1120,7 +1120,19 @@ public sealed partial class MeasureCollector
                         // START prints (@rit → "rit."), which the type does not carry.
                         // The phrasing slur is not a mark: the walk stamped it onto the item
                         // (PhrasingSlurMarksOn) and the slur pass draws it.
-                        if (!Semantics.AnnotationValues.IsPhrasingSlurName(nameText)
+                        // A playing-technique word (@pizz, @arco, @conSord: Semantics.PlayingTechniques, owner's decision
+                        // 2026-12-01) prints its word as @text("pizz.").up does — above, unless written .down.
+                        if (Semantics.PlayingTechniques.Printed(nameText) is { } techniqueText)
+                        {
+                            _dynamics.Add(new DynamicItem(
+                                techniqueText, measureIndex, itemIndex, articulationSyntax.SourceStart, _v.Cursor.StaffIndex)
+                            {
+                                IsAbove = articulationSyntax.ForcedAbove != false,
+                                VoiceIndex = _v.Cursor.VoiceIndex,
+                                Moment = anchorTiming.Denominator != 0 ? anchorTiming : null,
+                            });
+                        }
+                        else if (!Semantics.AnnotationValues.IsPhrasingSlurName(nameText)
                             && MusicMarkItem.BuildPlain(nameText, isSpanEnd: false, measureIndex,
                                 articulationSyntax.SourceStart, itemIndex, anchorTiming) is { } mark)
                         {

@@ -7916,6 +7916,12 @@ public sealed class MusicXmlExporter
     private void ProcessDirectionName(string name)
     {
         if (_currentMeasure == null) return;
+        // A playing-technique word (@pizz → "pizz.": Semantics.PlayingTechniques): the words the page prints, above.
+        if (LilySharp.Core.Semantics.PlayingTechniques.Printed(name) is { } techniqueText)
+        {
+            AddDirection(new MusicXmlDirection { Words = techniqueText, Placement = "above" });
+            return;
+        }
         // Matched as written: names are case-sensitive (owner's decision 2026-09-27).
         switch (name)
         {

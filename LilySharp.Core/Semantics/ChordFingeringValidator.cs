@@ -160,6 +160,11 @@ internal sealed class ChordFingeringValidator : ISemanticValidator
                     else if (word is "arco")
                         pizzicato.Remove(part);
                 }
+                // The technique words (PlayingTechniques, 2026-12-01): '@pizz' plucks, '@arco' and '@ordinario' bow again.
+                else if (mark is ArticulationSyntax { Name: "pizz" })
+                    pizzicato.Add(part);
+                else if (mark is ArticulationSyntax { Name: "arco" or "ordinario" })
+                    pizzicato.Remove(part);
                 else if (mark is ArticulationSyntax { Name: "arpeggio" or "snapPizz" }
                     || (mark is MusicMarkSyntax { Name: "arpeggio" } wavy && !AnnotationValues.IsArpeggioBracket(wavy)))
                     rolled = true;
