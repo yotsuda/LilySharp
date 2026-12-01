@@ -2853,7 +2853,7 @@ public sealed partial class MeasureCollector
         if (rowMelodies.Count > 0)
             built = built with { RowMelodies = rowMelodies.ToImmutable() };
         // The bars the words leave empty ride on the model too, for the voice to rest in (no copy when none).
-        return _lyricsCollector.SilentBars.Count == 0 ? built : built with { SilentLyricBars = _lyricsCollector.SilentBars.ToImmutableArray() };
+        return _lyricsCollector.Silences.Count == 0 ? built : built with { SilentLyrics = _lyricsCollector.Silences.ToImmutableArray() };
     }
 
     /// <summary>

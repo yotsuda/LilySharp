@@ -700,4 +700,54 @@ public class SungVoicesTests
         Assert.True(voice.Notes[^1].Breath);
     }
 
+    // ── a quoted blank (owner's decision 2026-12-01: the voice rests there, as the page holds nothing) ──
+
+    [Fact]
+    public void AQuotedBlank_IsARest_AndSoAreTheWordlessNotesAfterIt()
+    {
+        // さ on c', a blank on d, nothing on e and f: only さ is sung in the bar.
+        var notes = Assert.Single(Voices(Book("c'8 d e f | g4 a |", "さ \"\" | よ い |"))).Notes;
+        Assert.Equal(new[] { "さ", "よ", "い" }, notes.Select(n => n.Lyric));
+        Assert.True(notes[0].Breath);       // the phrase ends before the blank
+    }
+
+    [Fact]
+    public void ASyllableAfterABlank_BeginsAPhraseOfItsOwn()
+    {
+        var notes = Assert.Single(Voices(Book("c'8 d e f | g4 a |", "さ \"\" く ら | よ い |"))).Notes;
+        Assert.Equal(new[] { "さ", "く", "ら", "よ", "い" }, notes.Select(n => n.Lyric));
+        Assert.True(notes[0].Breath);
+        Assert.False(notes[1].Melisma);
+        Assert.Equal(0.5, notes[1].Start, 3);   // e', the third eighth at 4 = 120
+    }
+
+    [Fact]
+    public void AHoldAfterASyllable_IsStillSung_WhereNoBlankIs()
+    {
+        var notes = Assert.Single(Voices(Book("c'8 d e f | g4 a |", "さ _ く ~ | よ い |"))).Notes;
+        Assert.Equal(new string?[] { "さ", null, "く", null, "よ", "い" }, notes.Select(n => n.Lyric));
+    }
+
+    [Fact]
+    public void ABlankInTheSecondVerse_RestsOnlyInTheSecondPass()
+    {
+        var voice = Assert.Single(Voices("""
+            tempo 4 = 120
+            time 2/4
+            part melody { clef treble  instrument soprano }
+            section A {
+              melody { c'4 d | e f | }
+              lyrics verse {
+                verse 1 { さ く | ら よ | }
+                verse 2 { は "" | な よ | }
+              }
+            }
+            singer sings verse on melody
+            form { A A }
+            score { staff melody  lyrics verse on melody }
+            """));
+        Assert.Equal(new[] { "さ", "く", "ら", "よ", "は", "な", "よ" }, voice.Notes.Select(n => n.Lyric));
+        Assert.True(voice.Notes[4].Breath);     // は, before the blank
+    }
+
 }

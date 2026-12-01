@@ -270,8 +270,8 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   - **A bar the words leave EMPTY is not sung** (owner's report 2026-12-01: under
     `ほ え ほ え | | | |` the voice held え through the three bars after). A lyric bar with its
     bar line and nothing else — no syllable, no `_` / `~` / `__`, no blank — is the voice's
-    rest: the page's lyric collector files it (`LyricCollector.Collect`'s `silentBars`, on the
-    bar's first note a syllable could take; `MultiStaffScore.SilentLyricBars`, drawn by
+    rest: the page's lyric collector files it (`LyricCollector.Collect`'s `silences`, on the
+    bar's first note a syllable could take; `MultiStaffScore.SilentLyrics`, drawn by
     nothing), `SingLyrics` writes a `Silent` lyric event there on the passes its verse is sung
     on (never written to a .mid), and `SungVoices` ends the phrase before it, so the notes of
     that bar are no melisma. A verse's empty bar silences that verse's pass only. On the page
@@ -282,8 +282,14 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
     (`あ _ _ _ | _ _ |`), the notes after a bar's last syllable in a bar that HAS words are its
     melisma, and a bar the words do not write at all (the block ends before the music does)
     is still the last syllable's melisma by the rule above — nothing in the text says rest
-    there. Nets: `SungVoicesTests` (`ABarTheWordsLeaveEmpty_IsNotSung`,
-    `AnEmptyBarOfTheSecondVerse_SilencesOnlyTheSecondPass`, and the three unchanged cases).
+    there. **A quoted blank (`""`) is a rest too** (owner's decision the same day): it takes its
+    note and prints nothing, and the page already held nothing over it; the collector files a
+    `Silent` marker on its note the same way, so the voice rests there and on the wordless notes
+    after it up to the next syllable (`さ "" | …`: no melisma resumes from the blank), and the next syllable
+    begins a phrase of its own (`さ "" く ら`). Nets: `SungVoicesTests`
+    (`ABarTheWordsLeaveEmpty_IsNotSung`, `AnEmptyBarOfTheSecondVerse_SilencesOnlyTheSecondPass`,
+    `AQuotedBlank_IsARest_AndSoAreTheWordlessNotesAfterIt`, `ASyllableAfterABlank_BeginsAPhraseOfItsOwn`,
+    `ABlankInTheSecondVerse_RestsOnlyInTheSecondPass`, and the unchanged cases).
   - A breath after the last note before a gap, and after the last note.
   - ⚠️ **A phrase never begins with a note that has no syllable** (owner, 2026-11-13, the choir
     `kaze.lys`: NEUTRINO answers "Failed to load phrase data" to such a phrase and the whole part

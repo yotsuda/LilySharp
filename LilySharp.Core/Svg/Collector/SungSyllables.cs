@@ -31,8 +31,8 @@ namespace LilySharp.Core.Svg.Collector;
 /// (<see cref="Music.LyricReading"/>), else null; and the voice's symbols it is sung by —
 /// <c>병[/pp.y.eo.NG/]</c> (<see cref="Music.LyricReading.Phonemes"/>) — else null; and the expressions
 /// it is sung with, space-separated (<c>ゆ@breathy</c>, <see cref="Music.LyricExpressions"/>) — else null.
-/// <paramref name="Silent"/>: no syllable — the first note of a bar the words leave EMPTY, where the
-/// voice rests (<see cref="MultiStaffScore.SilentLyricBars"/>).</summary>
+/// <paramref name="Silent"/>: no syllable — the first note of a bar the words leave EMPTY, or a quoted
+/// blank's note, where the voice rests (<see cref="MultiStaffScore.SilentLyrics"/>).</summary>
 internal readonly record struct SungSyllable(LyricItem Lyric, MusicItem Item, int Printing, string Part, string? Track, string? Sung = null, string? Phonemes = null, string? Expressions = null, bool Silent = false);
 
 /// <summary>
@@ -52,9 +52,10 @@ internal static class SungSyllables
 {
     /// <summary>Every sung syllable in page order (bar, moment, row). <paramref name="pageOfSpec"/>
     /// is the page of <paramref name="spec"/> if the caller has collected it. With
-    /// <paramref name="silentBars"/>, the first note of each bar the words leave empty too, marked
-    /// <see cref="SungSyllable.Silent"/> (the MIDI's voices rest there; a MusicXML has nothing to write).</summary>
-    public static List<SungSyllable> Read(SyntaxTree tree, RenderSpec spec, MultiStaffScore? pageOfSpec = null, bool silentBars = false)
+    /// <paramref name="silences"/>, the notes the voice rests on too — a bar the words leave empty, a
+    /// quoted blank — marked <see cref="SungSyllable.Silent"/> (the MIDI's voices rest there; a
+    /// MusicXML has nothing to write).</summary>
+    public static List<SungSyllable> Read(SyntaxTree tree, RenderSpec spec, MultiStaffScore? pageOfSpec = null, bool silences = false)
     {
         var result = new List<SungSyllable>();
         var root = tree.GetRoot();
@@ -132,8 +133,8 @@ internal static class SungSyllables
         }
 
         var placed = page.Lyrics.Select(l => (Lyric: l, Silent: false));
-        if (silentBars)
-            placed = placed.Concat(page.SilentLyricBars.Select(l => (Lyric: l, Silent: true)));
+        if (silences)
+            placed = placed.Concat(page.SilentLyrics.Select(l => (Lyric: l, Silent: true)));
         foreach (var (lyric, silent) in placed.OrderBy(l => l.Lyric.MeasureIndex).ThenBy(l => l.Lyric.Timing).ThenBy(l => l.Lyric.VerseNumber))
         {
             if (lyric.StaffIndex >= staves.Count)

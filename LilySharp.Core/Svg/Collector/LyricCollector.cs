@@ -101,10 +101,11 @@ internal sealed class LyricCollector
         // 0 for a plain line. A body long enough to wrap into further rows labels its first
         // row only.
         int stanzaLabel = 0,
-        // Where the words leave a bar EMPTY — its bar line and nothing else: one item on the
-        // bar's first note the words could take (Text empty), filed here for the voice to rest
-        // from there (SungSyllables.Read, SungVoices). The page draws none of them.
-        List<LyricItem>? silentBars = null)
+        // Where the voice RESTS though the music goes on: a bar the words leave EMPTY — its bar
+        // line and nothing else — one item on the bar's first note the words could take, and a
+        // quoted blank ("") one on its note (Text empty), filed here for the voice to rest from
+        // there (SungSyllables.Read, SungVoices). The page draws none of them.
+        List<LyricItem>? silences = null)
     {
         var lyrics = ImmutableArray.CreateBuilder<LyricItem>();
         var emptyBars = new HashSet<int>();
@@ -176,10 +177,10 @@ internal sealed class LyricCollector
                 // holds across it either — a `_` after it holds nothing, as after a blank.
                 if (emptyBars.Contains(position))
                 {
-                    if (silentBars != null && lm < measureCount && measures[lm].Count > 0)
+                    if (silences != null && lm < measureCount && measures[lm].Count > 0)
                     {
                         var slot = measures[lm][0];
-                        silentBars.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
+                        silences.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
                             VerseNumber: verse, StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: slot.Timing,
                             SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
                     }
@@ -232,6 +233,16 @@ internal sealed class LyricCollector
             // it holds nothing (owner's review 2026-11-04: until then it took no note).
             if (string.IsNullOrWhiteSpace(text))
             {
+                // …and the voice rests on that note, as the page holds nothing over it (owner's
+                // decision 2026-12-01, after the empty bars of the same day: it was sung as the
+                // syllable before's melisma).
+                if (silences != null && lm < measureCount && pos < measures[lm].Count)
+                {
+                    var slot = measures[lm][pos];
+                    silences.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
+                        VerseNumber: verse, StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: slot.Timing,
+                        SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
+                }
                 lastPlaced = -1;
                 pos++;
                 continue;

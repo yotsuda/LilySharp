@@ -76,8 +76,9 @@ public sealed record SungVoice(string Part, string Language, IReadOnlyList<SungN
 /// (a slur's, a tie the export did not merge) — ⚠️ so are the notes of a phrase whose words ran
 /// out before it did, until a rest or until a section that sings no word at all (a Coda with no
 /// words after the last chorus is the instrument's, not the last syllable's vowel held on); a
-/// note after a rest with no words is not sung, nor a note in a bar the words leave EMPTY (<c>| |</c>:
-/// a Silent event on its first note, owner's report 2026-12-01). A chord sings
+/// note after a rest with no words is not sung, nor a note in a bar the words leave EMPTY (<c>| |</c>)
+/// or under a quoted blank (<c>""</c>), nor the wordless notes after either (a Silent event on the
+/// first, owner's report and decision 2026-12-01). A chord sings
 /// its top note; a part in two voices sings the voice its words stand on most; grace notes and
 /// drums are not sung. A breath is after the last note before a gap, after the last note, and after a note marked <c>@breath</c>.
 /// The first words at an onset win: a second track on the same part (another verse printed
@@ -114,7 +115,7 @@ public static class SungVoices
             var expressions = new Dictionary<int, string>();
             var asKana = new List<string>();     // "Ah → あぁ": the words of Music.LatinKana's table sung, said once
             var unsung = new HashSet<int>();
-            var rests = new HashSet<int>();     // the first notes of the bars the words leave empty
+            var rests = new HashSet<int>();     // the notes the words make the voice rest on: a bar left empty, a blank ("")
             foreach (var l in lyrics)
             {
                 if (l.Part != part || l.Track != track || words.ContainsKey(l.Tick))
@@ -204,11 +205,14 @@ public static class SungVoices
                 }
                 else if (rests.Contains(note.StartTick))
                 {
-                    // A bar the words leave EMPTY (`ほ え ほ え | | | |`) is not sung (owner's report
-                    // 2026-12-01, Untitled-1.lys: the voice held え through the three bars after):
-                    // the voice rests from its first note, and the notes after it with no words
-                    // are no melisma. The page files nothing for a bar not written at all (the
-                    // words end before the music): that is no rest, and the rule above stands there.
+                    // The voice RESTS here (owner's report 2026-12-01, Untitled-1.lys: under
+                    // `ほ え ほ え | | | |` it held え through the three bars after): the first note of
+                    // a bar the words leave EMPTY, or a quoted blank's note (`""`, the owner's
+                    // decision the same day — the page holds nothing over it either). The phrase
+                    // ends before it, and the notes after it with no words are no melisma; the next
+                    // syllable begins a phrase of its own. The page files nothing for a bar not
+                    // written at all (the words end before the music): that is no rest, and the
+                    // rule below stands there.
                     singing = false;
                 }
                 else if (singing && SectionHasWords(note.StartTick)

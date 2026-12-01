@@ -242,5 +242,5 @@ public readonly record struct LyricEvent(
     int SourcePos = -1,         // where the syllable stands in the text, for the editor to light it while it is sung (owner's request 2026-11-17); -1 from a file; not written to .mid
     string? Phonemes = null,    // the voice's symbols it is sung by, space-separated — 병[/pp.y.eo.NG/] (Music.LyricReading.Phonemes); not written to .mid
     string? Expressions = null, // the expressions it is sung with, space-separated — ゆ@breathy, verse 2@whisper { } (Music.LyricExpressions); not written to .mid
-    bool Silent = false         // no word: the first note of a bar the words leave EMPTY, where the voice rests (SungVoices; owner's report 2026-12-01); not written to .mid, nor read as words anywhere
+    bool Silent = false         // no word: the first note of a bar the words leave EMPTY, or a quoted blank's note, where the voice rests (SungVoices; owner's report and decision 2026-12-01); not written to .mid, nor read as words anywhere
 );

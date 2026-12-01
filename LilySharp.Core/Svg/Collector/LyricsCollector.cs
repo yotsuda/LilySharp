@@ -49,12 +49,12 @@ internal sealed class LyricsCollector
     /// <summary>All collected lyric syllables (note-bound and row).</summary>
     public IReadOnlyList<LyricItem> Lyrics => _lyrics;
 
-    private readonly List<LyricItem> _silentBars = new();
+    private readonly List<LyricItem> _silences = new();
 
-    /// <summary>The bars the note-bound words leave EMPTY, one item on each such bar's first note
-    /// (<c>LyricCollector.Collect</c>'s <c>silentBars</c>):
-    /// not drawn; the voice rests there (SungSyllables.Read).</summary>
-    public IReadOnlyList<LyricItem> SilentBars => _silentBars;
+    /// <summary>Where the note-bound words make the voice rest: one item on the first note of each
+    /// bar they leave EMPTY, and one on each quoted blank's note (<c>LyricCollector.Collect</c>'s
+    /// <c>silences</c>): not drawn; the voice rests there (SungSyllables.Read).</summary>
+    public IReadOnlyList<LyricItem> Silences => _silences;
 
     /// <summary>
     /// Scales the timings of one independent lyrics ROW's syllables in one bar by
@@ -95,7 +95,7 @@ internal sealed class LyricsCollector
     public void Clear()
     {
         _lyrics.Clear();
-        _silentBars.Clear();
+        _silences.Clear();
         _repeatsRoot = null;
         _sectionsThatRepeat = null;
         _warnings.Clear();
@@ -197,7 +197,7 @@ internal sealed class LyricsCollector
                 var silent = new List<LyricItem>();
                 var lyrics = lyricCollector.Collect(syllableMeasures, aligned, out var overflow,
                     voiceId: voiceId, verseNumber, hideStanza: hideLabel,
-                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label, silentBars: silent);
+                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label, silences: silent);
                 LyricItem OnItsRow(LyricItem l) => asRow
                     // A melody-BOUND ROW: the syllables carry the melody's note
                     // timings but render on the row band (IsLyricsRow X-from-
@@ -205,7 +205,7 @@ internal sealed class LyricsCollector
                     ? l with { StaffIndex = staffIndex, VoiceId = staffIndex, IsLyricsRow = true }
                     : staffIndex == 0 ? l : l with { StaffIndex = staffIndex };
                 _lyrics.AddRange(lyrics.Select(OnItsRow));
-                _silentBars.AddRange(silent.Select(OnItsRow));
+                _silences.AddRange(silent.Select(OnItsRow));
 
                 // A single block may auto-wrap into several stacked verses; the next
                 // block at this start begins after the highest verse this one produced.

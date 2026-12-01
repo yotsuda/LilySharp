@@ -180,8 +180,9 @@ public class LyricExportAgreesWithPageTests
         Assert.Equal(new[] { (main.StartTick, "aa"), (480, "bb") }, Events(source));
     }
 
+    // The words: not the Silent events where the voice rests (a bar left empty, a blank), which write nothing.
     private static (int Tick, string Text)[] Events(string source)
-        => new MidiExporter().Export(Parse(source)).Tracks.SelectMany(t => t.Lyrics)
+        => new MidiExporter().Export(Parse(source)).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent)
             .Select(l => (l.Tick, l.Text)).OrderBy(e => e.Tick).ThenBy(e => e.Text, System.StringComparer.Ordinal).ToArray();
 
     private const string RepeatedForm = "form { |: A :| }\nscore { staff m  lyrics w on m }\n";

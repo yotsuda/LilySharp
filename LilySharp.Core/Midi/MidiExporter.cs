@@ -5755,7 +5755,7 @@ public sealed class MidiExporter
     {
         if (_playedSpec is not { } spec)
             return;
-        var sung = Svg.Collector.SungSyllables.Read(tree, Music.LyricSinger.WithSungWords(tree.GetRoot(), spec), silentBars: true);
+        var sung = Svg.Collector.SungSyllables.Read(tree, Music.LyricSinger.WithSungWords(tree.GetRoot(), spec), silences: true);
         if (sung.Count == 0)
             return;
         var bySource = track.Notes.ToLookup(n => n.SourcePos);
