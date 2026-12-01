@@ -545,6 +545,10 @@ export const DECK_CSS = `
         /* Save's room as wide as Duplicate, the word it turns into, so the list does not jump with it;
            Save at its right, 16px from the close key. */
         #practicePanel #mixGroup .mcol { flex: 0 0 80px; width: 80px; }
+        /* Reset Listening at the MASTER row's right end, its right edge on the window's — the close key's
+           above it (owner's decisions 2026-12-01; MEASURED: the row ends 8px short of the close key's
+           right, which the scroll bar's kept room and the key's own margin put there). */
+        #practicePanel #mixGroup .mcol.mreset { flex: 0 0 auto; width: auto; margin-left: auto; margin-right: -8px; }
         /* (the groups' names in capitals: MASTER the longest since RECORDING became AUDIO, owner's
            decision 2026-11-30 — the column as wide as it, with the fold mark before SCORE and AUDIO) */
         #practicePanel .mtitle { width: 6.6em; white-space: nowrap; }

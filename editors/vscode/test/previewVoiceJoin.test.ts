@@ -65,7 +65,7 @@ describe('a voice that lands while the preview plays', () => {
             Math, Set, Map, audioCtx, voices,
             window: { LysSynth: { nextVoiceEntry, voiceEntryEarly } },
             rawParts: ['melody', 'alto', 'bass'], rawSung: ['melody', 'alto'], rawPlayed: ['alto', 'bass'],
-            practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: [], voiceLevels: {} },
+            practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: [] },
             voicePlan: { pieces: null, rounds: 1 }, menuVoiceKeys: [], menuVoiceNames: { melody: 'Melody' },
             voiceSources: [], voiceGains: new Map(), loopList: null, midiPlaying: false, countInFix: 0, playOffset: 0, playEdited: false,
             playClock: () => audioCtx.currentTime - 100,
@@ -76,7 +76,6 @@ describe('a voice that lands while the preview plays', () => {
             voiceOutput: () => ({ level: 1 }),
             // (the voice's place in front of the output — the file's mix; none here)
             voicePlaced: () => ({ level: 1 }), rawMix: null,
-            levelIn: (levels: Record<string, number>, name: string) => levels[name] ?? 1,
             flashInfo: (text: string) => { flashed.push(text); },
             ...over,
         });
@@ -84,7 +83,7 @@ describe('a voice that lands while the preview plays', () => {
             cut('function voiceKeysOf(part)'), cut('function soundingVoices()'), cut('function sungTracks()'),
             cut('function menuVoicesOf(part)'), cut('function instrumentSounds(i, sung)'), cut('function voiceFitsPlay(key, list)'),
             cut('function joinVoice(key, entries, sungBefore)'), cut('function voiceGainOf(key, g)'),
-            cut('function mixGainOf(line)'), cut('function voiceMixOf(key)'), cut('function voiceLevel(e, key)'),
+            cut('function mixGainOf(line)'), cut('function voiceMixOf(key)'), cut('function voiceLevel(key)'),
             'function eff() { return practice; }',   // (no solo, no group fader: the menu as it is)
         ].join('\n')).runInContext(context);
         const join = (entries: { at: number; room: number }[], sungBefore: number[] = []) => {
@@ -132,14 +131,14 @@ describe('a voice that lands while the preview plays', () => {
 
     it('reads the score\'s seconds at the voice\'s speed, after a count-in, from where the Play began', () => {
         // Half speed: the note at 3 s of the score is at 6 s of the list; a count-in of 2 s moves it to 8 s.
-        const slow = page({ countInFix: 2, practice: { speed: 0.5, voicesOff: [], voicesOn: [], instrumentsOn: [], voiceLevels: { melody: 0.5 } } });
+        const slow = page({ countInFix: 2, practice: { speed: 0.5, voicesOff: [], voicesOn: [], instrumentsOn: [] }, rawMix: { voices: { melody: { gain: 0.5 } } } });
         (slow.context.voices as Map<string, unknown>).set('melody', { buffer: {}, speed: 0.5, lead: 0.3 });
         slow.context.playingNotes = [{ T: 2, D: 2, N: 0 }, { T: 8, D: 2, N: 0 }];
         slow.join(entries);
         assert.ok(Math.abs(slow.sources[0].when - (100 + 8 - 0.3)) < 1e-9);
         assert.ok(Math.abs(slow.sources[0].offset - (0.3 + 6 - 0.3)) < 1e-9);
         assert.deepEqual(slow.silenced[0].map(n => n.T), [8]);
-        // The menu's fader for the voice is the level its gain fades in to.
+        // The voice's fader — its row in the mix — is the level its gain fades in to.
         assert.equal(slow.sources[0].level, 0.5);
         // A Play from 2 s in: the list's 2 sounded at 100, so its 3 sounds at 101.
         const mid = page({ playOffset: 2 });
@@ -157,8 +156,8 @@ describe('a voice that lands while the preview plays', () => {
             ['a stretch', { voicePlan: { pieces: [[0, 4]], rounds: 1 } }],
             ['the MIDI output', { midiPlaying: true }],
             ['the plain tones', { sfPlayer: null }],
-            ['the voice switched off', { practice: { speed: 1, voicesOff: ['melody'], voicesOn: [], instrumentsOn: [], voiceLevels: {} } }],
-            ['a voice of another speed', { practice: { speed: 0.8, voicesOff: [], voicesOn: [], instrumentsOn: [], voiceLevels: {} } }],
+            ['the voice switched off', { practice: { speed: 1, voicesOff: ['melody'], voicesOn: [], instrumentsOn: [] } }],
+            ['a voice of another speed', { practice: { speed: 0.8, voicesOff: [], voicesOn: [], instrumentsOn: [] } }],
         ];
         for (const [name, over] of cases) {
             const p = page(over);
@@ -172,12 +171,12 @@ describe('a voice that lands while the preview plays', () => {
         late.join(entries);
         assert.equal(late.sources.length, 0);
         // The menu has the instrument on too: the voice comes in over it, and nothing is taken back.
-        const both = page({ practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: ['melody'], voiceLevels: {} } });
+        const both = page({ practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: ['melody'] } });
         both.join(entries);
         assert.equal(both.sources.length, 1);
         assert.equal(both.silenced.length, 0);
         // …as with the plain tones, where there is nothing to take back.
-        const plainBoth = page({ sfPlayer: null, practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: ['melody'], voiceLevels: {} } });
+        const plainBoth = page({ sfPlayer: null, practice: { speed: 1, voicesOff: [], voicesOn: [], instrumentsOn: ['melody'] } });
         plainBoth.join(entries);
         assert.equal(plainBoth.sources.length, 1);
     });

@@ -30,7 +30,7 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
-import { PracticeState, VOICE_LEAD_S, levelOf, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
+import { PracticeState, VOICE_LEAD_S, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
@@ -530,11 +530,10 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
         const unsingable = await engine.unsingable((sung.Voices ?? []).filter(v => v.Notes.length > 0));
         const notSung = new Set<string>();      // the voices asked to sing that did not: nobody can, or the engine failed
         for (const voice of sung.Voices ?? []) {
-            // The menu's fader for the voice (owner's request 2026-11-09): its gain in the mix; at 0 it is as switched off.
+            // The voice's gain: the file's mix for it (`voice PART volume …`, which places it too); at 0 it is as switched off.
             const key = sungKey(voice);
-            // …times the file's mix for the voice (`voice PART volume …`), which places it too.
             const mixed = voiceMix(mixLevels(job.Mix), key);
-            const gain = levelOf(practice?.voiceLevels, key) * mixGain(mixed);
+            const gain = mixGain(mixed);
             // The score's own voice unless the menu switched it off; one the score does not sing
             // only when the menu turned it on (voicesOn, session 1163).
             const sings = voice.InScore !== false ? sungParts.has(voice.Part) && !silentVoices.has(key) : voicesOn.has(key) && !silentVoices.has(key);

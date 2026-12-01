@@ -857,10 +857,9 @@ describe('the preview means by a click on a chord the nearest head', () => {
 // The score group's on/off (owner's request 2026-11-18): off, nothing of the score sounds and the
 // lines' own on/off are kept — a soloed line is heard all the same.
 describe('the mixer\'s score group turned off', () => {
-    const practice = { speed: 1, muted: ['bass'], voicesOff: [] as string[], extraOn: ['horn'], voicesOn: [] as string[], instrumentsOn: [] as string[],
-        levels: {}, voiceLevels: {} };
+    const practice = { speed: 1, muted: ['bass'], voicesOff: [] as string[], extraOn: ['horn'], voicesOn: [] as string[], instrumentsOn: [] as string[] };
     const scope = (scoreOn: boolean, solo: string[], scoreAll = false) => ({ solo: new Set(solo), scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
-        rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], levelIn: () => 1, Object });
+        rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], Object });
     type Eff = () => typeof practice;
 
     it('is the menu itself while on', () => {
@@ -891,10 +890,9 @@ describe('the mixer\'s score group turned off', () => {
 // The score's All (owner's decision 2026-11-20): pressed in, every part and voice of the score is
 // heard and the lines' own on/off — the parts one is after — is kept for when it is let go.
 describe('the mixer\'s All pressed in', () => {
-    const practice = { speed: 1, muted: ['bass'], voicesOff: ['lead'], extraOn: [] as string[], voicesOn: [] as string[], instrumentsOn: [] as string[],
-        levels: {}, voiceLevels: {} };
+    const practice = { speed: 1, muted: ['bass'], voicesOff: ['lead'], extraOn: [] as string[], voicesOn: [] as string[], instrumentsOn: [] as string[] };
     const scope = (scoreOn: boolean, solo: string[], scoreAll: boolean) => ({ solo: new Set(solo), scoreOn, scoreAll, practice, rawParts: ['gtr', 'bass'],
-        rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], levelIn: () => 1, Object });
+        rawExtra: ['horn'], lastPartsMessage: null, menuVoiceKeys: ['lead'], Object });
     type Eff = () => typeof practice;
 
     it('sounds every part and voice of the score, the extras as they are, and rewrites nothing', () => {

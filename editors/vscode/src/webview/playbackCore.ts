@@ -75,25 +75,13 @@ export interface Practice {
     /** The instruments the menu turned on for parts the score only sings (a singer's staff: its
      *  instrument is off by default, the voice sings; session 1165) — then both sound. */
     instrumentsOn?: readonly string[];
-    /** The menu's faders (owner's request 2026-11-09): each part's level, 0–2 (0 to 200 %), by
-     *  track name — a part not named is at 1. An instrument's level scales its notes' velocity
-     *  (one rule for the preview's synth, the MIDI output and the exports; 127 is the ceiling);
-     *  a sung voice's (`voiceLevels`, by part) is a gain on its WAV. */
-    levels?: Readonly<Record<string, number>>; voiceLevels?: Readonly<Record<string, number>>;
-    /** The file's mix (docs/mix-engine-design.md §4): each line's gain and place UNDER the faders
-     *  — a line sounds at its fader times its mix gain, so a fader at 200 % over a mix at +6dB is
-     *  four times, and either at 0 is silence. Null or absent: no mix is known (the notes carry
-     *  no place); an empty one: the file sets nothing, and every line stands in the middle. */
+    /** The file's mix (docs/mix-engine-design.md §4): each line's gain and place — the one thing
+     *  that sets a line's level (the mixer's faders write its rows, 2026-11-28): an instrument's
+     *  gain scales its notes' velocity (one rule for the preview's synth, the MIDI output and the
+     *  exports; 127 is the ceiling), a sung voice's is a gain on its WAV, and at 0 a line is
+     *  silent. Null or absent: no mix is known (the notes carry no place); an empty one: the file
+     *  sets nothing, and every line stands in the middle. */
     mix?: MixLevels | null;
-}
-
-/** A fader's top: 200 % (owner's request 2026-11-09, session 1157; it was 100 % for a day). */
-export const LEVEL_MAX = 2;
-
-/** The level a fader gives `name`: 1 when none is set; clamped to 0–LEVEL_MAX. */
-export function levelOf(levels: Readonly<Record<string, number>> | undefined, name: string): number {
-    const v = levels?.[name];
-    return typeof v === 'number' && Number.isFinite(v) ? Math.min(LEVEL_MAX, Math.max(0, v)) : 1;
 }
 
 /** What the file's mix sets of one line: its gain (1 as written, 0 silent) and its place between
@@ -249,22 +237,22 @@ export const CLICK_BEAT = 77;
  * and, with the metronome on, a wood-block click on every beat. The clicks carry no source
  * position, so nothing lights for them. `extra` names the parts the score does not sound
  * (PlaybackResponse.Extra): their notes are left out unless the menu turned them on. A part's
- * fader (`levels`) scales its notes' velocity; at 0 the part is silent, as if muted (a pedal
- * change carries no velocity and is left as it is).
+ * gain in the file's mix (`mix.parts`) scales its notes' velocity; at 0 the part is silent, as if
+ * muted (a pedal change carries no velocity and is left as it is).
  */
 export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly string[] | null,
     beats: readonly PlaybackBeat[] | null, practice: Practice, extra: readonly string[] | null = null,
     keepSilent = false, lines = false): PlaybackNote[] {
     const silent = new Set([...practice.muted, ...(extra ?? [])]);
     for (const name of practice.extraOn ?? []) { if (!practice.muted.includes(name)) { silent.delete(name); } }
-    // A line sounds at its fader times the file's mix (Practice.mix): either at 0 silences it.
+    // A line sounds at its gain in the file's mix (Practice.mix): at 0 it is silent.
     const mix = practice.mix ?? null;
-    const lineLevel = (name: string) => levelOf(practice.levels, name) * mixGain(mix?.parts?.[name]);
-    if ((practice.levels || mix?.parts) && parts) {
+    const lineLevel = (name: string) => mixGain(mix?.parts?.[name]);
+    if (mix?.parts && parts) {
         for (const name of parts) { if (lineLevel(name) <= 0) { silent.add(name); } }
     }
     const k = 1 / (practice.speed > 0 ? practice.speed : 1);
-    const faded = !!parts && ((!!practice.levels && Object.keys(practice.levels).length > 0) || (!!mix?.parts && Object.keys(mix.parts).length > 0));
+    const faded = !!parts && !!mix?.parts && Object.keys(mix.parts).length > 0;
     // A part turned off is left out — or, with keepSilent, kept marked Z: what a loop's round and
     // the A-B window are measured on is every part, whatever sounds (owner's report 2026-11-17:
     // every part off but the recording, the round was 0 s and the recording never sounded).
@@ -900,12 +888,6 @@ export function practiceSummary(practice: PracticeState | null | undefined): str
     if (practice.muted.length > 0) { said.push(`without ${practice.muted.join(', ')}`); }
     if (practice.voicesOn && practice.voicesOn.length > 0) { said.push(`singing ${practice.voicesOn.join(', ')}`); }
     if (practice.instrumentsOn && practice.instrumentsOn.length > 0) { said.push(`with the instrument of ${practice.instrumentsOn.join(', ')}`); }
-    for (const [name, level] of Object.entries(practice.levels ?? {})) {
-        if (level !== 1 && !practice.muted.includes(name)) { said.push(`${name} at ${Math.round(levelOf(practice.levels, name) * 100)}%`); }
-    }
-    for (const [name, level] of Object.entries(practice.voiceLevels ?? {})) {
-        if (level !== 1) { said.push(`the voice of ${name} at ${Math.round(levelOf(practice.voiceLevels, name) * 100)}%`); }
-    }
     return said.join(', ');
 }
 

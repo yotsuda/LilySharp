@@ -205,7 +205,7 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - **フェーダーとパン**: 行ごとに 1 組（パート・コード行・歌声・Recording・Score＝§4.19。Master は聴き手のもの）。動かしている間はその値で鳴り（ページの `rawMix` に先に入れる）、離すと `lilysharp/mixEdit` の編集を文書に当てる＝1 回の「元に戻す」で戻る。歌声の行はパートの行（`voice PART`）なので、同じパートの歌い手の行は一緒に動く。録音の「パート」（Orecchiante のステム）のフェーダーは mix の線ではない＝保存しないまま。
 - 書けなかったとき（`using` で読んだファイルの mix・閉じていないブロック・打っている最中に版がずれた）は理由を出して、フェーダーをテキストの値に戻す。
 - **書き出し**は試聴中の mix で鳴る（`ExportParams.MixName`・1 つの score の書き出しだけ。全 score の書き出しは各自の mix）。
-- **Reset All** は mix に触らない（§7 の 6）。保存しないフェーダーの値（`practice.levels`・`voiceLevels`）はもう誰も書かない＝配管だけ残っている。
+- **Reset Listening**（2026-12-01 まで Reset All）は名前つきの mix に触らない（§7 の 6）。保存しないフェーダーの値（`practice.levels`・`voiceLevels`）はページから消した（2026-12-01・誰も書いていなかった）。`playbackCore` の `Practice.levels`／`voiceLevels`・`levelOf`・`LEVEL_MAX` と書き出しの読み手（`practiceNotes`・`practiceSummary`・`exportPreview.ts` の声の gain）も同日に消した＝行の音量を決めるのは mix の行（`mixGain`）だけ。
 - **未**: 「stage（2 つの score が使用）」の表示。Mix／Listen の見出し（グループの名前は Tempo・Mix・Score・Recording のまま）。mix の削除と名前の変更（テキストで）。
 - **確かめ**: 網（`MixEditorTests`・`ExportRequestTests`・`previewLiveLevels.test.ts`）、毒 18 本赤（Lab `p1418/poisons.ps1`。緑の 1 本は効かない上限の保険）、**実物の VS Code で 16 項目**（Lab `p1418/vscode-e2e`: ページのスクリプトにエラーなし・答えの mix と一覧・フェーダー・選んだ mix への書き込み・Use in This Score・New… と 1 回の元に戻す・断りの文）。⚠️ その試験はページのボタンを押していない（ページの頼みを拡張へ直に渡している）＝見た目と手触りは `MANUAL-CHECKS`「ミキサーが mix を書く」。
 
@@ -273,8 +273,9 @@ Claude が決めた点（違えば直す）。画面はまだ無い＝フェー�
 - 補完は `NAME { }` と `NAME { … }`（最初のタブストップが空いている名前 `mix1`）。score の中は名前だけ。
 
 **ミキサー**
-- **mix なしで聴いているとき**（`(Default)` を選んだ・score が mix を名指していない）: フェーダーとパンはページが持つ一時の値（`previewHtml.ts` の `tempMix`＝`rawMix` と同じ形）。その場で鳴り、どこにも書かない。score かファイルを切り替えると消える。**Reset All で戻る**（Listen 側になった。名前つきの mix には今までどおり触らない）。プレビューからの書き出しはこの値で鳴る（`PracticeState.mixNow`→`mixOfLevels`）。
+- **mix なしで聴いているとき**（`(Default)` を選んだ・score が mix を名指していない）: フェーダーとパンはページが持つ一時の値（`previewHtml.ts` の `tempMix`＝`rawMix` と同じ形）。その場で鳴り、どこにも書かない。score かファイルを切り替えると消える。**Reset Listening で戻る**（Listen 側＝ファイルと違うものとしてミキサーのキーを光らせる。名前つきの mix には今までどおり触らない・`transport-mixer-design.md` §18）。プレビューからの書き出しはこの値で鳴る（`PracticeState.mixNow`→`mixOfLevels`）。
 - **Save**（mix なしのとき）: `lilysharp/mixEdit` の `action: "save"` に動かした行（`strips`）を付ける → サーバーが `mix mix1 { … }`（`MixPlanReader.FreeName`＝`mix1`・`mix2`…の最初の空き）を最後の mix の後ろ（無ければ最初の score の上）に書き、表示中の score に `mix mix1` を書く（上書きの行つきの項目は丸ごと置き換える＝聴いていたのはフェーダーだけ）。`score` ブロックの無いファイルでは mix だけ書いて試聴にする。
+  - **書くのは書いたとおりと違うものだけ**（2026-12-01・オーナー要望）: 音量は 0dB でないときだけ・パンは C でないときだけ（どちらも行の綴りで比べる＝0.1dB・1%）・on／off は score のとおりでないときだけ。何も残らない行は書かない（動かして戻した行は Reset Listening の `tempMixDiffers` と同じく「違わない」）。絞るのはページ（`tempStrips`）＝`(Default)` の Save が送るものだけを絞り、サーバーの `MixEditor.Save` は手を入れない。Duplicate は聴いている mix の行をサーバーが写すので、手で書いた `volume 0dB` もそのまま残る。全部が残らないときは今までどおり（中身の無い `mix mix1 { }` を書き score が名指す＝特別な知らせは無い）。
 - **Duplicate**（名前つきのとき）: 同じ `save`。聴いている mix（score 自身のものなら上書きの行も載せた結果）を、名前に番号を付けて写す（`stage`→`stage2`→`stage3`）。写しを選択状態（試聴）にし、**score の行は変えない**（向け直すのは Use in This Score の 1 押し）。
   - 理由: 名前つきはフェーダーを離すたびに保存済みなので Save の仕事が無い。残る用事は「ほかの score も使っている元に触らずに変種を作る」だけ。score を写しへ向けるかは場合によるので、既にあるボタンに任せた。
   - 比べた形: ボタンを消す（変種を作る道がテキストだけ）／Save As…（Default 側は自動命名なので同じボタンが訊いたり訊かなかったりする）／Duplicate が score も向け直す（試聴中の別の mix を写したときに score が黙って変わる）。
@@ -341,7 +342,7 @@ mix stage {
 - **意味**: `off`＝その行は鳴らない。`on`＝鳴る（その mix で鳴らすどの score でも。score が鳴らさないパート・score が歌わない声・歌うだけのパートの楽器も）。どちらも書いていない行は score のとおり。値の無い語で、行の設定のあいだのどこにでも書ける。part・コード行・voice の行のもの＝`audio` と `score` は取らない（LYS9202・録音のオンはミキサーのボタンと隣のファイルの "silent" が言う・Claude の判断＝要るなら後で足す）。同じ行に 2 つ書けば最後が効く（警告）。`on`・`off` という名前の part は行にできない（`volume`・`pan` と同じ）。
 - **読み**: `MixStrip.On`（`bool?`）・`MixPlanReader`（`MixWordRole.Switch`・`Row.SwitchWord`）。再生の答えの `Mix.Lines[].On`。
 - **鳴らす所は 1 つの読み**（`playbackCore.underMixSwitches`）: mix のスイッチを練習メニューのリスト（`muted`・`extraOn`・`instrumentsOn`・`voicesOff`・`voicesOn`）に重ねる。使うのは 3 か所——プレビューのミキサー（下）、書き出し（`exportPlan`・`singJobs`）、`lysc wav`（`exportPlan` 経由）。
-- **ミキサー**: mix を聴いている間、行のボタン（名前）の押し込みは **mix の言葉そのもの**（`settleSwitches`＝この score の行を「score のとおり」に戻してから mix のスイッチを重ねる。別の score の行は名前で持っているので触らない）。ボタンを押すと mix に書く（`writeSwitches` → `mixEdit` の `switch` → `MixEditor.Switch`）: score のとおりでない状態は `on`／`off`、score のとおりに戻れば語を消す（その語しか無い行は行ごと消す）。Shift+クリック（この行だけ）や As scored のように何行も変わっても**編集は 1 回＝Undo 1 回**。テキストにあって効果の無い語（score にあるパートの `on`）は、別の行のボタンでは消さない。**ソロ・All・Play（グループ）は保存しない**（`eff()` がリストの上に重ねる）。Reset All は mix に触らない（リストを mix の言葉に戻す）。
+- **ミキサー**: mix を聴いている間、行のボタン（名前）の押し込みは **mix の言葉そのもの**（`settleSwitches`＝この score の行を「score のとおり」に戻してから mix のスイッチを重ねる。別の score の行は名前で持っているので触らない）。ボタンを押すと mix に書く（`writeSwitches` → `mixEdit` の `switch` → `MixEditor.Switch`）: score のとおりでない状態は `on`／`off`、score のとおりに戻れば語を消す（その語しか無い行は行ごと消す）。Shift+クリック（この行だけ）や As scored のように何行も変わっても**編集は 1 回＝Undo 1 回**。テキストにあって効果の無い語（score にあるパートの `on`）は、別の行のボタンでは消さない。**ソロ・All・Play（グループ）は保存しない**（`eff()` がリストの上に重ねる）。Reset Listening は名前つきの mix の行のリストに触らない（mix の言葉＝ファイルの言うこと。mix なしで聴いているときだけ score のとおりに戻す）。
 - **mix を聴いていない間**（`(Default)`）は今までどおり聴き手のもの。**Save** がフェーダー・パンと一緒に、score のとおりでない行の `on`／`off` を書く（`tempStrips`）。Duplicate は行をそのまま写す。
 - **パネルを開いていなくても効く**: スイッチのある mix を聴く score では、ページがその score の行の一覧を 1 回だけ頼む（`settleMixSwitches`＝`requestParts`。スイッチの無い mix では頼まない＝今までどおり）。届くまでの間に Play を押すと、その間だけスイッチ抜きで鳴りうる（届いた時点で鳴らし直す）。
 - **書き出しとページの受け渡し**: ページは `practiceState.mixSwitched` で「リストはもう mix どおり」と言う＝書き出しは重ね直さない（ソロで鳴らしている行を mix の `off` が消さないように）。ページが無い書き出しと `lysc wav` は `exportPlan` が重ねる。
@@ -425,7 +426,7 @@ mix practice {
 
 - 名前は 6 つに決まっている＝**録音が隣に無くても綴りは検査できる**（`audio vox` はエラーで、6 つを並べる）。score に `vocal` という part があっても `vocal volume …` はその part、`audio vocal …` は録音のパートで、ぶつからない。
 - 設定は `volume`・`pan` と、パートの行だけ `on`／`off`（score の行と同じ・§4.12。録音の全体は今どおり取らない）。ソロ・All は保存しない。
-- ミキサーのパートの行のフェーダー・パン・名前のボタンは、score の行と同じく聞こえている mix を書く（`(Default)` の間はページの一時の値＝`tempMix`、Save で書く）。Reset All は名前つきの mix には触らない。
+- ミキサーのパートの行のフェーダー・パン・名前のボタンは、score の行と同じく聞こえている mix を書く（`(Default)` の間はページの一時の値＝`tempMix`、Save で書く）。Reset Listening は名前つきの mix には触らない。
 
 **隣に録音が無いとき**（オーナーの指摘・同意済み）:
 
@@ -455,11 +456,11 @@ mix practice {
 
 - **行の語は `score`**（`MixPlanReader.ScoreWord`・線の種類 `MixLineKind.Score`・`Mix.Lines` の Kind も `score`）。`score volume -3dB pan 10L`＝score の音（楽器と歌声＝録音でないもの全部）をまとめて、各行の上に掛ける。`on`／`off` は取らない（`audio` と同じ＝行ごとに付ける）。`score` は予約語なので、その名前の part は無く行とぶつからない。score の中の上書き（`score { mix m { score volume -6dB } … }`）でも同じ（パーサーは mix のブロックを語のまま持つ）。
 - **`master` の行は無い**: 読まない・補完に出ない・色も付けない。書けば part の名前として読まれ、その名前の part が無いという LYS9201（特別な文は出さない）。
-- **プレビュー**: SCORE のフェーダーとつまみは `mixControls('score', …)`＝AUDIO の行と同じ道（動かしている間は `rawMix` に先に入れて鳴らし、離すと `lilysharp/mixEdit` の `kind: 'score'`）。mix の切り替え・試聴・テキストの書き換えに付いて来る。`(Default)` の間は `tempMix.score`＝Save が書き、Reset All が消す（行のフェーダーと同じ）。音は **score の母線**（`scoreBus`＝音量とパン）に掛ける＝シンセ・歌声・オシレーターは通り、録音は通らない。MIDI 出力と DAW の再生では効かない（前の Score のパンと同じ）。
-- **MASTER**: 聴き手のもの（`masterLevel`・`masterPan`）＝テンポ・メトロノームと同じく保存しない。ページのマスターの母線（`masterBus`）に掛け、Reset All で 0dB・C に戻す。書き出しには掛けない。
+- **プレビュー**: SCORE のフェーダーとつまみは `mixControls('score', …)`＝AUDIO の行と同じ道（動かしている間は `rawMix` に先に入れて鳴らし、離すと `lilysharp/mixEdit` の `kind: 'score'`）。mix の切り替え・試聴・テキストの書き換えに付いて来る。`(Default)` の間は `tempMix.score`＝Save が書き、Reset Listening が消す（行のフェーダーと同じ）。音は **score の母線**（`scoreBus`＝音量とパン）に掛ける＝シンセ・歌声・オシレーターは通り、録音は通らない。MIDI 出力と DAW の再生では効かない（前の Score のパンと同じ）。
+- **MASTER**: 聴き手のもの（`masterLevel`・`masterPan`）＝テンポ・メトロノームと同じく保存しない。ページのマスターの母線（`masterBus`）に掛け、Reset Listening で 0dB・C に戻す。書き出しには掛けない。
 - **書き出し**: 楽器と歌声を描いた後・録音を混ぜる前に `score` の行の音量とパン（`audioRender.ts` の `setFile`）。行はサーバーの `Mix`（mix なしのときはページの `mixNow`）から読む＝プレビューの書き出し・動画・`lysc wav` で同じ。ファイル全体は `fileLevel` で揃えるので、`score volume` が効くのは録音との釣り合い。`lysc wav` の歌声は `score volume -60dB` なら歌わせない。
 
-**確かめ**: C# `MixBlockTests`（`score` の行の読み・score の中の上書き・`master` は知らない part）・`MixEditorTests`（`score` の行を書く・書き換える・要求の `kind: "score"`）・`MixSwitchTests`・`MixEditorWordsTests`（補完に `score`・ホバー・色・TextMate の語）・`StepRequestTests`・`ExportRequestTests`。TS `previewLiveLevels.test.ts`（Score の母線に `score` の行・マスターに聴き手の値・`setMixLive`／`writeMix`／`tempStrips` の `score`・配線）・`scoreBus.test.ts`（母線の音量とパン・書き出しで録音の前）・`previewRanges.test.ts`（Reset All）・`mixOfLevels.test.ts`・`playbackCore.test.ts`。**未**: 実物の VS Code で聴いた人はいない（`MANUAL-CHECKS`）。
+**確かめ**: C# `MixBlockTests`（`score` の行の読み・score の中の上書き・`master` は知らない part）・`MixEditorTests`（`score` の行を書く・書き換える・要求の `kind: "score"`）・`MixSwitchTests`・`MixEditorWordsTests`（補完に `score`・ホバー・色・TextMate の語）・`StepRequestTests`・`ExportRequestTests`。TS `previewLiveLevels.test.ts`（Score の母線に `score` の行・マスターに聴き手の値・`setMixLive`／`writeMix`／`tempStrips` の `score`・配線）・`scoreBus.test.ts`（母線の音量とパン・書き出しで録音の前）・`previewRanges.test.ts`（Reset Listening）・`mixOfLevels.test.ts`・`playbackCore.test.ts`。**未**: 実物の VS Code で聴いた人はいない（`MANUAL-CHECKS`）。
 
 ## 5. プラグイン（VST3・CLAP）
 
@@ -522,7 +523,7 @@ mix practice {
 **画面（段 3 の 3）の 4 点＝オーナー決定 2026-11-28（第1418・どれも Claude の推しのとおり）**
 
 5. **Score のグループのフェーダー**は保存しない Listen 側に残す（今のまま・mix の上に掛かる倍率）。⚠️ 2026-12-01 にオーナーが改めた＝§4.19（mix の `score` の行）。
-6. **Reset All** は Listen 側（テンポ・メトロノーム・ソロ・ミュート・グループのフェーダー）だけを戻し、mix には触らない。フェーダーのダブルクリックはその行を `0dB` と書く。
+6. **Reset All** は Listen 側（テンポ・メトロノーム・ソロ・ミュート・グループのフェーダー）だけを戻し、mix には触らない。フェーダーのダブルクリックはその行を `0dB` と書く。⚠️ 2026-12-01 にオーナーが改めた＝**Reset Listening**: 聞こえているものをファイルの言うことに戻す（ソロ・Master・録音・試聴中の mix・(Default) の保存していない動き。テンポ・メトロノームは自分のパネル）。ミキサーのキーは同じ一覧が違うあいだだけ光る（`transport-mixer-design.md` §18）。
 7. **パン**は各行のフェーダーの右の短いスライダー（ダブルクリックで `C`・値は `20L` の形）。
 8. **フェーダーの目盛り**: ~~動きは今のまま（0〜200% の直線）で、表示は dB~~ → **2026-11-28 オーナー要望で dB の刻みに変えた（§4.14）**。歌声のフェーダーも同じ幅。
 9. **オーナーの指摘（同日）「`mix <name> { }` と名前をつけて複数定義できる文法が活かされていない」**＝選ぶ側（選択欄・試聴・Use in This Score）を同じ便で入れ、画面から名前つきの mix を増やす **New…** を足した（§4.5）。

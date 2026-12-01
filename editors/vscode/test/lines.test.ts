@@ -14,9 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// A part's fader as its line's gain (docs/mix-engine-design.md §3, stage 2): the notes carry the
-// level (practiceNotes' `lines`), each track takes a channel of its own (linesOf / onLines), and
-// the channel is given the level as its gain (toEvents, then the synth).
+// A part's mix gain as its line's gain (docs/mix-engine-design.md §3, stage 2): the notes carry the
+// level (practiceNotes' `lines`; the levels themselves are playbackCore.test's mix tests), each
+// track takes a channel of its own (linesOf / onLines), and the channel is given the level as its
+// gain (toEvents, then the synth).
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
@@ -27,24 +28,13 @@ import { OfflineSynth, ensureChannels, renderNotes } from '../src/audioRenderCor
 
 const note = (t: number, p: number, extra: Partial<PlaybackNote> = {}): PlaybackNote =>
     ({ T: t, D: 0.5, P: p, V: 90, S: 10 * t, O: 0, I: 0, C: 0, G: 0, ...extra });
-const menu = (levels: Record<string, number>, click = false): Practice => ({ speed: 1, muted: [], click, levels });
-
-describe('the faders, where the synth is our own', () => {
+describe('the metronome, where the synth is our own', () => {
     const parts = ['melody', 'bass'];
     const tune = [note(0, 72, { N: 0 }), note(0, 40, { N: 1, C: 1, G: 33 })];
 
-    it('are the lines\' levels: the notes keep their velocity', () => {
-        const out = practiceNotes(tune, parts, null, menu({ bass: 0.5 }), null, false, true);
-        assert.deepEqual(out.map(n => [n.N, n.V, n.A]), [[0, 90, 1], [1, 90, 0.5]]);
-    });
-
-    it('scale the velocity where there are no lines (a MIDI port, the plain tones)', () => {
-        const out = practiceNotes(tune, parts, null, menu({ bass: 0.5 }));
-        assert.deepEqual(out.map(n => [n.N, n.V, n.A]), [[0, 90, undefined], [1, 45, undefined]]);
-    });
-
-    it('leave the metronome\'s click with no level, on the kit\'s own channel', () => {
-        const out = practiceNotes(tune, parts, [{ T: 0, A: true }], menu({}, true), null, false, true);
+    it('leaves its click with no level, on the kit\'s own channel', () => {
+        const clicking: Practice = { speed: 1, muted: [], click: true, mix: { parts: { bass: { gain: 0.5 } } } };
+        const out = practiceNotes(tune, parts, [{ T: 0, A: true }], clicking, null, false, true);
         const click = out.find(n => n.S < 0)!;
         assert.equal(click.A, undefined);
         assert.equal(onLines(out).find(n => n.S < 0)!.C, DRUM_CHANNEL);

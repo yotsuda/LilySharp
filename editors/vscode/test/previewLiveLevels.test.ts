@@ -51,7 +51,7 @@ describe('a fader dragged while the preview plays', () => {
         } };
         const replanned: number[] = [];
         const frames: (() => void)[] = [];
-        const practice = { speed: 1, levels: {} as Record<string, number>, voiceLevels: {} as Record<string, number> };
+        const practice = { speed: 1 };
         const context = vm.createContext({
             Math, Object, practice,
             rawParts: ['melody', 'bass', 'drums'],
@@ -62,9 +62,8 @@ describe('a fader dragged while the preview plays', () => {
             rawMix: mix, isFinite, masterLevel: 1, masterPan: 0,
             serverMix: mix, tempMix: {}, mixChoice: null, mixInfo: { name: 'stage', own: 'stage', names: ['stage'] }, MIX_DEFAULT: '(Default)',
             voicePlaces: new Map([['melody', [voicePlace]]]),
-            recPlayer: rec, recLevel: () => 0.5,
+            recPlayer: rec,
             window: { LysSynth: { masterBus: () => ({ set: (gain: number, pan: number) => { master.push([gain, pan]); } }) } },
-            levelIn: (levels: Record<string, number> | undefined, name: string) => (levels && typeof levels[name] === 'number') ? levels[name] : 1,
             playing: true,
             showPractice: () => { /* the menu's look */ },
             practiceChanged: (speed: number) => { replanned.push(speed); },
@@ -78,24 +77,29 @@ describe('a fader dragged while the preview plays', () => {
         new vm.Script([
             'var liveLevelsDue = false; var plannedSilent = "";', cut('function midiChannels()'),
             'function eff() { return practice; }', 'function playingNow() { return playing; }',
-            cut('function liveLevels()'), cut('function applyLevels()'), cut('function silentLines(e)'), cut('function levelsChanged()'),
+            cut('function liveLevels()'), cut('function applyLevels()'), cut('function silentLines()'), cut('function levelsChanged()'),
             cut('function mixGainOf(line)'), cut('function mixPanOf(line)'), cut('function partMix(name)'), cut('function voiceMixOf(key)'),
-            cut('function partLevel(e, name)'), cut('function voiceLevel(e, key)'), cut('function recHeard(fader)'),
+            cut('function partLevel(name)'), cut('function voiceLevel(key)'), cut('function recHeard()'),
             cut('function tellMix()'), cut('function takeMix(mix)'), cut('function mixless()'), cut('function settleMix()'),
             'function settleMixSwitches() { }',     // (the lines' on / off: mixSwitch.test.ts)
         ].join('\n')).runInContext(context);
         const run = (code: string) => new vm.Script(code).runInContext(context);
-        return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, frames, run, context, posted };
+        // A line's fader moved: its row's gain in the mix heard (setMixLive), its place kept.
+        const level = (group: 'parts' | 'voices', name: string, gain: number) => {
+            const m = (context.rawMix ??= {}) as Record<string, Record<string, Record<string, number>>>;
+            ((m[group] ??= {})[name] ??= {}).gain = gain;
+        };
+        return { practice, told, placed, master, rec, voicePlace, voiceGain, replanned, frames, run, context, posted, level };
     }
 
     it('gives the line its level once a frame, and only the line that moved', () => {
-        const { practice, told, frames, run } = page();
-        practice.levels.bass = 0.5;
+        const { level, told, frames, run } = page();
+        level('parts', 'bass', 0.5);
         run('liveLevels(); liveLevels(); liveLevels();');
         assert.equal(frames.length, 1, 'three steps of a drag in one frame are one frame\'s work');
         frames.shift()!();
         assert.deepEqual(told, ['0 1', '1 0.5', '2 1'], 'the playback\'s first telling says every line');
-        practice.levels.bass = 0.4;
+        level('parts', 'bass', 0.4);
         run('liveLevels()');
         frames.shift()!();
         assert.deepEqual(told.slice(3), ['1 0.4'], 'then the one that moved');
@@ -104,16 +108,16 @@ describe('a fader dragged while the preview plays', () => {
         assert.equal(told.length, 4, 'and nothing when none did');
     });
 
-    it('gives a voice singing its level, at most 1', () => {
-        const { practice, voiceGain, frames, run } = page();
-        practice.voiceLevels.melody = 0.3;
+    it('gives a voice singing its row\'s level, over 0dB too', () => {
+        const { level, voiceGain, frames, run } = page();
+        level('voices', 'melody', 0.3);
         run('liveLevels()');
         frames.shift()!();
         assert.equal(voiceGain.target, 0.3);
-        practice.voiceLevels.melody = 1.6;
+        level('voices', 'melody', 1.5);
         run('liveLevels()');
         frames.shift()!();
-        assert.equal(voiceGain.target, 1);
+        assert.equal(voiceGain.target, 1.5);
     });
 
     // Owner's decision 2026-12-01: the Score's fader and pan are the mix's `score` row, on the
@@ -140,33 +144,33 @@ describe('a fader dragged while the preview plays', () => {
     });
 
     it('let go, plans nothing again where the lines sound', () => {
-        const { practice, told, replanned, run } = page();
-        practice.levels.bass = 0.5;
+        const { level, told, replanned, run } = page();
+        level('parts', 'bass', 0.5);
         run('levelsChanged()');
         assert.deepEqual(replanned, []);
         assert.ok(told.includes('1 0.5'));
     });
 
     it('let go at 0, or back from it, plans the list again: a silent part\'s notes are not in it', () => {
-        const { practice, replanned, run } = page();
-        practice.levels.bass = 0;
+        const { level, replanned, run } = page();
+        level('parts', 'bass', 0);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1]);
         // …planned with the bass silent (practiced sets plannedSilent); the fader comes back up.
-        run('plannedSilent = silentLines(eff())');
-        practice.levels.bass = 0.2;
+        run('plannedSilent = silentLines()');
+        level('parts', 'bass', 0.2);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1, 1]);
         // A voice at 0 leaves its part to the instrument: planned again too.
-        run('plannedSilent = silentLines(eff())');
-        practice.voiceLevels.melody = 0;
+        run('plannedSilent = silentLines()');
+        level('voices', 'melody', 0);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1, 1, 1]);
     });
 
     it('let go, plans the list again where there are no lines (the plain tones)', () => {
-        const { practice, told, replanned, run } = page(false);
-        practice.levels.bass = 0.5;
+        const { level, told, replanned, run } = page(false);
+        level('parts', 'bass', 0.5);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1]);
         assert.deepEqual(told, []);
@@ -175,13 +179,13 @@ describe('a fader dragged while the preview plays', () => {
     // Owner's request 2026-11-28: on a MIDI port the level is the channel's CC 7 and the place its
     // CC 10, sent while the port plays — the velocity kept, nothing planned again.
     it('on a MIDI port, tells each channel its level and place now, only what moved, and plans nothing', () => {
-        const { practice, posted, replanned, frames, run, context } = page(false, { parts: { bass: { gain: 0.5, pan: -0.2 } } }, true);
+        const { level, posted, replanned, frames, run, context } = page(false, { parts: { bass: { gain: 0.5, pan: -0.2 } } }, true);
         run('liveLevels()');
         frames.shift()!();
         // The first telling says every channel (the drums' too); a track's channel once.
         assert.deepEqual(posted, [{ type: 'midiLevels', port: 'loopMIDI Port', lines: [
             { channel: 0, level: 1, pan: 0 }, { channel: 1, level: 0.5, pan: -0.2 }, { channel: 9, level: 1, pan: 0 }] }]);
-        practice.levels.bass = 0.5;
+        level('parts', 'bass', 0.25);
         run('liveLevels()');
         frames.shift()!();
         assert.deepEqual(posted[1], { type: 'midiLevels', port: 'loopMIDI Port', lines: [{ channel: 1, level: 0.25 }] });
@@ -189,18 +193,18 @@ describe('a fader dragged while the preview plays', () => {
         frames.shift()!();
         assert.equal(posted.length, 2, 'nothing when nothing moved');
         // Let go: the same CC, no new plan while the same lines sound.
-        practice.levels.bass = 0.8;
+        level('parts', 'bass', 0.4);
         run('levelsChanged()');
         assert.deepEqual(replanned, []);
         assert.deepEqual(posted[2], { type: 'midiLevels', port: 'loopMIDI Port', lines: [{ channel: 1, level: 0.4 }] });
         // …but a line silenced is planned again (its notes leave the list).
-        run('plannedSilent = silentLines(eff())');
-        practice.levels.bass = 0;
+        run('plannedSilent = silentLines()');
+        level('parts', 'bass', 0);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1]);
         // Not playing on the port: nothing told.
         context.midiPlaying = false;
-        practice.levels.melody = 0.3;
+        level('parts', 'melody', 0.3);
         run('liveLevels()');
         frames.shift()!();
         assert.equal(posted.filter(m => m.type === 'midiLevels').length, 3);
@@ -233,7 +237,7 @@ describe('a fader dragged while the preview plays', () => {
         assert.match(extension, /resetOnDoubleClick\(fader, \(\) => \{ fader\.value = String\(placeOfDb\(0\)\);/);
         // A playback is told the menu's levels as it starts (a list planned before a fader was let go).
         assert.match(extension, /sfPlayer = sf\.play\(played, offset, t0\);[\s\S]{0,300}applyLevels\(\);/);
-        assert.match(extension, /plannedSilent = silentLines\(eff\(\)\);/);
+        assert.match(extension, /plannedSilent = silentLines\(\);/);
     });
 });
 
@@ -263,7 +267,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
         const rec = { level: -1, pan: 0, setLevel(v: number) { rec.level = v; }, setPan(v: number) { rec.pan = v; } };
         const voicePlace = { pan: 0, set(v: number) { voicePlace.pan = v; } };
         const voiceGain = { target: -1, gain: { cancelScheduledValues() { /* */ }, setTargetAtTime(v: number) { voiceGain.target = v; } } };
-        const practice = { speed: 1, levels: {} as Record<string, number>, voiceLevels: {} as Record<string, number> };
+        const practice = { speed: 1 };
         const context = vm.createContext({
             Math, Object, Set, isFinite, practice, rawMix: m, masterLevel: 1, masterPan: 0,
             // (a named mix is heard — the score's own: the strips are the answer's)
@@ -272,20 +276,19 @@ describe('the file\'s mix under the preview\'s faders', () => {
             audioCtx: { currentTime: 5 },
             voiceGains: new Map([['melody', [voiceGain]]]), voicePlaces: new Map([['melody', [voicePlace]]]),
             sfPlayer: { lined, setLevel: (t: number, v: number) => { told.push(t + ' ' + v); }, setPlace: (t: number, v: number) => { placed.push(t + ' ' + v); } },
-            recPlayer: rec, recLevel: () => 0.5,
+            recPlayer: rec,
             window: { LysSynth: {
                 masterBus: () => ({ set: (g: number, p: number) => { master.push([g, p]); } }),
                 scoreBus: () => ({ set: (g: number, p: number) => { score.push([g, p]); } }),
             } },
-            levelIn: (levels: Record<string, number> | undefined, name: string) => (levels && typeof levels[name] === 'number') ? levels[name] : 1,
             playing: true, showPractice: () => { /* */ }, practiceChanged: (s: number) => { replanned.push(s); },
             midiPlaying: false, midiOutput: '',     // (the MIDI output: the first describe)
         });
         new vm.Script([
             'var plannedSilent = "";', 'function eff() { return practice; }', 'function playingNow() { return playing; }',
-            cut('function applyLevels()'), cut('function silentLines(e)'), cut('function levelsChanged()'),
+            cut('function applyLevels()'), cut('function silentLines()'), cut('function levelsChanged()'),
             cut('function mixGainOf(line)'), cut('function mixPanOf(line)'), cut('function partMix(name)'), cut('function voiceMixOf(key)'),
-            cut('function partLevel(e, name)'), cut('function voiceLevel(e, key)'), cut('function recHeard(fader)'),
+            cut('function partLevel(name)'), cut('function voiceLevel(key)'), cut('function recHeard()'),
             cut('function tellMix()'), cut('function takeMix(mix)'), cut('function mixless()'), cut('function settleMix()'),
             'function settleMixSwitches() { }',     // (the lines' on / off: mixSwitch.test.ts)
         ].join('\n')).runInContext(context);
@@ -293,24 +296,21 @@ describe('the file\'s mix under the preview\'s faders', () => {
         return { practice, told, placed, master, score, rec, voicePlace, voiceGain, replanned, run, context };
     };
 
-    it('gives each line its fader times its mix gain, and its place', () => {
-        const { practice, told, placed, run } = live(true, mix);
-        practice.levels.bass = 2;      // the fader at 200 % over a mix at half: as written
-        practice.levels.drums = 0.5;
+    it('gives each line its row\'s gain — the fader is the row — and its place', () => {
+        const { told, placed, run } = live(true, mix);
         run('applyLevels()');
-        assert.deepEqual(told, ['0 1', '1 1', '2 0.5']);
+        assert.deepEqual(told, ['0 1', '1 0.5', '2 1']);
         assert.deepEqual(placed, ['0 0', '1 -0.2', '2 1'], 'every line is placed — the middle is said too');
         run('applyLevels()');
         assert.equal(told.length + placed.length, 6, 'and told once');
     });
 
     it('gives the voice, the recording and the score theirs, the master the listener\'s', () => {
-        const { practice, voiceGain, voicePlace, rec, master, score, run } = live(true, mix);
-        practice.voiceLevels.melody = 1.6;   // (a voice's fader is at most 1)
+        const { voiceGain, voicePlace, rec, master, score, run } = live(true, mix);
         run('applyLevels()');
         assert.equal(voiceGain.target, 0.5, 'the voice\'s own row: the score\'s is on its bus, not in the voice');
         assert.equal(voicePlace.pan, 0.3);
-        assert.equal(rec.level, 1, 'the recording\'s fader (50 %) times its mix (twice) — the score\'s row is not the recording\'s');
+        assert.equal(rec.level, 2, 'the recording\'s row, which its Audio fader writes — the score\'s row is not the recording\'s');
         assert.equal(rec.pan, -1);
         assert.deepEqual(score.pop(), [0.25, 0.1]);
         assert.deepEqual(master.pop(), [1, 0]);
@@ -324,7 +324,7 @@ describe('the file\'s mix under the preview\'s faders', () => {
         assert.deepEqual(told, ['1 1'], 'the bass back at its fader');
         assert.deepEqual(placed, ['1 0', '2 0']);
         assert.equal(voicePlace.pan, 0);
-        assert.equal(rec.level, 0.5);
+        assert.equal(rec.level, 1);
         assert.equal(rec.pan, 0);
         assert.deepEqual(score.pop(), [1, 0]);
     });
@@ -337,13 +337,13 @@ describe('the file\'s mix under the preview\'s faders', () => {
 
     it('a mix at -60dB silences its line as a fader at 0 does: the list is planned again', () => {
         const { replanned, run, context } = live(true, {});
-        run('plannedSilent = silentLines(eff())');
+        run('plannedSilent = silentLines()');
         context.rawMix = { parts: { bass: { gain: 0 } } };
-        assert.equal(run('silentLines(eff())'), 'p:bass');
+        assert.equal(run('silentLines()'), 'p:bass');
         run('levelsChanged()');
         assert.deepEqual(replanned, [1]);
         context.rawMix = { voices: { melody: { gain: 0 } } };
-        assert.equal(run('silentLines(eff())'), 'v:melody');
+        assert.equal(run('silentLines()'), 'v:melody');
     });
 
     // ---- Session 1418: the faders and the pans WRITE the mix, and the file's mixes are chosen among.
@@ -544,9 +544,9 @@ describe('the file\'s mix under the preview\'s faders', () => {
         // Another score or file: its own mix, and the listener's strips are not carried over.
         assert.match(extension, /if \(lastScoreKey !== message\.scoreKey && lastScoreKey !== null && \(mixChoice \|\| tempMixMoved\(\)\)\) \{[\s\S]{0,200}mixChoice = null;\s*for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\];\s*settleMix\(\);\s*postPracticeState\(\);/);
         assert.match(extension, /mixName: mixChoice,/);
-        // The exports hear the strips of no mix (PracticeState.mixNow), and Reset All puts them back.
+        // The exports hear the strips of no mix (PracticeState.mixNow), and Reset Listening puts them back.
         assert.match(extension, /mixNow: mixless\(\) && tempMixMoved\(\) \? JSON\.parse\(JSON\.stringify\(tempMix\)\) : null,/);
-        assert.match(extension, /for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\];[\s\S]{0,160}if \(mixless\(\)\) \{ settleMix\(\); showMix\(\); \} else settleSwitches\(\);/);
+        assert.match(extension, /for \(const k of Object\.keys\(tempMix\)\) delete tempMix\[k\];\s*mixChoice = null;[\s\S]{0,300}if \(tried\) mixChosen\(\); else \{ settleMix\(\); showMix\(\); \}/);
         assert.match(extension, /if \(mixless\(\)\) \{ showMixButton\(\); postPracticeState\(\); \}\s*else vscode\.postMessage\(\{ type: 'mixEdit', action: 'set', /);
         // The extension: the page's choice rides with each request, and a hand on the mix is the server's edit.
         assert.match(extension, /mixName: typeof message\.mixName === 'string' \? message\.mixName : null \}\);/);
@@ -564,12 +564,13 @@ describe('the file\'s mix under the preview\'s faders', () => {
         const extension = extensionSource();
         assert.match(extension, /if \(!message\.error && message\.notes\) \{ takeMix\(message\.mix\); if \(message\.mixInfo\) takeMixInfo\(message\.mixInfo\); \}/);
         assert.match(extension, /Object\.assign\(\{\}, eff\(\), \{ speed: playBasis\.speed, mix: rawMix \}\)/);
-        assert.match(extension, /const silenced = silentLines\(eff\(\)\) !== plannedSilent;\s*if \(sounds && !silenced && /);
+        assert.match(extension, /const silenced = silentLines\(\) !== plannedSilent;\s*if \(sounds && !silenced && /);
         assert.match(extension, /mix: mixLevels\(pb\.Mix\) \?\? \{\}, mixInfo: mixInfoOf\(pb\.Mix\) \}\);/);
         // (the voices through the score's bus — the mix's score row — which goes on to the master: masterBus.ts scoreBus)
         assert.match(extension, /limiter\.connect\(window\.LysSynth && window\.LysSynth\.scoreBus \? window\.LysSynth\.scoreBus\(ctx\)\.input : ctx\.destination\);/);
         assert.match(extension, /const score = rawMix && rawMix\.score;\s*L\.scoreBus\(audioCtx\)\.set\(mixGainOf\(score\), mixPanOf\(score\)\);/);
         assert.match(extension, /if \(L && L\.masterBus && audioCtx\) L\.masterBus\(audioCtx\)\.set\(masterLevel, masterPan\);/);
-        assert.doesNotMatch(extension, /recPlayer\.setLevel\(recLevel\(\)\)/, 'the recording is told its fader times the mix (recHeard)');
+        assert.doesNotMatch(extension, /setLevel\(recLevel\(\)\)/, 'the recording is told the mix\'s audio row (recHeard)');
+        assert.match(extension, /player\.setLevel\(recHeard\(\)\);\s*void player\.play\(sec, recSound\(\), \{ tempo: practice\.speed \}\);/);   // (alone too)
     });
 });

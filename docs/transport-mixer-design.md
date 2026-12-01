@@ -112,7 +112,7 @@ Recording のグループから **Speed and pitch の折りたたみを無くし
 
 ## 12. Faders 100% のボタン（検討中・2026-11-19）
 
-オーナーの依頼で要否を検討した（Claude の勧めは撤去＝各フェーダーはダブルクリックで戻せる・値は保存されない・このボタンのためだけに一番下に 1 段あった）。**オーナー決定: 残す・場所を Octave の行の右の余白へ**。一番下の段（`.mfoot`）は無くした。Recording のグループは録音が無いと隠れるので、そのときは As scored の右へ移す（`placeResetAll`・ボタンは 1 つで、置き場所を移すだけ）。
+オーナーの依頼で要否を検討した（Claude の勧めは撤去＝各フェーダーはダブルクリックで戻せる・値は保存されない・このボタンのためだけに一番下に 1 段あった）。**オーナー決定: 残す・場所を Octave の行の右の余白へ**。一番下の段（`.mfoot`）は無くした。Recording のグループは録音が無いと隠れるので、そのときは As scored の右へ移す（`placeResetAll`・ボタンは 1 つで、置き場所を移すだけ）。（2026-12-01 に Reset Listening として MASTER の行の右へ: §18）
 
 **2026-11-27 オーナー要望: 機能を Reset All に**（`#resetAll`）。パネルを最初の状態へ＝テンポ 100%・Metronome と Count-in はオフ・Score は As scored（Play オン・All オフ・行の選択を消す）・ソロを全部外す・全部のフェーダー（行・グループ・録音・録音のパート）を 100%・録音のパートを全部オン・録音の All オフ・Octave 0（録音ごとに覚える値も − + と同じ道で 0 に）。**録音もオフに戻す**（オーナーの報告 2026-11-27「押してもリセットされない・閉じてもボタンが押されたまま・Recording の状態が戻っていない」＝最初は Claude の判断で録音のオン／オフを残したが、ミキサーのボタンの押し込み（`showMixerHead` の `changed`）は録音のオンを「変えてある」と数えるので押されたままだった）。録音だけが鳴っていたら止める（`flipRecording` と同じ）。Repeat と A-B の旗はヘッダと楽譜の上のものでこのパネルのものではないので変えない。押せるのは何かが最初の状態と違うとき（録音のオンも含む）＝`paintResetAll` 1 か所で、`showPractice`・`showMixerHead`・`recChanged`（Octave）から塗る（最初は `showPractice` だけで、録音の変更の後は灰色のまま＝「押しても何も起きない」）。実物のページ（`getPreviewHtml`・ヘッドレスの Edge を CDP で）で、録音・テンポ 80%・Metronome・Octave +1 を変えて押す → 全部戻り、ミキサーのボタンも離れることを確かめた（直す前の `7ccba1e16` では録音がオンのまま・ボタンが押されたまま＝報告どおり）。
 
@@ -159,7 +159,31 @@ Recording のグループから **Speed and pitch の折りたたみを無くし
 - **ヘッダのキー `#tempoBtn`**: ミキサーのキーの左（練習の操作 → ミックスの順。下のヘッダの並べ替えで、この 2 つで 1 グループ）。絵はパネルの Metronome のキーと同じメトロノームの SVG。title／aria は「Tempo, Count-in and Metronome」。ミキサーのキーと同じく開閉し（`aria-expanded`）、**テンポが 100% でない・Count-in か Metronome がオンのあいだ光る**（`showPractice`・パネルを閉じていても変えてあるのが見える）。練習テンポ（100% でないあいだ・引いている間も追いかける）は**このキーのメトロノームの上に琥珀で**（`#tempoTag`・`showTempoTag`・オーナー決定 2026-12-01: 小節と時刻の表示にはもう出さない）。ミキサーのキーの押し込みはミキサーの変更だけ（`mixerChanged`）になり、title は「Mixer: the mix, the parts, the recording」。
 - **パネル**: `range-panel` の 1 つ（`raisePanel` の並び・`installPanelDrag`・`clampPanel`・`fitPanelHeight`・閉じるキー `.panel-close`）。キーの下に開き、動かしたら覚える（ミキサーと同じ）。開いているかどうかは読み直しで覚えない（ミキサーも覚えない）。デッキの皮（black・walnut・walnutCheeks）はミキサーと同じ規則に `#tempoPanel` を並べた。閉じるキーは Metronome の右 16px・上端を揃え、パネルの右端から 18px（ミキサーではスクロールバーの取り置きでそうなっている位置に揃えた）。TEMPO の名前は自分の語の幅（ミキサーの名前の列 6.6em は要らない）。
 - **ミキサーの上**: 閉じるキーは MIX の行の右（上端を揃え、Save との間 16px）。Save の箱（`.mcol` 80px）は Count-in の下に揃える必要が無くなり、Duplicate に変わっても一覧の幅が動かないための幅として残した。
-- **Reset All**: ミキサーのものとして残し、テンポ・Count-in・Metronome は**戻さない**（一覧と押せる条件 `paintResetAll` と title から外した）。テンポはフェーダーのダブルクリックで 100%、ほかの 2 つは押し込み式で、それぞれ 1 回で戻せる。
+- **Reset All**: ミキサーのものとして残し、テンポ・Count-in・Metronome は**戻さない**（一覧と押せる条件 `paintResetAll` と title から外した）。テンポはフェーダーのダブルクリックで 100%、ほかの 2 つは押し込み式で、それぞれ 1 回で戻せる。（同じ日に Reset Listening になった: §18）
 - **キーボード**: ミキサーを開閉するショートカットは無いので、このパネルにも作らない。
 - 確かめたこと: 実物のページ（`getPreviewHtml` を esbuild で束ね、ヘッドレスの Edge）で black・walnut・walnutCheeks の写真と寸法（Metronome の右端 910.1 → 閉じるキーの左端 926.1＝16px、上端はどちらも 66、ミキサーの Save → 閉じるキーも 16px）、テンポ 125%・Metronome オンでパネルを閉じてもキーが光ること。網は `previewRanges.test.ts`・`previewToolbar.test.ts`・`webviewScript.test.ts`・`previewHtml.test.ts`。
 - **ヘッダの並べ替え（オーナー決定 2026-12-01）**: よく使うものを左に、関わるキーを隣に、5 つのグループ＝①Score の選択と Export と ✨ Ask AI（選んだ譜が先、その譜を書き出す・AI に訊く。Ask AI は Lily# を一番特徴づけるのでできるだけ左）②⏮ ▶ ⏸ ⏹ Repeat と小節・時刻の表示（鳴らすことと、今どこか）③Tempo とミキサーのキー（練習のテンポとミックス）④ページ ⑤Range。マークアップを動かしただけ（id・属性・ハンドラは同じ）。区切りの片付けはグループの並びを問わず、Tempo とミキサーはその時のキーの位置の下に、Range は右上に開くので、どれも直さずに済んだ。網は `previewToolbar.test.ts` の 5 グループの順。
+
+## 18. Reset All は Reset Listening に（オーナー決定 2026-12-01）
+
+**規則**: ミキサーのキー（`#practiceBtn`）は**聞こえているものがファイルの言うことと違うあいだだけ**光る。**Reset Listening**（`#resetListening`）は聞こえているものをファイルの言うことに戻す。光らせる条件とボタンを押せる条件と戻すものは**同じ 1 つの一覧**＝関数も 1 つずつ（`listeningChanged` が判定し `paintPracticeBtn` がキーとボタンの `disabled` を塗る・`resetListening` が戻す）。
+
+**一覧**（どれもファイルに書かない＝聴き手のもの）:
+1. ソロ（両グループ・`solo`）
+2. Master のフェーダーとパン（`masterLevel`・`masterPan`）
+3. 録音: オン（`recOn`・ページは切って始まる）、その All（`recAllOn`）、パートのオン／オフ（`recPartsOff`）・フェーダー（`recPartLevels`）・パン（`recPartPans`）、Octave（`recSettings.octave`・録音ごとに覚える値も − + と同じ道で 0 に）。録音が無いときは数えない（残った値は鳴らない。別の録音が来れば消える）。
+4. **(Default)** を聴いているとき（`mixless()`）: 動かして Save していないストリップ（`tempMix`＝行・Score の行・Audio の行のフェーダーとパン。0dB・C に戻したものは違わないと数える＝`tempMixDiffers`）と、行のオン／オフ（`practice` のリスト・`linesAsScored` でない）。**名前つきの mix を聴いているとき**はフェーダー・パン・オン／オフはその場でファイルに書かれる（`mix-engine-design.md` §4.2・2026-11-28）＝違わない。Reset Listening は触らない（Ctrl+Z で戻す）。
+5. **試聴中の mix**（Mix の一覧で score 自身のもの以外を選んでいる＝`mixTried`・Use in This Score と `#mixNote` が出る状態）。戻すときは一覧で score 自身のものを選んだのと同じ（`mixChoice = null` → `mixChosen()`）。
+6. Score の Play を離している（`scoreOn` false）・All を押し込んでいる（`scoreAll`）。読んだ結果: どちらも聴き手のもの（`eff()` がリストの上に重ねるだけで、`writeSwitches` は行のリストしか書かない・2026-11-28 の「行のオン／オフは mix のもの」は行のボタンのこと）＝一覧に入れた。
+
+**入れないもの**: テンポ・Count-in・Metronome（自分のパネルとキー・§17）、Repeat と A-B の旗。As scored（`#partsReset`）は Score の本体の中の自分のボタンのまま（意味も同じ）。
+
+**戻す手順**（`resetListening`）: ソロを外す → Master 0dB・C → Play オン・All オフ → `tempMix` を空に → `mixChoice = null`、そのあと mix なし（score 自身が (Default)）なら行のリストを score のとおりに（名前つきなら `settleSwitches` が mix の言葉に揃える）→ 試聴していたら `mixChosen()`、でなければ `settleMix()`・`showMix()` → 録音をオフ・All オフ・パートを全部オン・0dB・C → Octave が 0 でなければ 0 にして `recChanged()` → `tellMix()`・`refreshMixer()`・録音の再生機に新しい値 → 録音だけが鳴っていたら止める（`flipRecording` と同じ）→ でなければ `recReplayIfSwitched()`・`practiceChanged()`。
+
+**古い条件から消したもの**: `practice.levels`・`practice.voiceLevels`（行のフェーダーが mix の行を書くようになった 2026-11-28 から誰も書いていなかった＝ページから状態ごと消した。`partLevel(name)`・`voiceLevel(key)` は mix の行だけ、`silentLines()` も同じ）、`recLevels`（Audio のフェーダーは `mixControls('recording', …)`＝mix の `audio` の行を書く。`recLevel()` は常に 1 だった＝消し、録音の再生機には `recHeard()`＝mix の行だけを伝える。録音だけを鳴らすときも同じ）。`mixerChanged`・`paintResetAll`・`placeResetAll` も消した。
+
+**場所**: MASTER の行の右端（`.mhead.mmaster` の `.mcol.mreset`）、右端はウィンドウの右端＝上の閉じるキーの右端にそろえる（オーナー指示 2026-12-01。実測で行の終わりは閉じるキーの右より 8px 手前＝`margin-right: -8px`）。オーナー決定 2026-12-01（同じ日に一度ミキサーの一番下の段に置いてから）: Master も聴き手のもの＝戻すものの隣、Mix のグループは畳まない＝録音があっても無くても、Score を畳んでも開いても同じ所で、ミキサーが 1 段短い（§12 で Octave の行と As scored の横を行き来させていた `placeResetAll` はやめた）。キーの見た目はミキサーのほかのキーと同じ規則（`#practicePanel button`）。title「Reset Listening: what you hear back to what the file says — the solo, the Master, the recording, a mix tried, and the (Default) mix's unsaved moves. A named mix's faders are the file's: Ctrl+Z undoes them」。
+
+**なぜ**: Reset All は「パネルを最初の状態へ」で、ミックスがファイルに書かれるようになってからは、何が戻り何が戻らないか（名前つきの mix のフェーダーは戻らない）が名前から読めなかった。キーの押し込みも、書かれた mix の変更（ファイルの言うこと）まで「変えてある」と数えたり、使われていない値を数えたりしていた。「ファイルと違う」の 1 つの物差しにすると、キーが光る ⇔ ボタンが押せる ⇔ 押せば光らなくなる、が必ず揃う。ボタンを動かさないのは、押す場所を探さずに済むため。
+
+確かめたこと: 実物のページ（`getPreviewHtml` を esbuild で束ね、ヘッドレスの Edge・scratchpad の `deck/gen-reset.js`）で black・walnut × 録音あり／なし × Score 開く／畳む の 8 枚、ボタンはどれもパネルの右下の同じ所。網は `previewRanges.test.ts` の `Reset Listening`（ページの関数を取り出して: (Default)＋`tempMix` → 違う、名前つきの mix で聴き手の変更なし → 違わない、試聴 → 違う、Master → 違う、戻すと全部消えて score 自身の mix を選び直す、テンポは入らない）・`mixSwitch.test.ts`・`previewLiveLevels.test.ts`。

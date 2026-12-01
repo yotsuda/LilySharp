@@ -431,8 +431,9 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   voice only where the score both sings and plays the part — two staves). One voice a part
   still: two tracks on one part give one voice, the first words at an onset winning. The fader to its right (owner's request 2026-11-09,
   docs/playback-design.md "A fader beside each part") is the voice's gain: a `GainNode` in the
-  page (`startVoices`), `VoiceTrack.gain` into `mixIn` in the exports (`singJobs` reads
-  `Practice.voiceLevels`); at 0 the voice is as switched off.
+  page (`startVoices`), `VoiceTrack.gain` into `mixIn` in the exports (`singJobs` reads the
+  mix's `voice PART` row — `voiceMix`, `mixGain`; `Practice.voiceLevels` was removed 2026-12-01,
+  the fader writing the row since 2026-11-28); at 0 the voice is as switched off.
 - **The pane says where the voices stand** (owner's request 2026-11-08, session 1141): a small
   **microphone over the corner of ▶** — hidden with no voice; grey and pulsing while the engine
   sings (`preparing`); blue when every voice is decoded and a Play will use it (`ready`); the

@@ -181,10 +181,30 @@ describe('a mix line\'s on and off', () => {
         assert.deepEqual(run('switchLines().filter(l => l.kind === "voice").map(l => l.track)'), ['melody', 'alto']);
     });
 
-    it('is wired: the buttons, As scored and Reset All, the exports\' word, the extension\'s switch', () => {
+    // Owner's request 2026-12-01: Save from (Default) writes only what differs from the score as
+    // written — no "volume 0dB", no "pan C", no switch the score has already.
+    it('Save from (Default) writes only what differs: a strip moved back to 0dB and C writes no row', () => {
+        const { run } = mixer(null, null);
+        run('rawMix = tempMix; tempMix.parts = { bass: { gain: 1, pan: 0 }, drums: { gain: 0.5, pan: 0.003 }, extra: { gain: 1.001, pan: -0.3 } };'
+            + ' tempMix.voices = { melody: { gain: 1 } }; tempMix.score = { pan: 0 }; tempMix.recording = { gain: 1, pan: 0 };');
+        // bass and melody back where they were, the score in the middle: nothing; drums' place rounds
+        // to C (as a row spells it); extra's level to 0dB — its place is kept.
+        assert.deepEqual(run('tempStrips()'), [
+            { kind: 'part', track: 'drums', volume: -6, pan: null },
+            { kind: 'part', track: 'extra', volume: null, pan: -0.3 }]);
+        // A line back at 0dB but turned off writes its switch alone; a switch as the score has it writes nothing.
+        run('practice.muted = ["bass"]; practice.extraOn = []; practice.voicesOff = [];');
+        assert.deepEqual(run('tempStrips()').find((s: { track: string }) => s.track === 'bass'), { kind: 'part', track: 'bass', volume: null, pan: null, on: false });
+        // Nothing moved for good and nothing switched: nothing at all.
+        run('practice.muted = []; tempMix.parts = { bass: { gain: 1 } }; delete tempMix.voices;');
+        assert.deepEqual(run('tempStrips()'), []);
+    });
+
+    it('is wired: the buttons, As scored and Reset Listening, the exports\' word, the extension\'s switch', () => {
         assert.match(extension, /flip\(\); writeSwitches\(\); paint\(\); showPractice\(\); practiceChanged\(practice\.speed\);/);
         assert.match(extension, /practice\.instrumentsOn = \[\];\s*writeSwitches\(\);/);
-        assert.match(extension, /if \(mixless\(\)\) \{ settleMix\(\); showMix\(\); \} else settleSwitches\(\);/);
+        // (Reset Listening: the lines as scored only with no mix heard after it — a named mix's are its own, settled)
+        assert.match(extension, /mixChoice = null;\s*if \(mixless\(\)\) \{ practice\.muted = \[\]; practice\.extraOn = \[\]; practice\.voicesOff = \[\]; practice\.voicesOn = \[\]; practice\.instrumentsOn = \[\]; \}\s*if \(tried\) mixChosen\(\); else \{ settleMix\(\); showMix\(\); \}/);
         assert.match(extension, /mixSwitched: !mixless\(\),/);
         assert.match(extension, /if \(audioCtx \|\| midiPlaying\) applyLevels\(\);\s*settleMixSwitches\(\);/);
         assert.match(extension, /if \(!mixless\(\) && mixSaysSwitch\(rawMix\) && partsKey !== lastScoreKey && lastScoreKey !== null\) requestParts\(\);\s*if \(settleSwitches\(\)\) \{/);

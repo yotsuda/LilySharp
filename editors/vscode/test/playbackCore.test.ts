@@ -21,7 +21,7 @@ import {
     CLICK_ACCENT, CLICK_BEAT, channelOf, channelsOf, countIn, endOf, loopNotes, loopPlace, loopRounds, playSpan, playSpanWindow, practiceNotes,
     programOf, toEvents, nextVoiceEntry, strikeKey, strikeKeys, voiceEntries, voiceEntryEarly, VOICE_ENTRY_NOTICE_S, VOICE_ENTRY_EARLY_S,
     fromOffset, playBarsWindow, exportNotes, practiceSummary, PracticeState, voiceCues, voiceBadge, soundStart, withVoiceLead,
-    levelOf, velocityAt,
+    velocityAt,
     exportPlan, mixGain, mixLevels, mixPan, panGains, voiceMix,
 } from '../src/webview/playbackCore';
 import { instrumentsOnly, withTrackSounds } from '../src/webview/playbackCore';
@@ -427,26 +427,18 @@ describe('the notes the practice menu plays', () => {
         assert.ok(clicks[0].V > clicks[1].V);
     });
 
-    // The menu's faders (owner's request 2026-11-09): a part's level scales its velocity, 0 silences it.
-    it('scales a part\'s velocity by its fader, and silences it at 0', () => {
-        const faded = practiceNotes(notes, parts, beats, { ...as, levels: { alt: 0.5 } });
-        assert.deepEqual(faded.map(n => [n.P, n.V]), [[72, 90], [64, 45], [74, 90]]);
-        assert.deepEqual(practiceNotes(notes, parts, beats, { ...as, levels: { alt: 0 } }).map(n => n.P), [72, 74]);
-        // A part at 1, or not named, is untouched (the very same objects); a tiny level still sounds.
-        assert.deepEqual(practiceNotes(notes, parts, beats, { ...as, levels: { sop: 1 } }), notes);
+    // A line's gain in the file's mix (its fader writes the row, 2026-11-28) scales its velocity
+    // where there are no lines; the halving and the silence at 0 are the mix's tests below.
+    it('leaves a line at the mix\'s 0dB untouched, and keeps a louder one within MIDI\'s 127', () => {
+        // A line at 1, or not named, is untouched (the very same objects); a tiny level still sounds.
+        assert.deepEqual(practiceNotes(notes, parts, beats, { ...as, mix: { parts: { sop: { gain: 1 } } } }), notes);
         assert.equal(velocityAt(80, 0.001), 1);
         assert.equal(velocityAt(127, 1), 127);
-        // Up to 200 % (session 1157): louder, within MIDI's 127.
+        // Louder (+6dB is about twice), within MIDI's 127.
         assert.equal(velocityAt(60, 2), 120);
         assert.equal(velocityAt(90, 2), 127, 'the ceiling');
-        assert.deepEqual(practiceNotes(notes, parts, beats, { ...as, levels: { alt: 1.5 } }).map(n => n.V), [90, 127, 90]);
-        assert.equal(levelOf({ a: 2 }, 'a'), 2);
-        assert.equal(levelOf({ a: 3 }, 'a'), 2, 'clamped at the top');
-        assert.equal(levelOf({ a: -1 }, 'a'), 0, 'clamped at the bottom');
-        assert.equal(levelOf(undefined, 'a'), 1);
+        assert.deepEqual(practiceNotes(notes, parts, beats, { ...as, mix: { parts: { alt: { gain: 1.5 } } } }).map(n => n.V), [90, 127, 90]);
         // In words, for the export's message.
-        assert.equal(practiceSummary({ speed: 1, muted: [], click: false, countIn: false, levels: { alt: 0.5 }, voiceLevels: { sop: 0.7 } }),
-            'alt at 50%, the voice of sop at 70%');
         assert.equal(practiceSummary({ speed: 1, muted: [], click: false, countIn: false, voicesOn: ['melody'] }), 'singing melody');
         assert.equal(practiceSummary({ speed: 1, muted: [], click: false, countIn: false, instrumentsOn: ['melody'] }), 'with the instrument of melody');
     });
@@ -465,8 +457,8 @@ describe('the notes the practice menu plays', () => {
     });
 });
 
-// docs/mix-engine-design.md §4 (stage 3, step 2): the file's `mix` sounds under the faders — each
-// line at its fader times its mix gain, at the mix's place.
+// docs/mix-engine-design.md §4 (stage 3, step 2): the file's `mix` sounds under the practice menu —
+// each line at its mix gain (the mixer's faders write the rows), at the mix's place.
 describe('the file\'s mix under the practice menu', () => {
     const parts = ['sop', 'alt', 'kit'];
     const notes = [note(0, 1, 72, { N: 0 }), note(0, 1, 64, { N: 1, C: 1 }), note(1, 1, 38, { N: 2, C: 9, I: 9 }), note(1, 1, 74, { N: 0 })];
@@ -516,10 +508,10 @@ describe('the file\'s mix under the practice menu', () => {
         assert.deepEqual(panGains(-5), panGains(-1));
     });
 
-    it('on lines, a note carries its fader times its mix gain, and its place', () => {
+    it('on lines, a note carries its mix gain and its place, and keeps its velocity', () => {
         const mix = { parts: { sop: { gain: 0.5, pan: -0.2 }, kit: { pan: 1 } } };
-        const played = practiceNotes(notes, parts, null, { ...as, levels: { sop: 2, alt: 0.5 }, mix }, null, false, true);
-        assert.deepEqual(played.map(n => [n.P, n.V, n.A, n.X]), [[72, 90, 1, -0.2], [64, 90, 0.5, 0], [38, 90, 1, 1], [74, 90, 1, -0.2]]);
+        const played = practiceNotes(notes, parts, null, { ...as, mix }, null, false, true);
+        assert.deepEqual(played.map(n => [n.P, n.V, n.A, n.X]), [[72, 90, 0.5, -0.2], [64, 90, 1, 0], [38, 90, 1, 1], [74, 90, 0.5, -0.2]]);
         // An empty mix is a mix: every line is said to stand in the middle. None known: no place at all.
         assert.deepEqual(practiceNotes(notes, parts, null, { ...as, mix: {} }, null, false, true).map(n => n.X), [0, 0, 0, 0]);
         assert.deepEqual(practiceNotes(notes, parts, null, as, null, false, true).map(n => n.X), [undefined, undefined, undefined, undefined]);
@@ -560,10 +552,10 @@ describe('the file\'s mix under the practice menu', () => {
         assert.deepEqual(exportPlan(notes, parts, null, undefined, null, mix).notes.map(n => [n.A, n.X]), [[0.5, 0.3], [1, 0], [1, 0], [0.5, 0.3]]);
         // …the parts the score does not sound still silent.
         assert.deepEqual(exportPlan(notes, parts, null, undefined, ['alt'], mix).notes.map(n => n.P), [72, 38, 74]);
-        // A menu: its fader times the mix.
-        const menu: PracticeState = { speed: 1, muted: [], click: false, countIn: false, levels: { sop: 2 } };
-        assert.deepEqual(exportPlan(notes, parts, null, menu, null, mix).notes.map(n => n.A), [1, 1, 1, 1]);
-        assert.deepEqual(exportPlan(notes, parts, null, menu, null, null).notes.map(n => [n.A, n.X]), [[2, undefined], [1, undefined], [1, undefined], [2, undefined]]);
+        // A menu: the mix under it (its muted part silent, the others at their mix); no mix, no place.
+        const menu: PracticeState = { speed: 1, muted: ['alt'], click: false, countIn: false };
+        assert.deepEqual(exportPlan(notes, parts, null, menu, null, mix).notes.map(n => [n.P, n.A, n.X]), [[72, 0.5, 0.3], [38, 1, 0], [74, 0.5, 0.3]]);
+        assert.deepEqual(exportPlan(notes, parts, null, menu, null, null).notes.map(n => [n.P, n.A, n.X]), [[72, 1, undefined], [38, 1, undefined], [74, 1, undefined]]);
     });
 });
 
