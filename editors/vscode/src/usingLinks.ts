@@ -15,9 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // A `using "…"`'s path is a link (owner's request 2026-12-01): Ctrl+click shows the file it reads in the system's
-// file explorer — beside the book, or in the library (Documents\Lily#\Library and lilysharp.library.folders: the
-// language server's lilysharp/usingTarget says which). Not found: where it was looked for.
+// file explorer — beside the book, or in the library (lilysharp.library.folders, then Documents\Lily#\Library: the
+// language server's lilysharp/usingTarget says which). Not found: where it was looked for. As it is typed, the files
+// it can name are offered (lilysharp/usingFiles): the path is written whole, its extension too.
 
+import * as path from 'path';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { usingPaths } from './usingPaths';
@@ -34,15 +36,35 @@ export function registerUsingLinks(context: vscode.ExtensionContext, deps: { get
                 return link;
             }),
         }),
-        vscode.commands.registerCommand(REVEAL_USING, async (uri: string, path: string) => {
+        // The files a `using "…"` can name, offered as it is typed (owner's decision 2026-12-01: the path is written whole,
+        // its extension too — the list types it): beside the book, then the library's.
+        vscode.languages.registerCompletionItemProvider({ language: 'lilysharp' }, {
+            provideCompletionItems: async (doc, position) => {
+                const before = doc.lineAt(position.line).text.slice(0, position.character);
+                const m = /^[ \t]*using[ \t]+"([^"]*)$/.exec(before);
+                const client = deps.getClient();
+                if (!m || !client || !deps.isReady()) { return undefined; }
+                const answer = await client.sendRequest<{ Files: { Path: string; Folder: string }[] }>('lilysharp/usingFiles', { TextDocument: { uri: doc.uri.toString() } });
+                const typed = new vscode.Range(position.line, position.character - m[1].length, position.line, position.character);
+                const beside = path.dirname(doc.uri.fsPath).toLowerCase();
+                return answer.Files.map((f, i) => {
+                    const item = new vscode.CompletionItem(f.Path, vscode.CompletionItemKind.File);
+                    item.range = typed;
+                    item.detail = path.resolve(f.Folder).toLowerCase() === path.resolve(beside).toLowerCase() ? 'beside this book' : `library: ${f.Folder}`;
+                    item.sortText = String(i).padStart(4, '0');
+                    return item;
+                });
+            },
+        }, '"', '/'),
+        vscode.commands.registerCommand(REVEAL_USING, async (uri: string, written: string) => {
             const client = deps.getClient();
             if (!client || !deps.isReady()) { void vscode.window.showWarningMessage('Lily#: the language server is not ready yet.'); return; }
-            const answer = await client.sendRequest<{ Path: string | null; Looked: string[] }>('lilysharp/usingTarget', { TextDocument: { uri }, Path: path });
+            const answer = await client.sendRequest<{ Path: string | null; Looked: string[] }>('lilysharp/usingTarget', { TextDocument: { uri }, Path: written });
             if (answer.Path) {
                 await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(answer.Path));
                 return;
             }
-            void vscode.window.showWarningMessage(`Lily#: no file for using "${path}" — looked for ${answer.Looked.join(', ')}.`);
+            void vscode.window.showWarningMessage(`Lily#: no file for using "${written}" — looked for ${answer.Looked.join(', ')}.`);
         }),
     );
 }

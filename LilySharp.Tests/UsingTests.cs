@@ -46,11 +46,11 @@ public sealed class UsingTests
     }
 
     [Fact]
-    public void AUsing_IsLookedForBesideItsFile_ThenInTheLibrary_WithOrWithoutItsExtension()
+    public void AUsing_IsLookedForBesideItsFile_ThenInTheLibrary_AsWrittenWithItsExtension()
     {
-        // Owner's decision 2026-12-01: a file shared by many books (an instrument's expression map) stands once in the
+        // Owner's decisions 2026-12-01: a file shared by many books (an instrument's expression map) stands once in the
         // library — the folders of lilysharp.library.folders, then Documents\Lily#\Library — as C's #include "…" falls
-        // back to the include path; the one beside the book wins.
+        // back to the include path; the one beside the book wins. The path is written whole: no .lys is added.
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [Path.GetFullPath("C:/lib/halion-sonic.lys")] = "part lib { }\n",
@@ -63,13 +63,15 @@ public sealed class UsingTests
         {
             UsingExpander.LibraryFolders = ["C:/lib"];
             string Read(string p) => files.TryGetValue(Path.GetFullPath(p), out var t) ? t : null!;
-            var text = UsingExpander.Expand("using \"halion-sonic\"\nusing \"maps/strings.lys\"\nusing \"chords\"\n", "C:/proj/main.lys", Read, out var diagnostics);
+            var text = UsingExpander.Expand("using \"halion-sonic.lys\"\nusing \"maps/strings.lys\"\nusing \"chords.lys\"\n", "C:/proj/main.lys", Read, out var diagnostics);
             Assert.Empty(diagnostics);
             Assert.Contains("part lib", text);
             Assert.Contains("part strings", text);
             Assert.Contains("part local", text);
             Assert.DoesNotContain("part shadowed", text);
-            Assert.Equal(Path.GetFullPath("C:/lib/halion-sonic.lys"), Path.GetFullPath(UsingExpander.Resolve("halion-sonic", "C:/proj/main.lys", p => files.ContainsKey(Path.GetFullPath(p)))!));
+            Assert.Equal(Path.GetFullPath("C:/lib/halion-sonic.lys"), Path.GetFullPath(UsingExpander.Resolve("halion-sonic.lys", "C:/proj/main.lys", p => files.ContainsKey(Path.GetFullPath(p)))!));
+            // No extension added: the name as written.
+            Assert.Null(UsingExpander.Resolve("halion-sonic", "C:/proj/main.lys", p => files.ContainsKey(Path.GetFullPath(p))));
             // Nowhere: the warning says where it looked.
             UsingExpander.Expand("using \"nothing\"\n", "C:/proj/main.lys", Read, out var missing);
             Assert.Contains("C:/lib", Assert.Single(missing).Message.Replace('\\', '/'));
@@ -77,6 +79,34 @@ public sealed class UsingTests
         finally
         {
             UsingExpander.LibraryFolders = before;
+        }
+    }
+
+    [Fact]
+    public void TheFilesAUsingCanName_AreOffered_BesideTheBookFirst_ThenTheLibrarys()
+    {
+        // Owner's decision 2026-12-01: the path is written whole, so the editor lists the files as it is typed.
+        var root = Path.Combine(Path.GetTempPath(), "lys-using-" + Guid.NewGuid().ToString("N"));
+        var book = Path.Combine(root, "song");
+        var lib = Path.Combine(root, "lib");
+        foreach (var f in new[] { "song/book.lys", "song/a.lys", "song/sub/b.lys", "song/notes.txt", "lib/halion-sonic.lys", "lib/a.lys" })
+        {
+            var p = Path.Combine(root, f);
+            Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+            File.WriteAllText(p, "");
+        }
+        var before = UsingExpander.LibraryFolders;
+        try
+        {
+            UsingExpander.LibraryFolders = [lib];
+            var offered = UsingExpander.Offered(Path.Combine(book, "book.lys"));
+            Assert.Equal(["a.lys", "sub/b.lys", "halion-sonic.lys"], offered.Select(o => o.Path).OrderBy(p => p.StartsWith("halion")).ThenBy(p => p));
+            Assert.Equal(book, offered.Single(o => o.Path == "a.lys").Folder);   // (the book's own wins over the library's)
+        }
+        finally
+        {
+            UsingExpander.LibraryFolders = before;
+            Directory.Delete(root, true);
         }
     }
 

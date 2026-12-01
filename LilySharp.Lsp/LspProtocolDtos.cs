@@ -1585,6 +1585,19 @@ public class UsingTargetResponse
     public string[] Looked { get; set; } = [];
 }
 
+/// <summary>Response for lilysharp/usingFiles: the files a <c>using</c> can name, beside the book's first.</summary>
+public class UsingFilesResponse
+{
+    public UsingFile[] Files { get; set; } = [];
+}
+
+/// <summary>A file a <c>using</c> can name: the path to write, and the folder it is found in.</summary>
+public class UsingFile
+{
+    public string Path { get; set; } = "";
+    public string Folder { get; set; } = "";
+}
+
 /// <summary>Parameters for lilysharp/link/song: the open document, or a file on the disk; and the
 /// score (null: the first, as the preview).</summary>
 public class LinkSongParams

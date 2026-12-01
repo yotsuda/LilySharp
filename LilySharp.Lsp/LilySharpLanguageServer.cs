@@ -284,6 +284,17 @@ public sealed partial class LilySharpLanguageServer
         ApplyLibraryFolders(@params.Settings as Newtonsoft.Json.Linq.JObject);
     }
 
+    /// <summary>The <c>.lys</c> files a <c>using "…"</c> of the document can name (<c>lilysharp/usingFiles</c>): the
+    /// editor offers them as it is typed — beside the book first, then the library's — each by the path to write,
+    /// its extension too (owner's decision 2026-12-01).</summary>
+    [JsonRpcMethod("lilysharp/usingFiles", UseSingleObjectParameterDeserialization = true)]
+    public Task<UsingFilesResponse> UsingFilesAsync(UsingTargetParams @params, CancellationToken token)
+        => OffDispatch(() => new UsingFilesResponse
+        {
+            Files = [.. LilySharp.Core.Parser.UsingExpander.Offered(FilePathOf(@params.TextDocument.Uri))
+                .Select(f => new UsingFile { Path = f.Path, Folder = f.Folder })],
+        }, token);
+
     /// <summary>The file a <c>using "…"</c> of the document reads (<c>lilysharp/usingTarget</c>): the editor's
     /// Ctrl+click on the path reveals it in the system's file explorer (owner's request 2026-12-01). Null
     /// when none is found; <c>Looked</c> says where it looked.</summary>

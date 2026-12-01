@@ -187,20 +187,54 @@ public static class UsingExpander
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Lily#", "Library");
 
     /// <summary>Where a <c>using "…"</c> written in a file of <paramref name="dir"/> is looked for, in
-    /// order: beside the file, then in each of the <see cref="LibraryFolders"/> — the name as written,
-    /// and, with no extension of its own, with <c>.lys</c> first (<c>using "halion-sonic"</c>). A
-    /// rooted path is that path alone.</summary>
+    /// order: beside the file, then in each of the <see cref="LibraryFolders"/> — the path as written,
+    /// its extension too (owner's decision 2026-12-01: a file's path is a string, written whole, so
+    /// that what it names is plain; the completion lists the files, so it is not typed). A rooted path
+    /// is that path alone.</summary>
     public static IEnumerable<string> Candidates(string usingPath, string dir)
     {
-        var names = Path.HasExtension(usingPath) ? [usingPath] : new[] { usingPath + ".lys", usingPath };
         if (Path.IsPathRooted(usingPath))
         {
-            foreach (var n in names) yield return n;
+            yield return usingPath;
             yield break;
         }
-        foreach (var n in names) yield return Path.Combine(dir, n);
+        yield return Path.Combine(dir, usingPath);
         foreach (var lib in LibraryFolders)
-            foreach (var n in names) yield return Path.Combine(lib, n);
+            yield return Path.Combine(lib, usingPath);
+    }
+
+    /// <summary>The <c>.lys</c> files a <c>using</c> written in <paramref name="fromFile"/> can name (the
+    /// completion): those beside it and in its subfolders, then the library's, each by the path a
+    /// <c>using</c> writes — relative to that folder, with <c>/</c> — the first of a path kept (beside wins,
+    /// as <see cref="Candidates"/> reads), the file itself left out. At most <paramref name="most"/>.</summary>
+    public static IReadOnlyList<(string Path, string Folder)> Offered(string fromFile, int most = 200)
+    {
+        var full = Path.GetFullPath(fromFile);
+        var dir = Path.GetDirectoryName(full) ?? string.Empty;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<(string, string)>();
+        foreach (var folder in new[] { dir }.Concat(LibraryFolders))
+        {
+            if (!Directory.Exists(folder))
+                continue;
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateFiles(folder, "*.lys", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true });
+            }
+            catch (Exception) { continue; }
+            foreach (var f in files)
+            {
+                if (string.Equals(Path.GetFullPath(f), full, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var rel = Path.GetRelativePath(folder, f).Replace('\\', '/');
+                if (seen.Add(rel))
+                    list.Add((rel, folder));
+                if (list.Count >= most)
+                    return list;
+            }
+        }
+        return list;
     }
 
     /// <summary>The file a <c>using "…"</c> written in <paramref name="fromFile"/> reads (the first

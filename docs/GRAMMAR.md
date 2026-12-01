@@ -376,9 +376,11 @@ UsingDecl      = 'using' , String ;
                     before validation (UsingExpander). Top level only — inside a section
                     or a score it is LYS0029. Looked for beside the file first, then in the
                     library (decided 2026-12-01): the folders of lilysharp.library.folders,
-                    then Documents\Lily#\Library. With no extension written, .lys first
-                    ('using "halion-sonic"'). In the editor, Ctrl+click on the path shows
-                    its file in the file explorer. *)
+                    then Documents\Lily#\Library. The path is written whole, its extension
+                    too: a file's path is a string, and what it names is plain (a bare
+                    name would read as something declared). In the editor, typing the path
+                    lists the files beside the book and in the library, and Ctrl+click on
+                    it shows its file in the file explorer. *)
 
 CheckDecl      = 'check' , CheckRule , { PartRef } ;   (* to the end of its line *)
 CheckRule      = 'voiceLeading' ;
