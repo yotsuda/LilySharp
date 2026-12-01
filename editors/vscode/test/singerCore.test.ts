@@ -1029,6 +1029,25 @@ describe('the phonemes written on a syllable go to the engine', () => {
     });
 });
 
+// Cantoria's request 4 (2026-12-01): the expressions written on a syllable (ゆ@whisper@breathOut).
+describe('the expressions written on a syllable go to the engine', () => {
+    const voice: SungVoiceDto = { Part: 'lead', Language: 'ja', Notes: [
+        { T: 0, D: 1, P: 60, L: 'ゆ', Ex: 'whisper breathOut' },
+        { T: 1, D: 1, P: 62, M: true },
+        { T: 2, D: 1, P: 64, L: 'き' },
+    ] };
+    it('as a list, on the notes the server puts them on, none on a melisma', () => {
+        const notes = cantoriaScore(voice, 1).notes;
+        assert.deepEqual(notes.map(n => n.expressions), [['whisper', 'breathOut'], undefined, undefined]);
+        const plain = { ...voice, Notes: voice.Notes.map(n => ({ ...n, Ex: undefined })) };
+        assert.ok(!JSON.stringify(cantoriaScore(plain, 1)).includes('expressions'));
+    });
+    it('are of the voice\'s key: another word is another render', () => {
+        const other = { ...voice, Notes: voice.Notes.map((n, i) => i === 0 ? { ...n, Ex: 'breathy' } : n) };
+        assert.notEqual(voiceKey(cantoriaScore(voice, 1), 'v'), voiceKey(cantoriaScore(other, 1), 'v'));
+    });
+});
+
 // Owner's decisions 2026-11-12: how a voice sings is written on its singer line after `with`, a
 // name and a value each, by the names the voice's own engine takes; the editor lists them.
 describe('a singer line\'s settings', () => {

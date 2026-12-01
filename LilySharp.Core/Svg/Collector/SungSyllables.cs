@@ -29,8 +29,9 @@ namespace LilySharp.Core.Svg.Collector;
 /// staff in written order), the part sung, the track the words are written in, and — a syllable
 /// with a reading, <c>漢[かん]</c> — the word a voice sings in place of the printed one
 /// (<see cref="Music.LyricReading"/>), else null; and the voice's symbols it is sung by —
-/// <c>병[/pp.y.eo.NG/]</c> (<see cref="Music.LyricReading.Phonemes"/>) — else null.</summary>
-internal readonly record struct SungSyllable(LyricItem Lyric, MusicItem Item, int Printing, string Part, string? Track, string? Sung = null, string? Phonemes = null);
+/// <c>병[/pp.y.eo.NG/]</c> (<see cref="Music.LyricReading.Phonemes"/>) — else null; and the expressions
+/// it is sung with, space-separated (<c>ゆ@breathy</c>, <see cref="Music.LyricExpressions"/>) — else null.</summary>
+internal readonly record struct SungSyllable(LyricItem Lyric, MusicItem Item, int Printing, string Part, string? Track, string? Sung = null, string? Phonemes = null, string? Expressions = null);
 
 /// <summary>
 /// The one answer to "which note does this syllable stand on" for the files (MusicXML, MIDI):
@@ -112,6 +113,7 @@ internal static class SungSyllables
         // token again here, and only here: the page never needs it.
         var readings = new Dictionary<int, string>();
         var phonemes = new Dictionary<int, string>();
+        var expressions = new Dictionary<int, string>();
         foreach (var node in root.DescendantNodes())
         {
             if (node.Kind != SyntaxKind.LyricSyllable)
@@ -121,6 +123,8 @@ internal static class SungSyllables
                 readings[token.Position] = sung;
             if (token.Phonemes is { } symbols)
                 phonemes[token.Position] = symbols;
+            if (token.Expressions is { } words)
+                expressions[token.Position] = words;
         }
 
         foreach (var lyric in page.Lyrics.OrderBy(l => l.MeasureIndex).ThenBy(l => l.Timing).ThenBy(l => l.VerseNumber))
@@ -134,7 +138,7 @@ internal static class SungSyllables
                 continue;
             var track = lyric.GeneratedTrack
                 ?? blocks.FirstOrDefault(b => lyric.SourcePosition >= b.Span.Start && lyric.SourcePosition < b.Span.End)?.VoiceName;
-            result.Add(new SungSyllable(lyric, item, k, part, track, readings.GetValueOrDefault(lyric.SourcePosition), phonemes.GetValueOrDefault(lyric.SourcePosition)));
+            result.Add(new SungSyllable(lyric, item, k, part, track, readings.GetValueOrDefault(lyric.SourcePosition), phonemes.GetValueOrDefault(lyric.SourcePosition), expressions.GetValueOrDefault(lyric.SourcePosition)));
         }
         return result;
     }

@@ -130,6 +130,8 @@ public class CompletionAuditTests
     [InlineData("section A { melody { c } lyrics { ", "LyricsBody")]
     [InlineData("lyrics w { section A { ", "LyricsBody")]
     [InlineData("lyrics w { section A { Twin- kle ", "LyricsBody")]
+    [InlineData("section A { lyrics w { ゆ@", "LyricsBody")]               // the expressions (LyricsBody_AfterAnAt…)
+    [InlineData("section A { lyrics w { verse 2@wh", "LyricsBody")]
     // The top-level track itself keeps its section-scaffold list, and a music body its own.
     [InlineData("lyrics w { ", "LyricsBlock")]
     [InlineData("section A { m { c4 d ", "MusicBlock")]
@@ -478,6 +480,28 @@ public class CompletionAuditTests
         }
         // No pitch letters in a lyrics body.
         Assert.DoesNotContain(items, i => i.Label is "c" or "d");
+    }
+
+    [Fact]
+    public void LyricsBody_AfterAnAtGluedOn_OffersTheExpressions_AndEachCompiles()
+    {
+        // Cantoria's request 4: `ゆ@breathy`, `verse 2@whisper { }` — an '@' with a space before it is no expression's place.
+        Assert.True(LilySharpLanguageServer.IsAfterLyricAt("ゆ@", 2));
+        Assert.True(LilySharpLanguageServer.IsAfterLyricAt("き@whisper@bre", 14));
+        Assert.True(LilySharpLanguageServer.IsAfterLyricAt("verse 2@", 8));
+        Assert.False(LilySharpLanguageServer.IsAfterLyricAt("ゆ @", 3));
+        Assert.False(LilySharpLanguageServer.IsAfterLyricAt("ゆ き", 3));
+        var items = LilySharpLanguageServer.GetLyricExpressionCompletions().Items;
+        Assert.Equal(LilySharp.Core.Music.LyricExpressions.Vocabulary, items.Select(i => i.Label).ToArray());
+        foreach (var item in items)
+        {
+            Assert.False(string.IsNullOrEmpty(item.Detail), item.Label + " has no help line");
+            var cells = item.Label == "ord"
+                ? new[] { "verse 1@whisper { la@ord la la la | }" }
+                : new[] { $"verse 1@{item.Label} {{ la la la la | }}", $"la@{item.Label} la la la |" };
+            foreach (var cell in cells)
+                AssertCompiles(Book(sectionExtra: $"lyrics w {{ {cell} }}", items: "staff m  lyrics w on m"), $"`{cell}` in a lyrics cell");
+        }
     }
 
     // ================= the two tables that now read the compiler =================

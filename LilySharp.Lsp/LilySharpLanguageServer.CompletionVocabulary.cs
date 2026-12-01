@@ -6331,6 +6331,32 @@ public sealed partial class LilySharpLanguageServer
         ]
     };
 
+    /// <summary>True when the cursor stands in a word right after an <c>@</c> glued to what is
+    /// before it — <c>ゆ@br▮</c>, <c>き@whisper@▮</c>, <c>verse 2@▮</c>: an expression's place.</summary>
+    internal static bool IsAfterLyricAt(string text, int offset)
+    {
+        int i = Math.Min(offset, text.Length);
+        while (i > 0 && char.IsAsciiLetter(text[i - 1]))
+            i--;
+        return i >= 2 && text[i - 1] == '@' && !char.IsWhiteSpace(text[i - 2]);
+    }
+
+    /// <summary>
+    /// After an <c>@</c> on a syllable or a verse: the expressions of the voice
+    /// (<see cref="LilySharp.Core.Music.LyricExpressions"/>; Cantoria's request 4) — the page draws
+    /// nothing for them, the singing engine is sent them.
+    /// </summary>
+    internal static CompletionList GetLyricExpressionCompletions() => new()
+    {
+        Items = LilySharp.Core.Music.LyricExpressions.Vocabulary.Select((word, i) => new CompletionItem
+        {
+            Label = word,
+            Kind = CompletionItemKind.EnumMember,
+            Detail = LilySharp.Core.Music.LyricExpressions.Meaning(word),
+            SortText = i.ToString("D2"),
+        }).ToArray()
+    };
+
     private static CompletionItem Verse(string label, string insert, string detail, string sort) => new()
     {
         Label = label,

@@ -652,8 +652,9 @@ public sealed partial class LilySharpLanguageServer
                 GetDeclaredNameCompletions(doc.Text, "form", "Form this score plays"),
             // `transpose |`: the target pitches from c, up and down.
             CompletionContext.AfterTransposePitch => GetTransposePitchCompletions(),
-            // A lyrics body: the verses (`verse N { … }`).
-            CompletionContext.LyricsBody => GetLyricVerseCompletions(),
+            // A lyrics body: the verses (`verse N { … }`); after an '@' glued to a syllable or a
+            // verse's number, the expressions of the voice (`ゆ@breathy`, `verse 2@whisper`).
+            CompletionContext.LyricsBody => IsAfterLyricAt(doc.Text, offset) ? GetLyricExpressionCompletions() : GetLyricVerseCompletions(),
             CompletionContext.AfterChordsRef => GetDeclaredNameCompletions(doc.Text, "chords", "Chord part"),
             CompletionContext.AfterStrokesRef => GetDeclaredNameCompletions(doc.Text, "strokes", "Strokes part — drawn as a one-line staff of slash heads"),
             CompletionContext.AfterPlaysTarget => GetDeclaredNameCompletions(doc.Text, "strokes", "Strokes part the row plays — its chords struck at the strokes"),

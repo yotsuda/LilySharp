@@ -191,6 +191,29 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   vowel sung again after a breath has its own tick, which the table is not keyed by; ⑸ no file
   but the sung score writes them (the VSQX's symbols are VOCALOID's, not the voice's). ⚠️ `[//]`
   is a line comment, not an empty bracket (`//`).
+- **Expressions on a syllable** (Cantoria's request 4, 2026-12-01; the owner's idea of 2026-11-29):
+  `ゆ@breathy`, `漢[かん]@whisper`, `き@whisper@breathOut`, glued LAST, after the reading and the
+  phonemes; on a verse, `verse 2@whisper { … }`. Nine words (`Music.LyricExpressions`): breathy
+  whisper (breath), tense relaxed (tension), dark bright (colour), breathOut crisp kobushi (once);
+  and `@ord`, Lily#'s own, which takes the verse's words off one syllable. They ride the phonemes'
+  path (`LyricReading.Parse` → `LyricSyllableReader`, which resolves the verse's words with the
+  syllable's → `SungSyllables` → `LyricEvent.Expressions` → `SungNote.Expressions`) and are the
+  score's `"expressions": ["whisper", "breathOut"]` on the syllable's note — the editor's DTO `Ex`,
+  `cantoriaScore` splits it, so the voice's key changes with them. WHY THESE CHOICES: ⑴ on the
+  WORD, not the note — the note's `@` is what the page draws (`@scoop`, `@vibrato`), the voice's
+  colour of a word is the word's, as its phonemes are; one thing has one place, so each place
+  refuses the other's with "write it on the note / on the syllable" (LYS4088); ⑵ two reaches only,
+  both visible — the syllable and the verse's braces — and nothing carried on past them (an AI
+  writer loses a state opened far away; Cantoria's §3); ⑶ resolved HERE, not by the engine: the
+  same axis's syllable word wins, `@ord` drops the verse's, other axes stack; the words are sent
+  in the vocabulary's order, so the same words written in another order are the same score (and
+  the same render); ⑷ on the syllable's note only, as the phonemes — Cantoria spreads them over
+  the melisma; a vowel sung again after a breath is still the syllable and keeps the words of an
+  axis (a whisper goes on), not the ones that happen once; ⑸ any case is read (Cantoria's
+  contract), the canonical spelling sent; ⑹ no page, MusicXML, LilyPond, .mid or VSQX writes them
+  (the page may later print a vocal score's small italics; not yet). A lyric that truly holds an
+  `@` is quoted: `"a@b"`. A plain lyrics block with no `verse` has no block form yet (an open
+  question to Cantoria and the owner); its words are written on each syllable.
 - **What the engine says, as data** (Lily#'s request 3 to Cantoria, 2026-11-30; Cantoria's
   `docs/design.md` §4.1 holds the kinds): the editor reads the `said` of a voice sung and the
   `problem` of a failure (Cantoria's `SingError`) — a `kind`, the `notes` by their place in the

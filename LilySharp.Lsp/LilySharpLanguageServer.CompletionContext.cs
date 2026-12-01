@@ -1308,6 +1308,12 @@ public sealed partial class LilySharpLanguageServer
                 return CompletionContext.AfterEndingAt;
         }
 
+        // An '@' glued to a syllable or a verse's number in a lyrics body is an expression's
+        // (`ゆ@breathy`, `verse 2@whisper`; Cantoria's request 4), not a note's annotation: the
+        // body's own context answers it (GetLyricExpressionCompletions).
+        if (IsAfterLyricAt(text, offset) && IsInsideLyricsBody(scan.Stack) && !IsInsideStringLiteral(text, offset))
+            return CompletionContext.LyricsBody;
+
         if (i >= 0)
         {
             if (text[i] == '@')

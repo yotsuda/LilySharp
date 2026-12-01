@@ -205,7 +205,14 @@ Three layers, so that nothing a voice can do is lost and nothing has to be writt
 
 1. **Nothing written**: the voice sings as its engine makes it. The default, and usually enough.
 2. **Music's own words** on notes (`@vibrato`, a trial so far): one meaning whatever the engine;
-   Cantoria makes each engine do it, and an engine that cannot is told to the writer.
+   Cantoria makes each engine do it, and an engine that cannot is told to the writer. The words of
+   the VOICE on a word are written on the syllable (Cantoria's request 4, built 2026-12-01):
+   `ゆ@breathy`, `き@whisper@breathOut`, and for a whole verse `verse 2@whisper { … }` — breathy
+   whisper, tense relaxed, dark bright (one of each at a time), breathOut crisp kobushi, and `@ord`
+   to take a verse's words off one syllable. The page draws nothing for them; the sung score's note
+   carries `"expressions"` (`Music.LyricExpressions`; singing-design.md, "Expressions on a
+   syllable"). The note keeps what the page draws (`@scoop`, `@vibrato`): each place refuses the
+   other's words (LYS4088).
 3. **The engine's own settings**, by name and value, passed through:
    - for the whole voice, on its singer line — `singer "…" sings words on lead with breathiness 3 gender -0.2`
      (built: `SingerDeclarationSyntax.Settings`, `LyricSinger.SettingsReaderOf`, `SungVoice.Sing`,

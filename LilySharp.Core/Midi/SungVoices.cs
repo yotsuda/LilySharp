@@ -35,9 +35,12 @@ namespace LilySharp.Core.Midi;
 /// <paramref name="Glide"/> the pitch moves written on it (<c>@scoop</c> … <c>@glissando</c>) and
 /// <paramref name="Bend"/> what they make of its pitch: points of seconds from the note's start and
 /// cents, smooth between them (<see cref="SungVoices.Bend"/>; Cantoria's request 2, a trial a
-/// DiffSinger voice sings), null where none is written.
+/// DiffSinger voice sings), null where none is written; <paramref name="Expressions"/> the expressions
+/// the syllable is sung with, space-separated in the vocabulary's order (<c>ゆ@breathy</c>,
+/// <c>verse 2@whisper { }</c> resolved; <see cref="Music.LyricExpressions"/>, Cantoria's request 4) — on
+/// the syllable's note, never on a melisma's, the engine spreading them over its notes.
 public sealed record SungNote(double Start, double Duration, double Pitch, string? Lyric, bool Melisma, bool Breath, int SourcePos, double? Level = null, double? LevelEnd = null, bool Inhale = false, bool Hyphen = false, double? Vibrato = null, double? VibratoRate = null, string? Sing = null, string? Phonemes = null,
-    SungGlide Glide = default, IReadOnlyList<(double At, double Cents)>? Bend = null);
+    SungGlide Glide = default, IReadOnlyList<(double At, double Cents)>? Bend = null, string? Expressions = null);
 
 /// <summary>A part's words on its notes, as a singing engine takes them: the score in seconds
 /// that <c>cantoria</c> reads. <paramref name="Warnings"/> says what the engine will not sing
@@ -105,6 +108,7 @@ public static class SungVoices
             var words = new Dictionary<int, string>();
             var hyphens = new HashSet<int>();
             var phonemes = new Dictionary<int, string>();
+            var expressions = new Dictionary<int, string>();
             var asKana = new List<string>();     // "Ah → あぁ": the words of Music.LatinKana's table sung, said once
             var unsung = new HashSet<int>();
             foreach (var l in lyrics)
@@ -124,9 +128,11 @@ public static class SungVoices
                     hyphens.Add(l.Tick);
                 if (l.Phonemes != null)
                     phonemes[l.Tick] = l.Phonemes;
+                if (l.Expressions != null)
+                    expressions[l.Tick] = l.Expressions;
             }
             var line = Line(midi, part!, words);
-            MoveWordsOntoGraces(line, words, hyphens, phonemes, unsung);
+            MoveWordsOntoGraces(line, words, hyphens, phonemes, expressions, unsung);
 
             // A vowel is not carried into a section that sings no word (owner's report
             // 2026-11-12: a Coda of two bars with no words, right after the last chorus, was
@@ -204,9 +210,11 @@ public static class SungVoices
             var levels = Levels(sung.Select(s => s.Note).ToList(), sung.Select(s => s.End).ToList(), secondsAt);
             var notes = new List<SungNote>(sung.Count);
             string? syllable = null;    // the last syllable sung, which a held note carries on
+            string? voiced = null;      // and the expressions of its voice (an axis's: whisper, tense, dark …)
             for (int i = 0; i < sung.Count; i++)
             {
                 var (note, end, lyric, melisma) = sung[i];
+                string? expressed = null;
                 // ⚠️ A PHRASE NEVER BEGINS WITH A NOTE THAT HAS NO SYLLABLE (owner, 2026-11-13,
                 // kaze.lys: NEUTRINO answers "Failed to load phrase data" to one, and the whole
                 // part falls back to its instrument). A held note after a silence — the note
@@ -214,11 +222,18 @@ public static class SungVoices
                 // `@caesura` inside the hold — begins a phrase, and sings the vowel of the
                 // syllable it holds again (docs/singing-design.md §4).
                 if (lyric != null)
+                {
                     syllable = lyric;
+                    expressed = expressions.GetValueOrDefault(note.StartTick);
+                    voiced = Music.LyricExpressions.OfAnAxis(expressed);
+                }
                 else if (syllable != null && notes.Count > 0 && notes[^1].Breath)
                 {
+                    // The vowel sung again is still the syllable: a whisper goes on whispering. What
+                    // happens once — its end in breath, its crisp consonant, its kobushi — does not.
                     lyric = VowelOf(syllable, language);
                     melisma = false;
+                    expressed = voiced;
                 }
                 bool joined = i < sung.Count - 1 && sung[i + 1].Note.StartTick <= end;
                 bool breath = !joined || note.BreathAfter;
@@ -229,7 +244,8 @@ public static class SungVoices
                 if (joined && note.BreathAfter)
                     duration -= Math.Min(BreathSeconds, duration / 3);
                 notes.Add(new SungNote(start, duration, note.Pitch + 0.5 * note.QuarterBend, lyric, melisma, breath, note.SourcePos, levels[i].Level, levels[i].End, joined && note.Inhale, lyric != null && !melisma && sung[i].Lyric != null && hyphens.Contains(note.StartTick), note.Vibrato, note.VibratoRate, note.Sing,
-                    phonemes.GetValueOrDefault(note.StartTick), note.Glide));    // the syllable's note only: a held note (a vowel sung again after a breath too) has its own tick
+                    phonemes.GetValueOrDefault(note.StartTick), note.Glide,      // the syllable's note only: a held note (a vowel sung again after a breath too) has its own tick
+                    Expressions: expressed));
             }
             var warnings = new List<string>();
             if (strange.Count > 0)
@@ -726,7 +742,7 @@ public static class SungVoices
 
     /// <summary>A leading grace is sung on the syllable of the note it leads to: the word moves to the
     /// run's first note, and the rest of the run and the note itself carry its vowel on.</summary>
-    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, HashSet<int> unsung)
+    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, Dictionary<int, string> expressions, HashSet<int> unsung)
     {
         for (int i = 0; i < line.Count; i++)
         {
@@ -745,6 +761,8 @@ public static class SungVoices
                     unsung.Add(line[i].Note.StartTick);
                 if (phonemes.Remove(line[main].Note.StartTick, out var symbols))
                     phonemes[line[i].Note.StartTick] = symbols;
+                if (expressions.Remove(line[main].Note.StartTick, out var expressed))
+                    expressions[line[i].Note.StartTick] = expressed;
             }
         }
     }

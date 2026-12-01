@@ -51,14 +51,51 @@ public static class LyricReading
     /// before <see cref="Split"/>.</summary>
     public static bool HasBrackets(string raw) => raw.IndexOfAny(['[', ']']) >= 0;
 
+    /// <summary>True when <paramref name="raw"/> writes a bracket or an expression (<c>ゆ@breathy</c>,
+    /// <see cref="LyricExpressions"/>) — the cheap test before <see cref="Parse"/>.</summary>
+    public static bool HasMarks(string raw) => raw.IndexOfAny(['[', ']', '@']) >= 0;
+
     /// <summary>
     /// The printed word and the sung word of a syllable as written, and — when its brackets are
-    /// not a reading — why not. With no bracket, both are <paramref name="raw"/> and no problem.
+    /// not a reading, or its expressions are not the vocabulary's — why not. With no bracket and
+    /// no <c>@</c>, both are <paramref name="raw"/> and no problem.
     /// </summary>
     public static (string Printed, string Sung, string? Problem) Split(string raw)
     {
-        var (printed, sung, _, problem) = Read(raw);
-        return (printed, sung, problem);
+        var w = Parse(raw);
+        return (w.Printed, w.Sung, w.ReadingProblem ?? w.ExpressionProblem);
+    }
+
+    /// <summary>
+    /// Everything a syllable as written says: the word printed, the word sung, the voice's
+    /// symbols (<see cref="Phonemes"/>), the expressions glued last (<c>き@whisper@breathOut</c>,
+    /// canonical and in written order; <see cref="LyricExpressions"/>), and why its brackets or
+    /// its expressions are wrong, apart. Malformed brackets leave the whole syllable as written
+    /// and none of the rest; wrong expressions are dropped, and the word still prints and sings
+    /// as its brackets say.
+    /// </summary>
+    public static LyricWord Parse(string raw)
+    {
+        if (!HasMarks(raw))
+            return new LyricWord(raw, raw, null, [], null, null);
+        string word = raw;
+        List<string> expressions = [];
+        string? expressionProblem = null;
+        int at = raw.IndexOf('@');
+        if (at >= 0)
+        {
+            word = raw[..at];
+            (expressions, expressionProblem) = at == 0
+                ? ([], $"'{raw}' has no syllable before its '@' — an expression is glued to the syllable it colours, ゆ@breathy "
+                    + "(a space or a hyphen ends a syllable: Twin@crisp- kle). To print an '@', quote the syllable: \"@\"")
+                : LyricExpressions.Read(raw[at..], raw);
+            if (expressionProblem != null)
+                expressions = [];
+        }
+        var (printed, sung, phonemes, problem) = Read(word, raw);
+        return problem != null
+            ? new LyricWord(raw, raw, null, [], problem, expressionProblem)
+            : new LyricWord(printed, sung, phonemes, expressions, null, expressionProblem);
     }
 
     /// <summary>
@@ -79,40 +116,42 @@ public static class LyricReading
     /// The page, the MusicXML, the LilyPond twin, the .mid and the VSQX do not write them.
     /// </para>
     /// </remarks>
-    public static string? Phonemes(string raw) => HasBrackets(raw) ? Read(raw).Phonemes : null;
+    public static string? Phonemes(string raw) => HasBrackets(raw) ? Parse(raw).Phonemes : null;
 
     /// <summary>The opening of a phoneme bracket, <c>[/</c>, and its closing, <c>/]</c>.</summary>
     private const string PhonemesOpen = "[/", PhonemesClose = "/]";
 
-    private static (string Printed, string Sung, string? Phonemes, string? Problem) Read(string raw)
+    /// <summary>The brackets of <paramref name="word"/> — the syllable less its expressions;
+    /// <paramref name="raw"/> is the syllable as written, for the message.</summary>
+    private static (string Printed, string Sung, string? Phonemes, string? Problem) Read(string word, string raw)
     {
-        if (!HasBrackets(raw))
-            return (raw, raw, null, null);
+        if (!HasBrackets(word))
+            return (word, word, null, null);
         string? phonemes = null;
-        int end = raw.Length;
-        int open = raw.IndexOf(PhonemesOpen, StringComparison.Ordinal);
+        int end = word.Length;
+        int open = word.IndexOf(PhonemesOpen, StringComparison.Ordinal);
         if (open >= 0)
         {
             const string example = "e.g. 병[/pp.y.eo.NG/]";
-            int close = raw.IndexOf(PhonemesClose, open + 2, StringComparison.Ordinal);
+            int close = word.IndexOf(PhonemesClose, open + 2, StringComparison.Ordinal);
             string? problem = null;
             if (close < 0)
                 problem = $"the phonemes in '{raw}' are not closed — write '/]' after them, separated by '.' (a space ends the syllable), {example}";
-            else if (close + 2 != raw.Length)
+            else if (close + 2 != word.Length)
                 problem = $"the phonemes in '{raw}' must end the syllable — write [/…/] last, after the word and its reading, {example}";
             else if (open == 0)
-                problem = $"the phonemes [/{raw[2..close]}/] in '{raw}' have no word before them — they are glued after the syllable they sing, {example}";
-            else if (raw[(open + 2)..close] is var symbols && (symbols.Length == 0 || symbols.IndexOfAny(['[', ']']) >= 0
+                problem = $"the phonemes [/{word[2..close]}/] in '{raw}' have no word before them — they are glued after the syllable they sing, {example}";
+            else if (word[(open + 2)..close] is var symbols && (symbols.Length == 0 || symbols.IndexOfAny(['[', ']']) >= 0
                          || symbols.Split('.').Any(s => s.Length == 0)))
                 problem = symbols.IndexOfAny(['[', ']']) >= 0
                     ? $"a bracket inside the phonemes in '{raw}' — {example}"
                     : $"an empty phoneme in '{raw}' — write the voice's symbols separated by one '.', {example}";
             if (problem != null)
                 return (raw, raw, null, problem);
-            phonemes = raw[(open + 2)..close].Replace('.', ' ');
+            phonemes = word[(open + 2)..close].Replace('.', ' ');
             end = open;
         }
-        var (printed, sung, readingProblem) = SplitReadings(raw[..end], raw);
+        var (printed, sung, readingProblem) = SplitReadings(word[..end], raw);
         return readingProblem != null ? (raw, raw, null, readingProblem) : (printed, sung, phonemes, null);
     }
 
@@ -183,7 +222,8 @@ public static class LyricReading
         var list = new List<string>();
         if (!HasBrackets(raw) || Split(raw).Problem != null)
             return list;
-        string word = raw.IndexOf(PhonemesOpen, StringComparison.Ordinal) is var p and >= 0 ? raw[..p] : raw;     // the phonemes are no reading
+        string word = raw.IndexOf('@') is var at and >= 0 ? raw[..at] : raw;     // the expressions are no reading,
+        word = word.IndexOf(PhonemesOpen, StringComparison.Ordinal) is var p and >= 0 ? word[..p] : word;     // nor are the phonemes
         for (int open = word.IndexOf('['); open >= 0; open = word.IndexOf('[', open + 1))
         {
             int close = word.IndexOf(']', open + 1);
@@ -205,3 +245,9 @@ public static class LyricReading
         return true;
     }
 }
+
+/// <summary>A syllable as <see cref="LyricReading.Parse"/> reads it: the word printed, the word sung,
+/// the voice's symbols or null, the expressions written on it (canonical, in written order), and
+/// what is wrong with its brackets and with its expressions, each null when nothing is.</summary>
+public readonly record struct LyricWord(string Printed, string Sung, string? Phonemes, IReadOnlyList<string> Expressions,
+    string? ReadingProblem, string? ExpressionProblem);

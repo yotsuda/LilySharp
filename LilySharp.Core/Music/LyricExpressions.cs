@@ -1,0 +1,175 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LilySharp.Core.Music;
+
+/// <summary>
+/// The EXPRESSIONS written on a lyric syllable — <c>ゆ@breathy</c>, <c>き@whisper@breathOut</c> —
+/// and on a verse, <c>verse 2@whisper { … }</c>: how the voice sings the word, for the singing
+/// engine only (Cantoria's request 4, 2026-12-01; docs/singing-design.md §3). LILYSHARP-OWN:
+/// LilyPond prints lyrics and sings nothing.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The second of the three layers (docs/lyrics-singer-design.md §11, the words of music): a
+/// closed vocabulary every engine is asked for by name, where an <c>@sing(…)</c> on a note is the
+/// third (an engine's own setting, an amount). The words are the voice's on the WORD, so they are
+/// written on the syllable, as its phonemes are; a mark the page draws on the note (<c>@scoop</c>,
+/// <c>@vibrato</c>) stays on the note, and each place refuses the other's.
+/// </para>
+/// <para>
+/// Reach: a syllable's word covers that syllable (every note of its melisma — the engine spreads
+/// it from the syllable's note); a verse's covers each syllable inside its braces. On a syllable
+/// under a verse, a word of the same AXIS wins over the verse's, <c>@ord</c> takes the verse's
+/// words off that syllable (and is never sent), and words of different axes stack. Nothing is
+/// carried past its syllable or its block: no state the reader cannot see.
+/// </para>
+/// <para>
+/// Matching is case-insensitive, as the engine's (Cantoria's contract: <c>breathOut</c> and
+/// <c>breathout</c> are one), and the words are sent in their canonical spelling, in the
+/// vocabulary's order — the same words written in another order are the same score.
+/// </para>
+/// </remarks>
+public static class LyricExpressions
+{
+    /// <summary>The word that takes a verse's words off one syllable (a vocal score's "ord.").
+    /// Lily#'s own: it is resolved here and never sent.</summary>
+    public const string Ord = "ord";
+
+    /// <summary>The words an engine is sent, canonical, in the order they are sent, with each one's
+    /// axis — two of an axis cannot sound at once — or null for a word that happens once.</summary>
+    private static readonly (string Word, string? Axis)[] Words =
+    [
+        ("breathy", "breath"), ("whisper", "breath"),
+        ("tense", "tension"), ("relaxed", "tension"),
+        ("dark", "colour"), ("bright", "colour"),
+        ("breathOut", null), ("crisp", null), ("kobushi", null),
+    ];
+
+    /// <summary>Every word a syllable takes, canonical: the nine an engine is sent, then
+    /// <see cref="Ord"/> — the editor's completion lists these.</summary>
+    public static IReadOnlyList<string> Vocabulary { get; } = [.. Words.Select(w => w.Word), Ord];
+
+    /// <summary>What each word of <see cref="Vocabulary"/> asks the voice for, as the editor's
+    /// completion says it.</summary>
+    public static string Meaning(string canonical) => canonical switch
+    {
+        "breathy" => "Breathy: air in the voice (breath; the syllable, or a verse)",
+        "whisper" => "Whispered, unvoiced (breath)",
+        "tense" => "A tense, pressed voice (tension)",
+        "relaxed" => "A relaxed, soft voice (tension)",
+        "dark" => "A dark colour, scuro (colour)",
+        "bright" => "A bright colour, chiaro (colour)",
+        "breathOut" => "The syllable's end fades into breath (once)",
+        "crisp" => "A clear, longer consonant (once)",
+        "kobushi" => "Kobushi: a short turn inside the held note (once)",
+        Ord => "Sing this one syllable without its verse's expressions (ord.; never sent)",
+        _ => "",
+    };
+
+    /// <summary>The vocabulary as a message names it.</summary>
+    public const string VocabularyText =
+        "@breathy @whisper (breath), @tense @relaxed (tension), @dark @bright (colour) - one of each at a time - "
+        + "and @breathOut @crisp @kobushi; @ord takes a verse's words off one syllable";
+
+    /// <summary>The canonical spelling of <paramref name="written"/> (any case), or null when it is
+    /// no expression.</summary>
+    public static string? Canonical(string written)
+    {
+        foreach (var w in Vocabulary)
+            if (string.Equals(w, written, StringComparison.OrdinalIgnoreCase))
+                return w;
+        return null;
+    }
+
+    /// <summary>The axis of a canonical word, or null for a word that happens once (and for
+    /// <see cref="Ord"/>).</summary>
+    public static string? AxisOf(string canonical)
+        => Array.Find(Words, w => w.Word == canonical).Axis;
+
+    /// <summary>
+    /// Reads the expressions written after a syllable's word: <paramref name="tail"/> is the text
+    /// from its first <c>@</c> (<c>@whisper@breathOut</c>), <paramref name="raw"/> the syllable as
+    /// written, for the message. The words, canonical and in written order — or why not.
+    /// <paramref name="onVerse"/>: the words are a verse's, where <c>@ord</c> means nothing.
+    /// </summary>
+    public static (List<string> Words, string? Problem) Read(string tail, string raw, bool onVerse = false)
+    {
+        var words = new List<string>();
+        string where = onVerse ? $"'{raw}'" : $"the syllable '{raw}'";
+        if (tail.IndexOfAny(['[', ']']) >= 0)
+            return (words, $"in '{raw}' the expression comes before a bracket — an expression is glued LAST on the syllable, "
+                + "after its [reading] and its [/phonemes/]: 漢[かん]@whisper, 병[/pp.y.eo.NG/]@crisp");
+        foreach (var part in tail.Split('@').Skip(1))
+        {
+            if (part.Length == 0)
+                return (words, $"an '@' with no word after it on {where} — {VocabularyText}. To print an '@', quote the syllable: \"a@b\"");
+            int paren = part.IndexOf('(');
+            string name = paren >= 0 ? part[..paren] : part;
+            if (Canonical(name) is not { } word)
+                return (words, IsNoteMark(name)
+                    ? $"'@{name}' on {where} is a mark on the NOTE, which the page draws — write it on the note (c'4@{name}); "
+                        + $"a syllable takes the voice's expressions: {VocabularyText}"
+                    : $"'@{part}' on {where} is no expression — {VocabularyText}. To print an '@', quote the syllable: \"{raw}\"");
+            if (paren >= 0)
+                return (words, $"'@{part}' on {where}: an expression takes no amount — for an exact amount, write an engine's setting on the note, c'4@sing(breathiness 6)");
+            if (onVerse && word == Ord)
+                return (words, $"'@ord' on {where} takes a verse's words off ONE syllable inside it (き@ord) — on the verse it means nothing");
+            if (words.Contains(word))
+                return (words, $"'@{word}' is written twice on {where}");
+            if (AxisOf(word) is { } axis && words.FirstOrDefault(w => AxisOf(w) == axis) is { } other)
+                return (words, $"'@{other}' and '@{word}' on {where} are both of the {axis} — a voice sings one at a time: keep one");
+            words.Add(word);
+        }
+        return (words, null);
+    }
+
+    /// <summary>
+    /// What a syllable is sung with: the words of the verse it stands in (<paramref name="block"/>)
+    /// and its own (<paramref name="syllable"/>), resolved — its own <c>@ord</c> takes the verse's
+    /// off, its own word of an axis takes the place of the verse's of that axis, the rest stack —
+    /// in the vocabulary's order, space-separated; null when none is left.
+    /// </summary>
+    public static string? Resolve(IReadOnlyList<string> block, IReadOnlyList<string> syllable)
+    {
+        if (block.Count == 0 && syllable.Count == 0)
+            return null;
+        var own = syllable.Where(w => w != Ord).ToList();
+        var taken = own.Select(AxisOf).Where(a => a != null).ToHashSet();
+        var inEffect = new HashSet<string>(own);
+        if (!syllable.Contains(Ord))
+            foreach (var w in block)
+                if (w != Ord && (AxisOf(w) is not { } axis || !taken.Contains(axis)))
+                    inEffect.Add(w);
+        var sent = Words.Select(w => w.Word).Where(inEffect.Contains).ToList();
+        return sent.Count == 0 ? null : string.Join(' ', sent);
+    }
+
+    /// <summary>The words of an axis among <paramref name="sent"/> (as <see cref="Resolve"/> gives them)
+    /// — what goes on over a whole syllable, where a word that happens once does not — or null.</summary>
+    public static string? OfAnAxis(string? sent)
+        => sent?.Split(' ').Where(w => AxisOf(w) != null).ToList() is { Count: > 0 } kept ? string.Join(' ', kept) : null;
+
+    /// <summary>A name the language reads as a mark on a note (<c>scoop</c>, <c>vibrato</c>, a
+    /// dynamic), any case — what a syllable refuses with "write it on the note".</summary>
+    private static bool IsNoteMark(string name)
+        => Semantics.AnnotationNames.All.Contains(name)
+           || Semantics.AnnotationNames.CaseOnlyMatch(name) != null;
+}

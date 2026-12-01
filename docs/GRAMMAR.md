@@ -1905,7 +1905,7 @@ LyricsBlock    = 'lyrics' , [ Identifier ] , [ 'language' , LanguageName ] , '{'
                     first block of that name that writes one. *)
                  (* The UNNAMED track (2026-10-09) is placed by a score's bare 'lyrics' row. *)
 LyricMeasure   = { LyricSyllable } , '|' ;
-LyricVerse     = 'verse' , [ '~' ] , Integer , { ( ',' | '-' ) , Integer } , '{' , { LyricMeasure } , '}' ;
+LyricVerse     = 'verse' , [ '~' ] , Integer , { ( ',' | '-' ) , Integer } , { '@' , Expression } , '{' , { LyricMeasure } , '}' ;
                  (* A VERSE: the words for the Nth time the section is SUNG — 'verse 1 { … }
                     verse 2 { … }' (owner's design 2026-11-01). 'verse' is contextual, like
                     'sings': a syllable elsewhere, and a legal part or track name. A list or
@@ -1920,10 +1920,30 @@ LyricVerse     = 'verse' , [ '~' ] , Integer , { ( ',' | '-' ) , Integer } , '{'
                     the line, and the second printing drew an empty first line over its words).
                     Words with no 'verse' are sung every time. Not a repeat ending: a lyric
                     row never changes the playing order (the REPEAT STRUCTURE note in §8.1).
-                    '[' and ']' mean nothing in a lyrics block. *)
+                    '[' and ']' mean nothing in a lyrics block. An '@' after the numbers is the
+                    verse's expressions (Expression, below). *)
 LyricSyllable  = LyricText , [ '-' ] | '--' | '-' | '~' | '_' ;
-LyricText      = { Word , [ '[' , Reading , ']' ] } , [ '[/' , Phoneme , { '.' , Phoneme } , '/]' ] ;
-                 (* PHONEMES glued last on the syllable (Cantoria's request 1, 2026-11-22;
+LyricText      = { Word , [ '[' , Reading , ']' ] } , [ '[/' , Phoneme , { '.' , Phoneme } , '/]' ] , { '@' , Expression } ;
+Expression     = 'breathy' | 'whisper' | 'tense' | 'relaxed' | 'dark' | 'bright' | 'breathOut' | 'crisp' | 'kobushi' | 'ord' ;
+                 (* EXPRESSIONS of the voice, glued LAST on the syllable, after its reading and
+                    its phonemes (Cantoria's request 4, 2026-12-01; Music.LyricExpressions):
+                    'ゆ@breathy', '漢[かん]@whisper', '병[/pp.y.eo.NG/]@crisp', chained
+                    'き@whisper@breathOut'; mid-word, before the hyphen: 'Twin@crisp- kle'. On a
+                    verse, after its numbers: 'verse 2@whisper { … }' covers every syllable inside.
+                    Axes: breathy whisper (breath), tense relaxed (tension), dark bright (colour) —
+                    one of each at a time; breathOut crisp kobushi happen once. Under a verse, a
+                    syllable's word of the same axis wins, 'き@ord' takes the verse's words off that
+                    syllable, other axes stack; nothing carries on past the syllable or the verse.
+                    Read in any case, sent canonical. The page, the MusicXML, the LilyPond twin, the
+                    .mid and the VSQX write none of them; the sung voice (lilysharp/sung, lysc wav
+                    --singer) puts "expressions" on the syllable's note, never on a melisma's.
+                    LYS4088 (the word is not sung): an unknown word, a mark the page draws on a
+                    note ('ゆ@scoop' — write it on the note), an expression on a NOTE ('c4@breathy'
+                    — write it on the syllable), a bracket after the '@', two of one axis, a word
+                    twice, an amount ('@breathy(2)' — for an amount, c4@sing(breathiness 6)), an '@'
+                    with no syllable before it, '@ord' on a verse. Until 2026-12-01 an '@' in a lyric
+                    was plain text; a syllable that truly holds one is QUOTED: "a@b". *)
+                 (* PHONEMES glued last on the syllable, before any expression (Cantoria's request 1, 2026-11-22;
                     session 1375): the voice's own symbols it is sung by — '병[/pp.y.eo.NG/]'
                     prints 병 and a DiffSinger voice sings pp y eo NG; '漢[かん][/k.a.N/]' prints
                     漢, an engine that reads words sings かん. The symbols are separated by '.'

@@ -1103,8 +1103,16 @@ internal sealed partial class Parser
         i++;
         while (Peek(i).Kind is SyntaxKind.Comma or SyntaxKind.Minus && Peek(i + 1).Kind == SyntaxKind.IntegerLiteral)
             i += 2;
+        while (IsVerseExpressionAt(i))
+            i += 2;
         return Peek(i).Kind == SyntaxKind.OpenBrace;
     }
+
+    /// <summary>An expression on a verse's header at <paramref name="i"/> tokens ahead — an
+    /// <c>@</c> and the word after it (<c>verse 2@whisper {</c>; Music.LyricExpressions).</summary>
+    private bool IsVerseExpressionAt(int i)
+        => Peek(i).Kind == SyntaxKind.At
+           && Peek(i + 1).Kind is not (SyntaxKind.OpenBrace or SyntaxKind.CloseBrace or SyntaxKind.EndOfFile or SyntaxKind.At);
 
     /// <summary>Parse a lyric verse: <c>verse 1 { syllable syllable | … }</c> (owner's design
     /// 2026-11-01). The header names the section's play(s) — a single number, a comma list
@@ -1126,6 +1134,27 @@ internal sealed partial class Parser
         {
             header.Add(Advance());                       // ',' or '-'
             header.Add(Expect(SyntaxKind.IntegerLiteral));
+        }
+
+        // The verse's expressions (`verse 2@whisper {`, Music.LyricExpressions; Cantoria's request 4):
+        // each syllable inside sings them, LyricSyllableReader.VerseExpressions reads them back.
+        if (IsVerseExpressionAt(0))
+        {
+            int start = _textPosition + Current.LeadingTriviaWidth, end = start;
+            var tail = new System.Text.StringBuilder();
+            while (IsVerseExpressionAt(0))
+            {
+                var at = Advance();
+                var name = Advance();
+                header.Add(at);
+                header.Add(name);
+                tail.Append('@').Append(name.Text);
+                end = _textPosition - name.TrailingTriviaWidth;
+            }
+            string written = "verse " + string.Concat(header.OfType<SyntaxToken>().Select(t => t.Text));
+            var (_, problem) = Music.LyricExpressions.Read(tail.ToString(), written, onVerse: true);
+            if (problem != null)
+                _diagnostics.Error(new TextSpan(start, end - start), DiagnosticCodes.LyricExpression, problem);
         }
 
         var openBrace = Expect(SyntaxKind.OpenBrace);
@@ -1306,13 +1335,19 @@ internal sealed partial class Parser
         // (A reading that is not kana, in Japanese words, is a warning — LYS4037 — and not said
         // here since 2026-11-18: the words' language is the tree's to say, not the syllable's.
         // Semantics.LyricReadingKanaValidator.)
+        // EXPRESSIONS glued last — ゆ@breathy, き@whisper@breathOut (Music.LyricExpressions;
+        // Cantoria's request 4, 2026-12-01) — are read in the same place: an unknown word, a mark
+        // of the note's, a word before a bracket is LYS4088. '@' in a lyric was plain text until
+        // then, and no file wrote one; a quoted syllable ("a@b") still prints it.
         string raw = word.ToString();
-        if (Music.LyricReading.HasBrackets(raw) && !Syntax.StringLiteral.IsClosed(raw))
+        if (Music.LyricReading.HasMarks(raw) && !Syntax.StringLiteral.IsClosed(raw))
         {
             var span = new TextSpan(inkStart, _textPosition - prev.TrailingTriviaWidth - inkStart);
-            var (_, _, problem) = Music.LyricReading.Split(raw);
-            if (problem != null)
-                _diagnostics.Error(span, DiagnosticCodes.LyricReadingMalformed, problem);
+            var parsed = Music.LyricReading.Parse(raw);
+            if (parsed.ReadingProblem != null)
+                _diagnostics.Error(span, DiagnosticCodes.LyricReadingMalformed, parsed.ReadingProblem);
+            if (parsed.ExpressionProblem != null)
+                _diagnostics.Error(span, DiagnosticCodes.LyricExpression, parsed.ExpressionProblem);
         }
 
         // Trailing hyphen (word continuation, e.g. "Hap-"). Keep the first token's

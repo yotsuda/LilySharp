@@ -64,6 +64,11 @@ internal static class LyricSyllableReader
         /// <summary>The voice's symbols the syllable is sung by, space-separated —
         /// <c>병[/pp.y.eo.NG/]</c> (<see cref="Music.LyricReading.Phonemes"/>) — else null.</summary>
         public string? Phonemes { get; init; }
+
+        /// <summary>The expressions the syllable is sung with, space-separated in the vocabulary's
+        /// order — its own (<c>ゆ@breathy</c>) and its verse's (<c>verse 2@whisper { }</c>) resolved
+        /// by <see cref="Music.LyricExpressions.Resolve"/> — else null.</summary>
+        public string? Expressions { get; init; }
     }
 
     /// <summary>
@@ -111,15 +116,43 @@ internal static class LyricSyllableReader
         {
             // A reading glued to the word (漢[かん]): the page prints the word, the voice sings
             // the reading. A malformed one (the parser's LYS4036) prints as written.
+            // The expressions glued last (ゆ@breathy) are the voice's: the page prints none of them.
             var word = role == Marker.HyphenWord ? text.TrimEnd('-') : text;
-            var (printed, sung, problem) = Music.LyricReading.Split(word);
-            return new LyricToken(role, DisplaySyllable(printed), position)
+            var w = Music.LyricReading.Parse(word);
+            return new LyricToken(role, DisplaySyllable(w.Printed), position)
             {
-                Sung = problem == null && sung != printed ? sung : null,
-                Phonemes = problem == null ? Music.LyricReading.Phonemes(word) : null,
+                Sung = w.ReadingProblem == null && w.Sung != w.Printed ? w.Sung : null,
+                Phonemes = w.Phonemes,
+                Expressions = Music.LyricExpressions.Resolve(VerseExpressions(node), w.Expressions),
             };
         }
         return new LyricToken(role, text, position);
+    }
+
+    /// <summary>The expressions written on the verse <paramref name="node"/> stands in
+    /// (<c>verse 2@whisper { }</c>), canonical — empty outside a verse, or when they are wrong
+    /// (the parser's LYS4088).</summary>
+    internal static IReadOnlyList<string> VerseExpressions(SyntaxNode node)
+    {
+        var verse = node.Parent;
+        while (verse != null && verse.Kind != SyntaxKind.LyricVerse)
+            verse = verse.Parent;
+        if (verse == null)
+            return [];
+        var tail = new System.Text.StringBuilder();
+        for (int i = 1; i < verse.SlotCount; i++)
+        {
+            if (verse.GetChild(i) is not SyntaxTokenNode t)
+                continue;
+            if (t.Kind == SyntaxKind.OpenBrace)
+                break;
+            if (t.Kind == SyntaxKind.At && verse.GetChild(i + 1) is SyntaxTokenNode name)
+                tail.Append('@').Append(name.Text);
+        }
+        if (tail.Length == 0)
+            return [];
+        var (words, problem) = Music.LyricExpressions.Read(tail.ToString(), "verse");
+        return problem == null ? words : [];
     }
 
     /// <summary>Classifies an unquoted lyric token into its <see cref="Marker"/> role.</summary>

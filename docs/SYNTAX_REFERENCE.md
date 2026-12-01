@@ -2883,6 +2883,21 @@ syllable's note; NEUTRINO and VOICEVOX read the word. An unclosed one, one that 
 empty one (`[/pp..y/]`) or one with nothing before it is LYS4036. (A space ends the syllable:
 `[/pp y/]` is unclosed — write the dots.)
 
+**Expressions** say how the voice sings a word, for the singing engine only — the page draws
+nothing. Glue them last on the syllable, after its reading and its phonemes: `ゆ@breathy`,
+`漢[かん]@whisper`, `병[/pp.y.eo.NG/]@crisp`, several in a row `き@whisper@breathOut`; on a syllable
+inside a word, before its hyphen: `Twin@crisp- kle`. On a verse, after its numbers, they cover every
+syllable inside: `verse 2@whisper { … }`. The words: `breathy` `whisper` (breath), `tense` `relaxed`
+(tension), `dark` `bright` (colour) — one of each at a time — and `breathOut` (the end fades into
+breath), `crisp` (a clear, longer consonant), `kobushi`, which happen once. Under a verse a
+syllable's word of the same kind wins, other kinds stack, and `き@ord` sings that syllable without
+the verse's. Any case is read. The sung voice's note carries them (`"expressions"`); the page,
+MusicXML, the LilyPond twin, the .mid and the VSQX do not. An unknown word, a note's mark on a
+syllable (`ゆ@scoop` — write it on the note), an expression on a note (`c4@breathy` — write it on
+the syllable), a word before a bracket, two of one kind or an amount is LYS4088. A syllable that
+truly holds an `@` is quoted: `"a@b"`. For an exact amount, an engine's setting on the note:
+`c4@sing(breathiness 6)`.
+
 **The language of the words** is `japanese` unless the file says otherwise: `language english`
 on a line of its own for the whole file, or on a track, `lyrics en language english { … }`
 (the track's wins). The names are `japanese`, `english`,

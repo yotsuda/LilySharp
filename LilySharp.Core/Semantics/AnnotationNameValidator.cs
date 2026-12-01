@@ -846,6 +846,16 @@ internal sealed class AnnotationNameValidator : ISemanticValidator
 
     private void WarnUnknown(SyntaxNode node, string name)
     {
+        // An expression of the voice on a note (Cantoria's request 4, 2026-12-01): one thing is
+        // written in one place, and the words of the voice are on the word it sings.
+        if (Music.LyricExpressions.Canonical(name) is { } expression)
+        {
+            _diagnostics.Error(node.Span, DiagnosticCodes.LyricExpression,
+                $"'@{name}' is an expression of the voice, written on the word it colours — write it on the SYLLABLE in the lyrics "
+                + (expression == Music.LyricExpressions.Ord ? "(き@ord, inside a verse)" : $"(ゆ@{expression}, or a whole verse: verse 2@{expression} {{ … }})")
+                + "; a note takes the marks the page draws");
+            return;
+        }
         // A REAL name written without its argument — '@bend', or the '@bend.half' that
         // reaches here as a bare '@bend' after the parser has left the '.half' alone.
         // "Unknown annotation" sends the reader to check the spelling of a word they

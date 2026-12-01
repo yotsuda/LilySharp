@@ -32,6 +32,8 @@ export interface SungNoteDto { T: number; D: number; P: number; L?: string | nul
     Sg?: Record<string, number | string> | null; St?: Record<string, number | string> | null;
     /** The voice's symbols the syllable is sung by, space-separated (`병[/pp.y.eo.NG/]`; Cantoria's request 1). */
     Ph?: string | null;
+    /** The expressions the syllable is sung with, space-separated in the vocabulary's order (`ゆ@breathy`, a verse's resolved; Cantoria's request 4). */
+    Ex?: string | null;
     /** What a scoop, a fall or a slide makes of the pitch: [seconds from the note's start, cents] (a trial; Cantoria's request 2). */
     Bd?: number[][] | null }
 
@@ -48,7 +50,7 @@ export interface SungVoiceDto { Part: string; Key?: string; Language: string; No
     WarningAt?: number | null; WarningPlace?: string | null }
 
 /** The score Cantoria reads (its README): seconds, MIDI pitch, the syllable as pronounced. */
-export interface CantoriaNote { start: number; duration: number; pitch: number; lyric?: string; melisma?: boolean; breath?: boolean; level?: number; levelEnd?: number; inhale?: boolean; hyphen?: boolean; vibrato?: number; vibratoRate?: number; phonemes?: string; bend?: number[][];
+export interface CantoriaNote { start: number; duration: number; pitch: number; lyric?: string; melisma?: boolean; breath?: boolean; level?: number; levelEnd?: number; inhale?: boolean; hyphen?: boolean; vibrato?: number; vibratoRate?: number; phonemes?: string; expressions?: string[]; bend?: number[][];
     sing?: Record<string, number | string>; singTo?: Record<string, number | string> }
 export interface CantoriaScore { sampleRate: number; language: string; sing?: Record<string, number | string>; notes: CantoriaNote[] }
 
@@ -1101,6 +1103,8 @@ export function cantoriaScore(voice: SungVoiceDto, speed: number): CantoriaScore
             if (n.Vr != null) { note.vibratoRate = n.Vr; }
             // The voice's own symbols for the syllable (a DiffSinger voice sings them; the server puts none on a melisma).
             if (n.Ph) { note.phonemes = n.Ph; }
+            // How the voice sings the syllable (`ゆ@breathy`; the server puts none on a melisma, the engine spreads them).
+            if (n.Ex) { note.expressions = n.Ex.split(' '); }
             // A bend's seconds are the note's: at a practice speed they stretch with it, none past its end.
             if (n.Bd && n.Bd.length > 0) { note.bend = n.Bd.map(([at, cents]) => [Math.min(round(at * k), note.duration), cents]); }
             // The settings written on the note, the names in one order (the voice's key is this text).

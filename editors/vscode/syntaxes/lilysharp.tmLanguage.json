@@ -205,12 +205,13 @@
             ]
         },
         "lyrics-verse": {
-            "comment": "A verse inside lyrics: `verse 2 { … }`, `verse 1-2 { … }`, `verse ~1 { … }` (2026-11-01). The word is contextual — a syllable elsewhere, and a legal part name — so it is coloured only in this shape (word, play numbers, brace) and as a storage word rather than a reserved keyword; balancing its braces keeps the enclosing lyrics block open past its '}'.",
-            "begin": "\\b(verse)\\s+(~?\\d+(?:\\s*[,-]\\s*\\d+)*)\\s*(\\{)",
+            "comment": "A verse inside lyrics: `verse 2 { … }`, `verse 1-2 { … }`, `verse ~1 { … }` (2026-11-01), its expressions after the numbers: `verse 2@whisper { … }` (Cantoria's request 4). The word is contextual — a syllable elsewhere, and a legal part name — so it is coloured only in this shape (word, play numbers, brace) and as a storage word rather than a reserved keyword; balancing its braces keeps the enclosing lyrics block open past its '}'.",
+            "begin": "\\b(verse)\\s+(~?\\d+(?:\\s*[,-]\\s*\\d+)*)((?:\\s*@[A-Za-z]+)*)\\s*(\\{)",
             "beginCaptures": {
                 "1": { "name": "storage.type.lyric-verse.lilysharp" },
                 "2": { "name": "constant.numeric.lyric-verse.lilysharp" },
-                "3": { "name": "punctuation.definition.block.lilysharp" }
+                "3": { "name": "entity.other.attribute-name.lyric-expression.lilysharp" },
+                "4": { "name": "punctuation.definition.block.lilysharp" }
             },
             "end": "\\}",
             "endCaptures": {
@@ -259,6 +260,11 @@
                         "2": { "name": "constant.other.lyric-phonemes.lilysharp" },
                         "3": { "name": "punctuation.definition.lyric-phonemes.lilysharp" }
                     }
+                },
+                {
+                    "comment": "Expressions glued last on a syllable, for the voice only: ゆ@breathy, き@whisper@breathOut (Cantoria's request 4, 2026-12-01). Only glued to the syllable: an '@' after a space is no expression.",
+                    "match": "(?<=\\S)@[A-Za-z]+",
+                    "name": "entity.other.attribute-name.lyric-expression.lilysharp"
                 },
                 {
                     "comment": "A reading glued to the word it reads, sung in its place: 漢[かん] (2026-11-08). The kana inside are coloured as a string, the brackets as punctuation; the word before them stays plain text.",

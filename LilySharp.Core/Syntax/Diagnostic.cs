@@ -1773,6 +1773,14 @@ public static class DiagnosticCodes
     /// (<c>Semantics.UnsungSyllableValidator</c>).</summary>
     public const string UnsungSyllable = "LYS4087";
 
+    /// <summary>Lyric error: an expression of the voice written in the wrong place or not in the
+    /// vocabulary (Cantoria's request 4, 2026-12-01; <see cref="Music.LyricExpressions"/>) — on a
+    /// syllable, an unknown word, a mark the page draws on a note (<c>ゆ@scoop</c>: write it on the
+    /// note), a word before a bracket, two of one axis, an amount; on a note, an expression word
+    /// (<c>c'4@breathy</c>: write it on the syllable). The parser, and
+    /// <c>Semantics.AnnotationNameValidator</c> for a note. The word is not sung.</summary>
+    public const string LyricExpression = "LYS4088";
+
     /// <summary>Error: a span end whose name is not the one the span was opened with —
     /// <c>@8va … @!15ma</c> (owner's decision 2026-10-28: a span is closed by its own name;
     /// <c>Semantics.SpanNames</c>). The quick fix writes the start's name.</summary>
