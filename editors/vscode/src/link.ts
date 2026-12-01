@@ -30,7 +30,9 @@ export const LINK_VERSION = 1;
  *  a word being typed are one change, short enough that the DAW plays the edit at once. */
 export const LINK_SETTLE_MS = 300;
 
-export interface LinkNote { Q: number; Len: number; Key: number; Vel: number; Ch: number; Bend: number }
+/** Sung: a voice sings it (its part has a singer, in a section the singer sings) — Suonatore's own player leaves it to the
+ *  voice, as the preview does (2026-12-01). */
+export interface LinkNote { Q: number; Len: number; Key: number; Vel: number; Ch: number; Bend: number; Sung: boolean }
 export interface LinkPart {
     /** InScore: the score sounds it. Muted: its track starts muted — not in the score (unless its mix
      *  turns it on), or its mix turns it off; every part goes, the DAW turns them on and off. */
@@ -46,6 +48,9 @@ export interface LinkSong {
     Markers: { Q: number; Name: string }[];
     End: number;
     TempoKey: string;
+    /** The score's mix, as the preview hears it (each line's kind, track, fader in dB, place, switch): a DAW's mixer is its
+     *  own; Suonatore's own player plays by this (2026-12-01). */
+    Mix: { Kind: string; Name: string; Track?: string | null; Volume?: number | null; Pan?: number | null; On?: boolean | null }[];
     Error: string | null;
 }
 export interface LinkSongOptions {

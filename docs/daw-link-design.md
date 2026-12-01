@@ -87,6 +87,11 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
   - 送りキー: `sound` の上の Ctrl+Shift+Up / Down（PageUp / PageDown）は編集を作らず `StepResult.Sound`（`SoundStep`: 文字列の場所・値・
     パート・向き）を返す → 拡張が exports の `setSoundStepper` で登録された Suonatore に次の音色を訊いて書く。音色の一覧（保存した
     `.vstpreset`）は Suonatore しか知らない。Up が一覧の前へ（`midiInstrument` と同じ）。Suonatore が無ければ状態バーにそう出す。
+  - **song に歌とミックス（2026-12-01・オーナー「ミキサーの設定に沿うように鳴らす。既定では singer のパートは声を鳴らす」）**:
+    `LinkNote.Sung`（声が歌う音符＝歌うパートの、誰も歌わない節（`SungVoices.Unsung`）でない音符・プレビューと同じ規則）と
+    `LinkSong.Mix`（スコアのミックスの線＝`ScorePlayback.MixOf`）。DAW の準備は使わない（DAW のミキサーが主・§10.3 のまま）。Suonatore の
+    自前のプレーヤーは、声のトラック `NAME (voice)` を足し、声が届いたら楽器から歌う音符を外し（届くまでは楽器が代わり）、線ごとの音量・
+    パン・オンオフとスコアの線で鳴らす。網 `LinkSongTests.TheNotesAVoiceSings_AreMarked_AndTheScoresMixGoesWithTheSong`。
   - 網: `StepRequestTests.ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat`・`MidiInstrumentTests.ASound_IsOneQuotedPluginAndSound`・
     `LinkSongTests.APartsSound_GoesWithIt`。
 

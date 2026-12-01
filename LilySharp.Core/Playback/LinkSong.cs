@@ -48,8 +48,11 @@ public sealed class LinkPart
     public LinkPedal[] Pedals { get; set; } = [];
 }
 
-/// <summary>A note at its place in quarter notes from the piece's start (repeats played out).</summary>
-public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0);
+/// <summary>A note at its place in quarter notes from the piece's start (repeats played out). <c>Sung</c>: a voice sings
+/// it — its part has a singer, and a section the singer sings (<see cref="SungVoices.Unsung"/>): its instrument is silent
+/// there once the voice is heard, as the preview plays it (owner's request 2026-12-01: Suonatore's own player sounds the
+/// voice, as the mix has it).</summary>
+public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0, bool Sung = false);
 
 public readonly record struct LinkPedal(double Q, bool Down);
 public readonly record struct LinkTempo(double Q, double Bpm);
@@ -76,6 +79,10 @@ public sealed class LinkSong
     /// <summary>A short key of the tempo map (its tempos and meters): the same map, the same key —
     /// what a plugin checks the DAW's tempo against without the whole map (§7).</summary>
     public string TempoKey { get; set; } = "";
+    /// <summary>The score's mix, as the preview hears it (<see cref="ScorePlayback.MixOf"/>): each line's level, place and
+    /// switch — a part's instrument, a chord track, a voice, the score as a whole. A DAW's own mixer is its own (§10.3);
+    /// Suonatore's player, which has no mixer but this, plays by it (owner's request 2026-12-01).</summary>
+    public PlaybackMixLine[] Mix { get; set; } = [];
     public string? Error { get; set; }
 
     /// <summary>The song of <paramref name="score"/> (null: a file with no score — its primary form):
@@ -104,7 +111,8 @@ public sealed class LinkSong
                 tracks.AddRange(all.Tracks.Where(t => t.Notes.Count > 0 && !names.Contains(t.Name)).Select(t => (t, false)));
             }
             // The score's mix switches, by track name (a chord track's "NAME (chords)").
-            var switches = ScorePlayback.MixOf(tree, score, null).Lines
+            var mix = ScorePlayback.MixOf(tree, score, null);
+            var switches = mix.Lines
                 .Where(l => l.Track != null && l.On != null && l.Kind is "part" or "chords")
                 .GroupBy(l => l.Track!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Last().On!.Value, StringComparer.Ordinal);
@@ -114,6 +122,15 @@ public sealed class LinkSong
             foreach (var decl in tree.GetNodes<PartDeclarationSyntax>())
                 if (Semantics.PartHeaderDefaults.SoundOf(decl) is { } s)
                     sounds[decl.Name.Text] = s;
+
+            // The notes a voice sings: a part with a singer, outside the sections nobody sings (SungVoices.Unsung — the
+            // preview's own rule; the score's export, where the voices are).
+            var clock = MidiClock.SecondsOf(midi);
+            var voices = SungVoices.Read(midi, t => clock(t));
+            var voiced = voices.Select(v => v.Part).ToHashSet(StringComparer.Ordinal);
+            var unsung = SungVoices.Unsung(midi, voices, t => clock(t));
+            bool IsSung(string? part, int tick) => part != null && voiced.Contains(part)
+                && !(unsung.TryGetValue(part, out var gaps) && gaps.Any(g => tick >= g.From && tick < g.To));
 
             var parts = tracks.Select(x => new LinkPart
             {
@@ -125,7 +142,8 @@ public sealed class LinkSong
                 InScore = x.InScore,
                 Muted = !(x.Track.Name != null && switches.TryGetValue(x.Track.Name, out var on) ? on : x.InScore),
                 Notes = [.. x.Track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch)
-                    .Select(n => new LinkNote(Q(n.StartTick), Q(n.DurationTicks), n.Pitch, n.Velocity, n.Channel, n.QuarterBend))],
+                    .Select(n => new LinkNote(Q(n.StartTick), Q(n.DurationTicks), n.Pitch, n.Velocity, n.Channel, n.QuarterBend,
+                        x.InScore && IsSung(x.Track.Name, n.StartTick)))],
                 Pedals = [.. x.Track.Pedals.Where(p => p.Controller == PedalChange.Sustain).OrderBy(p => p.Tick)
                     .Select(p => new LinkPedal(Q(p.Tick), p.Down))],
             }).ToArray();
@@ -141,6 +159,7 @@ public sealed class LinkSong
                 Markers = [.. map.Markers.OrderBy(m => m.Tick).Select(m => new LinkMarker(Q(m.Tick), m.Text))],
                 End = Q(midi.EndTick),
                 TempoKey = KeyOf(tempo, meters),
+                Mix = mix.Lines,
             };
         }
         catch (Exception ex)

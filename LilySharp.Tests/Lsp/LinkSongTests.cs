@@ -50,6 +50,31 @@ public class LinkSongTests
     }
 
     [Fact]
+    public void TheNotesAVoiceSings_AreMarked_AndTheScoresMixGoesWithTheSong()
+    {
+        // Owner's request 2026-12-01: Suonatore's own player sounds the voice where a singer sings, and plays by the mix.
+        // A has words (sung); B has none (nobody sings it: the instrument's, SungVoices.Unsung).
+        const string book =
+            "time 4/4\npart melody { clef treble }\npart bass { clef bass }\n"
+            + "section A { melody { c'4 d' e' f' | } bass { c1 | } lyrics verse { ら ら ら ら } }\n"
+            + "section B { melody { g'1 | } bass { g,1 | } }\n"
+            + "singer sings verse on melody\nform { A B }\n"
+            + "mix stage { voice melody volume -3dB  bass pan 50L }\n"
+            + "score { mix stage  staff melody  lyrics verse on melody  staff bass }\n";
+        var (tree, spec) = Parse(book);
+        var song = LinkSong.Of(tree, spec);
+        Assert.Null(song.Error);
+        var melody = song.Parts.Single(p => p.Name == "melody");
+        Assert.Equal([true, true, true, true, false], melody.Notes.Select(n => n.Sung));
+        Assert.All(song.Parts.Single(p => p.Name == "bass").Notes, n => Assert.False(n.Sung));
+        var voice = Assert.Single(song.Mix, l => l.Kind == "voice");
+        Assert.Equal(("melody", -3.0), (voice.Track, voice.Volume!.Value));
+        Assert.Equal(-0.5, Assert.Single(song.Mix, l => l.Kind == "part" && l.Track == "bass").Pan!.Value, 6);
+        // No singer, nothing sung.
+        Assert.All(LinkSong.Of(Parse(Song).Tree, Parse(Song).Spec).Parts.SelectMany(p => p.Notes), n => Assert.False(n.Sung));
+    }
+
+    [Fact]
     public void APartsSound_GoesWithIt()
     {
         // Owner's decisions 2026-12-01: `sound "PLUGIN/SOUND"` is the VST3 sound Suonatore plays the part with.
