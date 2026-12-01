@@ -63,6 +63,18 @@ public class ExpressionMapTests
         Assert.Equal("velocity", Map("expression \"X\" { natural key 0 }\n").Dynamics);
     }
 
+    [Fact]
+    public void ASharpInAKeyswitchsName_IsNoStrayCharacter()
+    {
+        // Found 2026-12-01 (the owner's check): `key C#0` was "Unexpected character '#'", the book in error, and no instrument
+        // loaded. A map's '#' is a note name's, as a chord table's is.
+        var (tree, codes) = Check("expression \"X\" {\n  legato key C#0\n  staccato key Bb-1\n  tremolo key F#-2 vel 90\n}\n");
+        Assert.Empty(codes);
+        Assert.Equal([MapAction.Key(25), MapAction.Key(22), MapAction.Key(6, 90)], ExpressionMaps.Of(tree.GetRoot()).Single().Slots.SelectMany(s => s.Actions));
+        // Outside a map a '#' is still refused.
+        Assert.Contains(DiagnosticCodes.UnexpectedCharacter, Check("expression \"X\" { natural key 24 }\nC#\n").Codes);
+    }
+
     [Theory]
     [InlineData("C3", 60)]
     [InlineData("C-2", 0)]

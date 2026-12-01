@@ -102,6 +102,9 @@ internal sealed partial class Parser
         // as a chords body does (`C#m7 x46654`).
         int tableDepth = 0;    // brace depth inside the table (0 = outside)
         bool tableHead = false; // saw `chordShapes`; its brace comes next
+        // An expression map `expression "…" [from "…"] { … }`: a keyswitch's note name spells its sharp with '#' (`key C#0`).
+        int mapDepth = 0;      // brace depth inside the map (0 = outside)
+        int mapHead = 0;       // 0 idle; 1 saw `expression`; 2 its target; 3 `from`; 4 the file — its brace comes next
         // A lyrics { } body is free text: a '?' or ';' written against a syllable is part
         // of the word (ParseLyricSyllable glues it on — "you?", "gent-ly;"), so it is not a
         // stray character there. Until 2026-09-26 it was flagged as one, an ERROR, though
@@ -125,7 +128,7 @@ internal sealed partial class Parser
             // right (`d? e` pointed at the space, not the '?').
             int inkPos = scanPos + t.LeadingTriviaWidth;
 
-            bool inChordFigArg = argDepth > 0 || chordsDepth > 0 || tableDepth > 0;
+            bool inChordFigArg = argDepth > 0 || chordsDepth > 0 || tableDepth > 0 || mapDepth > 0;
             // A '^' glued after a '-' is LilyPond's marcato shorthand, which the music parse
             // reports as one (Parser.Music ReportLilyPondScript) — not a second error here.
             bool scriptShorthandTail = t.Text == "^" && glued && previous?.Kind == SyntaxKind.Minus;
@@ -250,6 +253,28 @@ internal sealed partial class Parser
             }
             else
                 tableHead = false;
+
+            // The expression map: the word, its quoted target, `from` and its file or not, then the brace.
+            if (mapDepth > 0)
+            {
+                if (t.Kind == SyntaxKind.OpenBrace) mapDepth++;
+                else if (t.Kind == SyntaxKind.CloseBrace) mapDepth--;
+            }
+            else if (t.Kind == SyntaxKind.Identifier && t.Text == Semantics.ExpressionMaps.Keyword)
+                mapHead = 1;
+            else if (mapHead == 1 && t.Kind == SyntaxKind.StringLiteral)
+                mapHead = 2;
+            else if (mapHead == 2 && t.Kind == SyntaxKind.Identifier && t.Text == Semantics.ExpressionMaps.FromWord)
+                mapHead = 3;
+            else if (mapHead == 3 && t.Kind == SyntaxKind.StringLiteral)
+                mapHead = 4;
+            else if (mapHead is 2 or 4 && t.Kind == SyntaxKind.OpenBrace)
+            {
+                mapDepth = 1;
+                mapHead = 0;
+            }
+            else
+                mapHead = 0;
 
             // A lyrics { } BODY. The score row `lyrics NAME on PART` has no brace, so the
             // region arms only on a '{' that follows the head (name, `language` and its word).
