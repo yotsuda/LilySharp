@@ -160,7 +160,7 @@ internal sealed partial class Parser
     /// </remarks>
     private LyricsBlockGreen ParseLyricsBlock()
     {
-        var keyword = Expect(SyntaxKind.LyricsKeyword);
+        var keyword = GlueTrackExpressions(Expect(SyntaxKind.LyricsKeyword));
         // Optional voice-binding name: `lyrics sop { … }` aligns to voice 'sop'.
         // A PART NAME, not just an identifier: the clef words are legal part names.
         var name = IsPartNameToken(Current) && !IsLyricsLanguageClause() ? Advance() : (SyntaxToken?)null;
@@ -205,6 +205,49 @@ internal sealed partial class Parser
         var closeBrace = Expect(SyntaxKind.CloseBrace);
 
         return new LyricsBlockGreen(keyword, name, [.. clauses], openBrace, [.. items], closeBrace);
+    }
+
+    /// <summary>
+    /// The number of tokens, from <paramref name="i"/> tokens ahead, that are expressions glued
+    /// on the token before them — <c>@whisper@dark</c> in <c>lyrics@whisper@dark words {</c>: each
+    /// an <c>@</c> and a word, with no space anywhere (Music.LyricExpressions; owner's decision
+    /// 2026-12-01). 0 when none is.
+    /// </summary>
+    private int GluedExpressionTokensAt(int i)
+    {
+        int n = 0;
+        while (Peek(i + n - 1) is { TrailingTriviaWidth: 0 }
+               && Peek(i + n) is { Kind: SyntaxKind.At, LeadingTriviaWidth: 0, TrailingTriviaWidth: 0 }
+               && Peek(i + n + 1) is { LeadingTriviaWidth: 0 } word && word.Text.Length > 0 && word.Text.All(char.IsAsciiLetter))
+            n += 2;
+        return n;
+    }
+
+    /// <summary>
+    /// A track block's expressions, glued to its KEYWORD — <c>lyrics@whisper words { … }</c>,
+    /// <c>lyrics@whisper { … }</c> for the unnamed track (owner's decision 2026-12-01; Cantoria's
+    /// request 4): they become one token with <paramref name="keyword"/>, so the name, the
+    /// <c>language</c> and the brace stay in the slots every reader finds them by
+    /// (<c>LyricsBlockSyntax.Expressions</c> reads them back). Wrong words are LYS4088, as on a verse.
+    /// </summary>
+    private SyntaxToken GlueTrackExpressions(SyntaxToken keyword)
+    {
+        int count = GluedExpressionTokensAt(0);
+        if (count == 0 || keyword.Width == 0)
+            return keyword;
+        int start = _textPosition;
+        var text = new System.Text.StringBuilder(keyword.Text);
+        SyntaxToken last = keyword;
+        for (int k = 0; k < count; k++)
+        {
+            last = Advance();
+            text.Append(last.Text);
+        }
+        string tail = text.ToString()[keyword.Text.Length..];
+        var (_, problem) = Music.LyricExpressions.Read(tail, keyword.Text + tail, block: "track");
+        if (problem != null)
+            _diagnostics.Error(new TextSpan(start, _textPosition - last.TrailingTriviaWidth - start), DiagnosticCodes.LyricExpression, problem);
+        return new SyntaxToken(SyntaxKind.LyricsKeyword, text.ToString(), keyword.LeadingTrivia, last.TrailingTrivia);
     }
 
     /// <summary>Refuses, at the word, one that is neither <c>male</c> nor <c>female</c>. Called right after advancing past it.</summary>
@@ -1152,7 +1195,7 @@ internal sealed partial class Parser
                 end = _textPosition - name.TrailingTriviaWidth;
             }
             string written = "verse " + string.Concat(header.OfType<SyntaxToken>().Select(t => t.Text));
-            var (_, problem) = Music.LyricExpressions.Read(tail.ToString(), written, onVerse: true);
+            var (_, problem) = Music.LyricExpressions.Read(tail.ToString(), written, block: "verse");
             if (problem != null)
                 _diagnostics.Error(new TextSpan(start, end - start), DiagnosticCodes.LyricExpression, problem);
         }

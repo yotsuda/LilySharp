@@ -132,6 +132,11 @@ public class CompletionAuditTests
     [InlineData("lyrics w { section A { Twin- kle ", "LyricsBody")]
     [InlineData("section A { lyrics w { ゆ@", "LyricsBody")]               // the expressions (LyricsBody_AfterAnAt…)
     [InlineData("section A { lyrics w { verse 2@wh", "LyricsBody")]
+    [InlineData("section A { lyrics@", "LyricsBody")]                       // a track block's, on its keyword
+    [InlineData("lyrics@whisper@da", "LyricsBody")]
+    [InlineData("section A { lyrics@whisper w { ", "LyricsBody")]           // …and its body is a lyrics body still
+    [InlineData("lyrics@whisper w { ", "LyricsBlock")]
+    [InlineData("lyrics@whisper w language ", "AfterLanguage")]
     // The top-level track itself keeps its section-scaffold list, and a music body its own.
     [InlineData("lyrics w { ", "LyricsBlock")]
     [InlineData("section A { m { c4 d ", "MusicBlock")]
@@ -491,6 +496,9 @@ public class CompletionAuditTests
         Assert.True(LilySharpLanguageServer.IsAfterLyricAt("verse 2@", 8));
         Assert.False(LilySharpLanguageServer.IsAfterLyricAt("ゆ @", 3));
         Assert.False(LilySharpLanguageServer.IsAfterLyricAt("ゆ き", 3));
+        Assert.True(LilySharpLanguageServer.IsInTrackExpressions("lyrics@", 7));
+        Assert.False(LilySharpLanguageServer.IsInTrackExpressions("mylyrics@", 9));
+        Assert.Equal("lyrics" + new string(' ', "@whisper@dark ".Length) + "w {", LilySharpLanguageServer.WithoutTrackExpressions("lyrics@whisper@dark w {"));
         var items = LilySharpLanguageServer.GetLyricExpressionCompletions().Items;
         Assert.Equal(LilySharp.Core.Music.LyricExpressions.Vocabulary, items.Select(i => i.Label).ToArray());
         foreach (var item in items)

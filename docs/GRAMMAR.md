@@ -1909,7 +1909,14 @@ PartBlock      = PartName , MusicBlock ;
    'language' picks the words: ドレミファソラシ, do re mi fa sol la ti, 哆来咪发唆拉西,
    도레미파솔라시. One name a note: a tied-into note, a rest and a grace note take none, a
    chord takes its top note. Under written words the names stand on the next row. *)
-LyricsBlock    = 'lyrics' , [ Identifier ] , [ 'language' , LanguageName ] , '{' , { LyricMeasure | LyricVerse } , '}' ;
+LyricsBlock    = 'lyrics' , { '@' , Expression } , [ Identifier ] , [ 'language' , LanguageName ] , '{' , { LyricMeasure | LyricVerse } , '}' ;
+                 (* The block's EXPRESSIONS are glued to the KEYWORD, named track or not (owner's
+                    decision 2026-12-01): 'lyrics@whisper { … }' (the unnamed track),
+                    'lyrics@whisper words language japanese { … }', 'lyrics@whisper@dark words { … }'.
+                    They cover every syllable inside THIS block's braces — another block of the same
+                    track, in another section, has its own or none. Not after the name: the name
+                    and 'language' keep their places ('lyrics@whisper language { }' is still a track
+                    named language). '@ord' here is LYS4088, as on a verse (Expression, below). *)
                  (* 'lyrics language { ... }' is a track named language. A track's language is the
                     first block of that name that writes one. *)
                  (* The UNNAMED track (2026-10-09) is placed by a score's bare 'lyrics' row. *)
@@ -1938,11 +1945,13 @@ Expression     = 'breathy' | 'whisper' | 'tense' | 'relaxed' | 'dark' | 'bright'
                     its phonemes (Cantoria's request 4, 2026-12-01; Music.LyricExpressions):
                     'ゆ@breathy', '漢[かん]@whisper', '병[/pp.y.eo.NG/]@crisp', chained
                     'き@whisper@breathOut'; mid-word, before the hyphen: 'Twin@crisp- kle'. On a
-                    verse, after its numbers: 'verse 2@whisper { … }' covers every syllable inside.
+                    verse, after its numbers: 'verse 2@whisper { … }' covers every syllable inside;
+                    on a track block, glued to its keyword: 'lyrics@whisper words { … }' (LyricsBlock).
                     Axes: breathy whisper (breath), tense relaxed (tension), dark bright (colour) —
-                    one of each at a time; breathOut crisp kobushi happen once. Under a verse, a
-                    syllable's word of the same axis wins, 'き@ord' takes the verse's words off that
-                    syllable, other axes stack; nothing carries on past the syllable or the verse.
+                    one of each at a time; breathOut crisp kobushi happen once. Layers: track block <
+                    verse < syllable — on each axis the innermost wins; 'き@ord' takes the words of
+                    both blocks off that syllable; other axes stack, and a once-word on a block is
+                    sung on every syllable in it; nothing carries on past the syllable or its block.
                     Read in any case, sent canonical. The page, the MusicXML, the LilyPond twin, the
                     .mid and the VSQX write none of them; the sung voice (lilysharp/sung, lysc wav
                     --singer) puts "expressions" on the syllable's note, never on a melisma's.
@@ -1950,7 +1959,7 @@ Expression     = 'breathy' | 'whisper' | 'tense' | 'relaxed' | 'dark' | 'bright'
                     note ('ゆ@scoop' — write it on the note), an expression on a NOTE ('c4@breathy'
                     — write it on the syllable), a bracket after the '@', two of one axis, a word
                     twice, an amount ('@breathy(2)' — for an amount, c4@sing(breathiness 6)), an '@'
-                    with no syllable before it, '@ord' on a verse. Until 2026-12-01 an '@' in a lyric
+                    with no syllable before it, '@ord' on a verse or a track block. Until 2026-12-01 an '@' in a lyric
                     was plain text; a syllable that truly holds one is QUOTED: "a@b". *)
                  (* PHONEMES glued last on the syllable, before any expression (Cantoria's request 1, 2026-11-22;
                     session 1375): the voice's own symbols it is sung by — '병[/pp.y.eo.NG/]'

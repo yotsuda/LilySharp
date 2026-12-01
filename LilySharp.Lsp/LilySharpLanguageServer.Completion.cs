@@ -67,7 +67,7 @@ public sealed partial class LilySharpLanguageServer
 
     // A lyrics track's declaration: `lyrics NAME {` and `lyrics NAME language L {` —
     // group 1 is the track name (LyricsTrackNamesOf).
-    [GeneratedRegex(@"\blyrics\s+(\w+)(?:\s+language\s+\w+)?\s*\{")]
+    [GeneratedRegex(@"\blyrics(?:@[A-Za-z]+)*\s+(\w+)(?:\s+language\s+\w+)?\s*\{")]
     private static partial Regex LyricsTrackDeclarationRegex();
 
     [GeneratedRegex(@"\s+")]

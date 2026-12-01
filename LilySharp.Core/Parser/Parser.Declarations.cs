@@ -338,7 +338,7 @@ internal sealed partial class Parser
     {
         bool IsLanguage(int at) => Peek(at) is { Kind: SyntaxKind.Identifier, Text: Music.LyricLanguage.Keyword }
             && Peek(at + 1) is { Kind: SyntaxKind.Identifier };
-        int i = 1;
+        int i = 1 + GluedExpressionTokensAt(1);     // `lyrics@whisper words {`: the track's expressions
         if (IsPartNameToken(Peek(i)) && !IsLanguage(i))
             i++;
         if (IsLanguage(i))

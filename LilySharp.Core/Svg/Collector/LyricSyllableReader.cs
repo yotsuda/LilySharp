@@ -123,10 +123,21 @@ internal static class LyricSyllableReader
             {
                 Sung = w.ReadingProblem == null && w.Sung != w.Printed ? w.Sung : null,
                 Phonemes = w.Phonemes,
-                Expressions = Music.LyricExpressions.Resolve(VerseExpressions(node), w.Expressions),
+                Expressions = Music.LyricExpressions.Resolve(TrackExpressions(node), VerseExpressions(node), w.Expressions),
             };
         }
         return new LyricToken(role, text, position);
+    }
+
+    /// <summary>The expressions written on the track block <paramref name="node"/> stands in
+    /// (<c>lyrics@whisper words { }</c>, <see cref="LyricsBlockSyntax.Expressions"/>) — that block's
+    /// alone: another block of the same track has its own.</summary>
+    internal static IReadOnlyList<string> TrackExpressions(SyntaxNode node)
+    {
+        for (var up = node.Parent; up != null; up = up.Parent)
+            if (up is LyricsBlockSyntax block)
+                return block.Expressions;
+        return [];
     }
 
     /// <summary>The expressions written on the verse <paramref name="node"/> stands in
@@ -135,9 +146,9 @@ internal static class LyricSyllableReader
     internal static IReadOnlyList<string> VerseExpressions(SyntaxNode node)
     {
         var verse = node.Parent;
-        while (verse != null && verse.Kind != SyntaxKind.LyricVerse)
+        while (verse != null && verse.Kind != SyntaxKind.LyricVerse && verse is not LyricsBlockSyntax)
             verse = verse.Parent;
-        if (verse == null)
+        if (verse == null || verse.Kind != SyntaxKind.LyricVerse)
             return [];
         var tail = new System.Text.StringBuilder();
         for (int i = 1; i < verse.SlotCount; i++)
@@ -151,7 +162,7 @@ internal static class LyricSyllableReader
         }
         if (tail.Length == 0)
             return [];
-        var (words, problem) = Music.LyricExpressions.Read(tail.ToString(), "verse");
+        var (words, problem) = Music.LyricExpressions.Read(tail.ToString(), "verse", block: "verse");
         return problem == null ? words : [];
     }
 

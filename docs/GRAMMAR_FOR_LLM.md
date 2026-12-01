@@ -1441,9 +1441,11 @@ the symbols are the voice's, and another singer may not know them.
 **Expressions on lyrics** (voice only; the page draws nothing) are glued LAST on a syllable, after
 its `[reading]` and `[/phonemes/]`: `ゆ@breathy`  `漢[かん]@whisper`  `heart@crisp`  `き@whisper@breathOut`;
 mid-word before the hyphen: `Twin@crisp- kle`. A syllable's word covers that syllable only (all
-notes of its melisma). To cover a whole verse, write it on the verse: `verse 2@whisper { … }`. A
-syllable inside overrides the same kind; `き@ord` sings that syllable without the verse's. Nothing
-carries on past its syllable or verse. Voice: `@breathy @whisper` | `@tense @relaxed` | `@dark @bright`
+notes of its melisma). To cover a whole verse, write it on the verse: `verse 2@whisper { … }`; a
+whole lyrics block, on its keyword: `lyrics@whisper words { … }` (`lyrics@whisper { … }` unnamed).
+The inner one overrides the same kind (block < verse < syllable); `き@ord` sings that syllable
+without the blocks' words. Nothing carries on past its syllable or block — another block of the
+same track has its own. Voice: `@breathy @whisper` | `@tense @relaxed` | `@dark @bright`
 (one of each kind at a time). Once: `@breathOut` (the end fades into breath) `@crisp` (clear, longer
 consonant) `@kobushi`. Pitch marks (`@scoop @fall @glissando @vibrato` …) stay on NOTES: they are
 drawn on the page — and an expression on a note is an error (LYS4088), as a note's mark on a

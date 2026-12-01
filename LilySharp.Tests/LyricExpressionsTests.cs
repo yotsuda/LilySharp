@@ -37,13 +37,13 @@ namespace LilySharp.Tests;
 [Trait("Category", "Unit")]
 public sealed class LyricExpressionsTests
 {
-    private static string Book(string words, string music = "c'4 d e f |", string language = "japanese") => $$"""
+    private static string Book(string words, string music = "c'4 d e f |", string language = "japanese", string head = "lyrics") => $$"""
         tempo 4 = 120
         time 4/4
         part melody { clef treble  instrument soprano }
         section A {
           melody { {{music}} }
-          lyrics words language {{language}} { {{words}} }
+          {{head}} words language {{language}} { {{words}} }
         }
         singer sings words on melody
         form { A }
@@ -278,6 +278,117 @@ public sealed class LyricExpressionsTests
     {
         string source = Book("verse 1@whisper@dark { 漢[かん]@breathy 병[/pp.y/]@crisp- き@ord こ | }");
         Assert.Equal(source, SyntaxTree.Parse(source).GetRoot().ToFullString());
+    }
+
+    // ---- the track block: the words glued to its keyword (owner's decision 2026-12-01) ----
+
+    private static LyricsBlockSyntax Block(SyntaxTree tree) => Assert.Single(tree.GetRoot().DescendantNodes<LyricsBlockSyntax>());
+
+    [Fact]
+    public void ATrackBlock_TakesThemOnItsKeyword_AndItsHeaderReadsAsBefore()
+    {
+        var tree = SyntaxTree.Parse(Book("ゆ き こ ね |", head: "lyrics@whisper@Dark"));
+        Assert.Empty(tree.Diagnostics);
+        var block = Block(tree);
+        Assert.Equal("words", block.VoiceName);
+        Assert.Equal("japanese", block.Language);
+        Assert.Equal(new[] { "whisper", "dark" }, block.Expressions);
+        Assert.Equal(new[] { "whisper dark", "whisper dark", "whisper dark", "whisper dark" }, Sent(tree));
+    }
+
+    [Theory]
+    [InlineData("lyrics@whisper language { ゆ き こ ね | }", "language", null)]      // still a track NAMED language
+    [InlineData("lyrics@whisper { ゆ き こ ね | }", null, null)]                     // the unnamed track
+    [InlineData("lyrics@whisper w language english { a b c d | }", "w", "english")]
+    public void TheHeaderReaders_DoNotMistakeTheWordsForAName(string cell, string? name, string? language)
+    {
+        var tree = SyntaxTree.Parse("part melody { clef treble }\nsection A {\n  melody { c'4 d e f | }\n  " + cell + "\n}\nform { A }\nscore { staff melody }\n");
+        Assert.DoesNotContain(tree.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        var block = Block(tree);
+        Assert.Equal(name ?? SyntaxFacts.UnnamedLyricsName, block.VoiceName);
+        Assert.Equal(name, block.NameToken?.Text);
+        Assert.Equal(language, block.Language);
+        Assert.Equal(new[] { "whisper" }, block.Expressions);
+        Assert.Equal("lyrics", block.LyricsKeyword.Text[..6]);
+    }
+
+    [Theory]
+    [InlineData("lyrics@ord", "on the track it means nothing")]
+    [InlineData("lyrics@scoop", "write it on the note")]
+    [InlineData("lyrics@whisper@breathy", "both of the breath")]
+    [InlineData("lyrics@whispr", "is no expression")]
+    public void AWrongTrackExpression_IsAnError_AndTheTrackStands(string head, string says)
+    {
+        var tree = SyntaxTree.Parse(Book("ゆ き こ ね |", head: head));
+        var d = Assert.Single(tree.Diagnostics);
+        Assert.Equal(DiagnosticCodes.LyricExpression, d.Code);
+        Assert.Contains(says, d.Message);
+        Assert.Equal(head["lyrics".Length..], tree.GetRoot().ToFullString().Substring(d.Span.Start, d.Span.Length));
+        Assert.Equal("words", Block(tree).VoiceName);
+        Assert.Empty(Block(tree).Expressions);
+        Assert.Equal(new string?[] { null, null, null, null }, Sent(tree));
+    }
+
+    [Fact]
+    public void ThreeLayers_TrackVerseSyllable_TheInnermostWinsOnEachAxis_OrdDropsBothBlocks()
+    {
+        var tree = SyntaxTree.Parse(Book("verse 1@breathy@crisp { ゆ こ@bright き@ord ね@relaxed | }", head: "lyrics@whisper@dark"));
+        Assert.Empty(tree.Diagnostics);
+        Assert.Equal(new[] { "breathy dark crisp", "breathy bright crisp", null, "breathy relaxed dark crisp" }, Sent(tree));
+    }
+
+    [Theory]
+    [InlineData(new[] { "whisper", "dark" }, new[] { "breathy" }, new string[0], "breathy dark")]
+    [InlineData(new[] { "whisper", "kobushi" }, new[] { "crisp" }, new[] { "ord" }, null)]
+    [InlineData(new[] { "whisper", "kobushi" }, new[] { "crisp" }, new[] { "ord", "tense" }, "tense")]
+    [InlineData(new[] { "whisper" }, new string[0], new[] { "breathy" }, "breathy")]
+    [InlineData(new[] { "breathOut" }, new[] { "breathOut" }, new string[0], "breathOut")]
+    public void Resolve_ThreeLayers(string[] track, string[] verse, string[] syllable, string? sent)
+        => Assert.Equal(sent, LyricExpressions.Resolve(track, verse, syllable));
+
+    [Fact]
+    public void EachBlockOfATrack_CoversItsOwnBraces_NothingCarriesOn()
+    {
+        var tree = SyntaxTree.Parse("""
+            tempo 4 = 120
+            time 4/4
+            part melody { clef treble  instrument soprano }
+            section A {
+              melody { c'4 d e f | }
+              lyrics@whisper words { ゆ き こ ね | }
+            }
+            section B {
+              melody { g'4 f e d | }
+              lyrics words { な つ の そ | }
+            }
+            singer sings words on melody
+            form { A B }
+            score { staff melody  lyrics words on melody }
+            """);
+        Assert.Empty(tree.Diagnostics);
+        Assert.Equal(new[] { "whisper", "whisper", "whisper", "whisper", null, null, null, null }, Sent(tree));
+    }
+
+    [Fact]
+    public void ATrackBlocksWords_LeaveThePageAndTheFilesAsTheyWere()
+    {
+        string plain = Book("ゆ- き こ ね |");
+        string expressed = Book("ゆ- き こ@ord ね |", head: "lyrics@whisper@crisp");
+        var a = SyntaxTree.Parse(plain);
+        var b = SyntaxTree.Parse(expressed);
+        Assert.Empty(b.Diagnostics);
+        var pageA = new MeasureCollector().Collect(a, "melody", attachedLyricParts: new[] { "words" });
+        var pageB = new MeasureCollector().Collect(b, "melody", attachedLyricParts: new[] { "words" });
+        Assert.Equal(pageA.Lyrics.Select(l => (l.Text, l.ConnectorType)), pageB.Lyrics.Select(l => (l.Text, l.ConnectorType)));
+        Assert.Equal(new LilyPondExporter().Export(a), new LilyPondExporter().Export(b));
+        Assert.Equal(new MusicXmlExporter().Export(a).ToXml().ToString(), new MusicXmlExporter().Export(b).ToXml().ToString());
+        Assert.Equal(MidOf(plain), MidOf(expressed));
+        Assert.Equal(expressed, b.GetRoot().ToFullString());
+
+        using var json = JsonDocument.Parse(SungScoreJson.Write(Voice(b), 48000));
+        var notes = json.RootElement.GetProperty("notes").EnumerateArray().ToList();
+        Assert.Equal(new[] { "whisper", "crisp" }, notes[0].GetProperty("expressions").EnumerateArray().Select(e => e.GetString()));
+        Assert.False(notes[2].TryGetProperty("expressions", out _));      // こ@ord, the third syllable
     }
 
     [Fact]

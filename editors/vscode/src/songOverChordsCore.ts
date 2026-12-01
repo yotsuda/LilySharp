@@ -27,7 +27,7 @@ export function songPartName(text: string): string {
 
 /** The name its words take: `words`, or `songWords`… where the score has a track of that name. */
 export function songWordsName(text: string): string {
-    return freeName(text, 'words', /\blyrics\s+([A-Za-z_][A-Za-z0-9_]*)/g, 'songWords');
+    return freeName(text, 'words', /\blyrics(?:@[A-Za-z]+)*\s+([A-Za-z_][A-Za-z0-9_]*)/g, 'songWords');
 }
 
 function freeName(text: string, first: string, declared: RegExp, second?: string): string {

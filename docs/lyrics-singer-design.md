@@ -209,7 +209,9 @@ Three layers, so that nothing a voice can do is lost and nothing has to be writt
    the VOICE on a word are written on the syllable (Cantoria's request 4, built 2026-12-01):
    `ゆ@breathy`, `き@whisper@breathOut`, and for a whole verse `verse 2@whisper { … }` — breathy
    whisper, tense relaxed, dark bright (one of each at a time), breathOut crisp kobushi, and `@ord`
-   to take a verse's words off one syllable. The page draws nothing for them; the sung score's note
+   to take the blocks' words off one syllable; and for a whole lyrics block, glued to its keyword,
+   `lyrics@whisper words { … }` (owner's decision 2026-12-01) — the innermost of block, verse and
+   syllable wins on each axis. The page draws nothing for them; the sung score's note
    carries `"expressions"` (`Music.LyricExpressions`; singing-design.md, "Expressions on a
    syllable"). The note keeps what the page draws (`@scoop`, `@vibrato`): each place refuses the
    other's words (LYS4088).

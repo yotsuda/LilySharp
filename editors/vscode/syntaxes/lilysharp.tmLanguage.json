@@ -186,13 +186,14 @@
         },
         "lyrics-block": {
             "comment": "Inside lyrics { … } the words are syllables, not code, so reserved words like 'key'/'time'/'a'/'f' must NOT be highlighted as keywords or pitches. Match the block as its own context that only knows comments, quoted syllables, barlines and the connector tokens; everything else stays plain text. The by-part grouping `lyrics { section A { … } }` nests one level: #lyrics-inner-section colours the section keyword+name AND balances its braces so this block doesn't end at the inner '}'.",
-            "begin": "\\b(lyrics)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(language)\\s+([A-Za-z_]+))?\\s*(\\{)",
+            "begin": "\\b(lyrics)((?:@[A-Za-z]+)*)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(language)\\s+([A-Za-z_]+))?\\s*(\\{)",
             "beginCaptures": {
                 "1": { "name": "keyword.control.lilysharp" },
-                "2": { "name": "entity.name.voice.lilysharp" },
-                "3": { "name": "keyword.other.lilysharp" },
-                "4": { "name": "constant.other.lilysharp" },
-                "5": { "name": "punctuation.definition.block.lilysharp" }
+                "2": { "name": "entity.other.attribute-name.lyric-expression.lilysharp" },
+                "3": { "name": "entity.name.voice.lilysharp" },
+                "4": { "name": "keyword.other.lilysharp" },
+                "5": { "name": "constant.other.lilysharp" },
+                "6": { "name": "punctuation.definition.block.lilysharp" }
             },
             "end": "\\}",
             "endCaptures": {

@@ -631,7 +631,7 @@ public sealed partial class LilySharpLanguageServer
         if (line.Contains("//", StringComparison.Ordinal))
             return null;
         var head = System.Text.RegularExpressions.Regex.Match(line,
-            @"(?:^|[\s{}])lyrics(?:[ \t]+(?<w>[^\s{}""]+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*[ \t]+$");
+            @"(?:^|[\s{}])lyrics(?:@[A-Za-z]+)*(?:[ \t]+(?<w>[^\s{}""]+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*[ \t]+$");
         if (!head.Success)
             return null;
         var words = head.Groups["w"].Captures.Select(c => c.Value).ToList();
@@ -1231,6 +1231,31 @@ public sealed partial class LilySharpLanguageServer
             && CodeMask(text, offset)[i - Keyword.Length];
     }
 
+    /// <summary>The expressions glued to a <c>lyrics</c> keyword (<c>@whisper@dark</c> in
+    /// <c>lyrics@whisper@dark words {</c>).</summary>
+    [GeneratedRegex(@"(?<=(?<![\w-])lyrics)(?:@[A-Za-z]+)+")]
+    private static partial Regex TrackExpressionsRegex();
+
+    /// <summary><paramref name="text"/> with every track block's expressions blanked out, each
+    /// character a space, so no offset moves.</summary>
+    internal static string WithoutTrackExpressions(string text)
+        => text.Contains("lyrics@", StringComparison.Ordinal)
+            ? TrackExpressionsRegex().Replace(text, m => new string(' ', m.Length))
+            : text;
+
+    /// <summary>True when the caret stands in the expressions of a <c>lyrics</c> keyword —
+    /// <c>lyrics@▮</c>, <c>lyrics@whisper@da▮</c>.</summary>
+    internal static bool IsInTrackExpressions(string text, int offset)
+    {
+        int i = Math.Min(offset, text.Length);
+        while (i > 0 && (char.IsAsciiLetter(text[i - 1]) || text[i - 1] == '@'))
+            i--;
+        // The run back from the caret is `lyrics@…`: the keyword, then at least one '@'.
+        const string keyword = "lyrics";
+        return text.AsSpan(i, Math.Min(offset, text.Length) - i).StartsWith(keyword + "@", StringComparison.Ordinal)
+            && (i == 0 || !(char.IsLetterOrDigit(text[i - 1]) || text[i - 1] is '_' or '-'));
+    }
+
     /// <param name="tempoFeel">False to skip the <see cref="CompletionContext.AfterTempoBpm"/>
     /// arm and get the context the position has for everything else — how completion learns
     /// whether a mid-music <c>tempo 96 |</c> should also offer the notes that may follow it.</param>
@@ -1238,6 +1263,14 @@ public sealed partial class LilySharpLanguageServer
     {
         if (offset == 0)
             return CompletionContext.TopLevel;
+
+        // A track block's expressions glued to its keyword (`lyrics@whisper@▮`; owner's decision
+        // 2026-12-01): the expressions, answered as the lyrics body answers an '@' (IsAfterLyricAt).
+        // Everywhere else they are blanked out, width for width, so `lyrics@whisper words {` reads
+        // as `lyrics words {` to every head and frame reader below.
+        if (IsInTrackExpressions(text, offset))
+            return CompletionContext.LyricsBody;
+        text = WithoutTrackExpressions(text);
 
         // The ONE block-context scan of this request (lazy — see BlockContextScan).
         // Every IsInside* judgement below reads this shared stack instead of

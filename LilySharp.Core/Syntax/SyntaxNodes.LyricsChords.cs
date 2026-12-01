@@ -30,8 +30,26 @@ public sealed class LyricsBlockSyntax : SyntaxNode
     {
     }
 
-    /// <summary>The <c>lyrics</c> keyword token.</summary>
+    /// <summary>The <c>lyrics</c> keyword token — with the block's expressions glued on, when it
+    /// writes any (<c>lyrics@whisper@dark</c>, one token: <see cref="Expressions"/>).</summary>
     public SyntaxTokenNode LyricsKeyword => (SyntaxTokenNode)GetChild(0)!;
+
+    /// <summary>The expressions written on this block, glued to its keyword —
+    /// <c>lyrics@whisper words { … }</c> (owner's decision 2026-12-01; Cantoria's request 4) —
+    /// canonical, for every syllable inside its braces and no other block's; empty when it writes
+    /// none or they are wrong (the parser's LYS4088). <see cref="Music.LyricExpressions"/>.</summary>
+    public IReadOnlyList<string> Expressions
+    {
+        get
+        {
+            string text = LyricsKeyword.Text;
+            int at = text.IndexOf('@');
+            if (at < 0)
+                return [];
+            var (words, problem) = Music.LyricExpressions.Read(text[at..], text, block: "track");
+            return problem == null ? words : [];
+        }
+    }
 
     /// <summary>True when written as `lyrics name { … }` (an optional name sits
     /// between the keyword and the brace, binding to a same-named voice). A PART NAME,

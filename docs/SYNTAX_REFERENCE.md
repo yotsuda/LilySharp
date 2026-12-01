@@ -2887,11 +2887,13 @@ empty one (`[/pp..y/]`) or one with nothing before it is LYS4036. (A space ends 
 nothing. Glue them last on the syllable, after its reading and its phonemes: `ゆ@breathy`,
 `漢[かん]@whisper`, `병[/pp.y.eo.NG/]@crisp`, several in a row `き@whisper@breathOut`; on a syllable
 inside a word, before its hyphen: `Twin@crisp- kle`. On a verse, after its numbers, they cover every
-syllable inside: `verse 2@whisper { … }`. The words: `breathy` `whisper` (breath), `tense` `relaxed`
+syllable inside: `verse 2@whisper { … }`; on a lyrics block, glued to its keyword, they cover that
+block (and no other block of the track): `lyrics@whisper words { … }`, `lyrics@whisper { … }` for
+the unnamed track. The words: `breathy` `whisper` (breath), `tense` `relaxed`
 (tension), `dark` `bright` (colour) — one of each at a time — and `breathOut` (the end fades into
-breath), `crisp` (a clear, longer consonant), `kobushi`, which happen once. Under a verse a
-syllable's word of the same kind wins, other kinds stack, and `き@ord` sings that syllable without
-the verse's. Any case is read. The sung voice's note carries them (`"expressions"`); the page,
+breath), `crisp` (a clear, longer consonant), `kobushi`, which happen once (on a block, on every
+syllable in it). The innermost word of a kind wins — block, then verse, then syllable — other
+kinds stack, and `き@ord` sings that syllable without the blocks' words. Any case is read. The sung voice's note carries them (`"expressions"`); the page,
 MusicXML, the LilyPond twin, the .mid and the VSQX do not. An unknown word, a note's mark on a
 syllable (`ゆ@scoop` — write it on the note), an expression on a note (`c4@breathy` — write it on
 the syllable), a word before a bracket, two of one kind or an amount is LYS4088. A syllable that

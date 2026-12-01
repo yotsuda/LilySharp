@@ -265,6 +265,10 @@ internal sealed partial class Parser
                 lyricsDepth = 1;
                 lyricsHead = 0;
             }
+            else if (lyricsHead > 0 && (t.Kind == SyntaxKind.At || previous?.Kind == SyntaxKind.At))
+            {
+                // `lyrics@whisper words {`: the track's expressions are no head word.
+            }
             else if (lyricsHead > 0)
                 // The name, `sings` and the part, whatever they lex as (a part may be
                 // named `bass`); a fourth token means this was a score row, not a body.

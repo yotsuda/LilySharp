@@ -36,10 +36,12 @@ namespace LilySharp.Core.Music;
 /// </para>
 /// <para>
 /// Reach: a syllable's word covers that syllable (every note of its melisma — the engine spreads
-/// it from the syllable's note); a verse's covers each syllable inside its braces. On a syllable
-/// under a verse, a word of the same AXIS wins over the verse's, <c>@ord</c> takes the verse's
-/// words off that syllable (and is never sent), and words of different axes stack. Nothing is
-/// carried past its syllable or its block: no state the reader cannot see.
+/// it from the syllable's note); a verse's covers each syllable inside its braces, and a track
+/// block's — glued to its keyword, <c>lyrics@whisper words { … }</c> (owner's decision 2026-12-01)
+/// — each syllable inside that block's braces. On each axis the innermost word wins (track &lt;
+/// verse &lt; syllable), a syllable's <c>@ord</c> takes both blocks' words off it (and is never
+/// sent), and words of different axes stack. Nothing is carried past its syllable or its block:
+/// no state the reader cannot see.
 /// </para>
 /// <para>
 /// Matching is case-insensitive, as the engine's (Cantoria's contract: <c>breathOut</c> and
@@ -108,12 +110,13 @@ public static class LyricExpressions
     /// Reads the expressions written after a syllable's word: <paramref name="tail"/> is the text
     /// from its first <c>@</c> (<c>@whisper@breathOut</c>), <paramref name="raw"/> the syllable as
     /// written, for the message. The words, canonical and in written order — or why not.
-    /// <paramref name="onVerse"/>: the words are a verse's, where <c>@ord</c> means nothing.
+    /// <paramref name="block"/>: the words are a block's — <c>"verse"</c>, <c>"track"</c> — where
+    /// <c>@ord</c> means nothing; null for a syllable's.
     /// </summary>
-    public static (List<string> Words, string? Problem) Read(string tail, string raw, bool onVerse = false)
+    public static (List<string> Words, string? Problem) Read(string tail, string raw, string? block = null)
     {
         var words = new List<string>();
-        string where = onVerse ? $"'{raw}'" : $"the syllable '{raw}'";
+        string where = block != null ? $"'{raw}'" : $"the syllable '{raw}'";
         if (tail.IndexOfAny(['[', ']']) >= 0)
             return (words, $"in '{raw}' the expression comes before a bracket — an expression is glued LAST on the syllable, "
                 + "after its [reading] and its [/phonemes/]: 漢[かん]@whisper, 병[/pp.y.eo.NG/]@crisp");
@@ -130,8 +133,8 @@ public static class LyricExpressions
                     : $"'@{part}' on {where} is no expression — {VocabularyText}. To print an '@', quote the syllable: \"{raw}\"");
             if (paren >= 0)
                 return (words, $"'@{part}' on {where}: an expression takes no amount — for an exact amount, write an engine's setting on the note, c'4@sing(breathiness 6)");
-            if (onVerse && word == Ord)
-                return (words, $"'@ord' on {where} takes a verse's words off ONE syllable inside it (き@ord) — on the verse it means nothing");
+            if (block != null && word == Ord)
+                return (words, $"'@ord' on {where} takes the words of the blocks around ONE syllable off it (き@ord) — on the {block} it means nothing");
             if (words.Contains(word))
                 return (words, $"'@{word}' is written twice on {where}");
             if (AxisOf(word) is { } axis && words.FirstOrDefault(w => AxisOf(w) == axis) is { } other)
@@ -142,22 +145,31 @@ public static class LyricExpressions
     }
 
     /// <summary>
-    /// What a syllable is sung with: the words of the verse it stands in (<paramref name="block"/>)
-    /// and its own (<paramref name="syllable"/>), resolved — its own <c>@ord</c> takes the verse's
-    /// off, its own word of an axis takes the place of the verse's of that axis, the rest stack —
-    /// in the vocabulary's order, space-separated; null when none is left.
+    /// What a syllable is sung with: the words of each layer it stands in, outermost first — the
+    /// track block (<c>lyrics@whisper words { }</c>), the verse (<c>verse 2@dark { }</c>) — and its own
+    /// last, resolved: on each axis the innermost layer's word wins; the syllable's own
+    /// <c>@ord</c> takes every block's words off it; the words that happen once, and the words of
+    /// different axes, stack. In the vocabulary's order, space-separated; null when none is left.
     /// </summary>
-    public static string? Resolve(IReadOnlyList<string> block, IReadOnlyList<string> syllable)
+    public static string? Resolve(params IReadOnlyList<string>[] layers)
     {
-        if (block.Count == 0 && syllable.Count == 0)
+        if (layers.Length == 0 || layers.All(l => l.Count == 0))
             return null;
-        var own = syllable.Where(w => w != Ord).ToList();
-        var taken = own.Select(AxisOf).Where(a => a != null).ToHashSet();
-        var inEffect = new HashSet<string>(own);
-        if (!syllable.Contains(Ord))
-            foreach (var w in block)
-                if (w != Ord && (AxisOf(w) is not { } axis || !taken.Contains(axis)))
+        var syllable = layers[^1];
+        var inEffect = new HashSet<string>();
+        var byAxis = new Dictionary<string, string>();
+        IReadOnlyList<string>[] used = syllable.Contains(Ord) ? [syllable] : layers;
+        foreach (var layer in used)
+            foreach (var w in layer)
+            {
+                if (w == Ord)
+                    continue;
+                if (AxisOf(w) is { } axis)
+                    byAxis[axis] = w;           // an inner layer comes later, and takes the axis
+                else
                     inEffect.Add(w);
+            }
+        inEffect.UnionWith(byAxis.Values);
         var sent = Words.Select(w => w.Word).Where(inEffect.Contains).ToList();
         return sent.Count == 0 ? null : string.Join(' ', sent);
     }

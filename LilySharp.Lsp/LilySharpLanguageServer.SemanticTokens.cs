@@ -387,8 +387,10 @@ public sealed partial class LilySharpLanguageServer
                 _ => null
             };
 
+            // `lyrics@whisper` is one token, the track's expressions glued on (LyricsBlockSyntax.Expressions):
+            // the keyword is the word alone, and the grammar colours the expressions.
             if (tokenType.HasValue)
-                tokens.Add(new RawToken(node.Span.Start, node.Width, tokenType.Value));
+                tokens.Add(new RawToken(node.Span.Start, kind == SyntaxKind.LyricsKeyword && tokenNode.Text.IndexOf('@') is int at and > 0 ? at : node.Width, tokenType.Value));
         }
         else if (node is VariableReferenceSyntax varRef && !IsSingerBeingTyped(varRef))
         {
