@@ -646,7 +646,7 @@
             },
             "default": [],
             "scope": "machine-overridable",
-            "markdownDescription": "Folders a `using \"…\"` is looked for in when its file is not beside the book that names it, before `Documents\\Lily#\\Library` (looked in always): files shared by many books — an instrument's expression map, a mix, chord shapes (`using \"halion-sonic.lys\"`). Typing a `using`'s path lists the files beside the book and in the library; Ctrl+click it to show its file in the system's file explorer."
+            "markdownDescription": "Folders a `using \"…\"` is looked for in when its file is not beside the book that names it, before `Documents\\Lily#\\Library` (looked in always): files shared by many books — an instrument's expression map, a mix, chord shapes (`using \"halion-sonic.lys\"`). Typing a `using`'s path lists the files beside the book and in the library; Ctrl+click it to open its file in an editor."
           }
         }
       }

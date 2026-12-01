@@ -296,7 +296,7 @@ public sealed partial class LilySharpLanguageServer
         }, token);
 
     /// <summary>The file a <c>using "…"</c> of the document reads (<c>lilysharp/usingTarget</c>): the editor's
-    /// Ctrl+click on the path reveals it in the system's file explorer (owner's request 2026-12-01). Null
+    /// Ctrl+click on the path opens it in an editor (owner's request 2026-12-01). Null
     /// when none is found; <c>Looked</c> says where it looked.</summary>
     [JsonRpcMethod("lilysharp/usingTarget", UseSingleObjectParameterDeserialization = true)]
     public Task<UsingTargetResponse> UsingTargetAsync(UsingTargetParams @params, CancellationToken token)
