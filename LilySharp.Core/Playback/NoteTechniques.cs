@@ -14,23 +14,27 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using LilySharp.Core.Semantics;
 using LilySharp.Core.Syntax;
 
 namespace LilySharp.Core.Playback;
 
 /// <summary>
-/// What is written on each note and chord that an expression map can play (owner's decisions 2026-12-01): its articulations, by
-/// their canonical names (<see cref="Semantics.ExpressionMaps.TechniqueOf"/>), a tremolo (<c>c2:32</c>), and whether a slur holds
-/// it. Looked up by a sounding note's source position (<c>MidiNote.SourcePos</c>: the note's, or a chord member's inside the chord).
+/// The techniques each written note or chord is played with, for an expression map (owner's decisions 2026-12-01): its
+/// articulations (canonical names, <see cref="ExpressionMaps.TechniqueOf"/>), a tremolo (<c>c2:32</c>), a slur holding it, the
+/// playing-technique words held (<see cref="PlayingTechniques"/>: <c>@pizz</c> until <c>@arco</c>) and the library's technique
+/// held (<c>@tech("…")</c> until another or <c>@!tech</c>). Looked up by a sounding note's source position
+/// (<c>MidiNote.SourcePos</c>: the note's, or a chord member's inside the chord).
 /// </summary>
-/// <remarks>A slur is followed in source order through each section's music: from the note its <c>(</c> follows to the one its
-/// <c>)</c> follows, both in. A section starts with none open.</remarks>
+/// <remarks>Followed in the order the music is WRITTEN, part by part down the file (as ChordFingeringValidator reads a pizz.):
+/// the played order of a piece written in order. A slur is followed through each section's music, from the note its <c>(</c>
+/// follows to the one its <c>)</c> follows; a section starts with none open. The words and <c>@tech</c> hold across sections.</remarks>
 internal sealed class NoteTechniques
 {
-    /// <summary>The marks of one written note or chord.</summary>
-    public readonly record struct Marks(IReadOnlyList<string> Written, bool Tremolo, bool Legato);
+    /// <summary>What one written note or chord is played with: the techniques on (natural aside) and the library's held.</summary>
+    public readonly record struct Marks(IReadOnlySet<string> On, IReadOnlyList<string> Written, string? Tech);
 
-    private static readonly Marks None = new([], false, false);
+    private static readonly Marks None = new(new HashSet<string>(), [], null);
 
     private readonly List<(int Start, int End, Marks Marks)> _sites = [];
 
@@ -54,9 +58,16 @@ internal sealed class NoteTechniques
         return None;
     }
 
+    private sealed class Held
+    {
+        public readonly Dictionary<string, string> Lines = new(StringComparer.Ordinal);
+        public string? Tech;
+    }
+
     public static NoteTechniques Of(SyntaxNode root)
     {
         var result = new NoteTechniques();
+        var held = new Dictionary<string, Held>(StringComparer.Ordinal);
         int open = 0;
         int last = -1;
         foreach (var node in root.DescendantNodesOfKinds(SyntaxKind.SectionDeclaration, SyntaxKind.Note, SyntaxKind.Chord, SyntaxKind.Slur))
@@ -68,19 +79,50 @@ internal sealed class NoteTechniques
                     last = -1;
                     break;
                 case NoteSyntax or ChordSyntax:
-                    var written = node.ChildNodes().OfType<ArticulationSyntax>()
-                        .Select(a => Semantics.ExpressionMaps.TechniqueOf(a.Type)).OfType<string>().Distinct().ToList();
-                    bool tremolo = node is NoteSyntax n ? n.Tremolo != null : ((ChordSyntax)node).Tremolo != null;
-                    result._sites.Add((node.Span.Start, node.Span.End, new Marks(written, tremolo, open > 0)));
+                {
+                    string part = PartOf(node);
+                    if (!held.TryGetValue(part, out var h))
+                        held[part] = h = new Held();
+                    var written = new List<string>();
+                    foreach (var mark in node.ChildNodes())
+                    {
+                        switch (mark)
+                        {
+                            case ArticulationSyntax a when PlayingTechniques.Of(a.Name) is { } word:
+                                foreach (var line in PlayingTechniques.LinesEndedBy(word))
+                                    h.Lines.Remove(line);
+                                if (!word.Ends)
+                                    h.Lines[word.Line] = word.Name;
+                                break;
+                            case ArticulationSyntax a when ExpressionMaps.TechniqueOf(a.Type) is { } t:
+                                if (!written.Contains(t))
+                                    written.Add(t);
+                                break;
+                            case MusicMarkSyntax m when AnnotationValues.Tech(m) is { } tech:
+                                h.Tech = tech;
+                                break;
+                            case MusicMarkSyntax m when AnnotationValues.IsTechEnd(m):
+                                h.Tech = null;
+                                break;
+                        }
+                    }
+                    var on = new HashSet<string>(written, StringComparer.Ordinal);
+                    on.UnionWith(h.Lines.Values);
+                    if (node is NoteSyntax { Tremolo: not null } || node is ChordSyntax { Tremolo: not null })
+                        on.Add(ExpressionMaps.Tremolo);
+                    if (open > 0)
+                        on.Add(ExpressionMaps.Legato);
+                    result._sites.Add((node.Span.Start, node.Span.End, new Marks(on, written, h.Tech)));
                     last = result._sites.Count - 1;
                     break;
+                }
                 // The slur marks stand beside the note in its music (a chord member's own, inside the chord, are not followed).
                 case SlurSyntax slur when slur.Parent is not ChordSyntax:
                     if (slur.IsOpen)
                     {
                         open++;
-                        if (last >= 0)
-                            result._sites[last] = result._sites[last] with { Marks = result._sites[last].Marks with { Legato = true } };
+                        if (last >= 0 && result._sites[last].Marks.On is HashSet<string> set)
+                            set.Add(ExpressionMaps.Legato);
                     }
                     else if (open > 0)
                         open--;
@@ -89,5 +131,13 @@ internal sealed class NoteTechniques
         }
         result._sites.Sort((a, b) => a.Start.CompareTo(b.Start));
         return result;
+    }
+
+    private static string PartOf(SyntaxNode node)
+    {
+        for (var up = node.Parent; up != null; up = up.Parent)
+            if (up is PartBlockSyntax b)
+                return b.Name ?? "";
+        return "";
     }
 }

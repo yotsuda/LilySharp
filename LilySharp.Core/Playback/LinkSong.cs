@@ -57,14 +57,18 @@ public sealed class LinkPart
 /// <summary>A note at its place in quarter notes from the piece's start (repeats played out). <c>Sung</c>: a voice sings
 /// it — its part has a singer, and a section the singer sings (<see cref="SungVoices.Unsung"/>): its instrument is silent
 /// there once the voice is heard, as the preview plays it (owner's request 2026-12-01: Suonatore's own player sounds the
-/// voice, as the mix has it). <c>Art</c>: the technique it is played with, for a part with an expression map (<see cref="LinkPart.Expression"/>): one the
-/// map has a keyswitch for — a written articulation first, then tremolo, then legato (under a slur), else <c>natural</c>.
-/// Null for a part with no map.</summary>
-public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0, bool Sung = false, string? Art = null);
+/// voice, as the mix has it). <c>Slot</c>: the sound of its part's expression map it is played with (<see cref="LinkPart.Expression"/>'s
+/// <c>Slots</c>, by index — <see cref="Semantics.ExpressionMaps.SlotFor"/>); null for a part with no map, or a note no sound
+/// fits. <c>Ch</c> is the sound's channel where it moves the notes.</summary>
+public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0, bool Sung = false, int? Slot = null);
 
-/// <summary>A part's expression map as Suonatore plays it: <c>Dynamics</c> <c>"velocity"</c> or <c>"cc N"</c>, and each technique's
-/// keyswitch (a MIDI note number) by its name.</summary>
-public sealed record LinkExpression(string Target, string Dynamics, Dictionary<string, int> Keys);
+/// <summary>A part's expression map as Suonatore plays it: <c>Dynamics</c> <c>"velocity"</c> or <c>"cc N"</c>, and its sounds.
+/// <c>Problem</c>: what went wrong reading its <c>from</c> file (the block's own sounds are kept).</summary>
+public sealed record LinkExpression(string Target, string Dynamics, LinkSlot[] Slots, string? Problem = null);
+
+/// <summary>A sound of an expression map: its name, what calls it up — each a MIDI message [status, data1, data2] (0x90 a
+/// keyswitch, 0xB0 a controller, 0xC0 a program change) — and the channel it moves the notes to (null: the part's).</summary>
+public sealed record LinkSlot(string Name, int[][] Actions, int? Channel);
 
 /// <summary>A point of a dynamics curve: the level (0–127) from <c>Q</c> on.</summary>
 public readonly record struct LinkLevel(double Q, int Level);
@@ -103,7 +107,7 @@ public sealed class LinkSong
     /// <summary>The song of <paramref name="score"/> (null: a file with no score — its primary form):
     /// the score's parts, then the file's others (<see cref="LinkPart.InScore"/> false), each muted or
     /// not as the score hears it (<see cref="LinkPart.Muted"/>).</summary>
-    public static LinkSong Of(SyntaxTree tree, RenderSpec? score)
+    public static LinkSong Of(SyntaxTree tree, RenderSpec? score, string? bookPath = null)
     {
         if (tree.HasErrors)
             return new LinkSong { Error = "Score has errors" };
@@ -150,28 +154,44 @@ public sealed class LinkSong
             // The expression maps (a book's own before its usings'), and what each note's written marks are.
             var maps = Semantics.ExpressionMaps.Of(tree.GetRoot());
             var techniques = maps.Count > 0 ? NoteTechniques.Of(tree.GetRoot()) : null;
+            // A map's `from` file: looked for as a using's is, beside the book, then in the library.
+            var withFiles = new Dictionary<Semantics.ExpressionMap, (Semantics.ExpressionMap Map, string? Problem)>();
+            (Semantics.ExpressionMap Map, string? Problem) Full(Semantics.ExpressionMap map)
+            {
+                if (!withFiles.TryGetValue(map, out var full))
+                {
+                    var whole = Semantics.ExpressionMaps.WithFile(map, from =>
+                    {
+                        var path = bookPath != null ? Parser.UsingExpander.Resolve(from, bookPath) : (Path.IsPathRooted(from) && File.Exists(from) ? from : null);
+                        try { return path != null ? File.ReadAllText(path) : null; }
+                        catch (IOException) { return null; }
+                    }, out var problem);
+                    withFiles[map] = full = (whole, problem);
+                }
+                return full;
+            }
 
             LinkPart PartOf(MidiTrack track, bool inScore)
             {
                 string? sound = track.Name != null && sounds.TryGetValue(track.Name, out var s) ? s : null;
-                var map = Semantics.ExpressionMaps.For(maps, sound);
+                var (map, mapProblem) = Semantics.ExpressionMaps.For(maps, sound) is { } written ? Full(written) : (null, null);
                 var ordered = track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch).ToList();
                 var notes = new List<LinkNote>(ordered.Count);
-                var keys = map?.Keys.ToDictionary(k => k.Key, k => k.Value, StringComparer.Ordinal);
                 for (int i = 0; i < ordered.Count; i++)
                 {
                     var n = ordered[i];
                     int end = n.StartTick + n.DurationTicks;
-                    string? art = null;
-                    if (keys != null)
+                    int? slot = null;
+                    int channel = n.Channel;
+                    if (map != null)
                     {
                         var marks = techniques!.At(n.SourcePos);
-                        art = marks.Written.FirstOrDefault(keys.ContainsKey)
-                            ?? (marks.Tremolo && keys.ContainsKey(Semantics.ExpressionMaps.Tremolo) ? Semantics.ExpressionMaps.Tremolo : null)
-                            ?? (marks.Legato && keys.ContainsKey(Semantics.ExpressionMaps.Legato) ? Semantics.ExpressionMaps.Legato : null)
-                            ?? Semantics.ExpressionMaps.Natural;
+                        int found = Semantics.ExpressionMaps.SlotFor(map, marks.On, marks.Tech);
+                        slot = found >= 0 ? found : null;
+                        if (found >= 0 && map.Slots[found].Channel is int moved)
+                            channel = moved;
                         // A tremolo the sound plays itself is one long note: the restrikes the .mid writes for it are joined.
-                        if (art == Semantics.ExpressionMaps.Tremolo && n.SourcePos >= 0)
+                        if (found >= 0 && map.Slots[found].Techniques.Contains(Semantics.ExpressionMaps.Tremolo) && n.SourcePos >= 0)
                             for (int j = i + 1; j < ordered.Count; j++)
                             {
                                 var m = ordered[j];
@@ -184,8 +204,8 @@ public sealed class LinkSong
                                 }
                             }
                     }
-                    notes.Add(new LinkNote(Q(n.StartTick), Q(end - n.StartTick), n.Pitch, n.Velocity, n.Channel, n.QuarterBend,
-                        inScore && IsSung(track.Name, n.StartTick), art));
+                    notes.Add(new LinkNote(Q(n.StartTick), Q(end - n.StartTick), n.Pitch, n.Velocity, channel, n.QuarterBend,
+                        inScore && IsSung(track.Name, n.StartTick), slot));
                 }
                 var dynamics = new List<LinkLevel>();
                 if (map != null && map.Dynamics.StartsWith("cc", StringComparison.Ordinal))
@@ -201,7 +221,11 @@ public sealed class LinkSong
                 {
                     Name = track.Name ?? "",
                     Sound = sound,
-                    Expression = map != null ? new LinkExpression(map.Target, map.Dynamics, keys!) : null,
+                    Expression = map != null
+                        ? new LinkExpression(map.Target, map.Dynamics,
+                            [.. map.Slots.Select(sl => new LinkSlot(sl.Name, [.. sl.Actions.Select(a => new[] { a.Status, a.Data1, a.Data2 })], sl.Channel))],
+                            mapProblem)
+                        : null,
                     Dynamics = [.. dynamics],
                     Channel = track.Channel,
                     Program = track.Program,

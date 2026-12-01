@@ -71,7 +71,14 @@ public sealed partial class LilySharpLanguageServer
         RenderSpec? score;
         try { score = RenderSpecParser.Choose(RenderSpecParser.FindAll(tree), @params.RenderName); }
         catch (Exception ex) { return new LinkSong { Error = ex.Message }; }
-        return LinkSong.Of(tree, score);
+        // The book's path: where an expression map's `from` file is looked for (beside it, then the library).
+        string? bookPath = @params.Path;
+        if (bookPath == null && @params.TextDocument?.Uri is { } uri)
+        {
+            try { bookPath = FilePathOf(uri); }
+            catch (Exception) { bookPath = null; }
+        }
+        return LinkSong.Of(tree, score, bookPath);
     }
 
     /// <summary>

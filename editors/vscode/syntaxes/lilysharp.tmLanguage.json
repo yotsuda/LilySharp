@@ -538,35 +538,57 @@
             ]
         },
         "expression-block": {
-            "comment": "`expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  staccato key 26 }` — an expression map (Semantics.ExpressionMaps; docs/GRAMMAR.md §2.8). A begin/end region, as #mix-block is: a keyswitch's number is no duration, `natural` no music word. `expression` is not a reserved word, so the rule needs the quoted target and the brace.",
-            "begin": "^\\s*(expression)[ \\t]+(\"[^\"\\n]*\")\\s*(\\{)",
-            "beginCaptures": {
-                "1": { "name": "keyword.other.lilysharp" },
-                "2": { "name": "string.quoted.double.lilysharp" },
-                "3": { "name": "punctuation.definition.block.lilysharp" }
-            },
-            "end": "\\}",
-            "endCaptures": {
-                "0": { "name": "punctuation.definition.block.lilysharp" }
-            },
+            "comment": "`expression \"HALion Sonic/Solo Violin\" [from \"Violin.expressionmap\"] { dynamics cc 11  staccato key C0  pizz + conSord key E0  \"Leg Agile\" cc 32 40 }` — an expression map (Semantics.ExpressionMaps; docs/GRAMMAR.md §2.8). A begin/end region, as #mix-block is: a keyswitch is no pitch nor duration, `natural` no music word. `expression` is not a reserved word, so the rules need the quoted target, and the brace or the `from` file.",
             "patterns": [
-                { "include": "#comments" },
-                { "include": "#strings" },
                 {
-                    "match": "(?<![^\\s{}])(dynamics)[ \\t]+(velocity|cc)(?:[ \\t]+(\\d+))?(?![^\\s{}])",
+                    "comment": "A map read whole from a Cubase file: no block.",
+                    "match": "^\\s*(expression)[ \\t]+(\"[^\"\\n]*\")[ \\t]+(from)[ \\t]+(\"[^\"\\n]*\")(?=\\s*(?://.*)?$)",
                     "captures": {
-                        "1": { "name": "keyword.other.layout-key.lilysharp" },
-                        "2": { "name": "keyword.other.layout-key.lilysharp" },
-                        "3": { "name": "constant.numeric.lilysharp" }
+                        "1": { "name": "keyword.other.lilysharp" },
+                        "2": { "name": "string.quoted.double.lilysharp" },
+                        "3": { "name": "keyword.other.lilysharp" },
+                        "4": { "name": "string.quoted.double.lilysharp" }
                     }
                 },
                 {
-                    "match": "(?<![^\\s{}])([A-Za-z]+)[ \\t]+(key)[ \\t]+(\\d+)(?![^\\s{}])",
-                    "captures": {
-                        "1": { "name": "support.function.articulation.lilysharp" },
-                        "2": { "name": "keyword.other.layout-key.lilysharp" },
-                        "3": { "name": "constant.numeric.lilysharp" }
-                    }
+                    "begin": "^\\s*(expression)[ \\t]+(\"[^\"\\n]*\")(?:[ \\t]+(from)[ \\t]+(\"[^\"\\n]*\"))?\\s*(\\{)",
+                    "beginCaptures": {
+                        "1": { "name": "keyword.other.lilysharp" },
+                        "2": { "name": "string.quoted.double.lilysharp" },
+                        "3": { "name": "keyword.other.lilysharp" },
+                        "4": { "name": "string.quoted.double.lilysharp" },
+                        "5": { "name": "punctuation.definition.block.lilysharp" }
+                    },
+                    "end": "\\}",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.block.lilysharp" }
+                    },
+                    "patterns": [
+                        { "include": "#comments" },
+                        { "include": "#strings" },
+                        {
+                            "match": "(?<![^\\s{}])(dynamics)[ \\t]+(velocity|cc)(?:[ \\t]+(\\d+))?(?![^\\s{}])",
+                            "captures": {
+                                "1": { "name": "keyword.other.layout-key.lilysharp" },
+                                "2": { "name": "keyword.other.layout-key.lilysharp" },
+                                "3": { "name": "constant.numeric.lilysharp" }
+                            }
+                        },
+                        {
+                            "comment": "What a sound sends: a keyswitch (a number or a note name, C3 = 60) and its velocity, a controller and its value, a program, a channel.",
+                            "match": "(?<![^\\s{}])(key|vel|cc|program|channel)[ \\t]+([A-Ga-g][#b]*-?\\d+|\\d+)(?:[ \\t]+(\\d+))?(?![^\\s{}])",
+                            "captures": {
+                                "1": { "name": "keyword.other.layout-key.lilysharp" },
+                                "2": { "name": "constant.numeric.lilysharp" },
+                                "3": { "name": "constant.numeric.lilysharp" }
+                            }
+                        },
+                        {
+                            "comment": "A technique of Lily#'s, alone or joined by '+'.",
+                            "name": "support.function.articulation.lilysharp",
+                            "match": "(?<![^\\s{}+])[A-Za-z]+(?=[ \\t]*\\+|[ \\t]+(?:key|cc|program|channel)\\b)"
+                        }
+                    ]
                 }
             ]
         },

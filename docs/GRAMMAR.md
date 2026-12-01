@@ -1507,35 +1507,61 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
 
 ### 2.8 Expression Map
 
-ExpressionDecl = 'expression' , String , '{' , { ExpressionRow } , '}' ;
+ExpressionDecl = 'expression' , String , [ 'from' , String ] , [ '{' , { ExpressionRow } , '}' ] ;
+                                                  (* a block, or a from file, or both *)
 ExpressionRow  = 'dynamics' , ( 'velocity' | 'cc' , Integer )   (* the controller 0-127 *)
-               | Technique , 'key' , Integer ;                  (* a keyswitch: a MIDI note 0-127 *)
-Technique      = 'natural' | 'legato' | 'tremolo' | ArticulationName ;
+               | Techniques , Action , { Action } ;
+Techniques     = Technique , { '+' , Technique } ;              (* called up together *)
+Technique      = 'natural' | 'legato' | 'tremolo' | ArticulationName
+               | TechniqueWord                                  (* pizz, conSord, ... *)
+               | String ;                                       (* a library's, as @tech("...") *)
+Action         = 'key' , Key , [ 'vel' , Integer ]              (* a keyswitch, its velocity 1-127 *)
+               | 'cc' , Integer , Integer                       (* a controller and its value *)
+               | 'program' , Integer                            (* a program change 0-127 *)
+               | 'channel' , Integer ;                          (* the notes move to it, 1-16 *)
+Key            = Integer | NoteName ;                           (* 0-127, or C-2..G8 with C3 = 60 *)
 
-(* WHAT A VST3 SOUND DOES WITH THE SCORE'S MARKS (owner's decisions 2026-12-01; Suonatore
+(* WHAT A VST3 SOUND DOES WITH THE SCORE'S TECHNIQUES (owner's decisions 2026-12-01; Suonatore
    docs/expression-design.md) - read by Suonatore, the player of a part's 'sound "PLUGIN/SOUND"'.
    The printed page, the .mid and the preview do not read it.
 
      expression "HALion Sonic/Solo Violin" {
-       dynamics cc 11       the dynamics as a curve on CC11 (default: velocity alone)
-       natural key 24       a note with no other technique: the keyswitch MIDI note 24
-       legato key 25        a note under a slur
-       staccato key 26      an articulation, by its name (@harmonic is the flageolet)
-       tremolo key 29       a tremolo note (c2:32): one long note, the restrikes joined
+       dynamics cc 11            the dynamics as a curve on CC11 (default: velocity alone)
+       natural key C0            a note with nothing else on: the keyswitch C0 (24)
+       legato key C#0            a note under a slur
+       staccato key 26 vel 100   an articulation, by its name (@harmonic is the flageolet)
+       tremolo key E0            a tremolo note (c2:32): one long note, the restrikes joined
+       pizz key F0               a technique word held (@pizz ... @arco)
+       pizz + conSord key F0 key F#0    both on at once: this sound, sending two keyswitches
+       "Leg Agile" cc 32 40      a library's own, called up by @tech("Leg Agile")
+       colLegno program 5 channel 2
      }
+     expression "BBC Strings/Violins" from "Violins - BBC.expressionmap"
+     expression "HALion Sonic" from "halion.expressionmap" { tremolo key 30 }
 
    - The string names one sound ("PLUGIN/SOUND") or an instrument ("PLUGIN": all its sounds). A
      part takes the map for its sound before the one for its instrument; of two for the same,
      the first - a book's own wins over one a 'using' brings (its text is appended after).
-   - A note plays one technique the map has a keyswitch for: an articulation written on it
-     first, then tremolo, then legato, else natural. pizz., arco and the like come later.
-   - Keyswitches are MIDI note numbers, never note names (C3 and C4 differ between makers).
+   - A note's techniques: the articulations written on it, a tremolo, legato under a slur, the
+     technique words held (@pizz until @arco: §6) - natural always - and the library's technique
+     held (@tech("...") until another or @!tech). It plays the sound whose techniques are ALL on,
+     the one with the most; of two alike, the first. A technique no sound has is passed over.
+   - Keyswitches are MIDI note numbers or note names read with C3 = 60, as Steinberg's
+     instruments show them (C0 is 24); the number is the same in every DAW.
+   - 'from "FILE.expressionmap"': the sounds of a Cubase expression map, looked for as a using's
+     file is (beside the book, then the library), both its forms (Cubase 15's too). Its
+     articulations are matched to the techniques by Cubase 15's technique ID (pt.staccato), else by
+     their names with case, punctuation and a parenthesised tail aside ("Legato (Vel E R)" is
+     legato; "Long" and "Sustain" are natural); the others are the library's, called up by
+     @tech("...") with the name. The block's rows replace the file's sounds of the same techniques
+     or add to them. Not read: remote keys, note changers, groups, off-messages.
    - A common map stands in a file of the library (Documents\Lily#\Library, or the folders of
      lilysharp.library.folders) and a book brings it with 'using "halion-sonic.lys"'.
    - 'expression' is a word, not a reserved one: matched at the head of a top-level item.
-   - Errors: no quoted target (LYS9212), a word that is no row, or a value missing or off
-     0-127, or a brace inside the block (LYS9213). Warning: a row written twice in one map
-     (LYS9214) - the last is read.
+   - Errors: no quoted target (LYS9212), a word that is no row, a value missing or off its range,
+     a row sending nothing, or a brace inside the block (LYS9213). Warning: a row written twice in
+     one map (LYS9214) - the last is read. A from file not found or unreadable is said by the
+     song (its Problem), not here.
 *)
 
 ================================================================================

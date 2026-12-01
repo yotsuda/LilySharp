@@ -1319,7 +1319,15 @@ public sealed class ExpressionDeclarationSyntax : SyntaxNode
     /// <summary>The target as written, its quotes taken off; null when none is written or its quote is not closed.</summary>
     public string? Target => TargetToken is { } t && StringLiteral.IsClosed(t.Text) ? StringLiteral.Value(t.Text) : null;
 
-    private int OpenIndex => TargetToken != null ? 2 : 1;
+    /// <summary>The quoted file of <c>from "Strings.expressionmap"</c> — a Cubase expression map the sounds are read from — or null.</summary>
+    public SyntaxTokenNode? FromToken =>
+        TargetToken != null && SlotCount > 3 && GetChild(2) is SyntaxTokenNode { Text: "from" }
+        && GetChild(3) is SyntaxTokenNode { Kind: SyntaxKind.StringLiteral } f ? f : null;
+
+    /// <summary>The <c>from</c> file as written, its quotes taken off; null when none is written.</summary>
+    public string? From => FromToken is { } t && StringLiteral.IsClosed(t.Text) ? StringLiteral.Value(t.Text) : null;
+
+    private int OpenIndex => TargetToken == null ? 1 : FromToken != null ? 4 : 2;
 
     /// <summary>True when the node carries its <c>{ … }</c> block.</summary>
     public bool IsBlock => SlotCount > OpenIndex && GetChild(OpenIndex) is SyntaxTokenNode { Kind: SyntaxKind.OpenBrace };

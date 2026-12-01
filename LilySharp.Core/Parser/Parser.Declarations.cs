@@ -1101,10 +1101,21 @@ internal sealed partial class Parser
             _diagnostics.Error(new TextSpan(keywordStart, Math.Max(1, keyword.Text.Length)), DiagnosticCodes.ExpressionNeedsATarget,
                 "An expression map names the sound it is for, in quotes: expression \"HALion Sonic/Solo Violin\" { staccato key 26 } "
                 + "- or the instrument alone, for all its sounds: expression \"HALion Sonic\" { … }.");
+        // `from "Strings.expressionmap"`: the sounds of a Cubase expression map; the block is then optional.
+        bool from = false;
+        if (tokens.Count == 1 && Check(SyntaxKind.Identifier) && Current.Text == Semantics.ExpressionMaps.FromWord
+            && !LineBreakBetween((SyntaxToken)tokens[0]!, Current) && Peek(1)?.Kind == SyntaxKind.StringLiteral)
+        {
+            tokens.Add(Advance());
+            tokens.Add(Advance());
+            from = true;
+        }
         if (!Check(SyntaxKind.OpenBrace))
         {
-            _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, Math.Max(1, Current.Text.Length)), DiagnosticCodes.ExpectedToken,
-                "An expression map takes a block of rows: expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  staccato key 26 }.");
+            if (!from)
+                _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, Math.Max(1, Current.Text.Length)), DiagnosticCodes.ExpectedToken,
+                    "An expression map takes a block of rows - expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  staccato key C0 } - "
+                    + "or the Cubase map it is read from: expression \"HALion Sonic/Solo Violin\" from \"Violin.expressionmap\".");
             return new ExpressionDeclarationGreen(keyword, [.. tokens]);
         }
         tokens.Add(Advance()); // {

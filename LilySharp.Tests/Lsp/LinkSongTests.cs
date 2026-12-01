@@ -77,40 +77,75 @@ public class LinkSongTests
     private const string Mapped =
         "time 4/4\n"
         + "part vn { clef treble  sound \"HALion Sonic/Solo Violin\" }\npart va { clef alto  sound \"HALion Sonic/Viola\" }\npart fl { clef treble }\n"
-        + "section A { vn { c''4@p( d'' e'') f''@staccato | g''2:32 a''2@f | } va { c'1 | c'1 | } fl { c''1 | c''1 | } }\n"
+        + "section A { vn { c''4@p( d'' e'') f''@staccato | g''2:32 a''2@f | c''4@pizz d'' e''@conSord f''@arco | g''4@tech(\"Leg Agile\") a'' b''@!tech c''' | } "
+        + "va { c'1 | c'1 | c'1 | c'1 | } fl { c''1 | c''1 | c''1 | c''1 | } }\n"
         + "form { A }\nscore { staff vn  staff va  staff fl }\n";
 
     [Fact]
-    public void APartsExpressionMap_GivesEachNoteItsTechnique_AndTheDynamicsACurve()
+    public void APartsExpressionMap_GivesEachNoteItsSound_AndTheDynamicsACurve()
     {
         // Owner's decisions 2026-12-01 (Suonatore docs/expression-design.md): the map for a part's sound — one for the sound
-        // before one for its instrument; a note's technique the map has a keyswitch for: written, tremolo, legato, natural.
+        // before one for its instrument; a note's sound the one whose techniques are all on, the most of them.
         const string maps =
-            "expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  natural key 24  legato key 25  staccato key 26  tremolo key 29 }\n"
+            "expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  natural key 24  legato key 25  staccato key 26  tremolo key 29\n"
+            + "  pizz key 30  pizz + conSord key 31 channel 3  \"Leg Agile\" key 32 vel 90 }\n"
             + "expression \"HALion Sonic\" { natural key 12 }\n";
         var (tree, spec) = Parse(maps + Mapped);
         var song = LinkSong.Of(tree, spec);
         Assert.Null(song.Error);
         var vn = song.Parts.Single(p => p.Name == "vn");
-        Assert.Equal(("HALion Sonic/Solo Violin", "cc 11", 26), (vn.Expression!.Target, vn.Expression.Dynamics, vn.Expression.Keys["staccato"]));
-        // c d e under the slur, f staccato, g a tremolo joined to one half note, a natural.
-        Assert.Equal(["legato", "legato", "legato", "staccato", "tremolo", "natural"], vn.Notes.Select(n => n.Art));
+        Assert.Equal(("HALion Sonic/Solo Violin", "cc 11"), (vn.Expression!.Target, vn.Expression.Dynamics));
+        string[] names = [.. vn.Expression.Slots.Select(s => s.Name)];
+        Assert.Equal(new[] { 0x90, 32, 90 }, vn.Expression.Slots.Single(s => s.Name == "\"Leg Agile\"").Actions.Single());
+        // c d e under the slur, f staccato, g a tremolo joined to one half note, a natural; pizz., pizz. muted (on channel 3: 2 counted from 0),
+        // arco: natural, the library's legato held three notes, natural again.
+        Assert.Equal(["legato", "legato", "legato", "staccato", "tremolo", "natural", "pizz", "pizz", "pizz + conSord", "natural",
+            "\"Leg Agile\"", "\"Leg Agile\"", "natural", "natural"], vn.Notes.Select(n => names[n.Slot!.Value]));
         Assert.Equal(2.0, vn.Notes[4].Len, 6);
+        Assert.Equal(2, vn.Notes[8].Ch);
         // p, then f from the a.
         Assert.Equal([0.0, 6.0], vn.Dynamics.Select(d => d.Q));
         Assert.True(vn.Dynamics[0].Level < vn.Dynamics[1].Level);
         // The viola falls back to the instrument's map, played by velocity: no curve.
         var va = song.Parts.Single(p => p.Name == "va");
         Assert.Equal(("HALion Sonic", "velocity"), (va.Expression!.Target, va.Expression.Dynamics));
-        Assert.All(va.Notes, n => Assert.Equal("natural", n.Art));
+        Assert.All(va.Notes, n => Assert.Equal(0, n.Slot));
         Assert.Empty(va.Dynamics);
         // No sound, no map: as before.
         var fl = song.Parts.Single(p => p.Name == "fl");
         Assert.Null(fl.Expression);
-        Assert.All(fl.Notes, n => Assert.Null(n.Art));
+        Assert.All(fl.Notes, n => Assert.Null(n.Slot));
         // A book's own map wins over one written after it (a using's text is appended after the book's).
         var (twice, twiceSpec) = Parse(maps.Replace("{ natural key 12 }", "{ natural key 12 }\nexpression \"HALion Sonic/Solo Violin\" { natural key 99 }") + Mapped);
-        Assert.Equal(24, LinkSong.Of(twice, twiceSpec).Parts.Single(p => p.Name == "vn").Expression!.Keys["natural"]);
+        Assert.Equal(24, LinkSong.Of(twice, twiceSpec).Parts.Single(p => p.Name == "vn").Expression!.Slots[0].Actions[0][1]);
+    }
+
+    [Fact]
+    public void AMapFrom_ACubaseFile_IsReadBesideTheBook()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "lys-xmap-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "Violin.expressionmap"),
+                "<InstrumentMap><member name=\"slots\"><list name=\"obj\" type=\"obj\">"
+                + "<obj class=\"PSoundSlot\" ID=\"1\"><obj class=\"PSlotMidiAction\" name=\"action\" ID=\"2\"><member name=\"midiMessages\"><list name=\"obj\" type=\"obj\">"
+                + "<obj class=\"POutputEvent\" ID=\"3\"><int name=\"status\" value=\"144\"/><int name=\"data1\" value=\"24\"/><int name=\"data2\" value=\"120\"/></obj>"
+                + "</list></member><int name=\"channel\" value=\"-1\"/></obj><member name=\"name\"><string name=\"s\" value=\"Long\"/></member></obj>"
+                + "</list></member></InstrumentMap>");
+            var (tree, spec) = Parse("expression \"HALion Sonic/Solo Violin\" from \"Violin.expressionmap\"\n" + Mapped);
+            var vn = LinkSong.Of(tree, spec, Path.Combine(dir, "book.lys")).Parts.Single(p => p.Name == "vn");
+            Assert.Null(vn.Expression!.Problem);
+            Assert.Equal(new[] { 0x90, 24, 120 }, Assert.Single(vn.Expression.Slots).Actions.Single());
+            Assert.All(vn.Notes, n => Assert.Equal(0, n.Slot));
+            // Not found: said, and nothing played by it.
+            var lost = LinkSong.Of(tree, spec, Path.Combine(Path.GetTempPath(), "elsewhere.lys")).Parts.Single(p => p.Name == "vn");
+            Assert.Contains("not found", lost.Expression!.Problem);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
     }
 
     [Fact]

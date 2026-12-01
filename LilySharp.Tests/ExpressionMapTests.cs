@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Collections.Generic;
 using System.Linq;
 using LilySharp.Core.Semantics;
 using LilySharp.Core.Syntax;
@@ -22,8 +23,9 @@ using Xunit;
 namespace LilySharp.Tests;
 
 /// <summary>
-/// <c>expression "TARGET" { … }</c> — an expression map (owner's decisions 2026-12-01; Suonatore docs/expression-design.md): what a
-/// VST3 sound does with the score's marks. Read, checked, and handed to the part whose <c>sound</c> it is for (LinkSongTests).
+/// <c>expression "TARGET" [from "FILE.expressionmap"] { … }</c> — an expression map (owner's decisions 2026-12-01; Suonatore
+/// docs/expression-design.md): the sounds of a VST3 instrument, each called up by a combination of techniques, and what it sends.
+/// Read, checked, read from a Cubase map, and handed to the part whose <c>sound</c> it is for (LinkSongTests).
 /// </summary>
 [Trait("Category", "Unit")]
 public class ExpressionMapTests
@@ -36,31 +38,58 @@ public class ExpressionMapTests
         return (tree, [.. tree.Diagnostics.Concat(SemanticValidation.Run(tree)).Select(d => d.Code)]);
     }
 
+    private static ExpressionMap Map(string maps) => Assert.Single(ExpressionMaps.Of(Check(maps).Tree.GetRoot()));
+
     [Fact]
-    public void AMap_IsRead_ItsTargetDynamicsAndKeyswitches()
+    public void AMap_IsRead_ItsDynamicsAndItsSounds()
     {
-        var (tree, codes) = Check("expression \"HALion Sonic/Solo Violin\" {\n  dynamics cc 11\n  natural key 24\n  staccato key 26\n  harmonic key 30\n}\n");
+        var (tree, codes) = Check("expression \"HALion Sonic/Solo Violin\" {\n  dynamics cc 11\n  natural key 24\n  staccato key C0 vel 90\n"
+            + "  harmonic key 30\n  pizz + conSord key E0 key F0\n  \"Leg Agile\" cc 32 40\n  colLegno program 5 channel 2\n}\n");
         Assert.Empty(codes);
         var map = Assert.Single(ExpressionMaps.Of(tree.GetRoot()));
-        Assert.Equal("HALion Sonic/Solo Violin", map.Target);
-        Assert.Equal("cc 11", map.Dynamics);
+        Assert.Equal(("HALion Sonic/Solo Violin", "cc 11"), (map.Target, map.Dynamics));
+        Assert.Equal(6, map.Slots.Count);
+        Assert.Equal([MapAction.Key(24)], map.Slots[0].Actions);
+        // C0 is 24 (C3 = 60, as Steinberg's instruments show it), with its velocity.
+        Assert.Equal([MapAction.Key(24, 90)], map.Slots[1].Actions);
         // '@harmonic' is the flageolet's other name: one technique.
-        Assert.Equal([("natural", 24), ("staccato", 26), ("flageolet", 30)], map.Keys.Select(k => (k.Key, k.Value)));
-        Assert.Equal("velocity", ExpressionMaps.Of(Check("expression \"X\" { natural key 0 }\n").Tree.GetRoot()).Single().Dynamics);
+        Assert.Equal(["flageolet"], map.Slots[2].Techniques);
+        Assert.Equal(["pizz", "conSord"], map.Slots[3].Techniques);
+        Assert.Equal([MapAction.Key(28), MapAction.Key(29)], map.Slots[3].Actions);
+        Assert.Equal(["Leg Agile"], map.Slots[4].LibraryNames);
+        Assert.Equal([MapAction.Cc(32, 40)], map.Slots[4].Actions);
+        Assert.Equal([MapAction.Program(5)], map.Slots[5].Actions);
+        Assert.Equal(1, map.Slots[5].Channel);
+        Assert.Equal("velocity", Map("expression \"X\" { natural key 0 }\n").Dynamics);
+    }
+
+    [Theory]
+    [InlineData("C3", 60)]
+    [InlineData("C-2", 0)]
+    [InlineData("C#-1", 13)]
+    [InlineData("Bb2", 58)]
+    [InlineData("G8", 127)]
+    [InlineData("24", 24)]
+    public void AKeyswitch_IsANumber_OrANoteName_WithC3At60(string written, int key)
+    {
+        Assert.Equal(key, ExpressionMaps.KeyNumber(written));
     }
 
     [Theory]
     [InlineData("expression { natural key 24 }\n", DiagnosticCodes.ExpressionNeedsATarget)]
     [InlineData("expression \"X\" { wobble key 24 }\n", DiagnosticCodes.ExpressionRowBadWord)]
     [InlineData("expression \"X\" { staccato key 128 }\n", DiagnosticCodes.ExpressionRowBadWord)]
+    [InlineData("expression \"X\" { staccato key H2 }\n", DiagnosticCodes.ExpressionRowBadWord)]
     [InlineData("expression \"X\" { staccato 26 }\n", DiagnosticCodes.ExpressionRowBadWord)]
+    [InlineData("expression \"X\" { staccato key 26 vel 0 }\n", DiagnosticCodes.ExpressionRowBadWord)]
+    [InlineData("expression \"X\" { pizz cc 32 }\n", DiagnosticCodes.ExpressionRowBadWord)]
+    [InlineData("expression \"X\" { pizz channel 17 }\n", DiagnosticCodes.ExpressionRowBadWord)]
     [InlineData("expression \"X\" { dynamics loud }\n", DiagnosticCodes.ExpressionRowBadWord)]
     [InlineData("expression \"X\" { staccato key 26  staccato key 27 }\n", DiagnosticCodes.ExpressionRowTwice)]
     [InlineData("expression \"X\" { staccato key 26 { } }\n", DiagnosticCodes.ExpressionRowBadWord)]
     public void WhatIsWrongInAMap_IsReported(string maps, string code)
     {
-        var (_, codes) = Check(maps);
-        Assert.Contains(code, codes);
+        Assert.Contains(code, Check(maps).Codes);
     }
 
     [Fact]
@@ -68,9 +97,155 @@ public class ExpressionMapTests
     {
         var maps = ExpressionMaps.Of(Check(
             "expression \"HALion Sonic\" { natural key 1 }\nexpression \"HALion Sonic/Viola\" { natural key 2 }\nexpression \"HALion Sonic/Viola\" { natural key 3 }\n").Tree.GetRoot());
-        Assert.Equal(2, ExpressionMaps.For(maps, "HALion Sonic/Viola")!.Keys.Single().Value);
-        Assert.Equal(1, ExpressionMaps.For(maps, "HALion Sonic/Cello")!.Keys.Single().Value);
+        Assert.Equal(2, ExpressionMaps.For(maps, "HALion Sonic/Viola")!.Slots.Single().Actions.Single().Data1);
+        Assert.Equal(1, ExpressionMaps.For(maps, "HALion Sonic/Cello")!.Slots.Single().Actions.Single().Data1);
         Assert.Null(ExpressionMaps.For(maps, "Groove Agent SE/Kit"));
         Assert.Null(ExpressionMaps.For(maps, null));
+    }
+
+    [Fact]
+    public void ANote_TakesTheSound_WhoseTechniquesAreAllOn_TheMostOfThem()
+    {
+        var map = Map("expression \"X\" { natural key 24  staccato key 26  pizz key 27  pizz + conSord key 28  \"Leg Agile\" key 29 }\n");
+        int For(string? tech, params string[] on) => ExpressionMaps.SlotFor(map, new HashSet<string>(on), tech);
+        Assert.Equal(0, For(null));
+        Assert.Equal(1, For(null, "staccato"));
+        Assert.Equal(2, For(null, "pizz"));
+        Assert.Equal(3, For(null, "pizz", "conSord"));
+        Assert.Equal(2, For(null, "pizz", "tenuto"));           // a technique the map does not have is passed over
+        Assert.Equal(4, For("leg agile"));                     // a library's, its case and spacing aside
+        Assert.Equal(0, For("Spiccato"));                      // a library's name the map does not have: natural
+    }
+
+    private const string OldMap = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <InstrumentMap>
+           <string name="name" value="Violin" wide="true"/>
+           <member name="slotvisuals"><int name="ownership" value="1"/><list name="obj" type="obj"></list></member>
+           <member name="slots">
+              <int name="ownership" value="1"/>
+              <list name="obj" type="obj">
+                 <obj class="PSoundSlot" ID="1">
+                    <obj class="PSlotMidiAction" name="action" ID="2">
+                       <member name="midiMessages"><int name="ownership" value="1"/><list name="obj" type="obj">
+                          <obj class="POutputEvent" ID="3"><int name="status" value="144"/><int name="data1" value="24"/><int name="data2" value="120"/></obj>
+                       </list></member>
+                       <int name="channel" value="-1"/>
+                    </obj>
+                    <member name="sv"><int name="ownership" value="2"/><list name="obj" type="obj">
+                       <obj class="USlotVisuals" ID="4"><int name="articulationtype" value="1"/><string name="text" value="Long" wide="true"/><string name="description" value="Long" wide="true"/><int name="group" value="0"/></obj>
+                    </list></member>
+                    <member name="name"><string name="s" value="Long" wide="true"/></member>
+                 </obj>
+                 <obj class="PSoundSlot" ID="5">
+                    <obj class="PSlotMidiAction" name="action" ID="6">
+                       <member name="midiMessages"><int name="ownership" value="1"/><list name="obj" type="obj">
+                          <obj class="POutputEvent" ID="7"><int name="status" value="144"/><int name="data1" value="26"/><int name="data2" value="100"/></obj>
+                          <obj class="POutputEvent" ID="8"><int name="status" value="176"/><int name="data1" value="32"/><int name="data2" value="5"/></obj>
+                       </list></member>
+                       <int name="channel" value="1"/>
+                    </obj>
+                    <member name="sv"><int name="ownership" value="2"/><list name="obj" type="obj">
+                       <obj class="USlotVisuals" ID="9"><int name="articulationtype" value="0"/><string name="text" value="" wide="true"/><string name="description" value="Staccato" wide="true"/><int name="group" value="0"/></obj>
+                       <obj class="USlotVisuals" ID="10"><int name="articulationtype" value="1"/><string name="text" value="con sord." wide="true"/><string name="description" value="Con Sordino" wide="true"/><int name="group" value="1"/></obj>
+                    </list></member>
+                    <member name="name"><string name="s" value="Stacc Mute" wide="true"/></member>
+                 </obj>
+                 <obj class="PSoundSlot" ID="11">
+                    <obj class="PSlotMidiAction" name="action" ID="12">
+                       <member name="midiMessages"><int name="ownership" value="1"/><list name="obj" type="obj">
+                          <obj class="POutputEvent" ID="13"><int name="status" value="144"/><int name="data1" value="27"/><int name="data2" value="120"/></obj>
+                       </list></member>
+                       <int name="channel" value="-1"/>
+                    </obj>
+                    <member name="sv"><int name="ownership" value="2"/><list name="obj" type="obj">
+                       <obj class="USlotVisuals" ID="14"><string name="description" value="Leg Agile (Vel E R)" wide="true"/><int name="group" value="0"/></obj>
+                    </list></member>
+                    <member name="name"><string name="s" value="Leg Agile" wide="true"/></member>
+                 </obj>
+              </list>
+           </member>
+        </InstrumentMap>
+        """;
+
+    // Cubase 15's form: a slot names its articulations by ID, and an articulation carries a standard technique ID.
+    private const string NewMap = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <InstrumentMap>
+           <string name="name" value="Basses" wide="true"/>
+           <int name="fileVersion" value="2"/>
+           <member name="slotvisuals"><int name="ownership" value="1"/><list name="obj" type="obj">
+              <obj class="USlotVisuals" ID="100"><string name="text" value="" wide="true"/><string name="description" value="Short" wide="true"/><string name="techniqueID" value="pt.staccato"/></obj>
+              <obj class="USlotVisuals" ID="101"><string name="text" value="Pizz / Legno" wide="true"/><string name="description" value="Pizz / Legno" wide="true"/><string name="techniqueID" value="pt.pizzicato"/></obj>
+           </list></member>
+           <member name="slots"><int name="ownership" value="1"/><list name="obj" type="obj">
+              <obj class="PSoundSlot" ID="200">
+                 <obj class="PSlotMidiAction" name="action" ID="201">
+                    <int name="version" value="1500"/>
+                    <member name="midiMessages"><int name="ownership" value="1"/><list name="obj" type="obj">
+                       <obj class="POutputEvent" ID="202"><int name="status" value="144"/><int name="data1" value="83"/><int name="data2" value="120"/></obj>
+                    </list></member>
+                    <member name="offMidiMessages"></member>
+                    <int name="channel" value="-1"/>
+                 </obj>
+                 <member name="sv"><int name="ownership" value="2"/><list name="obj" type="obj"><item value="100"/></list></member>
+                 <member name="name"><string name="s" value="Short" wide="true"/></member>
+              </obj>
+              <obj class="PSoundSlot" ID="300">
+                 <obj class="PSlotMidiAction" name="action" ID="301">
+                    <member name="midiMessages"><int name="ownership" value="1"/><list name="obj" type="obj">
+                       <obj class="POutputEvent" ID="302"><int name="status" value="192"/><int name="data1" value="4"/><int name="data2" value="0"/></obj>
+                    </list></member>
+                    <int name="channel" value="-1"/>
+                 </obj>
+                 <member name="sv"><int name="ownership" value="2"/><list name="obj" type="obj"><item value="101"/></list></member>
+                 <member name="name"><string name="s" value="Pizz" wide="true"/></member>
+              </obj>
+           </list></member>
+        </InstrumentMap>
+        """;
+
+    [Fact]
+    public void ACubaseMap_IsRead_ItsSoundsMatchedToLilysTechniques()
+    {
+        var slots = ExpressionMapFile.Read(OldMap, out var problem)!;
+        Assert.Null(problem);
+        Assert.Equal(3, slots.Count);
+        // "Long" is the natural playing; "Staccato" + "Con Sordino" a combination, with a controller and a channel.
+        Assert.Equal(["natural"], slots[0].Techniques);
+        Assert.Equal([MapAction.Key(24, 120)], slots[0].Actions);
+        Assert.Equal(new[] { "staccato", "conSord" }, slots[1].Techniques);
+        Assert.Equal([MapAction.Key(26, 100), MapAction.Cc(32, 5)], slots[1].Actions);
+        Assert.Equal(1, slots[1].Channel);
+        // A library's own name stays the library's: @tech("Leg Agile") calls it up.
+        Assert.Empty(slots[2].Techniques);
+        Assert.Equal(["Leg Agile (Vel E R)"], slots[2].LibraryNames);
+
+        // Cubase 15: the standard IDs, and the articulations named by ID.
+        var fresh = ExpressionMapFile.Read(NewMap, out problem)!;
+        Assert.Null(problem);
+        Assert.Equal(new[] { "staccato" }, fresh[0].Techniques);
+        Assert.Equal(["pizz"], fresh[1].Techniques);
+        Assert.Equal([MapAction.Program(4)], fresh[1].Actions);
+
+        Assert.Null(ExpressionMapFile.Read("<Other/>", out problem));
+        Assert.NotNull(problem);
+    }
+
+    [Fact]
+    public void AMapFrom_ACubaseFile_TakesItsSounds_TheBlocksRowsOverThem()
+    {
+        var map = Map("expression \"X\" from \"Violin.expressionmap\" { staccato + conSord key 40  tremolo key 41 }\n");
+        Assert.Equal("Violin.expressionmap", map.From);
+        var whole = ExpressionMaps.WithFile(map, p => p == "Violin.expressionmap" ? OldMap : null, out var problem);
+        Assert.Null(problem);
+        Assert.Equal(["Long", "staccato + conSord", "Leg Agile", "tremolo"], whole.Slots.Select(s => s.Name));
+        Assert.Equal(40, whole.Slots[1].Actions.Single().Data1);
+        // Not found: said, the block's own kept.
+        var lost = ExpressionMaps.WithFile(map, _ => null, out problem);
+        Assert.Contains("not found", problem);
+        Assert.Equal(2, lost.Slots.Count);
+        // No block at all.
+        Assert.Empty(Check("expression \"X\" from \"Violin.expressionmap\"\n").Codes);
     }
 }
