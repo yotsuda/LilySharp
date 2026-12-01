@@ -159,7 +159,7 @@ public sealed partial class LilySharpLanguageServer
     private static readonly string[] PartPropertyOrder =
     {
         "clef", "instrument", "tuning", "octave", "transpose",
-        "transposition", "range", "pitch", "pedal", "midiInstrument", "midiChannel", "beaming",
+        "transposition", "range", "pitch", "pedal", "midiInstrument", "midiChannel", "sound", "beaming",
     };
 
     // Prose per property, and whether the editor has a VALUE list to enumerate for it.
@@ -204,6 +204,9 @@ public sealed partial class LilySharpLanguageServer
             ["midiChannel"] = ($"The MIDI channel the part plays on in the .mid and the MIDI output, {PartHeaderDefaults.FirstMidiChannel} to "
                                + $"{PartHeaderDefaults.LastMidiChannel} as a DAW numbers them — 10 is the drum kit's — e.g. `midiChannel 3`; "
                                + "without it a channel is chosen", false),
+            [PartHeaderDefaults.SoundProperty] = ("The VST3 instrument and its sound Suonatore plays the part with, written as a singer's voice is, "
+                                                  + "e.g. `sound \"HALion Sonic/Solo Violin\"`; the step keys walk its saved sounds. "
+                                                  + "The preview, the .mid and the exports keep the General MIDI sound", false),
             ["beaming"] = ($"How a sung part is beamed ({string.Join("/", LanguageVocabulary.BeamingModes)}) — each syllable's notes under one beam, "
                            + "every other note its own flag; without it the meter beams", true),
             // (`removeEmpty` left this table 2026-09-08 with the property: hara-kiri is the

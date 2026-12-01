@@ -40,6 +40,9 @@ public sealed class LinkPart
     /// <c>mix</c> turns it <c>on</c>; a part its <c>mix</c> turns <c>off</c> (owner 2026-11-29: every part
     /// goes, muted as the score has it — the preview's own default).</summary>
     public bool Muted { get; set; }
+    /// <summary>The part header's <c>sound "PLUGIN/SOUND"</c> (owner's decisions 2026-12-01): the VST3 sound
+    /// Suonatore plays it with; null when it writes none.</summary>
+    public string? Sound { get; set; }
     public LinkNote[] Notes { get; set; } = [];
     /// <summary>The sustain pedal: where it goes down (true) and up, in quarter notes.</summary>
     public LinkPedal[] Pedals { get; set; } = [];
@@ -106,9 +109,16 @@ public sealed class LinkSong
                 .GroupBy(l => l.Track!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Last().On!.Value, StringComparer.Ordinal);
 
+            // Each part's `sound`, by its name (a chords track has none of its own).
+            var sounds = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var decl in tree.GetNodes<PartDeclarationSyntax>())
+                if (Semantics.PartHeaderDefaults.SoundOf(decl) is { } s)
+                    sounds[decl.Name.Text] = s;
+
             var parts = tracks.Select(x => new LinkPart
             {
                 Name = x.Track.Name ?? "",
+                Sound = x.Track.Name != null && sounds.TryGetValue(x.Track.Name, out var sound) ? sound : null,
                 Channel = x.Track.Channel,
                 Program = x.Track.Program,
                 Sung = x.Track.Name != null && sung.Contains(x.Track.Name),

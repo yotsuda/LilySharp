@@ -53,6 +53,9 @@ internal sealed class SymbolCaseValidator : ISemanticValidator
         // `midiChannel N` (owner's decision 2026-11-28): the part's MIDI channel, 1–16, for the
         // .mid and the MIDI output (PartHeaderDefaults.MidiChannel, MidiExporter.PlanChannels).
         PartHeaderDefaults.MidiChannelProperty,
+        // `sound "PLUGIN/SOUND"` (owner's decisions 2026-12-01): the VST3 sound Suonatore plays the part
+        // with (PartHeaderDefaults.SoundProperty).
+        PartHeaderDefaults.SoundProperty,
     };
 
     /// <summary>The two words a part header's <c>pitch</c> takes (how its notes are typed),
@@ -291,6 +294,17 @@ internal sealed class SymbolCaseValidator : ISemanticValidator
                     $"a channel from {PartHeaderDefaults.FirstMidiChannel} to {PartHeaderDefaults.LastMidiChannel}, "
                     + "as a DAW numbers them (10 is the drum kit's), e.g. 'midiChannel 3'");
                 break;
+            case PartHeaderDefaults.SoundProperty:
+            {
+                // One quoted "PLUGIN/SOUND", or "PLUGIN" alone; the names are the machine's, not checked here.
+                string written = Joined(valueTokens);
+                string value = IsQuoted(written) ? StringLiteral.Value(written) : "";
+                if (valueTokens.Count != 1 || !IsQuoted(written) || value.Trim().Length == 0 || value.TrimStart().StartsWith('/'))
+                    Error(valueTokens[0],
+                        $"sound takes one quoted \"PLUGIN/SOUND\" — a VST3 instrument and its sound, as Suonatore saves "
+                        + "them (e.g. sound \"HALion Sonic/Solo Violin\"), or the instrument alone (sound \"HALion Sonic\").");
+                break;
+            }
             case "midiInstrument":
                 // One quoted name from LilyPond's General MIDI table, exactly as LilyPond
                 // spells it (Midi.GeneralMidi — spaces and parentheses included, so it is

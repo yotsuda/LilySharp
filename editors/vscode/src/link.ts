@@ -35,6 +35,8 @@ export interface LinkPart {
     /** InScore: the score sounds it. Muted: its track starts muted — not in the score (unless its mix
      *  turns it on), or its mix turns it off; every part goes, the DAW turns them on and off. */
     Name: string; Channel: number; Program: number | null; Sung: boolean; InScore: boolean; Muted: boolean;
+    /** Sound: the part header's `sound "PLUGIN/SOUND"` (a VST3 sound Suonatore plays it with), null when none. */
+    Sound: string | null;
     Notes: LinkNote[]; Pedals: { Q: number; Down: boolean }[];
 }
 export interface LinkSong {
@@ -74,7 +76,21 @@ export interface LinkApi {
      *  to stop; with A-B on or the loop button in, where to stop or turn (`to`, `repeat`). The preview follows the DAW as ever (follow).
      *  undefined: the preview plays itself again. */
     setDawPlayer?(lys: vscode.Uri, player: DawPlayer | undefined): void;
+    /** What steps a part's `sound "PLUGIN/SOUND"` (owner's request 2026-12-01): the step keys on it ask this for the sound
+     *  before or after and write it; undefined: none (they say Suonatore is needed). */
+    setSoundStepper?(stepper: SoundStepper | undefined): void;
 }
+
+/** Steps a part's `sound` (setSoundStepper): the VST3 sounds are Suonatore's — it knows the instruments and their saved
+ *  sounds, and loads the one it gives. `current` is the value as written ("" for none); `semitone` the Up/Down pair,
+ *  else the PageUp/PageDown pair. The answer: the value to write (null: none to go to) and words for the status bar. */
+export interface SoundStepper {
+    step(lys: vscode.Uri, part: string, current: string, direction: 1 | -1, semitone: boolean): Promise<{ value: string | null; message: string }>;
+}
+
+let soundStepper: SoundStepper | undefined;
+/** The sound stepper set (setSoundStepper), if any. */
+export function soundStepperOf(): SoundStepper | undefined { return soundStepper; }
 
 /** What plays a .lys in a DAW for the preview's Play (setDawPlayer): its name ("REAPER"), to say on the button. */
 export interface DawPlayer {
@@ -141,6 +157,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
             if (player) { dawPlayers.set(lys.toString(), player); } else { dawPlayers.delete(lys.toString()); }
             deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null });
         },
+        setSoundStepper: stepper => { soundStepper = stepper; },
     };
 }
 

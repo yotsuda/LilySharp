@@ -66,6 +66,7 @@ public sealed partial class LilySharpLanguageServer
                 Part = result.Part,
                 PlayBar = result.PlayBar,
                 Mix = result.Mix,
+                Sound = result.Sound is { } s ? new StepSound { Start = s.Start, End = s.End, Value = s.Value, Part = s.Part, Direction = s.Direction, Semitone = s.Semitone } : null,
             };
         }
         catch (Exception ex)

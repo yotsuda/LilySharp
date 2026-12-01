@@ -1555,6 +1555,20 @@ public class StepResponse
     /// <summary>The edit is a mix row's value: the editor tells the preview's mixer at once
     /// (<c>NoteStepper.StepResult.Mix</c>, <c>lilysharp/mixHeard</c>).</summary>
     public bool Mix { get; set; }
+    /// <summary>The step was on a part's <c>sound "…"</c>: the editor asks Suonatore for the next sound and
+    /// writes it at <c>[Start, End)</c> (<c>NoteStepper.SoundStep</c>, owner's request 2026-12-01). Null otherwise.</summary>
+    public StepSound? Sound { get; set; }
+}
+
+/// <summary>A step on a part's <c>sound "…"</c> (<see cref="StepResponse.Sound"/>).</summary>
+public class StepSound
+{
+    public int Start { get; set; }
+    public int End { get; set; }
+    public string Value { get; set; } = "";
+    public string Part { get; set; } = "";
+    public int Direction { get; set; }
+    public bool Semitone { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/link/song: the open document, or a file on the disk; and the

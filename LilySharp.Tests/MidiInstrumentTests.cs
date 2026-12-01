@@ -113,6 +113,20 @@ public class MidiInstrumentTests
             d => d.Severity == DiagnosticSeverity.Error && d.Message.StartsWith("Unknown midiInstrument"));
     }
 
+    [Theory]
+    [InlineData("\"HALion Sonic/Solo Violin\"", true)]
+    [InlineData("\"Omnivocal\"", true)]          // the instrument alone: its first state
+    [InlineData("\"\"", false)]
+    [InlineData("\"/Solo Violin\"", false)]      // no instrument
+    [InlineData("halion", false)]                // bare: quoted, as a singer's voice is
+    public void ASound_IsOneQuotedPluginAndSound(string value, bool fine)
+    {
+        // Owner's decisions 2026-12-01: `sound "PLUGIN/SOUND"`, the VST3 sound Suonatore plays the part with.
+        var tree = SyntaxTree.Parse(Book($"part p1 {{ sound {value} }}", "p1 { c'1 | }", "staff p1"));
+        bool refused = SemanticValidation.Run(tree).Any(d => d.Severity == DiagnosticSeverity.Error && d.Message.Contains("sound"));
+        Assert.Equal(!fine, refused);
+    }
+
     // ---------------------------------------------------------------- the .mid
 
     [Fact]

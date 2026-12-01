@@ -126,6 +126,20 @@ public sealed class PartHeaderDefaults
     /// <summary>The part's written <c>midiInstrument</c> name (quotes removed), or null.</summary>
     public string? MidiInstrument { get; private init; }
 
+    /// <summary>The name of the <c>sound</c> property (owner's decisions 2026-12-01): <c>sound "PLUGIN/SOUND"</c>,
+    /// the VST3 instrument and its saved sound Suonatore plays the part with, written as a singer's voice is
+    /// (<c>"engine/name"</c>); the plugin alone, its first state. Nothing else reads it: the preview, the .mid and
+    /// the exports play the part's General MIDI sound (<see cref="SoundOf"/>).</summary>
+    public const string SoundProperty = "sound";
+
+    /// <summary>A part header's <c>sound</c> value (quotes removed), or null when it writes none.</summary>
+    public static string? SoundOf(PartDeclarationSyntax part)
+    {
+        var p = part.Properties.FirstOrDefault(x => x.NameToken.Text == SoundProperty);
+        var token = p?.Values.OfType<SyntaxTokenNode>().FirstOrDefault(v => v.Kind == SyntaxKind.StringLiteral);
+        return token != null && StringLiteral.IsClosed(token.Text) ? StringLiteral.Value(token.Text) : null;
+    }
+
     /// <summary>The name of the <c>midiChannel</c> property (owner's decision 2026-11-28: a part
     /// names its MIDI channel, so a DAW's track hears the part it was set up for).</summary>
     public const string MidiChannelProperty = "midiChannel";

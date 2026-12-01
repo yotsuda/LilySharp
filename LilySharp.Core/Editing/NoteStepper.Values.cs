@@ -322,6 +322,32 @@ public static partial class NoteStepper
             : (new Edit(property.NameToken.Span.End, property.NameToken.Span.End, $" \"{next}\""), said);
     }
 
+    /// <summary>The part header's <c>sound "PLUGIN/SOUND"</c> (owner's decision 2026-12-01): the VST3 sound
+    /// Suonatore plays the part with (<see cref="Semantics.PartHeaderDefaults.SoundProperty"/>).</summary>
+    private const string SoundProperty = Semantics.PartHeaderDefaults.SoundProperty;
+
+    /// <summary>A part's <c>sound</c> the caret at <paramref name="offset"/> is on, from the word to its
+    /// value, or null.</summary>
+    private static PropertyAssignmentSyntax? SoundAt(SyntaxTree tree, int offset)
+    {
+        foreach (var p in tree.GetNodes<PropertyAssignmentSyntax>())
+            if (p.NameToken.Text == SoundProperty && p.SourceStart <= offset && offset <= p.Span.End)
+                return p;
+        return null;
+    }
+
+    /// <summary>The step a <c>sound</c> asks of the editor (<see cref="SoundStep"/>): the quoted value's
+    /// place and text — with none written, the place after the word, empty.</summary>
+    private static SoundStep SoundStepOf(PropertyAssignmentSyntax property, int dir, bool semitone)
+    {
+        string part = "";
+        for (SyntaxNode? n = property.Parent; n != null; n = n.Parent)
+            if (n is PartDeclarationSyntax decl) { part = decl.Name.Text; break; }
+        return InstrumentNameToken(property) is { } token
+            ? new SoundStep(token.Span.Start, token.Span.End, StringLiteral.Value(token.Text), part, dir, semitone)
+            : new SoundStep(property.NameToken.Span.End, property.NameToken.Span.End, "", part, dir, semitone);
+    }
+
     /// <summary>A part's <c>midiInstrument</c> the caret at <paramref name="offset"/> is on, from
     /// the word to its name, or null.</summary>
     private static PropertyAssignmentSyntax? InstrumentAt(SyntaxTree tree, int offset)

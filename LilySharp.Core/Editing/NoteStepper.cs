@@ -133,6 +133,9 @@ public static partial class NoteStepper
         /// <summary>A part's <c>midiInstrument "…"</c> — the General MIDI names; it sounds its
         /// program (NoteStepper.Values.cs).</summary>
         Instrument,
+        /// <summary>A part's <c>sound "PLUGIN/SOUND"</c> — a VST3 instrument's saved sounds, which only
+        /// Suonatore knows: no edit here, the editor asks it (<see cref="StepResult.Sound"/>).</summary>
+        Sound,
         /// <summary>A part's <c>tuning</c> — the tunings; it sounds its open strings
         /// (NoteStepper.Values.cs).</summary>
         Tuning,
@@ -215,7 +218,7 @@ public static partial class NoteStepper
     /// <summary>The kinds whose step changes a setting, not a sound — the audition skips them.</summary>
     private static bool IsSilent(TargetKind kind)
         => kind is TargetKind.Tempo or TargetKind.Key or TargetKind.Clef or TargetKind.Dynamic
-            or TargetKind.Articulation or TargetKind.Time or TargetKind.HeaderValue or TargetKind.OctaveMode
+            or TargetKind.Articulation or TargetKind.Time or TargetKind.HeaderValue or TargetKind.OctaveMode or TargetKind.Sound
             or TargetKind.Font or TargetKind.FontSize or TargetKind.Percent or TargetKind.StaffGroup
             or TargetKind.StaffOrTab or TargetKind.ScorePart or TargetKind.StaffLines
             or TargetKind.StaffSelector or TargetKind.KeywordValue or TargetKind.BarNumberEvery
@@ -257,7 +260,13 @@ public static partial class NoteStepper
         bool Fallback, ImmutableArray<Edit> Edits, string? Message,
         ImmutableArray<int> Pitches, int Timbre, int Program = -1, OctaveMode? ConvertOctaves = null,
         bool Strum = false, bool Apart = false, int Velocity = -1, string? Part = null, bool PlayBar = false,
-        bool Mix = false);
+        bool Mix = false, SoundStep? Sound = null);
+
+    /// <summary>A step on a part's <c>sound "…"</c> (owner's request 2026-12-01): the text that names it
+    /// (<c>[Start, End)</c>, the quoted string — or, with none written, the empty place after the word),
+    /// its value, the part, and which way. The editor asks Suonatore for the sound before or after it and
+    /// writes that there: the sounds are a VST3 instrument's, saved where Suonatore keeps them.</summary>
+    public sealed record SoundStep(int Start, int End, string Value, string Part, int Direction, bool Semitone);
 
     /// <summary>What the caret is on and what it sounds (MIDI, lowest first), with the timbre,
     /// the program and the strum as <see cref="StepResult"/> carries them.</summary>
@@ -399,6 +408,7 @@ public static partial class NoteStepper
         var edits = new List<Edit>();
         string? message = null;
         OctaveMode? convert = null;
+        SoundStep? sound = null;
         var stepped = new List<Target>();
         var bySemitone = new List<PitchSyntax>();
         var inverted = new List<SyntaxNode>();
@@ -430,6 +440,14 @@ public static partial class NoteStepper
                 message ??= clefSaid;
                 if (clefEdit is { } ce)
                     edits.Add(ce);
+                stepped.Add(t);
+                continue;
+            }
+            if (t.Kind == TargetKind.Sound)
+            {
+                // A VST3 instrument's sounds are Suonatore's, not the compiler's: the editor asks it for
+                // the next and writes it (owner's request 2026-12-01). Only the first such caret.
+                sound ??= SoundStepOf((PropertyAssignmentSyntax)t.Node, dir, semitone);
                 stepped.Add(t);
                 continue;
             }
@@ -685,7 +703,7 @@ public static partial class NoteStepper
 
         return new StepResult(false, [.. edits], message,
             strum ? [.. strummed.Take(MaxAuditionPitches)] : [.. pitches.Take(MaxAuditionPitches)],
-            Math.Max(timbre, 0), program, convert, strum, strum && apart);
+            Math.Max(timbre, 0), program, convert, strum, strum && apart, Sound: sound);
     }
 
     // ------------------------------------------------------------------ the audition
@@ -788,6 +806,8 @@ public static partial class NoteStepper
             return new Target(TargetKind.Time, time);
         if (InstrumentAt(tree, offset) is { } instrument)
             return new Target(TargetKind.Instrument, instrument);
+        if (SoundAt(tree, offset) is { } sound)
+            return new Target(TargetKind.Sound, sound);
         if (TuningAt(tree, offset) is { } tuning)
             return new Target(TargetKind.Tuning, tuning);
         if (ValuePropertyAt(tree, offset) is { } property)
@@ -1048,6 +1068,7 @@ public static partial class NoteStepper
                     && node.Parent is ChordSyntax or ArpeggioSyntax,
                 TargetKind.Chord => node is ChordSyntax or ArpeggioSyntax,
                 TargetKind.Instrument => node is PropertyAssignmentSyntax { NameToken.Text: "midiInstrument" },
+                TargetKind.Sound => node is PropertyAssignmentSyntax { NameToken.Text: SoundProperty },
                 TargetKind.Tuning => node is PropertyAssignmentSyntax { NameToken.Text: "tuning" },
                 TargetKind.InstrumentPreset => node is PropertyAssignmentSyntax { NameToken.Text: "instrument" },
                 _ => node is MusicMarkSyntax { Name: "chord" or "diagram" } or ChordEntrySyntax

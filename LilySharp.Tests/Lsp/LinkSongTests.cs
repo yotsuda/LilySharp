@@ -50,6 +50,18 @@ public class LinkSongTests
     }
 
     [Fact]
+    public void APartsSound_GoesWithIt()
+    {
+        // Owner's decisions 2026-12-01: `sound "PLUGIN/SOUND"` is the VST3 sound Suonatore plays the part with.
+        var (tree, spec) = Parse(Song.Replace("part bass { instrument bass }", "part bass { instrument bass  sound \"HALion Sonic/Finger Bass\" }"));
+        var song = LinkSong.Of(tree, spec);
+        Assert.Equal([null, "HALion Sonic/Finger Bass", null], song.Parts.Select(p => p.Sound));
+        // The .mid is as before: the sound is Suonatore's alone.
+        var (plain, plainSpec) = Parse(Song);
+        Assert.Equal(LinkSong.Of(plain, plainSpec).Parts.Select(p => p.Program), song.Parts.Select(p => p.Program));
+    }
+
+    [Fact]
     public void EachPart_IsTheMidsTrack_InQuarterNotes()
     {
         var (tree, spec) = Parse(Song);

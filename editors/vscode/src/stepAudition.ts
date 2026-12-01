@@ -34,6 +34,7 @@ import {
     auditionDurationMs, caretMoveMaySound, mayChangeATypedPitch, mayChangeAnInstrument, reselectAfterStep,
     stepFallbackCommand, strumGapMs,
 } from './auditionCore';
+import { soundStepperOf } from './link';
 import { singerLineOf, singerWrittenAt } from './singerCore';
 
 export interface StepAuditionDeps {
@@ -64,6 +65,8 @@ interface StepResponse {
     /** "absolute" / "relative": the step was on an `octave absolute` / `octave relative`,
      *  and the editor runs Convert Octaves to Absolute / Relative instead of applying edits. */
     ConvertOctaves?: 'absolute' | 'relative' | null;
+    /** A part's `sound "…"`: the editor asks Suonatore for the next and writes it at [Start, End) (link.ts SoundStepper). */
+    Sound?: { Start: number; End: number; Value: string; Part: string; Direction: 1 | -1; Semitone: boolean } | null;
     /** Strike the pitches one after another in the order given (a tuning's open strings). */
     Strum?: boolean;
     /** With Strum: each stops as the next sounds, never a chord (a bass's strings). */
@@ -183,6 +186,22 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
         }
         // Typed into while the server thought: the offsets are about another text.
         if (doc.version !== version || response.Version !== version) { return; }
+        if (response.Sound) {
+            // A VST3 sound (owner's request 2026-12-01): Suonatore knows the instrument's sounds and loads the one it
+            // gives; the text then names it.
+            const s = response.Sound;
+            const stepper = soundStepperOf();
+            if (!stepper) { vscode.window.setStatusBarMessage('Lily#: sound — Suonatore steps a VST3 instrument\'s sounds; it is not installed', 4000); return; }
+            const answer = await stepper.step(doc.uri, s.Part, s.Value, s.Direction, s.Semitone);
+            if (doc.version !== version) { return; }
+            if (answer.value !== null) {
+                const quoted = JSON.stringify(answer.value);
+                await editor.edit(b => b.replace(new vscode.Range(doc.positionAt(s.Start), doc.positionAt(s.End)), s.Start === s.End ? ` ${quoted}` : quoted),
+                    { undoStopBefore: true, undoStopAfter: true });
+            }
+            vscode.window.setStatusBarMessage(`Lily#: ${answer.message}`, 4000);
+            return;
+        }
         if (response.ConvertOctaves) {
             // An `octave absolute` / `octave relative`: the whole file converts, every note
             // keeping its pitch — the Convert Octaves command, with its own messages.

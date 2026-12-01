@@ -1570,6 +1570,15 @@ PartProperty   = 'clef'          , PartClefName
                                                        part on 10, a drum part naming another
                                                        (its kit stays on 10). Not in the twin:
                                                        LilyPond has no per-staff channel. *)
+               | 'sound' , String                  (* "PLUGIN/SOUND": the VST3 instrument and
+                                                       its saved sound Suonatore plays the part
+                                                       with, written as the voice of a singer
+                                                       line is (decided 2026-12-01). "PLUGIN"
+                                                       alone: its first state. The step keys on
+                                                       it walk the saved sounds of the instrument.
+                                                       Nothing else reads it: the preview, the
+                                                       .mid and the exports keep the General
+                                                       MIDI sound. *)
                | 'midiInstrument' , String         (* the General MIDI sound: one of
                                                        LilyPond's 128 names, e.g.
                                                        midiInstrument "acoustic guitar (nylon)";

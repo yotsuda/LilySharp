@@ -2112,6 +2112,28 @@ public class StepRequestTests
     }
 
     [Fact]
+    public void ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat()
+    {
+        // Owner's request 2026-12-01: the step keys on `sound "PLUGIN/SOUND"` walk a VST3 instrument's saved sounds —
+        // Suonatore's to list: no edit here, the place, the value, the part and the way, for the editor to ask it.
+        string text = Header("sound \"HALion Sonic/Solo Violin\"");
+        var (step, after) = Step(Header("sound \"HALion ‸Sonic/Solo Violin\""), -1, semitone: true);
+        Assert.False(step.Fallback, step.Error);
+        Assert.Empty(step.Edits);
+        Assert.Equal(text, after);
+        Assert.NotNull(step.Sound);
+        Assert.Equal("HALion Sonic/Solo Violin", step.Sound!.Value);
+        Assert.Equal("m", step.Sound.Part);
+        Assert.Equal(-1, step.Sound.Direction);
+        Assert.Equal("\"HALion Sonic/Solo Violin\"", text[step.Sound.Start..step.Sound.End]);
+        Assert.Empty(step.Pitches);
+        // On the word, the same; the octave pair says so.
+        var (word, _) = Step(Header("so‸und \"Omnivocal\""), +1, semitone: false);
+        Assert.Equal("Omnivocal", word.Sound!.Value);
+        Assert.False(word.Sound.Semitone);
+    }
+
+    [Fact]
     public void AStringedMidiInstrument_StrumsItsOpenStrings()
     {
         // Owner's request 2026-10-24: a midiInstrument with strings sounds them as a tuning does.

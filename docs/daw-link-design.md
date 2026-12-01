@@ -79,6 +79,16 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 - 中身は言語サーバーの新しい要求で作る（再生の答えの `PlaybackNote` は秒＝練習のテンポや録音への合わせが入る。Link には要らない）。
   MIDI の書き出し（`MidiExporter`）の tick を `TicksPerQuarterNote` で割れば四分音符＝**`.mid` と同じ音符・同じチャンネル・同じ音色**。
 - 練習の Tempo・ミュート・ソロ・`mix { }` は Link に渡さない。DAW のミキサーとトランスポートが主（オーナーと確かめた方針の推し）。
+- **パートの VST3 の音色 `sound "PLUGIN/SOUND"`（2026-12-01・オーナーの決定）**: DAW なしで VST3 の音源を鳴らす試作（Suonatore の
+  `docs/host-design.md`）から。パートの見出しに `sound "HALion Sonic/Solo Violin"`（歌唱の `singer "engine/name"` と揃えた・最初の `/` で
+  切る・音源だけなら `sound "HALion Sonic"`）。**読むのは Suonatore だけ**＝プレビュー・`.mid`・書き出しは GM の音色のまま。
+  - 本体: `PartHeaderDefaults.SoundProperty`・`SoundOf`・検証（`SymbolCaseValidator`: 引用した値 1 つ・音源の名前が空でない）・
+    `LinkPart.Sound`（song に入る）・補完の説明・`GRAMMAR.md`・`GRAMMAR_FOR_LLM.md`・色付け。
+  - 送りキー: `sound` の上の Ctrl+Shift+Up / Down（PageUp / PageDown）は編集を作らず `StepResult.Sound`（`SoundStep`: 文字列の場所・値・
+    パート・向き）を返す → 拡張が exports の `setSoundStepper` で登録された Suonatore に次の音色を訊いて書く。音色の一覧（保存した
+    `.vstpreset`）は Suonatore しか知らない。Up が一覧の前へ（`midiInstrument` と同じ）。Suonatore が無ければ状態バーにそう出す。
+  - 網: `StepRequestTests.ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat`・`MidiInstrumentTests.ASound_IsOneQuotedPluginAndSound`・
+    `LinkSongTests.APartsSound_GoesWithIt`。
 
 ## 5. Link 拡張とプラグインの通信
 
