@@ -2852,8 +2852,8 @@ public sealed partial class MeasureCollector
         // The rows' unseen melodies ride on the model for the files (almost always none: no copy then).
         if (rowMelodies.Count > 0)
             built = built with { RowMelodies = rowMelodies.ToImmutable() };
-        // The bars the words leave empty ride on the model too, for the voice to rest in (no copy when none).
-        return _lyricsCollector.Silences.Count == 0 ? built : built with { SilentLyrics = _lyricsCollector.Silences.ToImmutableArray() };
+        // The notes the words hold a syllable over ride on the model too, for the voices (no copy when none).
+        return _lyricsCollector.Holds.Count == 0 ? built : built with { HeldLyrics = _lyricsCollector.Holds.ToImmutableArray() };
     }
 
     /// <summary>

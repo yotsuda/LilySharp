@@ -311,8 +311,8 @@ public sealed class InlineRepeatMidiTests
             form { {{form}} }
             score { staff m  lyrics w on m }
             """;
-        // The words: the bars a verse leaves empty file a Silent event (no word; the voice rests).
-        Assert.Equal(sung, string.Join(" ", Export(src).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent).OrderBy(l => l.Tick).Select(l => l.Text)));
+        // The words, not the Held events of the notes a syllable is held over.
+        Assert.Equal(sung, string.Join(" ", Export(src).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Held).OrderBy(l => l.Tick).Select(l => l.Text)));
     }
 
     /// <summary>A verse's words are sung in the bars its pass plays (rule 3 of the same rules):
@@ -342,8 +342,8 @@ public sealed class InlineRepeatMidiTests
             form { S }
             score { staff m  lyrics w on m }
             """;
-        // The words: the bars a verse leaves empty file a Silent event (no word; the voice rests).
-        Assert.Equal(sung, string.Join(" ", Export(src).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent).OrderBy(l => l.Tick).Select(l => l.Text)));
+        // The words, not the Held events of the notes a syllable is held over.
+        Assert.Equal(sung, string.Join(" ", Export(src).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Held).OrderBy(l => l.Tick).Select(l => l.Text)));
     }
 
     /// <summary>The bar lines are the played ones: a bar played three times is three bars.</summary>

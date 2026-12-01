@@ -2974,7 +2974,11 @@ it (and a tied note takes no syllable), so the next syllable lands after the slu
 syllable, holding the previous one over it — and draws the extender line under it, as
 LilyPond's `__ _` does (LilyPond's lone `_` draws none). A standalone `~` holds the previous
 syllable over one note the same way **without** the line — the usual choice for a melisma
-on a short note, and for Japanese, where each kana is its own syllable:
+on a short note, and for Japanese, where each kana is its own syllable. **To hold a vowel,
+write `_` (or `~`)**: a singing voice sings a note with no syllable of its own only where a
+`_`, a `~`, a slur or a tie holds it, and rests on every other — the notes left after a bar's
+last syllable, the bars the words do not write, a bar written empty (`| |`), a quoted blank
+(owner's decision 2026-12-01; until then such notes carried the last vowel on):
 
 ```
 part melody

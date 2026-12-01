@@ -1421,6 +1421,10 @@ covers by itself (`c4( d e) f` with `la lu` puts `lu` on f — do NOT add marker
 slurred notes). `__` only draws the extender line and takes NO note; `_` takes ONE note
 with no syllable (a melisma without a slur: `c4 d e f` with `la _ lu li`) and draws the
 extender line under it; a standalone `~` takes one note the same way with NO line.
+**To hold a vowel, write `_`** (or `~`, a slur, a tie): a sung voice RESTS on a note that has no
+syllable of its own and that nothing holds — the notes left after a bar's last syllable, bars
+the words do not write, a bar written empty (`| |`), a quoted blank. `き ら き |` under four
+notes sings three and rests on the fourth; `き ら き _ |` holds き over it.
 
 **Two syllables under ONE note (an elision)** — a `~` GLUED between them, no spaces:
 `Glo- ri~a in ex- cel- sis` puts "ri" and "a" on one note and prints them joined by an

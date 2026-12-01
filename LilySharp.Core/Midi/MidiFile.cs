@@ -494,7 +494,7 @@ public class MidiFile
             events.Add(new MidiEvent(tick, MidiEventType.KeySignature, 0, fifths, 0));
 
         foreach (var lyric in track.Lyrics)
-            if (!lyric.Silent)      // a bar the words leave empty: no word to write
+            if (!lyric.Held)        // a note a syllable is held over: no word to write
                 events.Add(new MidiEvent(lyric.Tick, MidiEventType.Lyric, 0, 0, 0, lyric.Text));
 
         foreach (var (tick, text) in track.Markers)

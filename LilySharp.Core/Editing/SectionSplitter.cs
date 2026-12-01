@@ -1247,9 +1247,9 @@ public static class SectionSplitter
         private static Dictionary<string, string> Lyrics(SyntaxTree tree, FormDeclarationSyntax? form)
         {
             var midi = new MidiExporter { Form = form }.Export(tree);
-            return midi.Tracks.Where(t => t.Lyrics.Any(l => !l.Silent))
+            return midi.Tracks.Where(t => t.Lyrics.Any(l => !l.Held))
                 .GroupBy(t => t.Name)
-                .ToDictionary(g => g.Key, g => string.Join("|", g.SelectMany(t => t.Lyrics).Where(l => !l.Silent)
+                .ToDictionary(g => g.Key, g => string.Join("|", g.SelectMany(t => t.Lyrics).Where(l => !l.Held)
                     .OrderBy(l => l.Tick).Select(l => $"{l.Tick}:{l.Text}")), StringComparer.Ordinal);
         }
 

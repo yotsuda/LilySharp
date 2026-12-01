@@ -135,11 +135,11 @@ public class LyricExportAgreesWithPageTests
     }
 
     /// <summary>Every lyric event, with the tick as a bar and moment of 4/4 (a book sung once) —
-    /// the words: not the Silent events of the bars the words leave empty, which write nothing.</summary>
+    /// the words: not the Held events of the notes a syllable is held over, which write nothing.</summary>
     private static string[] InTheMidi(SyntaxTree tree)
     {
         var midi = new MidiExporter().Export(tree);
-        return midi.Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent)
+        return midi.Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Held)
             .Select(l => $"{l.Tick / 1920}/{l.Tick % 1920}: {l.Text}")
             .Order(System.StringComparer.Ordinal).ToArray();
     }
@@ -180,9 +180,9 @@ public class LyricExportAgreesWithPageTests
         Assert.Equal(new[] { (main.StartTick, "aa"), (480, "bb") }, Events(source));
     }
 
-    // The words: not the Silent events where the voice rests (a bar left empty, a blank), which write nothing.
+    // The words: not the Held events of the notes a syllable is held over, which write nothing.
     private static (int Tick, string Text)[] Events(string source)
-        => new MidiExporter().Export(Parse(source)).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent)
+        => new MidiExporter().Export(Parse(source)).Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Held)
             .Select(l => (l.Tick, l.Text)).OrderBy(e => e.Tick).ThenBy(e => e.Text, System.StringComparer.Ordinal).ToArray();
 
     private const string RepeatedForm = "form { |: A :| }\nscore { staff m  lyrics w on m }\n";

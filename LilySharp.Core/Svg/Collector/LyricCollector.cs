@@ -53,6 +53,9 @@ internal sealed class LyricCollector
         public LilySharp.Core.Semantics.Fraction Timing { get; } = timing;
         public (int MeasureIndex, LilySharp.Core.Semantics.Fraction Timing)? HeldEnd { get; set; }
 
+        /// <summary>The busy notes after this one, in order: the melisma a slur or tie runs on.</summary>
+        public List<(int MeasureIndex, int ItemIndex, LilySharp.Core.Semantics.Fraction Timing)> Busy { get; } = new();
+
         /// <summary>The last note a syllable on this slot holds: the melisma's end, else
         /// the slot's own note.</summary>
         public (int MeasureIndex, LilySharp.Core.Semantics.Fraction Timing) End
@@ -101,12 +104,26 @@ internal sealed class LyricCollector
         // 0 for a plain line. A body long enough to wrap into further rows labels its first
         // row only.
         int stanzaLabel = 0,
-        // Where the voice RESTS though the music goes on: a bar the words leave EMPTY — its bar
-        // line and nothing else — one item on the bar's first note the words could take, and a
-        // quoted blank ("") one on its note (Text empty), filed here for the voice to rest from
-        // there (SungSyllables.Read, SungVoices). The page draws none of them.
-        List<LyricItem>? silences = null)
+        // The notes the words HOLD a syllable over (Text empty, one item a note): a `_` or a
+        // detached `~` after a syllable (its note, and the busy notes after it), and the busy
+        // notes after a syllable's own — a slur's, a tie's. Filed here for the voice: a note with
+        // no syllable that nothing holds is not sung (owner's decision 2026-12-01, SungVoices).
+        // The page draws none of them. Each carries the position of what holds it.
+        List<LyricItem>? holds = null)
     {
+        void Hold(Slot slot, bool itsOwnNote, int position, int verse)
+        {
+            if (holds == null)
+                return;
+            var notes = slot.Busy.AsEnumerable();
+            if (itsOwnNote)
+                notes = notes.Prepend((slot.MeasureIndex, slot.ItemIndex, slot.Timing));
+            foreach (var (m, i, t) in notes)
+                holds.Add(new LyricItem("", m, i, VoiceId: voiceId, VerseNumber: verse,
+                    StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: t,
+                    SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
+        }
+
         var lyrics = ImmutableArray.CreateBuilder<LyricItem>();
         var emptyBars = new HashSet<int>();
         var syllables = ParseSyllablesFrom(syllableMeasures, emptyBars);
@@ -151,7 +168,10 @@ internal sealed class LyricCollector
                 else
                     slurHeldPerMeasure[local]++;
                 if (lastSlot is not null)
+                {
                     lastSlot.HeldEnd = (n.MeasureIndex, n.Timing);
+                    lastSlot.Busy.Add((n.MeasureIndex, n.ItemIndex, n.Timing));
+                }
                 continue;
             }
             lastSlot = new Slot(n.MeasureIndex, n.ItemIndex, n.Timing);
@@ -172,20 +192,11 @@ internal sealed class LyricCollector
             // next stacked verse (and any unsung notes left in the bar are skipped).
             if (isBarline)
             {
-                // A bar the words leave EMPTY is not sung (owner's report 2026-12-01: under
-                // `ほ え ほ え | | | |` the voice held え through the three bars after): nothing
-                // holds across it either — a `_` after it holds nothing, as after a blank.
+                // Nothing holds across a bar the words leave EMPTY (owner's report 2026-12-01:
+                // under `ほ え ほ え | | | |` the voice held え through the three bars after): a
+                // `_` after it holds nothing, as after a blank.
                 if (emptyBars.Contains(position))
-                {
-                    if (silences != null && lm < measureCount && measures[lm].Count > 0)
-                    {
-                        var slot = measures[lm][0];
-                        silences.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
-                            VerseNumber: verse, StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: slot.Timing,
-                            SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
-                    }
                     lastPlaced = -1;
-                }
                 lm++;
                 pos = 0;
                 if (lm >= measureCount)
@@ -205,6 +216,11 @@ internal sealed class LyricCollector
             // LyricItem.MelismaAlignLeft / MelismaEndMeasureIndex.
             if (isMelisma)
             {
+                // The voice holds over its note whatever the page draws: the syllable it holds may
+                // stand in the section before (a chorus opening on `_`). Where nothing is sung
+                // before it — after a blank, an empty bar, a rest — the voice holds nothing.
+                if (lm < measureCount && pos < measures[lm].Count)
+                    Hold(measures[lm][pos], itsOwnNote: true, position, verse);
                 if (lastPlaced >= 0)
                 {
                     // The marker declares the melisma (→ LEFT alignment) even when it
@@ -233,16 +249,6 @@ internal sealed class LyricCollector
             // it holds nothing (owner's review 2026-11-04: until then it took no note).
             if (string.IsNullOrWhiteSpace(text))
             {
-                // …and the voice rests on that note, as the page holds nothing over it (owner's
-                // decision 2026-12-01, after the empty bars of the same day: it was sung as the
-                // syllable before's melisma).
-                if (silences != null && lm < measureCount && pos < measures[lm].Count)
-                {
-                    var slot = measures[lm][pos];
-                    silences.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
-                        VerseNumber: verse, StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: slot.Timing,
-                        SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
-                }
                 lastPlaced = -1;
                 pos++;
                 continue;
@@ -277,6 +283,7 @@ internal sealed class LyricCollector
                         MelismaEndTiming = held.Timing,
                     };
                 lyrics.Add(item);
+                Hold(slot, itsOwnNote: false, position, verse);
             }
             else
             {

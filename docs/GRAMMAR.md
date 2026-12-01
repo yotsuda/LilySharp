@@ -2075,7 +2075,11 @@ Expression     = 'breathy' | 'whisper' | 'tense' | 'relaxed' | 'dark' | 'bright'
                     the slur's. A grace note takes none, and a slur or tie that opens on one
                     does not hold the main note after it. '__' is the extender LINE and takes
                     no note; '_' and a detached '~' take one note each, holding the previous
-                    syllable. *)
+                    syllable. A SUNG voice holds a vowel only where it is written so: a note
+                    with no syllable of its own that no '_', detached '~', slur or tie holds is
+                    not sung — the voice rests there (owner's decision 2026-12-01: words that
+                    end before the music, a bar written empty '| |', a quoted blank). To hold,
+                    write '_'. *)
 
 ChordsBlock    = 'chords' , [ Identifier ] , [ 'for' , PartRef ] , '{' , { ChordRowEntry | ChordExtend | ChordRowRest | Barline | ChordRowBreak | ChordRowTime | ChordRowTempo | ChordRowKey | ChordRowRepeat } , '}' ;
                  (* The UNNAMED track (2026-10-09) is placed by a score's bare 'chords' row. *)

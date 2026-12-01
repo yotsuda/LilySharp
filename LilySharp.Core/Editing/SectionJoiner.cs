@@ -746,9 +746,9 @@ public static class SectionJoiner
     }
 
     private static Dictionary<string, string> Lyrics(SyntaxTree tree, FormDeclarationSyntax? form)
-        => new MidiExporter { Form = form }.Export(tree).Tracks.Where(t => t.Lyrics.Any(l => !l.Silent))
+        => new MidiExporter { Form = form }.Export(tree).Tracks.Where(t => t.Lyrics.Any(l => !l.Held))
             .GroupBy(t => t.Name)
-            .ToDictionary(g => g.Key, g => string.Join("|", g.SelectMany(t => t.Lyrics).Where(l => !l.Silent).OrderBy(l => l.Tick).Select(l => $"{l.Tick}:{l.Text}")),
+            .ToDictionary(g => g.Key, g => string.Join("|", g.SelectMany(t => t.Lyrics).Where(l => !l.Held).OrderBy(l => l.Tick).Select(l => $"{l.Tick}:{l.Text}")),
                 StringComparer.Ordinal);
 
     // --- helpers --------------------------------------------------------------------------------

@@ -660,22 +660,80 @@ public class SungVoicesTests
         Assert.Equal(new[] { false, true, true, true }, notes.Select(n => n.Melisma));
     }
 
+    // ── to hold a vowel, write `_` (owner's decision 2026-12-01) ──
+
     [Fact]
-    public void TheNotesAfterABarsLastSyllable_AreStillItsMelisma()
+    public void TheNotesLeftAfterABarsLastSyllable_AreNotSung()
     {
-        // Three syllables over four notes in one bar: the fourth carries ら on, as before.
+        // Three syllables over four notes in one bar, nothing holding the fourth: the voice rests
+        // there (it carried ら on until 2026-12-01).
         var notes = Assert.Single(Voices(Book("c'8 d e f | g4 a |", "さ く ら | よ い |"))).Notes;
-        Assert.Equal(new string?[] { "さ", "く", "ら", null, "よ", "い" }, notes.Select(n => n.Lyric));
-        Assert.True(notes[3].Melisma);
+        Assert.Equal(new[] { "さ", "く", "ら", "よ", "い" }, notes.Select(n => n.Lyric));
+        Assert.True(notes[2].Breath);
     }
 
     [Fact]
-    public void ABarTheWordsDoNotWriteAtAll_IsStillTheLastSyllablesMelisma()
+    public void ABarTheWordsDoNotWriteAtAll_IsNotSung()
     {
-        // The words end before the music (no `| |` written): the notes after are the last
-        // syllable's, by the rule that was (docs/singing-design.md §4).
+        // The words end before the music (no `| |` written): the bars after rest too, as
+        // `| |` does (they were the last syllable's melisma until 2026-12-01).
         var notes = Assert.Single(Voices(Book("c'4 d | e f |", "さ く |"))).Notes;
-        Assert.Equal(new string?[] { "さ", "く", null, null }, notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { "さ", "く" }, notes.Select(n => n.Lyric));
+    }
+
+    [Fact]
+    public void TheOwnersFile_WithTheBarsNotWritten_SingsBarOneOnly()
+    {
+        var voice = Assert.Single(Voices("""
+            tempo 100
+            time 4/4
+            part melody {
+              lyrics verse
+              section A { e'4 d e f | g2 g | c d | e f }
+            }
+            lyrics verse {
+              section A {
+                ほ え ほ え |
+              }
+            }
+            form { A }
+            singer female on melody sings verse
+            score { staff melody  lyrics verse }
+            """));
+        Assert.Equal(new[] { "ほ", "え", "ほ", "え" }, voice.Notes.Select(n => n.Lyric));
+    }
+
+    [Fact]
+    public void SlurredNotes_AreStillTheSyllablesMelisma()
+    {
+        // A slur's notes take no syllable (LyricsCollector.BuildNoteIndices): held, and sung.
+        var notes = Assert.Single(Voices(Book("c'8( d e) f | g4 a |", "さ く | よ い |"))).Notes;
+        Assert.Equal(new string?[] { "さ", null, null, "く", "よ", "い" }, notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { false, true, true, false, false, false }, notes.Select(n => n.Melisma));
+    }
+
+    [Fact]
+    public void ASlurAcrossABarLine_HoldsIntoTheNextBar()
+    {
+        var notes = Assert.Single(Voices(Book("c'4 d( | e) f |", "さ く | よ |"))).Notes;
+        Assert.Equal(new string?[] { "さ", "く", null, "よ" }, notes.Select(n => n.Lyric));
+    }
+
+    [Fact]
+    public void ATiedNote_IsStillHeld()
+    {
+        var notes = Assert.Single(Voices(Book("c'4 d~ | d e |", "さ く | よ |"))).Notes;
+        // The tie merges into one note in the playback, or holds く over its second note.
+        Assert.Equal(new[] { "さ", "く", "よ" }, notes.Where(n => n.Lyric != null).Select(n => n.Lyric));
+        Assert.Equal(4 * 0.5, notes.Where(n => n.Lyric != null || n.Melisma).Sum(n => n.Duration), 2);
+    }
+
+    [Fact]
+    public void ASlurAfterTheWordsRunOut_IsNotSung()
+    {
+        // The slur opens on a note no syllable took: nothing holds it.
+        var notes = Assert.Single(Voices(Book("c'4 d | e( f) |", "さ く |"))).Notes;
+        Assert.Equal(new[] { "さ", "く" }, notes.Select(n => n.Lyric));
     }
 
     [Fact]

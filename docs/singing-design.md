@@ -79,9 +79,11 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   an elision (`ろ~う`, printed ろ‿う) is one note's syllable and a Japanese voice is sent both
   kana with the tie taken out (`ろう`; 2026-11-13 — sent as printed it was "not kana", as the
   VSQX's was until the same day); another language's elision goes as written.
-- **`melisma: true`** on a note that carries the previous syllable's vowel on: a note the
-  page gave no syllable (inside a slur, the end of a tie that the MIDI did not merge, a
-  `_` or a detached `~` holder, `__`'s span). A chord in a sung part sings its top note.
+- **`melisma: true`** on a note that carries the previous syllable's vowel on: a note the words
+  HOLD — a `_` or a detached `~` holder, a slur's notes after its first, the end of a tie that
+  the MIDI did not merge, a grace note. A note with no syllable that nothing holds is not sung
+  (owner's decision 2026-12-01, §4: to hold a vowel, write `_`; `__` draws a line and holds
+  nothing by itself). A chord in a sung part sings its top note.
 - **`breath: true`** on the last note before a rest (a gap in the part), on a note marked
   `@breath`, and on the part's last note — where a singer breathes; the engine shapes the phrase
   end. An `@breath` with a sung note right after it takes the room out of its own note (a quarter
@@ -261,35 +263,36 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   - At each onset the highest note of the voice the words stand on most (a chord sings its
     top; a part in two voices sings the one its syllables are on); grace notes and drums are
     not sung; a note is cut where the next begins.
-  - A note whose onset carries words takes them. A note with no words that begins exactly
-    where the sung note before it ends is a melisma (a slur's; `_` and a detached `~`, for
-    which the page files no syllable, come here too). ⚠️ So are the notes of a phrase whose
-    words ran out before it did, up to the next rest — the events cannot tell a slur from no
-    words; a note after a rest with no words is not sung, a `_` after a rest included
-    (measured, Lab `sessions/p1125/e2e/held.lys`).
-  - **A bar the words leave EMPTY is not sung** (owner's report 2026-12-01: under
-    `ほ え ほ え | | | |` the voice held え through the three bars after). A lyric bar with its
-    bar line and nothing else — no syllable, no `_` / `~` / `__`, no blank — is the voice's
-    rest: the page's lyric collector files it (`LyricCollector.Collect`'s `silences`, on the
-    bar's first note a syllable could take; `MultiStaffScore.SilentLyrics`, drawn by
-    nothing), `SingLyrics` writes a `Silent` lyric event there on the passes its verse is sung
-    on (never written to a .mid), and `SungVoices` ends the phrase before it, so the notes of
-    that bar are no melisma. A verse's empty bar silences that verse's pass only. On the page
-    nothing holds across it either: a `_` after it holds nothing, as after a blank. The bar is
-    then the voice's silence like any wordless bar of a sung section (lyrics-singer-design.md
-    §8: the instrument stays off there; a section with no sung note at all still goes to the
-    instrument, `SungVoices.Unsung`). Unchanged: a `_` / `~` holds across bar lines
-    (`あ _ _ _ | _ _ |`), the notes after a bar's last syllable in a bar that HAS words are its
-    melisma, and a bar the words do not write at all (the block ends before the music does)
-    is still the last syllable's melisma by the rule above — nothing in the text says rest
-    there. **A quoted blank (`""`) is a rest too** (owner's decision the same day): it takes its
-    note and prints nothing, and the page already held nothing over it; the collector files a
-    `Silent` marker on its note the same way, so the voice rests there and on the wordless notes
-    after it up to the next syllable (`さ "" | …`: no melisma resumes from the blank), and the next syllable
-    begins a phrase of its own (`さ "" く ら`). Nets: `SungVoicesTests`
-    (`ABarTheWordsLeaveEmpty_IsNotSung`, `AnEmptyBarOfTheSecondVerse_SilencesOnlyTheSecondPass`,
-    `AQuotedBlank_IsARest_AndSoAreTheWordlessNotesAfterIt`, `ASyllableAfterABlank_BeginsAPhraseOfItsOwn`,
-    `ABlankInTheSecondVerse_RestsOnlyInTheSecondPass`, and the unchanged cases).
+  - A note whose onset carries words takes them. **A note with no words is sung only where the
+    words HOLD the syllable before over it** (owner's decision 2026-12-01: "伸ばしたいときは _
+    を書かないといけない、という方がわかりやすい" — to hold a vowel you write `_`): a `_` or a
+    detached `~` takes its note and holds; a slur's or a tie's busy notes after a syllable (or
+    after a `_`) are held, as the page's lyric rule gives them no syllable
+    (`LyricsCollector.BuildNoteIndices`); a grace note carries the vowel on, as before. Every
+    other note with no words is the voice's REST: the notes left after a bar's last syllable,
+    the bars the words do not write (`ほ え ほ え |` and nothing after), a bar the words write
+    empty (`| |`), a quoted blank (`""`), a section with no words (the Coda of 2026-11-12,
+    which until now needed a rule of its own). A held note is sung only right after the sung
+    note (or across a staccato's cut, below): a note after a rest with no words is not sung,
+    a `_` after a rest included (measured, Lab `sessions/p1125/e2e/held.lys`).
+    WHY: until 2026-12-01 a note with no words that began where the sung note before it ended
+    was its melisma — the lyric events could not tell a `_` from nothing written — so a phrase
+    whose words ran out held the last vowel up to the next rest: the owner's
+    `ほ え ほ え | | | |` sang え through three empty bars, and a blank and words that simply end
+    did the same. HOW: the page's lyric collector files a held note for every note it holds
+    (`LyricCollector.Collect`'s `holds`, `MultiStaffScore.HeldLyrics`, drawn by nothing, each
+    carrying the position of what holds it), `SingLyrics` writes a `Held` lyric event there on
+    the passes its verse is sung on (never written to a .mid), and `SungVoices` sings a note
+    with no words only on such an event, so a verse's holds are that verse's pass only. A
+    `_` at the start of a section's words holds the syllable of the section before (a chorus
+    opening on `_`). On the page nothing holds across a bar written empty: a `_` after it holds
+    nothing, as after a blank. A wordless bar of a sung section is the voice's silence
+    (lyrics-singer-design.md §8: the instrument stays off there); a section with no sung note
+    at all goes to the instrument (`SungVoices.Unsung`). Nets: `SungVoicesTests` (the bars and
+    blanks of 2026-12-01, `TheNotesLeftAfterABarsLastSyllable_AreNotSung`,
+    `ABarTheWordsDoNotWriteAtAll_IsNotSung`, `SlurredNotes_AreStillTheSyllablesMelisma`,
+    `ATiedNote_IsStillHeld`, `AHoldAcrossABarLine_IsStillSung`, `ASlurAfterTheWordsRunOut_IsNotSung`)
+    and `SingerPlaceTests.AVowelIsNotCarriedIntoASectionThatSingsNoWord`.
   - A breath after the last note before a gap, and after the last note.
   - ⚠️ **A phrase never begins with a note that has no syllable** (owner, 2026-11-13, the choir
     `kaze.lys`: NEUTRINO answers "Failed to load phrase data" to such a phrase and the whole part
@@ -307,10 +310,10 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
     a hold. For the second the export says of each note whether a REST stands before it
     (`MidiNote.FollowsNote`, from the exporter's own tie memory): until this rule the rest of a
     hold after a staccato note was not sung at all, the cut reading as a rest. **A rest stays
-    what it was**: a note after a rest with no words is not sung (the rule above) — the lyric
-    events cannot tell a hold through a rest from words that ran out, and singing the second
-    was the fault of 2026-11-12 (a Coda sung "u— u—"). A writer who wants the vowel after a
-    rest writes the syllable again. A blank lyric event of a file's own before any word holds
+    what it was**: a note after a rest with no words is not sung, held or not (the rule above) —
+    a hold through a rest was the fault of 2026-11-12 (a Coda sung "u— u—"). A writer who wants
+    the vowel after a rest writes the syllable again. A blank lyric event of a file's own before
+    any word holds
     nothing and is not sung. Nets: `SungVoicesTests` (`AHeldNoteAfterABreath…`,
     `…AfterAStaccatoNote…`, `NoPhraseOfTheChoir_BeginsWithoutASyllable`).
   - **A part on a condensed staff sings the words it sings on a staff of its own** (the cause

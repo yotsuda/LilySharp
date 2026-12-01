@@ -49,12 +49,12 @@ internal sealed class LyricsCollector
     /// <summary>All collected lyric syllables (note-bound and row).</summary>
     public IReadOnlyList<LyricItem> Lyrics => _lyrics;
 
-    private readonly List<LyricItem> _silences = new();
+    private readonly List<LyricItem> _holds = new();
 
-    /// <summary>Where the note-bound words make the voice rest: one item on the first note of each
-    /// bar they leave EMPTY, and one on each quoted blank's note (<c>LyricCollector.Collect</c>'s
-    /// <c>silences</c>): not drawn; the voice rests there (SungSyllables.Read).</summary>
-    public IReadOnlyList<LyricItem> Silences => _silences;
+    /// <summary>The notes the note-bound words hold a syllable over — a <c>_</c> or detached
+    /// <c>~</c>, a slur's or tie's busy notes after a syllable (<c>LyricCollector.Collect</c>'s
+    /// <c>holds</c>): not drawn; only there does a voice sing a note with no syllable (SungSyllables.Read).</summary>
+    public IReadOnlyList<LyricItem> Holds => _holds;
 
     /// <summary>
     /// Scales the timings of one independent lyrics ROW's syllables in one bar by
@@ -95,7 +95,7 @@ internal sealed class LyricsCollector
     public void Clear()
     {
         _lyrics.Clear();
-        _silences.Clear();
+        _holds.Clear();
         _repeatsRoot = null;
         _sectionsThatRepeat = null;
         _warnings.Clear();
@@ -194,10 +194,10 @@ internal sealed class LyricsCollector
 
                 // Index the run from its own first bar, so a rest-only bar (an r1 pickup)
                 // still counts and a leading "| " lyric bar lines up with it.
-                var silent = new List<LyricItem>();
+                var held = new List<LyricItem>();
                 var lyrics = lyricCollector.Collect(syllableMeasures, aligned, out var overflow,
                     voiceId: voiceId, verseNumber, hideStanza: hideLabel,
-                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label, silences: silent);
+                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label, holds: held);
                 LyricItem OnItsRow(LyricItem l) => asRow
                     // A melody-BOUND ROW: the syllables carry the melody's note
                     // timings but render on the row band (IsLyricsRow X-from-
@@ -205,7 +205,7 @@ internal sealed class LyricsCollector
                     ? l with { StaffIndex = staffIndex, VoiceId = staffIndex, IsLyricsRow = true }
                     : staffIndex == 0 ? l : l with { StaffIndex = staffIndex };
                 _lyrics.AddRange(lyrics.Select(OnItsRow));
-                _silences.AddRange(silent.Select(OnItsRow));
+                _holds.AddRange(held.Select(OnItsRow));
 
                 // A single block may auto-wrap into several stacked verses; the next
                 // block at this start begins after the highest verse this one produced.

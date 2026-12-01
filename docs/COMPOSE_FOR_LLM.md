@@ -309,7 +309,8 @@ What makes it music:
     Japanese (`き ら き ら`: a small kana goes with the one before it, `きゃ`; `っ`, `ん` and `ー`
     are units of their own), a character in Chinese. Lily# splits nothing: text written together
     is ONE unit on one note, with no warning. A melisma (one unit over several notes) is a slur,
-    and is rare.
+    and is rare. **A note left with no unit is not sung** — the voice rests there; to hold the
+    vowel over it, write `_` (or a slur).
   - **A Japanese particle is sung as it is said, and a voice reads the letter**: the particles は and
     へ are わ and え, so each takes its reading glued to it, `ぼ く は[わ] ず ん だ`, `う み へ[え]`. Left
     bare they are sung ha and he. The page still prints は. Only the particle: the は of `は じ ま る`

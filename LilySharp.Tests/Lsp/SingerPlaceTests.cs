@@ -371,8 +371,9 @@ public class SingerPlaceTests
 
     /// <summary>Owner's report 2026-11-12: a Coda of two bars with no words, right after the last
     /// chorus, was sung "u— u— u—" — the chorus's last syllable held on, by the rule that the
-    /// notes after a phrase's last word are its melisma. The vowel stops where a section that
-    /// sings no word begins; that section is the instrument's.</summary>
+    /// notes after a phrase's last word were its melisma. Since 2026-12-01 a note with no syllable
+    /// is sung only where `_`, `~`, a slur or a tie holds it, so the Coda rests by that rule;
+    /// that section is the instrument's.</summary>
     [Fact]
     public void AVowelIsNotCarriedIntoASectionThatSingsNoWord()
     {

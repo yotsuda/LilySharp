@@ -31,9 +31,9 @@ namespace LilySharp.Core.Svg.Collector;
 /// (<see cref="Music.LyricReading"/>), else null; and the voice's symbols it is sung by —
 /// <c>병[/pp.y.eo.NG/]</c> (<see cref="Music.LyricReading.Phonemes"/>) — else null; and the expressions
 /// it is sung with, space-separated (<c>ゆ@breathy</c>, <see cref="Music.LyricExpressions"/>) — else null.
-/// <paramref name="Silent"/>: no syllable — the first note of a bar the words leave EMPTY, or a quoted
-/// blank's note, where the voice rests (<see cref="MultiStaffScore.SilentLyrics"/>).</summary>
-internal readonly record struct SungSyllable(LyricItem Lyric, MusicItem Item, int Printing, string Part, string? Track, string? Sung = null, string? Phonemes = null, string? Expressions = null, bool Silent = false);
+/// <paramref name="Held"/>: no syllable — a note the syllable before is held over (a <c>_</c> or a
+/// detached <c>~</c>, a slur, a tie; <see cref="MultiStaffScore.HeldLyrics"/>).</summary>
+internal readonly record struct SungSyllable(LyricItem Lyric, MusicItem Item, int Printing, string Part, string? Track, string? Sung = null, string? Phonemes = null, string? Expressions = null, bool Held = false);
 
 /// <summary>
 /// The one answer to "which note does this syllable stand on" for the files (MusicXML, MIDI):
@@ -52,10 +52,10 @@ internal static class SungSyllables
 {
     /// <summary>Every sung syllable in page order (bar, moment, row). <paramref name="pageOfSpec"/>
     /// is the page of <paramref name="spec"/> if the caller has collected it. With
-    /// <paramref name="silences"/>, the notes the voice rests on too — a bar the words leave empty, a
-    /// quoted blank — marked <see cref="SungSyllable.Silent"/> (the MIDI's voices rest there; a
-    /// MusicXML has nothing to write).</summary>
-    public static List<SungSyllable> Read(SyntaxTree tree, RenderSpec spec, MultiStaffScore? pageOfSpec = null, bool silences = false)
+    /// <paramref name="holds"/>, the notes a syllable is held over too, marked
+    /// <see cref="SungSyllable.Held"/>: the MIDI's voices sing a note with no syllable only there
+    /// (a MusicXML has nothing to write).</summary>
+    public static List<SungSyllable> Read(SyntaxTree tree, RenderSpec spec, MultiStaffScore? pageOfSpec = null, bool holds = false)
     {
         var result = new List<SungSyllable>();
         var root = tree.GetRoot();
@@ -132,10 +132,10 @@ internal static class SungSyllables
                 expressions[token.Position] = words;
         }
 
-        var placed = page.Lyrics.Select(l => (Lyric: l, Silent: false));
-        if (silences)
-            placed = placed.Concat(page.SilentLyrics.Select(l => (Lyric: l, Silent: true)));
-        foreach (var (lyric, silent) in placed.OrderBy(l => l.Lyric.MeasureIndex).ThenBy(l => l.Lyric.Timing).ThenBy(l => l.Lyric.VerseNumber))
+        var placed = page.Lyrics.Select(l => (Lyric: l, Held: false));
+        if (holds)
+            placed = placed.Concat(page.HeldLyrics.Select(l => (Lyric: l, Held: true)));
+        foreach (var (lyric, held) in placed.OrderBy(l => l.Lyric.MeasureIndex).ThenBy(l => l.Lyric.Timing).ThenBy(l => l.Lyric.VerseNumber))
         {
             if (lyric.StaffIndex >= staves.Count)
                 continue;
@@ -146,8 +146,8 @@ internal static class SungSyllables
                 continue;
             var track = lyric.GeneratedTrack
                 ?? blocks.FirstOrDefault(b => lyric.SourcePosition >= b.Span.Start && lyric.SourcePosition < b.Span.End)?.VoiceName;
-            result.Add(silent
-                ? new SungSyllable(lyric, item, k, part, track, Silent: true)
+            result.Add(held
+                ? new SungSyllable(lyric, item, k, part, track, Held: true)
                 : new SungSyllable(lyric, item, k, part, track, readings.GetValueOrDefault(lyric.SourcePosition), phonemes.GetValueOrDefault(lyric.SourcePosition), expressions.GetValueOrDefault(lyric.SourcePosition)));
         }
         return result;

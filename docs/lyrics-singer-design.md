@@ -322,9 +322,10 @@ editor that keep a sung part's instrument out let them through (the preview's Pl
 MP3 / MP4 export, a proposal's Play), as does `lysc wav --singer`. A section with notes and NO
 word at all is such a section even right after a sung one (owner's report the same day: a
 two-bar Coda after the last chorus was sung "u— u—", the last syllable's vowel held on by the
-rule that the notes after a phrase's last word are its melisma): `SungVoices.Read` carries a
-vowel only as far as its section, or into one that has words of its own. By SECTION, not by note: a
-bar of a sung section with notes and no words is still the voice's silence (section 8).
+rule that the notes after a phrase's last word were its melisma). Since 2026-12-01 that rule is
+gone: a note with no syllable is sung only where `_`, `~`, a slur or a tie holds it
+(singing-design.md §4), so the Coda rests by the one rule. By SECTION, not by note: a bar of a
+sung section with notes and no words is still the voice's silence (section 8).
 
 Printed since the same day: section 13. Not built: `in Chorus 2` for one playing of a
 section; a part of its own transposition.

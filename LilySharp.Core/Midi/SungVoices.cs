@@ -72,13 +72,12 @@ public sealed record SungVoice(string Part, string Language, IReadOnlyList<SungN
 /// The rules, as docs/singing-design.md §3 states them: a note whose onset carries words takes
 /// them — the words as SUNG: a syllable with a reading (<c>漢[かん]</c>, <c>LyricEvent.Sung</c>)
 /// sings its kana while the file prints its kanji; an empty text at an onset is a held note (<c>_</c>, a detached <c>~</c>) and a melisma;
-/// a note with no words that begins exactly where the sung note before it ends is a melisma too
-/// (a slur's, a tie the export did not merge) — ⚠️ so are the notes of a phrase whose words ran
-/// out before it did, until a rest or until a section that sings no word at all (a Coda with no
-/// words after the last chorus is the instrument's, not the last syllable's vowel held on); a
-/// note after a rest with no words is not sung, nor a note in a bar the words leave EMPTY (<c>| |</c>)
-/// or under a quoted blank (<c>""</c>), nor the wordless notes after either (a Silent event on the
-/// first, owner's report and decision 2026-12-01). A chord sings
+/// a note with no words is sung only where the words HOLD the syllable before over it — a
+/// <c>_</c> or a detached <c>~</c>, a slur, a tie (a Held event), a grace note — right after the
+/// sung note; every other note with no words is not sung: words that end before the music, a
+/// bar the words leave empty, a quoted blank, a section with no words (owner's decision
+/// 2026-12-01: to hold a vowel, write <c>_</c>). A note after a rest with no words is not sung,
+/// held or not. A chord sings
 /// its top note; a part in two voices sings the voice its words stand on most; grace notes and
 /// drums are not sung. A breath is after the last note before a gap, after the last note, and after a note marked <c>@breath</c>.
 /// The first words at an onset win: a second track on the same part (another verse printed
@@ -115,14 +114,14 @@ public static class SungVoices
             var expressions = new Dictionary<int, string>();
             var asKana = new List<string>();     // "Ah → あぁ": the words of Music.LatinKana's table sung, said once
             var unsung = new HashSet<int>();
-            var rests = new HashSet<int>();     // the notes the words make the voice rest on: a bar left empty, a blank ("")
+            var holds = new HashSet<int>();     // the notes a syllable is held over: `_`, a detached `~`, a slur, a tie
             foreach (var l in lyrics)
             {
                 if (l.Part != part || l.Track != track || words.ContainsKey(l.Tick))
                     continue;
-                if (l.Silent)
+                if (l.Held)
                 {
-                    rests.Add(l.Tick);
+                    holds.Add(l.Tick);
                     continue;
                 }
                 // A reading (漢[かん]) sings かん; a word in Latin letters with none, its kana (Ah → あぁ).
@@ -141,32 +140,8 @@ public static class SungVoices
                 if (l.Expressions != null)
                     expressions[l.Tick] = l.Expressions;
             }
-            rests.ExceptWith(words.Keys);       // the first words at an onset win
             var line = Line(midi, part!, words);
-            MoveWordsOntoGraces(line, words, hyphens, phonemes, expressions, unsung, rests);
-
-            // A vowel is not carried into a section that sings no word (owner's report
-            // 2026-11-12: a Coda of two bars with no words, right after the last chorus, was
-            // sung "u— u— u—" on the chorus's last syllable): the notes of a phrase whose words
-            // ran out are a melisma only as far as the section goes — or into one that has words
-            // of its own, where a held first note (`_`) still reaches here wordless.
-            var sectionStarts = midi.SectionStarts.Keys.ToList();
-            var wordTicks = words.Keys.OrderBy(t => t).ToList();
-            bool SectionHasWords(int tick)
-            {
-                if (sectionStarts.Count == 0)
-                    return true;
-                int at = sectionStarts.BinarySearch(tick);
-                if (at < 0)
-                    at = ~at - 1;
-                if (at < 0)
-                    return true;
-                int from = sectionStarts[at], to = at + 1 < sectionStarts.Count ? sectionStarts[at + 1] : int.MaxValue;
-                int first = wordTicks.BinarySearch(from);
-                if (first < 0)
-                    first = ~first;
-                return first < wordTicks.Count && wordTicks[first] < to;
-            }
+            MoveWordsOntoGraces(line, words, hyphens, phonemes, expressions, unsung, holds);
 
             var sung = new List<(MidiNote Note, int End, string? Lyric, bool Melisma)>();
             var strange = new List<string>();
@@ -194,30 +169,27 @@ public static class SungVoices
                 else if (text != null)
                 {
                     // ⚠️ An empty text has no observer: the page files no syllable for `_` or a
-                    // detached `~` (SungSyllables), so a held note reaches here wordless and is a
-                    // melisma by adjacency below (session 1125 poisoned this arm: green). It is
-                    // kept for a file's own lyric events, where a blank is a vowel held on —
-                    // a blank before any word holds nothing and is not sung.
+                    // detached `~` (SungSyllables) but a Held event, so a held note reaches the arm
+                    // below wordless (session 1125 poisoned this arm: green). It is kept for a
+                    // file's own lyric events, where a blank is a vowel held on — a blank before
+                    // any word holds nothing and is not sung.
                     bool held = text.Length == 0;
                     singing = !held || sung.Count > 0;
                     if (singing)
                         sung.Add((note, end, held ? null : text, held));
                 }
-                else if (rests.Contains(note.StartTick))
-                {
-                    // The voice RESTS here (owner's report 2026-12-01, Untitled-1.lys: under
-                    // `ほ え ほ え | | | |` it held え through the three bars after): the first note of
-                    // a bar the words leave EMPTY, or a quoted blank's note (`""`, the owner's
-                    // decision the same day — the page holds nothing over it either). The phrase
-                    // ends before it, and the notes after it with no words are no melisma; the next
-                    // syllable begins a phrase of its own. The page files nothing for a bar not
-                    // written at all (the words end before the music): that is no rest, and the
-                    // rule below stands there.
-                    singing = false;
-                }
-                else if (singing && SectionHasWords(note.StartTick)
+                else if (singing && (holds.Contains(note.StartTick) || note.IsGrace)
                     && (note.StartTick == prevEnd || FollowsACutNote(prev, prevEnd, note)))
                 {
+                    // A note with no syllable is sung only where the words HOLD the syllable before
+                    // over it — a `_` or a detached `~`, a slur, a tie (the page's busy notes,
+                    // LyricsCollector.BuildNoteIndices), a grace note — and right after the sung
+                    // note (or across a staccato's cut); everywhere else the voice rests (owner's
+                    // decision 2026-12-01: "伸ばしたいときは _ を書かないといけない、という方が
+                    // わかりやすい"). Until then any wordless note right after a sung one was its
+                    // melisma: words that ran out, a bar the words wrote empty (`ほ え ほ え | | | |`,
+                    // Untitled-1.lys, held え three bars), a quoted blank, a Coda with no words
+                    // (2026-11-12, then cut at the section) — each sung on the vowel before.
                     sung.Add((note, end, null, true));
                 }
                 else
@@ -775,9 +747,9 @@ public static class SungVoices
     }
 
     /// <summary>A leading grace is sung on the syllable of the note it leads to: the word moves to the
-    /// run's first note, and the rest of the run and the note itself carry its vowel on. A bar the
-    /// words leave empty rests from the run's first note too.</summary>
-    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, Dictionary<int, string> expressions, HashSet<int> unsung, HashSet<int> rests)
+    /// run's first note, and the rest of the run and the note itself carry its vowel on (the note
+    /// is then held).</summary>
+    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, Dictionary<int, string> expressions, HashSet<int> unsung, HashSet<int> holds)
     {
         for (int i = 0; i < line.Count; i++)
         {
@@ -787,11 +759,10 @@ public static class SungVoices
             int main = i;
             while (main < line.Count && line[main].Note.IsGrace)
                 main++;
-            if (main < line.Count && line[main - 1].End == line[main].Note.StartTick && rests.Remove(line[main].Note.StartTick))
-                rests.Add(line[i].Note.StartTick);
             if (main < line.Count && line[main - 1].End == line[main].Note.StartTick && words.Remove(line[main].Note.StartTick, out var word))
             {
                 words[line[i].Note.StartTick] = word;
+                holds.Add(line[main].Note.StartTick);
                 if (hyphens.Remove(line[main].Note.StartTick))
                     hyphens.Add(line[i].Note.StartTick);
                 if (unsung.Remove(line[main].Note.StartTick))
