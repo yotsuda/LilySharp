@@ -217,6 +217,7 @@ public abstract class SyntaxNode
             SyntaxKind.LayoutDeclaration => new LayoutDeclarationSyntax((LayoutDeclarationGreen)green, this, position),
             SyntaxKind.ChordShapesDeclaration => new ChordShapesDeclarationSyntax((ChordShapesDeclarationGreen)green, this, position),
             SyntaxKind.MixDeclaration => new MixDeclarationSyntax((MixDeclarationGreen)green, this, position),
+            SyntaxKind.ExpressionDeclaration => new ExpressionDeclarationSyntax((ExpressionDeclarationGreen)green, this, position),
             SyntaxKind.LanguageDeclaration => new LanguageDeclarationSyntax((LanguageDeclarationGreen)green, this, position),
             SyntaxKind.SingerDeclaration => new SingerDeclarationSyntax((SingerDeclarationGreen)green, this, position),
             SyntaxKind.MarkdownText => new MarkdownTextSyntax((MarkdownTextGreen)green, this, position),

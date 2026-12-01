@@ -205,6 +205,7 @@ TopLevelItem   = MetadataDecl                     (* title, subtitle, composer, 
                | PaperDecl                        (* page dimensions *)
                | LayoutDecl                       (* display switches *)
                | MixDecl                          (* how loud each line sounds, and where it stands *)
+               | ExpressionDecl                   (* what a VST3 sound does with the marks *)
                | GlobalSetting                    (* tempo, time, key *)
                | PartDecl                         (* part definitions *)
                | PhraseDecl                       (* reusable music fragments *)
@@ -1502,6 +1503,39 @@ Place          = Integer , ( 'L' | 'R' ) | 'C' ;    (* glued: 20L, 100R - or C, 
      names its mix), a block with no name (LYS9211), a reference to no declared mix
      (LYS9206), a name declared twice (LYS9207). Warnings: a line's setting written twice in one
      block (LYS9204), two mix items in one score (LYS9210) - the last takes effect.
+*)
+
+### 2.8 Expression Map
+
+ExpressionDecl = 'expression' , String , '{' , { ExpressionRow } , '}' ;
+ExpressionRow  = 'dynamics' , ( 'velocity' | 'cc' , Integer )   (* the controller 0-127 *)
+               | Technique , 'key' , Integer ;                  (* a keyswitch: a MIDI note 0-127 *)
+Technique      = 'natural' | 'legato' | 'tremolo' | ArticulationName ;
+
+(* WHAT A VST3 SOUND DOES WITH THE SCORE'S MARKS (owner's decisions 2026-12-01; Suonatore
+   docs/expression-design.md) - read by Suonatore, the player of a part's 'sound "PLUGIN/SOUND"'.
+   The printed page, the .mid and the preview do not read it.
+
+     expression "HALion Sonic/Solo Violin" {
+       dynamics cc 11       the dynamics as a curve on CC11 (default: velocity alone)
+       natural key 24       a note with no other technique: the keyswitch MIDI note 24
+       legato key 25        a note under a slur
+       staccato key 26      an articulation, by its name (@harmonic is the flageolet)
+       tremolo key 29       a tremolo note (c2:32): one long note, the restrikes joined
+     }
+
+   - The string names one sound ("PLUGIN/SOUND") or an instrument ("PLUGIN": all its sounds). A
+     part takes the map for its sound before the one for its instrument; of two for the same,
+     the first - a book's own wins over one a 'using' brings (its text is appended after).
+   - A note plays one technique the map has a keyswitch for: an articulation written on it
+     first, then tremolo, then legato, else natural. pizz., arco and the like come later.
+   - Keyswitches are MIDI note numbers, never note names (C3 and C4 differ between makers).
+   - A common map stands in a file of the library (Documents\Lily#\Library, or the folders of
+     lilysharp.library.folders) and a book brings it with 'using "halion-sonic.lys"'.
+   - 'expression' is a word, not a reserved one: matched at the head of a top-level item.
+   - Errors: no quoted target (LYS9212), a word that is no row, or a value missing or off
+     0-127, or a brace inside the block (LYS9213). Warning: a row written twice in one map
+     (LYS9214) - the last is read.
 *)
 
 ================================================================================

@@ -1085,6 +1085,58 @@ internal sealed partial class Parser
     }
 
     /// <summary>
+    /// <c>expression "TARGET" { ROW… }</c> — an expression map (owner's decisions 2026-12-01: in the book, or in a file a
+    /// <c>using</c> brings): the target a quoted string (a VST3 sound, <c>"PLUGIN/SOUND"</c>, or an instrument,
+    /// <c>"PLUGIN"</c>), then a block whose tokens are kept FLAT, as a mix's, for <c>Semantics.ExpressionMaps</c> to read.
+    /// <c>expression</c> is a word, not a reserved one, matched at the head of a top-level item as <c>mix</c> is.
+    /// </summary>
+    private ExpressionDeclarationGreen ParseExpressionDeclaration()
+    {
+        var keyword = Advance(); // expression
+        int keywordStart = _textPosition - keyword.FullWidth + keyword.LeadingTriviaWidth;
+        var tokens = new List<GreenNode?>();
+        if (Check(SyntaxKind.StringLiteral) && !LineBreakBetween(keyword, Current))
+            tokens.Add(Advance());
+        else
+            _diagnostics.Error(new TextSpan(keywordStart, Math.Max(1, keyword.Text.Length)), DiagnosticCodes.ExpressionNeedsATarget,
+                "An expression map names the sound it is for, in quotes: expression \"HALion Sonic/Solo Violin\" { staccato key 26 } "
+                + "- or the instrument alone, for all its sounds: expression \"HALion Sonic\" { … }.");
+        if (!Check(SyntaxKind.OpenBrace))
+        {
+            _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, Math.Max(1, Current.Text.Length)), DiagnosticCodes.ExpectedToken,
+                "An expression map takes a block of rows: expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  staccato key 26 }.");
+            return new ExpressionDeclarationGreen(keyword, [.. tokens]);
+        }
+        tokens.Add(Advance()); // {
+        while (!Check(SyntaxKind.EndOfFile))
+        {
+            if (Check(SyntaxKind.CloseBrace))
+            {
+                tokens.Add(Advance());
+                return new ExpressionDeclarationGreen(keyword, [.. tokens]);
+            }
+            if (Check(SyntaxKind.OpenBrace))
+            {
+                // No row opens a block: refused where it stands and skipped with what it holds.
+                _diagnostics.Error(new TextSpan(_textPosition + Current.LeadingTriviaWidth, 1), DiagnosticCodes.ExpressionRowBadWord,
+                    "An expression map's row is a mark and what it does (staccato key 26) or the dynamics (dynamics cc 11) - it does not open a block.");
+                int depth = 0;
+                do
+                {
+                    if (Check(SyntaxKind.OpenBrace)) depth++;
+                    else if (Check(SyntaxKind.CloseBrace)) depth--;
+                    tokens.Add(Advance());
+                }
+                while (depth > 0 && !Check(SyntaxKind.EndOfFile));
+                continue;
+            }
+            tokens.Add(Advance());
+        }
+        _diagnostics.Error(new TextSpan(_textPosition, 1), DiagnosticCodes.ExpectedToken, "This 'expression {' has no closing '}'.");
+        return new ExpressionDeclarationGreen(keyword, [.. tokens]);
+    }
+
+    /// <summary>
     /// <c>mix [NAME] { LINE SETTING VALUE… }</c> — the fifth block of the <c>fonts</c> /
     /// <c>paper</c> / <c>layout</c> shape (docs/mix-engine-design.md §4), but always NAMED
     /// (owner's decision 2026-11-28): <c>mix NAME { … }</c> declares one a score references as

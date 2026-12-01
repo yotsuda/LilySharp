@@ -523,6 +523,18 @@ internal sealed class MixDeclarationGreen : GreenSyntaxNode
     }
 }
 
+/// <summary>
+/// <c>expression "TARGET" { … }</c>: the word, the quoted target, then the block's tokens FLAT, as a
+/// mix's (<see cref="MixDeclarationGreen"/>) — its rows are a reader's (<c>Semantics.ExpressionMaps</c>).
+/// </summary>
+internal sealed class ExpressionDeclarationGreen : GreenSyntaxNode
+{
+    public ExpressionDeclarationGreen(SyntaxToken keyword, GreenNode?[] tokens)
+        : base(SyntaxKind.ExpressionDeclaration, [keyword, .. tokens])
+    {
+    }
+}
+
 /// <summary>Who sings what: singer [S] sings [NAME] [on PART] (Music.LyricSinger).</summary>
 internal sealed class SingerDeclarationGreen : GreenSyntaxNode
 {

@@ -1295,6 +1295,84 @@ public sealed class MixDeclarationSyntax : SyntaxNode
 }
 
 /// <summary>
+/// An expression map — <c>expression "HALion Sonic/Solo Violin" { dynamics cc 11  staccato key 26 }</c>: what a VST3
+/// sound (the part header's <c>sound "PLUGIN/SOUND"</c>, or <c>"PLUGIN"</c> for all of an instrument's) does with the
+/// score's marks and its dynamics — read by Suonatore alone (owner's decisions 2026-12-01; Suonatore
+/// docs/expression-design.md). Written in a book or in a file a <c>using</c> brings from the library.
+/// </summary>
+/// <remarks>The block's tokens are kept FLAT, as a mix's (<see cref="MixDeclarationSyntax"/>), and read back as words by
+/// <c>Semantics.ExpressionMaps</c>.</remarks>
+public sealed class ExpressionDeclarationSyntax : SyntaxNode
+{
+    internal ExpressionDeclarationSyntax(ExpressionDeclarationGreen green, SyntaxNode? parent, int position)
+        : base(green, parent, position)
+    {
+    }
+
+    /// <summary>The <c>expression</c> word's token.</summary>
+    public SyntaxTokenNode KeywordToken => (SyntaxTokenNode)GetChild(0)!;
+
+    /// <summary>The quoted target — <c>"HALion Sonic/Solo Violin"</c> — or null when none is written.</summary>
+    public SyntaxTokenNode? TargetToken =>
+        SlotCount > 1 && GetChild(1) is SyntaxTokenNode { Kind: SyntaxKind.StringLiteral } t ? t : null;
+
+    /// <summary>The target as written, its quotes taken off; null when none is written or its quote is not closed.</summary>
+    public string? Target => TargetToken is { } t && StringLiteral.IsClosed(t.Text) ? StringLiteral.Value(t.Text) : null;
+
+    private int OpenIndex => TargetToken != null ? 2 : 1;
+
+    /// <summary>True when the node carries its <c>{ … }</c> block.</summary>
+    public bool IsBlock => SlotCount > OpenIndex && GetChild(OpenIndex) is SyntaxTokenNode { Kind: SyntaxKind.OpenBrace };
+
+    /// <summary>The block's words between its braces, in source order, as a mix's are cut
+    /// (<see cref="MixDeclarationSyntax.Words"/>): a run of tokens with nothing between them.</summary>
+    public IReadOnlyList<MixDeclarationSyntax.Word> Words
+    {
+        get
+        {
+            if (!IsBlock)
+                return [];
+            var words = new List<MixDeclarationSyntax.Word>();
+            string? text = null;
+            int start = 0, end = 0, depth = 0;
+            void Flush()
+            {
+                if (text != null)
+                    words.Add(new MixDeclarationSyntax.Word(text, new TextSpan(start, end - start)));
+                text = null;
+            }
+            for (int i = OpenIndex + 1; i < SlotCount; i++)
+            {
+                if (GetChild(i) is not SyntaxTokenNode token || token.Text.Length == 0)
+                    continue;
+                if (token.Kind == SyntaxKind.OpenBrace) { Flush(); depth++; continue; }
+                if (token.Kind == SyntaxKind.CloseBrace)
+                {
+                    Flush();
+                    if (depth == 0)
+                        break;
+                    depth--;
+                    continue;
+                }
+                if (depth > 0)
+                    continue;
+                if (text != null && token.Span.Start == end)
+                    text += token.Text;
+                else
+                {
+                    Flush();
+                    text = token.Text;
+                    start = token.Span.Start;
+                }
+                end = token.Span.End;
+            }
+            Flush();
+            return words;
+        }
+    }
+}
+
+/// <summary>
 /// Variable declaration: name = expr
 /// </summary>
 public sealed class VariableDeclarationSyntax : SyntaxNode

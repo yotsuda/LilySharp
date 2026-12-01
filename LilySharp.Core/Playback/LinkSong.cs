@@ -43,6 +43,12 @@ public sealed class LinkPart
     /// <summary>The part header's <c>sound "PLUGIN/SOUND"</c> (owner's decisions 2026-12-01): the VST3 sound
     /// Suonatore plays it with; null when it writes none.</summary>
     public string? Sound { get; set; }
+    /// <summary>The expression map for its <c>sound</c> (<see cref="Semantics.ExpressionMaps.For"/>): how its dynamics are played and
+    /// each technique's keyswitch; null with none — the notes' velocities alone, as before (owner's decisions 2026-12-01).</summary>
+    public LinkExpression? Expression { get; set; }
+    /// <summary>The dynamics as a curve, in quarter notes and 0–127, for a map that plays them on a controller
+    /// (<c>dynamics cc N</c>): the standing level where it changes — a written mark, each step of a hairpin. Empty otherwise.</summary>
+    public LinkLevel[] Dynamics { get; set; } = [];
     public LinkNote[] Notes { get; set; } = [];
     /// <summary>The sustain pedal: where it goes down (true) and up, in quarter notes.</summary>
     public LinkPedal[] Pedals { get; set; } = [];
@@ -51,8 +57,17 @@ public sealed class LinkPart
 /// <summary>A note at its place in quarter notes from the piece's start (repeats played out). <c>Sung</c>: a voice sings
 /// it — its part has a singer, and a section the singer sings (<see cref="SungVoices.Unsung"/>): its instrument is silent
 /// there once the voice is heard, as the preview plays it (owner's request 2026-12-01: Suonatore's own player sounds the
-/// voice, as the mix has it).</summary>
-public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0, bool Sung = false);
+/// voice, as the mix has it). <c>Art</c>: the technique it is played with, for a part with an expression map (<see cref="LinkPart.Expression"/>): one the
+/// map has a keyswitch for — a written articulation first, then tremolo, then legato (under a slur), else <c>natural</c>.
+/// Null for a part with no map.</summary>
+public readonly record struct LinkNote(double Q, double Len, int Key, int Vel, int Ch, int Bend = 0, bool Sung = false, string? Art = null);
+
+/// <summary>A part's expression map as Suonatore plays it: <c>Dynamics</c> <c>"velocity"</c> or <c>"cc N"</c>, and each technique's
+/// keyswitch (a MIDI note number) by its name.</summary>
+public sealed record LinkExpression(string Target, string Dynamics, Dictionary<string, int> Keys);
+
+/// <summary>A point of a dynamics curve: the level (0–127) from <c>Q</c> on.</summary>
+public readonly record struct LinkLevel(double Q, int Level);
 
 public readonly record struct LinkPedal(double Q, bool Down);
 public readonly record struct LinkTempo(double Q, double Bpm);
@@ -132,21 +147,73 @@ public sealed class LinkSong
             bool IsSung(string? part, int tick) => part != null && voiced.Contains(part)
                 && !(unsung.TryGetValue(part, out var gaps) && gaps.Any(g => tick >= g.From && tick < g.To));
 
-            var parts = tracks.Select(x => new LinkPart
+            // The expression maps (a book's own before its usings'), and what each note's written marks are.
+            var maps = Semantics.ExpressionMaps.Of(tree.GetRoot());
+            var techniques = maps.Count > 0 ? NoteTechniques.Of(tree.GetRoot()) : null;
+
+            LinkPart PartOf(MidiTrack track, bool inScore)
             {
-                Name = x.Track.Name ?? "",
-                Sound = x.Track.Name != null && sounds.TryGetValue(x.Track.Name, out var sound) ? sound : null,
-                Channel = x.Track.Channel,
-                Program = x.Track.Program,
-                Sung = x.Track.Name != null && sung.Contains(x.Track.Name),
-                InScore = x.InScore,
-                Muted = !(x.Track.Name != null && switches.TryGetValue(x.Track.Name, out var on) ? on : x.InScore),
-                Notes = [.. x.Track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch)
-                    .Select(n => new LinkNote(Q(n.StartTick), Q(n.DurationTicks), n.Pitch, n.Velocity, n.Channel, n.QuarterBend,
-                        x.InScore && IsSung(x.Track.Name, n.StartTick)))],
-                Pedals = [.. x.Track.Pedals.Where(p => p.Controller == PedalChange.Sustain).OrderBy(p => p.Tick)
-                    .Select(p => new LinkPedal(Q(p.Tick), p.Down))],
-            }).ToArray();
+                string? sound = track.Name != null && sounds.TryGetValue(track.Name, out var s) ? s : null;
+                var map = Semantics.ExpressionMaps.For(maps, sound);
+                var ordered = track.Notes.OrderBy(n => n.StartTick).ThenBy(n => n.Pitch).ToList();
+                var notes = new List<LinkNote>(ordered.Count);
+                var keys = map?.Keys.ToDictionary(k => k.Key, k => k.Value, StringComparer.Ordinal);
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    var n = ordered[i];
+                    int end = n.StartTick + n.DurationTicks;
+                    string? art = null;
+                    if (keys != null)
+                    {
+                        var marks = techniques!.At(n.SourcePos);
+                        art = marks.Written.FirstOrDefault(keys.ContainsKey)
+                            ?? (marks.Tremolo && keys.ContainsKey(Semantics.ExpressionMaps.Tremolo) ? Semantics.ExpressionMaps.Tremolo : null)
+                            ?? (marks.Legato && keys.ContainsKey(Semantics.ExpressionMaps.Legato) ? Semantics.ExpressionMaps.Legato : null)
+                            ?? Semantics.ExpressionMaps.Natural;
+                        // A tremolo the sound plays itself is one long note: the restrikes the .mid writes for it are joined.
+                        if (art == Semantics.ExpressionMaps.Tremolo && n.SourcePos >= 0)
+                            for (int j = i + 1; j < ordered.Count; j++)
+                            {
+                                var m = ordered[j];
+                                if (m.StartTick > end)
+                                    break;
+                                if (m.SourcePos == n.SourcePos && m.Pitch == n.Pitch && m.StartTick >= n.StartTick)
+                                {
+                                    end = Math.Max(end, m.StartTick + m.DurationTicks);
+                                    ordered.RemoveAt(j--);
+                                }
+                            }
+                    }
+                    notes.Add(new LinkNote(Q(n.StartTick), Q(end - n.StartTick), n.Pitch, n.Velocity, n.Channel, n.QuarterBend,
+                        inScore && IsSung(track.Name, n.StartTick), art));
+                }
+                var dynamics = new List<LinkLevel>();
+                if (map != null && map.Dynamics.StartsWith("cc", StringComparison.Ordinal))
+                    foreach (var n in ordered)
+                    {
+                        int level = Math.Clamp(n.Velocity - n.Accent, 1, 127);
+                        if (dynamics.Count == 0 || (dynamics[^1].Level != level && Q(n.StartTick) > dynamics[^1].Q))
+                            dynamics.Add(new LinkLevel(Q(n.StartTick), level));
+                        else if (dynamics[^1].Level != level)
+                            dynamics[^1] = new LinkLevel(dynamics[^1].Q, level);
+                    }
+                return new LinkPart
+                {
+                    Name = track.Name ?? "",
+                    Sound = sound,
+                    Expression = map != null ? new LinkExpression(map.Target, map.Dynamics, keys!) : null,
+                    Dynamics = [.. dynamics],
+                    Channel = track.Channel,
+                    Program = track.Program,
+                    Sung = track.Name != null && sung.Contains(track.Name),
+                    InScore = inScore,
+                    Muted = !(track.Name != null && switches.TryGetValue(track.Name, out var on) ? on : inScore),
+                    Notes = [.. notes],
+                    Pedals = [.. track.Pedals.Where(p => p.Controller == PedalChange.Sustain).OrderBy(p => p.Tick)
+                        .Select(p => new LinkPedal(Q(p.Tick), p.Down))],
+                };
+            }
+            var parts = tracks.Select(x => PartOf(x.Track, x.InScore)).ToArray();
 
             var tempo = map.TempoChanges.OrderBy(t => t.Tick)
                 .Select(t => new LinkTempo(Q(t.Tick), Math.Round(60_000_000.0 / Math.Max(1, t.MicrosecondsPerBeat), 6))).ToArray();

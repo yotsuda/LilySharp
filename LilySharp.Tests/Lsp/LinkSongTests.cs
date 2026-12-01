@@ -74,6 +74,45 @@ public class LinkSongTests
         Assert.All(LinkSong.Of(Parse(Song).Tree, Parse(Song).Spec).Parts.SelectMany(p => p.Notes), n => Assert.False(n.Sung));
     }
 
+    private const string Mapped =
+        "time 4/4\n"
+        + "part vn { clef treble  sound \"HALion Sonic/Solo Violin\" }\npart va { clef alto  sound \"HALion Sonic/Viola\" }\npart fl { clef treble }\n"
+        + "section A { vn { c''4@p( d'' e'') f''@staccato | g''2:32 a''2@f | } va { c'1 | c'1 | } fl { c''1 | c''1 | } }\n"
+        + "form { A }\nscore { staff vn  staff va  staff fl }\n";
+
+    [Fact]
+    public void APartsExpressionMap_GivesEachNoteItsTechnique_AndTheDynamicsACurve()
+    {
+        // Owner's decisions 2026-12-01 (Suonatore docs/expression-design.md): the map for a part's sound — one for the sound
+        // before one for its instrument; a note's technique the map has a keyswitch for: written, tremolo, legato, natural.
+        const string maps =
+            "expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  natural key 24  legato key 25  staccato key 26  tremolo key 29 }\n"
+            + "expression \"HALion Sonic\" { natural key 12 }\n";
+        var (tree, spec) = Parse(maps + Mapped);
+        var song = LinkSong.Of(tree, spec);
+        Assert.Null(song.Error);
+        var vn = song.Parts.Single(p => p.Name == "vn");
+        Assert.Equal(("HALion Sonic/Solo Violin", "cc 11", 26), (vn.Expression!.Target, vn.Expression.Dynamics, vn.Expression.Keys["staccato"]));
+        // c d e under the slur, f staccato, g a tremolo joined to one half note, a natural.
+        Assert.Equal(["legato", "legato", "legato", "staccato", "tremolo", "natural"], vn.Notes.Select(n => n.Art));
+        Assert.Equal(2.0, vn.Notes[4].Len, 6);
+        // p, then f from the a.
+        Assert.Equal([0.0, 6.0], vn.Dynamics.Select(d => d.Q));
+        Assert.True(vn.Dynamics[0].Level < vn.Dynamics[1].Level);
+        // The viola falls back to the instrument's map, played by velocity: no curve.
+        var va = song.Parts.Single(p => p.Name == "va");
+        Assert.Equal(("HALion Sonic", "velocity"), (va.Expression!.Target, va.Expression.Dynamics));
+        Assert.All(va.Notes, n => Assert.Equal("natural", n.Art));
+        Assert.Empty(va.Dynamics);
+        // No sound, no map: as before.
+        var fl = song.Parts.Single(p => p.Name == "fl");
+        Assert.Null(fl.Expression);
+        Assert.All(fl.Notes, n => Assert.Null(n.Art));
+        // A book's own map wins over one written after it (a using's text is appended after the book's).
+        var (twice, twiceSpec) = Parse(maps.Replace("{ natural key 12 }", "{ natural key 12 }\nexpression \"HALion Sonic/Solo Violin\" { natural key 99 }") + Mapped);
+        Assert.Equal(24, LinkSong.Of(twice, twiceSpec).Parts.Single(p => p.Name == "vn").Expression!.Keys["natural"]);
+    }
+
     [Fact]
     public void APartsSound_GoesWithIt()
     {

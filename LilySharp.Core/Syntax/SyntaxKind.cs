@@ -401,6 +401,9 @@ public enum SyntaxKind : ushort
     /// sounds and where it stands — a file default at the top level, a named declaration a
     /// score references, like <c>layout</c> (docs/mix-engine-design.md §4).</summary>
     MixDeclaration,
+    /// <summary>An expression map (<c>expression "HALion Sonic/Solo Violin" { dynamics cc 11  staccato key 26 }</c>):
+    /// what a VST3 sound does with the score's marks — read by Suonatore alone (owner's decisions 2026-12-01).</summary>
+    ExpressionDeclaration,
     /// <summary>The language of the file's lyrics (<c>language japanese</c>).</summary>
     LanguageDeclaration,
     /// <summary>Who sings what, at the top level of a file (<c>singer female sings words on sop</c>).</summary>

@@ -15,6 +15,7 @@
         { "include": "#paper-block" },
         { "include": "#layout-block" },
         { "include": "#mix-block" },
+        { "include": "#expression-block" },
         { "include": "#capo-directive" },
         { "include": "#language-directive" },
         { "include": "#singer-line-part-first" },
@@ -533,6 +534,39 @@
                     "comment": "`every`'s count, and voltaBracket's.",
                     "name": "constant.numeric.lilysharp",
                     "match": "\\b\\d+\\b"
+                }
+            ]
+        },
+        "expression-block": {
+            "comment": "`expression \"HALion Sonic/Solo Violin\" { dynamics cc 11  staccato key 26 }` — an expression map (Semantics.ExpressionMaps; docs/GRAMMAR.md §2.8). A begin/end region, as #mix-block is: a keyswitch's number is no duration, `natural` no music word. `expression` is not a reserved word, so the rule needs the quoted target and the brace.",
+            "begin": "^\\s*(expression)[ \\t]+(\"[^\"\\n]*\")\\s*(\\{)",
+            "beginCaptures": {
+                "1": { "name": "keyword.other.lilysharp" },
+                "2": { "name": "string.quoted.double.lilysharp" },
+                "3": { "name": "punctuation.definition.block.lilysharp" }
+            },
+            "end": "\\}",
+            "endCaptures": {
+                "0": { "name": "punctuation.definition.block.lilysharp" }
+            },
+            "patterns": [
+                { "include": "#comments" },
+                { "include": "#strings" },
+                {
+                    "match": "(?<![^\\s{}])(dynamics)[ \\t]+(velocity|cc)(?:[ \\t]+(\\d+))?(?![^\\s{}])",
+                    "captures": {
+                        "1": { "name": "keyword.other.layout-key.lilysharp" },
+                        "2": { "name": "keyword.other.layout-key.lilysharp" },
+                        "3": { "name": "constant.numeric.lilysharp" }
+                    }
+                },
+                {
+                    "match": "(?<![^\\s{}])([A-Za-z]+)[ \\t]+(key)[ \\t]+(\\d+)(?![^\\s{}])",
+                    "captures": {
+                        "1": { "name": "support.function.articulation.lilysharp" },
+                        "2": { "name": "keyword.other.layout-key.lilysharp" },
+                        "3": { "name": "constant.numeric.lilysharp" }
+                    }
                 }
             ]
         },

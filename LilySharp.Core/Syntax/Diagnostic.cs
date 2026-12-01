@@ -2518,4 +2518,15 @@ public static class DiagnosticCodes
     /// Every mix has a name (owner's decision 2026-11-28): a score sounds with the one it names,
     /// and with none as written — there is no mix of the file's own for an unnamed block to be.</summary>
     public const string MixNeedsAName = "LYS9211";
+
+    /// <summary>Expression map error: <c>expression { … }</c> with no quoted target — the sound it is for, <c>"PLUGIN/SOUND"</c>, or
+    /// <c>"PLUGIN"</c> for all of an instrument's (owner's decisions 2026-12-01; Suonatore docs/expression-design.md).</summary>
+    public const string ExpressionNeedsATarget = "LYS9212";
+
+    /// <summary>Expression map error: a word that is no row — <c>dynamics cc N</c> / <c>dynamics velocity</c>, or a technique and its
+    /// keyswitch, <c>staccato key 26</c> — or a row's value missing or off its range (0–127).</summary>
+    public const string ExpressionRowBadWord = "LYS9213";
+
+    /// <summary>Expression map warning: one map writes the same row twice; the last one is read.</summary>
+    public const string ExpressionRowTwice = "LYS9214";
 }
