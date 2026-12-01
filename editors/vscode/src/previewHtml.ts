@@ -2454,8 +2454,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         audioBlockedAt = Date.now();
                         vscode.postMessage({ type: 'audioBlocked', state: audioCtx.state });
                         // …and said here, where the click goes (owner's report 2026-12-01: the step keys
-                        // stepped a midiInstrument in silence, the status bar's word unseen).
-                        flashInfo('Click the preview once to hear its sound', 4000);
+                        // stepped a midiInstrument in silence, the status bar's word unseen), and kept
+                        // there until the page is clicked (the owner's request the same day).
+                        showClickToHear();
                     }
                 }, 300);
             }
@@ -2495,6 +2496,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             audio();
         }
         function resumeAudioOnGesture() {
+            if (clickToHear) { clickToHear = false; zoomInfo.classList.remove('visible'); }
             if (audioCtx && audioCtx.state === 'suspended') {
                 const ctx = audioCtx;
                 // A context the click does not wake is stuck: replaced, as a Play replaces it
@@ -2511,7 +2513,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function flashInfo(text, ms) {
             zoomInfo.textContent = text;
             zoomInfo.classList.add('visible');
-            setTimeout(() => zoomInfo.classList.remove('visible'), ms || 2500);
+            // A word flashed while the click is still wanted gives the place back to it.
+            setTimeout(() => { if (clickToHear) { showClickToHear(); } else { zoomInfo.classList.remove('visible'); } }, ms || 2500);
+        }
+        // The sound is blocked until this page has a click (the browser's autoplay rule): said on
+        // the page and kept there until the click or a key on the page (resumeAudioOnGesture).
+        let clickToHear = false;
+        function showClickToHear() {
+            clickToHear = true;
+            zoomInfo.textContent = 'Click the preview once to hear its sound';
+            zoomInfo.classList.add('visible');
         }
 
         // The SoundFont synth, created once at boot so the font is parsed before the first

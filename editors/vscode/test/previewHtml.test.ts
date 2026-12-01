@@ -56,8 +56,11 @@ describe('the preview\'s page, built', () => {
     // Owner's report 2026-12-01: the step keys stepped a midiInstrument in silence — the preview,
     // never clicked, could not sound (the browser's autoplay rule), and only the status bar said so.
     it('says on the page itself that a click lets the sound through, and replaces a context a click cannot wake', () => {
-        assert.match(html, /vscode\.postMessage\(\{ type: 'audioBlocked', state: audioCtx\.state \}\);[\s\S]{0,300}?flashInfo\('Click the preview once to hear its sound', 4000\);/);
-        assert.match(html, /function resumeAudioOnGesture\(\) \{[\s\S]{0,500}?ensureRunning\(ctx, AUDIO_WAKE_WAIT_MS\)[\s\S]{0,300}?rebuildAudio\('a click did not wake it'\)/);
+        assert.match(html, /vscode\.postMessage\(\{ type: 'audioBlocked', state: audioCtx\.state \}\);[\s\S]{0,400}?showClickToHear\(\);/);
+        // Kept until the page is clicked (owner's request 2026-12-01): no timer takes it away, a flash gives it back.
+        assert.match(html, /function showClickToHear\(\) \{\s*clickToHear = true;\s*zoomInfo\.textContent = 'Click the preview once to hear its sound';\s*zoomInfo\.classList\.add\('visible'\);\s*\}/);
+        assert.match(html, /setTimeout\(\(\) => \{ if \(clickToHear\) \{ showClickToHear\(\); \} else \{ zoomInfo\.classList\.remove\('visible'\); \} \}, ms \|\| 2500\);/);
+        assert.match(html, /function resumeAudioOnGesture\(\) \{\s*if \(clickToHear\) \{ clickToHear = false; zoomInfo\.classList\.remove\('visible'\); \}[\s\S]{0,500}?ensureRunning\(ctx, AUDIO_WAKE_WAIT_MS\)[\s\S]{0,300}?rebuildAudio\('a click did not wake it'\)/);
     });
 });
 
