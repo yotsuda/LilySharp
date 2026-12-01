@@ -1036,6 +1036,9 @@ public sealed partial class LilySharpLanguageServer
         /// <summary><c>midiInstrument "|"</c>, <c>midiInstrument "ele|"</c> or
         /// <c>midiInstrument |</c> in a part header — the 128 General MIDI names.</summary>
         AfterMidiInstrument,
+        /// <summary><c>sound "|"</c> in a part header: the VST3 sounds are Suonatore's, which lists them (owner's request
+        /// 2026-12-01) — the server offers nothing there, not the property list.</summary>
+        AfterSound,
         /// <summary><c>tuning |</c> in a part header — the tuning words.</summary>
         AfterTuning,
         /// <summary><c>transposition |</c> in a part header — the four octave markers.</summary>
@@ -1633,6 +1636,10 @@ public sealed partial class LilySharpLanguageServer
             && (KeywordBeforeCurrentString(text, offset) == "midiInstrument"
                 || (prevWord == "midiInstrument" && !IsInsideStringLiteral(text, offset))))
             return CompletionContext.AfterMidiInstrument;
+
+        // `sound "|"` in a part header: Suonatore lists the sounds (its own completion); the server stays out of it.
+        if (IsInsidePartBlock(scan.Stack) && KeywordBeforeCurrentString(text, offset) == PartHeaderDefaults.SoundProperty)
+            return CompletionContext.AfterSound;
 
         // `tuning |` in a part header: the tuning words (owner's request 2026-10-24). Gated to a
         // part body like `instrument` — the word is ordinary English in a lyric or a title.

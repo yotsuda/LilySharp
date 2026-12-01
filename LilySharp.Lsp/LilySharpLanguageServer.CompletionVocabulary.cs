@@ -204,9 +204,11 @@ public sealed partial class LilySharpLanguageServer
             ["midiChannel"] = ($"The MIDI channel the part plays on in the .mid and the MIDI output, {PartHeaderDefaults.FirstMidiChannel} to "
                                + $"{PartHeaderDefaults.LastMidiChannel} as a DAW numbers them — 10 is the drum kit's — e.g. `midiChannel 3`; "
                                + "without it a channel is chosen", false),
+            // Values: the quotes are written and the popup re-opened between them, where Suonatore lists the sounds it has
+            // (owner's request 2026-12-01: the sounds at hand as soon as `sound` is chosen, without the CodeLens).
             [PartHeaderDefaults.SoundProperty] = ("The VST3 instrument and its sound Suonatore plays the part with, written as a singer's voice is, "
-                                                  + "e.g. `sound \"HALion Sonic/Solo Violin\"`; the step keys walk its saved sounds. "
-                                                  + "The preview, the .mid and the exports keep the General MIDI sound", false),
+                                                  + "e.g. `sound \"HALion Sonic/Solo Violin\"`; Suonatore lists the sounds at hand, and the step keys walk "
+                                                  + "its saved sounds. The preview, the .mid and the exports keep the General MIDI sound", true),
             ["beaming"] = ($"How a sung part is beamed ({string.Join("/", LanguageVocabulary.BeamingModes)}) — each syllable's notes under one beam, "
                            + "every other note its own flag; without it the meter beams", true),
             // (`removeEmpty` left this table 2026-09-08 with the property: hara-kiri is the
@@ -258,7 +260,7 @@ public sealed partial class LilySharpLanguageServer
                 // puts the caret between them, where the re-opened popup lists the names
                 // (AfterMidiInstrument) — as `fonts { music "…" }` does for its key.
                 InsertText = !p.Values ? null
-                    : p.Label is "midiInstrument" ? $"{p.Label} \"$0\""
+                    : p.Label is "midiInstrument" or PartHeaderDefaults.SoundProperty ? $"{p.Label} \"$0\""
                     : $"{p.Label} $0",
                 Command = p.Values
                     ? new Command { Title = "Suggest value", CommandIdentifier = "editor.action.triggerSuggest" }

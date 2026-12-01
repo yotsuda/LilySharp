@@ -702,6 +702,7 @@ public sealed partial class LilySharpLanguageServer
                 TabSelectorsWritten(doc.Text, offset) ?? []),
             CompletionContext.AfterInstrument => GetInstrumentCompletions(doc.Text, offset, position),
             CompletionContext.AfterMidiInstrument => GetMidiInstrumentCompletions(doc.Text, offset, position),
+            CompletionContext.AfterSound => new CompletionList { Items = [] },
             CompletionContext.AfterTuning => GetTuningCompletions(),
             CompletionContext.AfterTransposition => GetTranspositionCompletions(),
             CompletionContext.AfterBeaming => GetBeamingCompletions(),

@@ -139,6 +139,19 @@ public class PartPropertyCompletionTests
         Assert.Equal("editor.action.triggerSuggest", tuning.Command?.CommandIdentifier);
     }
 
+    [Fact]
+    public void Sound_WritesItsQuotes_AndReopensThePopup_WhereSuonatoreListsTheSounds()
+    {
+        // Owner's request 2026-12-01: the sounds at hand as soon as `sound` is chosen, without the CodeLens. The server offers
+        // nothing inside the quotes (not the property list): Suonatore's own completion lists the sounds.
+        var item = LilySharpLanguageServer.GetPartPropertyCompletions().Items.Single(i => i.Label == "sound");
+        Assert.Equal("sound \"$0\"", item.InsertText);
+        Assert.Equal("editor.action.triggerSuggest", item.Command?.CommandIdentifier);
+        Assert.Equal(LilySharpLanguageServer.CompletionContext.AfterSound, ContextOf("part vn { clef treble  sound \""));
+        Assert.Equal(LilySharpLanguageServer.CompletionContext.AfterSound, ContextOf("part vn { sound \"HALion So"));
+        Assert.NotEqual(LilySharpLanguageServer.CompletionContext.AfterSound, ContextOf("title \"sound \""));
+    }
+
     [Theory]
     [InlineData("part m { clef ", "AfterClef")]
     [InlineData("part m { instrument ", "AfterInstrument")]
