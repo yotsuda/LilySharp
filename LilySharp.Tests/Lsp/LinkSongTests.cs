@@ -50,6 +50,29 @@ public class LinkSongTests
     }
 
     [Fact]
+    public void APartWithNoNotesYet_IsAPartAllTheSame_OnItsChannel()
+    {
+        // Owner's report 2026-12-01: `part kit { clef percussion }` had no part in the song, and Suonatore could load no
+        // instrument for it ("no part kit") — an instrument is chosen before the notes are written.
+        const string book =
+            "time 4/4\npart pno { clef treble }\npart kit {\n  clef percussion\n}\npart ch { clef treble  midiChannel 4 }\n"
+            + "section A { pno { c'1 | } }\nform { A }\nscore { staff pno  staff kit }\n";
+        var (tree, spec) = Parse(book);
+        var song = LinkSong.Of(tree, spec);
+        Assert.Null(song.Error);
+        Assert.Equal(["pno", "kit", "ch"], song.Parts.Select(p => p.Name));
+        var kit = song.Parts.Single(p => p.Name == "kit");
+        Assert.Empty(kit.Notes);
+        Assert.Equal(9, kit.Channel);
+        Assert.True(kit.InScore);
+        Assert.False(kit.Muted);
+        var ch = song.Parts.Single(p => p.Name == "ch");
+        Assert.Equal(3, ch.Channel);
+        Assert.False(ch.InScore);   // (not in the score: muted, as a part with notes outside it is)
+        Assert.True(ch.Muted);
+    }
+
+    [Fact]
     public void TheNotesAVoiceSings_AreMarked_AndTheScoresMixGoesWithTheSong()
     {
         // Owner's request 2026-12-01: Suonatore's own player sounds the voice where a singer sings, and plays by the mix.

@@ -237,14 +237,35 @@ public sealed class LinkSong
                         .Select(p => new LinkPedal(Q(p.Tick), p.Down))],
                 };
             }
-            var parts = tracks.Select(x => PartOf(x.Track, x.InScore)).ToArray();
+            var parts = tracks.Select(x => PartOf(x.Track, x.InScore)).ToList();
+            // A part with no notes yet has no track (MidiExporter: nothing of it plays), but it is a part all the same: an
+            // instrument is chosen for it before its notes are written (owner's report 2026-12-01: Suonatore had no
+            // `part kit { clef percussion }` to load Groove Agent SE on). On its written channel, else the kit's for a
+            // percussion clef, else the first.
+            var listed = score?.SoundingPartNames.ToHashSet(StringComparer.Ordinal);
+            foreach (var decl in tree.GetNodes<PartDeclarationSyntax>())
+            {
+                string name = decl.Name.Text;
+                if (parts.Any(p => p.Name == name))
+                    continue;
+                var header = Semantics.PartHeaderDefaults.Read(decl);
+                bool inScore = listed == null || listed.Contains(name);
+                parts.Add(new LinkPart
+                {
+                    Name = name,
+                    Sound = sounds.GetValueOrDefault(name),
+                    Channel = header.MidiChannel ?? (header.ClefWord == "percussion" ? 9 : 0),
+                    InScore = inScore,
+                    Muted = !(switches.TryGetValue(name, out var on) ? on : inScore),
+                });
+            }
 
             var tempo = map.TempoChanges.OrderBy(t => t.Tick)
                 .Select(t => new LinkTempo(Q(t.Tick), Math.Round(60_000_000.0 / Math.Max(1, t.MicrosecondsPerBeat), 6))).ToArray();
             var meters = map.TimeSignatures.OrderBy(m => m.Tick).Select(m => new LinkMeter(Q(m.Tick), m.Numerator, m.Denominator)).ToArray();
             return new LinkSong
             {
-                Parts = parts,
+                Parts = [.. parts],
                 Tempo = tempo,
                 Meters = meters,
                 Markers = [.. map.Markers.OrderBy(m => m.Tick).Select(m => new LinkMarker(Q(m.Tick), m.Text))],
