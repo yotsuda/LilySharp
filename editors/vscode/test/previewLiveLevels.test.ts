@@ -161,7 +161,7 @@ describe('a fader dragged while the preview plays', () => {
         level('parts', 'bass', 0.2);
         run('levelsChanged()');
         assert.deepEqual(replanned, [1, 1]);
-        // A voice at 0 leaves its part to the instrument: planned again too.
+        // A voice at 0 silences its part's stand-in instrument too: planned again.
         run('plannedSilent = silentLines()');
         level('voices', 'melody', 0);
         run('levelsChanged()');

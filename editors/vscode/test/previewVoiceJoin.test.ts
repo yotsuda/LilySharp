@@ -81,7 +81,7 @@ describe('a voice that lands while the preview plays', () => {
         });
         new vm.Script([
             cut('function voiceKeysOf(part)'), cut('function soundingVoices()'), cut('function sungTracks()'),
-            cut('function menuVoicesOf(part)'), cut('function instrumentSounds(i, sung)'), cut('function voiceFitsPlay(key, list)'),
+            cut('function menuVoicesOf(part)'), cut('function voiceSilenced(e, key)'), cut('function instrumentSounds(i, sung)'), cut('function voiceFitsPlay(key, list)'),
             cut('function joinVoice(key, entries, sungBefore)'), cut('function voiceGainOf(key, g)'),
             cut('function mixGainOf(line)'), cut('function voiceMixOf(key)'), cut('function voiceLevel(key)'),
             'function eff() { return practice; }',   // (no solo, no group fader: the menu as it is)

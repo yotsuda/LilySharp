@@ -85,9 +85,11 @@ describe('the preview routes its sounds to the MIDI output', () => {
         }
         const practice = { instrumentsOn: [] as string[], voicesOff: [] as string[] };
         let listed: string[] = ['melody'];
+        const levels: Record<string, number> = {};
         const sounds = new vm.Script('(' + html.slice(at, close) + ')').runInNewContext({
             rawParts: ['Tempo', 'melody', 'm2'], rawSung: ['melody'], rawPlayed: ['m2'], practice, eff: () => practice,
             menuVoicesOf: () => listed,
+            voiceSilenced: (e: typeof practice, key: string) => e.voicesOff.includes(key) || (levels[key] ?? 1) <= 0,
         }) as (i: number, sung: Set<number>) => boolean;
         assert.equal(sounds(2, new Set([1])), true, 'a played part sounds');
         assert.equal(sounds(1, new Set([1])), false, 'the voice sings: its instrument is off');
@@ -101,6 +103,13 @@ describe('the preview routes its sounds to the MIDI output', () => {
         assert.equal(sounds(1, new Set()), true, 'one of two voices switched off: the part is not silent');
         practice.voicesOff = ['melody', 'melody#2'];
         assert.equal(sounds(1, new Set()), false, 'all its voices switched off: silence');
+        // A voice's fader at 0 is as switched off (owner's report 2026-12-01: the instrument came in).
+        practice.voicesOff = [];
+        listed = ['melody'];
+        levels.melody = 0;
+        assert.equal(sounds(1, new Set()), false, 'its voice at 0: silence, not the instrument');
+        practice.instrumentsOn = ['melody'];
+        assert.equal(sounds(1, new Set()), true, 'its voice at 0, its instrument turned on: the instrument');
     });
 
     it('follows the wall clock from the server\'s zero, and plays here when the server refused', () => {

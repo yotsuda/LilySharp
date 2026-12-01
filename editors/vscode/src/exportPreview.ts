@@ -537,8 +537,9 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
             // The score's own voice unless the menu switched it off; one the score does not sing
             // only when the menu turned it on (voicesOn, session 1163).
             const sings = voice.InScore !== false ? sungParts.has(voice.Part) && !silentVoices.has(key) : voicesOn.has(key) && !silentVoices.has(key);
-            // A sung-only part with all its voices switched off and its instrument not turned on: silent, as in Play.
-            const allOff = (sung.Voices ?? []).filter(v => v.Part === voice.Part).every(v => silentVoices.has(sungKey(v)));
+            // A sung-only part with all its voices switched off or at 0 and its instrument not turned on: silent, as in Play.
+            const allOff = (sung.Voices ?? []).filter(v => v.Part === voice.Part)
+                .every(v => silentVoices.has(sungKey(v)) || mixGain(voiceMix(mixLevels(job.Mix), sungKey(v))) <= 0);
             if (allOff && sungParts.has(voice.Part) && !playedParts.has(voice.Part) && !(menu.instrumentsOn ?? []).includes(voice.Part)) {
                 const off = job.Parts?.indexOf(voice.Part) ?? -1;
                 if (off >= 0) { silenced.add(off); allOffTracks.add(off); }

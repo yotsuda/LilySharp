@@ -2836,7 +2836,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // A part's voices, one for each singer line: the part's name for the first, part#2 and on for the rest.
         function voiceKeysOf(part) { return [...voices.keys()].filter(k => k === part || k.startsWith(part + '#')); }
         // The voices that sound now, each with its own switch and fader. A voice whose fader stands
-        // at 0 is as switched off: its instrument stands in. The score's own voice sings unless
+        // at 0 is as switched off: silent (instrumentSounds). The score's own voice sings unless
         // switched off; one the score does not sing only when the menu turned it on (voicesOn,
         // session 1163).
         function soundingVoices() {
@@ -2986,12 +2986,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         // Whether track i's instrument sounds in this Play (session 1165): a part the score only
         // sings keeps its instrument off unless the menu turned it on, standing in only while its
-        // voice is not there (not sung now: off, not ready, or its fader at 0); every other part's
-        // instrument sounds (the muted and the extras left off are already out of the list).
+        // voice is not there (not ready, or not sung at this speed); every other part's instrument
+        // sounds (the muted and the extras left off are already out of the list). A voice switched
+        // off or with its fader at 0 is silenced, not handed to the instrument (owner's report
+        // 2026-12-01: the voice's fader taken down, its part came back on the instrument).
+        function voiceSilenced(e, key) { return e.voicesOff.includes(key) || voiceLevel(key) <= 0; }
         function unsungSounds(i) {
             if (!rawParts || typeof i !== 'number' || i < 0) { return true; }
             const name = rawParts[i];
-            { const e = eff(); return e.instrumentsOn.includes(name) || !menuVoicesOf(name).every(k => e.voicesOff.includes(k)); }
+            { const e = eff(); return e.instrumentsOn.includes(name) || !menuVoicesOf(name).every(k => voiceSilenced(e, k)); }
         }
         function instrumentSounds(i, sung) {
             if (!rawParts || typeof i !== 'number' || i < 0) { return true; }
@@ -3000,7 +3003,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!sungOnly) { return true; }
             const e = eff();
             if (e.instrumentsOn.includes(name)) { return true; }
-            if (menuVoicesOf(name).every(k => e.voicesOff.includes(k))) { return false; }    // both switched off: silence
+            if (menuVoicesOf(name).every(k => voiceSilenced(e, k))) { return false; }    // every voice off or at 0: silence
             return !sung.has(i);      // the stand-in, until the voice is there
         }
         // Where the voices end in the list's time: the whole buffer after the count-in's lead, or
@@ -5935,8 +5938,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var plannedSilent = '';    // silentLines when the list now playing was planned
         /** A fader let go. Where the synth's lines sound, the levels are theirs already (applyLevels)
          *  and nothing is struck again - unless a line went to 0 or came back from it: a list is
-         *  planned without a silent part's notes, and a voice at 0 leaves its part to the
-         *  instrument, so then the list is planned again from where it plays (as for a MIDI port
+         *  planned without a silent part's notes, and a voice at 0 silences its part's stand-in
+         *  instrument too, so then the list is planned again from where it plays (as for a MIDI port
          *  and the plain tones, whose faders are the notes' velocities). */
         /** Each track's channel on the MIDI output, as the server's notes play it (PlaybackNote.N
          *  and C; the first track of a channel — the drums share one): what a level is sent on. */
