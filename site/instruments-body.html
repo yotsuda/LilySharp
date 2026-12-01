@@ -7,6 +7,7 @@
     <li><a href="#install">Install Suonatore</a></li>
     <li><a href="#first">A part on an instrument</a></li>
     <li><a href="#sounds">Choose the sound</a></li>
+    <li><a href="#keep">Keep every sound of an instrument</a></li>
     <li><a href="#free">Free instruments</a></li>
     <li><a href="#expression">Techniques and dynamics</a></li>
     <li><a href="#daw">In your DAW</a></li>
@@ -64,9 +65,68 @@
     <li>The list is the sounds saved as presets. A sound you try in the instrument's window is kept for
     the list by itself, and when you close the window its name is written into the header (for
     instruments whose state says it, such as HALion Sonic and Groove Agent SE).</li>
-    <li><b>Suonatore: Keep Every Sound of an Instrument…</b> goes down the instrument's whole list for you:
-    open its first sound in the window (click it, press Enter), then leave the window to it. The sounds
-    are kept on your computer only.</li>
+    <li>To have all of an instrument's sounds at hand at once, see
+    <a href="#keep">Keep every sound of an instrument</a>.</li>
+  </ul>
+</section>
+
+<section id="keep">
+  <h2>Keep every sound of an instrument</h2>
+  <p>An instrument's own sounds — HALion Sonic's factory library, Groove Agent SE's kits — live inside the
+  instrument, where no other program can list them. <b>Suonatore: Keep Every Sound of an Instrument…</b>
+  goes down the list in the instrument's window for you: it loads each sound in turn, as you would with the
+  keyboard, and keeps it for the list of <code>sound "</code> and the step keys.</p>
+
+  <h3 id="keep-before">Before you start</h3>
+  <ul>
+    <li>A part of the score plays the instrument: <code>sound "Groove Agent SE"</code>, or any of its sounds,
+    in the part's header.</li>
+    <li>Put VS Code and the instrument's window <b>side by side</b>, neither of them maximized. You will click
+    in the instrument's window and read the count in VS Code.</li>
+    <li>In the instrument's window, show its list of sounds and scroll to the row to start from — the top, for
+    all of them. The scan goes from there to the bottom of the list as it is shown.</li>
+  </ul>
+
+  <h3 id="keep-steps">Step by step</h3>
+  <ol class="llist">
+    <li>Run <b>Suonatore: Keep Every Sound of an Instrument…</b> from the command palette
+    (<kbd>Ctrl+Shift+P</kbd>). If the score has several instruments, choose one.</li>
+    <li>The instrument's window comes forward, and VS Code says: <i>double-click the first sound of the
+    list</i>.</li>
+    <li><b>Double-click the first sound.</b> A moment later the scan starts by itself: Down and Enter are
+    typed into the list, and each sound is kept as it loads.</li>
+    <li><b>Leave the keyboard and the instrument's window alone.</b> VS Code counts the sounds as they come.
+    <b>Cancel</b> in that notification stops at once; what was kept stays kept.</li>
+    <li>At the bottom of the list (the same sound four times running) it stops, and says how many sounds were
+    kept and how many it had already.</li>
+  </ol>
+
+  <h3 id="keep-interrupted">If another window comes in front</h3>
+  <p>The keys are typed into the window in front, so while another window is there, nothing is typed — never
+  into VS Code or anywhere else. To go on, <b>click the selected row of the instrument's list</b> (the sound
+  loaded now). Click the row itself, not the title bar: some instruments' lists take the keyboard only from a
+  click on a row, and Alt+Tab or the taskbar bring the window back without it.</p>
+
+  <h3 id="keep-where">Where the sounds go</h3>
+  <ul>
+    <li>Each sound is a <code>.vstpreset</code> in <code>Documents\VST3 Presets\MAKER\INSTRUMENT\Heard</code>.
+    Cubase and REAPER list them too.</li>
+    <li>They are at hand at once: type <code>sound "</code>, or step with <kbd>Ctrl+Shift+Up</kbd> /
+    <kbd>Down</kbd>.</li>
+    <li>Run it again at any time: sounds kept before are passed over, and only new ones are added.</li>
+  </ul>
+
+  <h3 id="keep-notes">Good to know</h3>
+  <ul>
+    <li>A sound is kept under the name the instrument gives it. Rows that share one name — Groove Agent SE names
+    a sound by its kit, and two presets of one kit can sit side by side — are kept once.</li>
+    <li>A long list takes a while: a second or two a sound. HALion Sonic's 1,386 sounds were kept in one run.
+    It has been used with HALion Sonic and Groove Agent SE.</li>
+    <li>If it stops at once, saying the instrument <i>did not move to the next sound with the keyboard</i>,
+    click a row of the list and run it again; if it still does not, that instrument's list does not answer the
+    keyboard.</li>
+    <li>What is kept is the instrument's settings for each sound, not its recordings: the sounds still need the
+    instrument to play, and they are for your own use (<a href="#terms">Instruments and their terms</a>).</li>
   </ul>
 </section>
 
