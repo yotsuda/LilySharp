@@ -49,6 +49,13 @@ internal sealed class LyricsCollector
     /// <summary>All collected lyric syllables (note-bound and row).</summary>
     public IReadOnlyList<LyricItem> Lyrics => _lyrics;
 
+    private readonly List<LyricItem> _silentBars = new();
+
+    /// <summary>The bars the note-bound words leave EMPTY, one item on each such bar's first note
+    /// (<c>LyricCollector.Collect</c>'s <c>silentBars</c>):
+    /// not drawn; the voice rests there (SungSyllables.Read).</summary>
+    public IReadOnlyList<LyricItem> SilentBars => _silentBars;
+
     /// <summary>
     /// Scales the timings of one independent lyrics ROW's syllables in one bar by
     /// <paramref name="to"/>/<paramref name="from"/> — the share each keeps when
@@ -88,6 +95,7 @@ internal sealed class LyricsCollector
     public void Clear()
     {
         _lyrics.Clear();
+        _silentBars.Clear();
         _repeatsRoot = null;
         _sectionsThatRepeat = null;
         _warnings.Clear();
@@ -186,15 +194,18 @@ internal sealed class LyricsCollector
 
                 // Index the run from its own first bar, so a rest-only bar (an r1 pickup)
                 // still counts and a leading "| " lyric bar lines up with it.
+                var silent = new List<LyricItem>();
                 var lyrics = lyricCollector.Collect(syllableMeasures, aligned, out var overflow,
                     voiceId: voiceId, verseNumber, hideStanza: hideLabel,
-                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label);
-                _lyrics.AddRange(lyrics.Select(l => asRow
+                    baseMeasureIndex: Math.Max(0, startMeasure), stanzaLabel: label, silentBars: silent);
+                LyricItem OnItsRow(LyricItem l) => asRow
                     // A melody-BOUND ROW: the syllables carry the melody's note
                     // timings but render on the row band (IsLyricsRow X-from-
                     // timing path), grouped under the row's own staff index.
                     ? l with { StaffIndex = staffIndex, VoiceId = staffIndex, IsLyricsRow = true }
-                    : staffIndex == 0 ? l : l with { StaffIndex = staffIndex }));
+                    : staffIndex == 0 ? l : l with { StaffIndex = staffIndex };
+                _lyrics.AddRange(lyrics.Select(OnItsRow));
+                _silentBars.AddRange(silent.Select(OnItsRow));
 
                 // A single block may auto-wrap into several stacked verses; the next
                 // block at this start begins after the highest verse this one produced.

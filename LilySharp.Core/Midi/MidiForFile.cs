@@ -158,7 +158,7 @@ public static class MidiForFile
 
         // The words, each to its part's track, one a note.
         var taken = new HashSet<(MidiTrack, int)>();
-        foreach (var (lyric, from) in midi.Tracks.SelectMany((t, i) => t.Lyrics.Select(l => (l, i))).OrderByDescending(x => x.l.Voiced))
+        foreach (var (lyric, from) in midi.Tracks.SelectMany((t, i) => t.Lyrics.Where(l => !l.Silent).Select(l => (l, i))).OrderByDescending(x => x.l.Voiced))
         {
             var to = file.Tracks.FirstOrDefault(t => lyric.Part != null && t.Name == lyric.Part) ?? file.Tracks[from];
             if (taken.Add((to, lyric.Tick)))

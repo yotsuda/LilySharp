@@ -5755,7 +5755,7 @@ public sealed class MidiExporter
     {
         if (_playedSpec is not { } spec)
             return;
-        var sung = Svg.Collector.SungSyllables.Read(tree, Music.LyricSinger.WithSungWords(tree.GetRoot(), spec));
+        var sung = Svg.Collector.SungSyllables.Read(tree, Music.LyricSinger.WithSungWords(tree.GetRoot(), spec), silentBars: true);
         if (sung.Count == 0)
             return;
         var bySource = track.Notes.ToLookup(n => n.SourcePos);
@@ -5768,7 +5768,7 @@ public sealed class MidiExporter
         // The passes the verses written on each note name, between them — what a pass no verse
         // names falls back on.
         var versedPasses = new Dictionary<(int Source, int Printing, string Part, string? Track), SortedSet<int>>();
-        foreach (var (lyric, item, printing, part, sungTrack, _, _, _) in sung)
+        foreach (var (lyric, item, printing, part, sungTrack, _, _, _, _) in sung)
                 if (lyric.StanzaLabel > 0)
                 {
                     var key = (item.SourcePosition, printing, part, sungTrack);
@@ -5776,7 +5776,10 @@ public sealed class MidiExporter
                         versedPasses[key] = named = [];
                     named.UnionWith(Svg.Collector.LyricsCollector.PlaysOfVerseAt(tree.GetRoot(), lyric.SourcePosition).Select(play => play - 1));
                 }
-        foreach (var (lyric, item, printing, part, sungTrack, reading, phonemes, expressions) in sung)
+        // A bar the words leave empty (a verse's own too: it counts among the passes its verse
+        // names, above) files a Silent event on its first note, on the passes a syllable there
+        // would be sung on: the voice rests from there (SungVoices).
+        foreach (var (lyric, item, printing, part, sungTrack, reading, phonemes, expressions, silent) in sung)
         {
             var notes = bySource[item.SourcePosition].ToList();
             // A phrase two parts play stands at one source position, and its ordinals run on
@@ -5820,7 +5823,7 @@ public sealed class MidiExporter
                     && (verse.Own.Contains(pass)
                         || (!verse.Cell.Contains(pass) && verse.Own.Contains(verse.Cell.Where(w => w < pass).DefaultIfEmpty(0).Max())))).ToList();
             foreach (int tick in ticks)
-                track.Lyrics.Add(new LyricEvent(tick, lyric.Text, part, reading, languageOf(sungTrack), singerOf(sungTrack, part), genderOf(singerOf(sungTrack, part), part), lyric.ConnectorType == Svg.Model.LyricConnectorType.Hyphen, sings(sungTrack, part), sungTrack, settingsOf(sungTrack, part), lyric.SourcePosition, phonemes, expressions));
+                track.Lyrics.Add(new LyricEvent(tick, lyric.Text, part, reading, languageOf(sungTrack), singerOf(sungTrack, part), genderOf(singerOf(sungTrack, part), part), lyric.ConnectorType == Svg.Model.LyricConnectorType.Hyphen, sings(sungTrack, part), sungTrack, settingsOf(sungTrack, part), silent ? -1 : lyric.SourcePosition, phonemes, expressions, silent));
         }
     }
 }

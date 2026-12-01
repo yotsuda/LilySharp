@@ -2850,7 +2850,10 @@ public sealed partial class MeasureCollector
                 tree.GetRoot(), _sectionHeaders, _sectionState.AllStarts, _rowKeys) };
         var built = ScoreAssembler.BuildMultiStaffScore(staffGroups, content);
         // The rows' unseen melodies ride on the model for the files (almost always none: no copy then).
-        return rowMelodies.Count == 0 ? built : built with { RowMelodies = rowMelodies.ToImmutable() };
+        if (rowMelodies.Count > 0)
+            built = built with { RowMelodies = rowMelodies.ToImmutable() };
+        // The bars the words leave empty ride on the model too, for the voice to rest in (no copy when none).
+        return _lyricsCollector.SilentBars.Count == 0 ? built : built with { SilentLyricBars = _lyricsCollector.SilentBars.ToImmutableArray() };
     }
 
     /// <summary>

@@ -76,7 +76,8 @@ public sealed record SungVoice(string Part, string Language, IReadOnlyList<SungN
 /// (a slur's, a tie the export did not merge) — ⚠️ so are the notes of a phrase whose words ran
 /// out before it did, until a rest or until a section that sings no word at all (a Coda with no
 /// words after the last chorus is the instrument's, not the last syllable's vowel held on); a
-/// note after a rest with no words is not sung. A chord sings
+/// note after a rest with no words is not sung, nor a note in a bar the words leave EMPTY (<c>| |</c>:
+/// a Silent event on its first note, owner's report 2026-12-01). A chord sings
 /// its top note; a part in two voices sings the voice its words stand on most; grace notes and
 /// drums are not sung. A breath is after the last note before a gap, after the last note, and after a note marked <c>@breath</c>.
 /// The first words at an onset win: a second track on the same part (another verse printed
@@ -113,10 +114,16 @@ public static class SungVoices
             var expressions = new Dictionary<int, string>();
             var asKana = new List<string>();     // "Ah → あぁ": the words of Music.LatinKana's table sung, said once
             var unsung = new HashSet<int>();
+            var rests = new HashSet<int>();     // the first notes of the bars the words leave empty
             foreach (var l in lyrics)
             {
                 if (l.Part != part || l.Track != track || words.ContainsKey(l.Tick))
                     continue;
+                if (l.Silent)
+                {
+                    rests.Add(l.Tick);
+                    continue;
+                }
                 // A reading (漢[かん]) sings かん; a word in Latin letters with none, its kana (Ah → あぁ).
                 string said = AsSung(l.Sung ?? l.Text, language, out bool fromTable);
                 words[l.Tick] = said;
@@ -133,8 +140,9 @@ public static class SungVoices
                 if (l.Expressions != null)
                     expressions[l.Tick] = l.Expressions;
             }
+            rests.ExceptWith(words.Keys);       // the first words at an onset win
             var line = Line(midi, part!, words);
-            MoveWordsOntoGraces(line, words, hyphens, phonemes, expressions, unsung);
+            MoveWordsOntoGraces(line, words, hyphens, phonemes, expressions, unsung, rests);
 
             // A vowel is not carried into a section that sings no word (owner's report
             // 2026-11-12: a Coda of two bars with no words, right after the last chorus, was
@@ -193,6 +201,15 @@ public static class SungVoices
                     singing = !held || sung.Count > 0;
                     if (singing)
                         sung.Add((note, end, held ? null : text, held));
+                }
+                else if (rests.Contains(note.StartTick))
+                {
+                    // A bar the words leave EMPTY (`ほ え ほ え | | | |`) is not sung (owner's report
+                    // 2026-12-01, Untitled-1.lys: the voice held え through the three bars after):
+                    // the voice rests from its first note, and the notes after it with no words
+                    // are no melisma. The page files nothing for a bar not written at all (the
+                    // words end before the music): that is no rest, and the rule above stands there.
+                    singing = false;
                 }
                 else if (singing && SectionHasWords(note.StartTick)
                     && (note.StartTick == prevEnd || FollowsACutNote(prev, prevEnd, note)))
@@ -754,8 +771,9 @@ public static class SungVoices
     }
 
     /// <summary>A leading grace is sung on the syllable of the note it leads to: the word moves to the
-    /// run's first note, and the rest of the run and the note itself carry its vowel on.</summary>
-    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, Dictionary<int, string> expressions, HashSet<int> unsung)
+    /// run's first note, and the rest of the run and the note itself carry its vowel on. A bar the
+    /// words leave empty rests from the run's first note too.</summary>
+    private static void MoveWordsOntoGraces(List<(MidiNote Note, int End)> line, Dictionary<int, string> words, HashSet<int> hyphens, Dictionary<int, string> phonemes, Dictionary<int, string> expressions, HashSet<int> unsung, HashSet<int> rests)
     {
         for (int i = 0; i < line.Count; i++)
         {
@@ -765,6 +783,8 @@ public static class SungVoices
             int main = i;
             while (main < line.Count && line[main].Note.IsGrace)
                 main++;
+            if (main < line.Count && line[main - 1].End == line[main].Note.StartTick && rests.Remove(line[main].Note.StartTick))
+                rests.Add(line[i].Note.StartTick);
             if (main < line.Count && line[main - 1].End == line[main].Note.StartTick && words.Remove(line[main].Note.StartTick, out var word))
             {
                 words[line[i].Note.StartTick] = word;

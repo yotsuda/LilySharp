@@ -267,6 +267,23 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
     words ran out before it did, up to the next rest — the events cannot tell a slur from no
     words; a note after a rest with no words is not sung, a `_` after a rest included
     (measured, Lab `sessions/p1125/e2e/held.lys`).
+  - **A bar the words leave EMPTY is not sung** (owner's report 2026-12-01: under
+    `ほ え ほ え | | | |` the voice held え through the three bars after). A lyric bar with its
+    bar line and nothing else — no syllable, no `_` / `~` / `__`, no blank — is the voice's
+    rest: the page's lyric collector files it (`LyricCollector.Collect`'s `silentBars`, on the
+    bar's first note a syllable could take; `MultiStaffScore.SilentLyricBars`, drawn by
+    nothing), `SingLyrics` writes a `Silent` lyric event there on the passes its verse is sung
+    on (never written to a .mid), and `SungVoices` ends the phrase before it, so the notes of
+    that bar are no melisma. A verse's empty bar silences that verse's pass only. On the page
+    nothing holds across it either: a `_` after it holds nothing, as after a blank. The bar is
+    then the voice's silence like any wordless bar of a sung section (lyrics-singer-design.md
+    §8: the instrument stays off there; a section with no sung note at all still goes to the
+    instrument, `SungVoices.Unsung`). Unchanged: a `_` / `~` holds across bar lines
+    (`あ _ _ _ | _ _ |`), the notes after a bar's last syllable in a bar that HAS words are its
+    melisma, and a bar the words do not write at all (the block ends before the music does)
+    is still the last syllable's melisma by the rule above — nothing in the text says rest
+    there. Nets: `SungVoicesTests` (`ABarTheWordsLeaveEmpty_IsNotSung`,
+    `AnEmptyBarOfTheSecondVerse_SilencesOnlyTheSecondPass`, and the three unchanged cases).
   - A breath after the last note before a gap, and after the last note.
   - ⚠️ **A phrase never begins with a note that has no syllable** (owner, 2026-11-13, the choir
     `kaze.lys`: NEUTRINO answers "Failed to load phrase data" to such a phrase and the whole part

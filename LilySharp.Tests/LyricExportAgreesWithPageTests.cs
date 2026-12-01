@@ -134,11 +134,12 @@ public class LyricExportAgreesWithPageTests
         return rows.Order(System.StringComparer.Ordinal).ToArray();
     }
 
-    /// <summary>Every lyric event, with the tick as a bar and moment of 4/4 (a book sung once).</summary>
+    /// <summary>Every lyric event, with the tick as a bar and moment of 4/4 (a book sung once) —
+    /// the words: not the Silent events of the bars the words leave empty, which write nothing.</summary>
     private static string[] InTheMidi(SyntaxTree tree)
     {
         var midi = new MidiExporter().Export(tree);
-        return midi.Tracks.SelectMany(t => t.Lyrics)
+        return midi.Tracks.SelectMany(t => t.Lyrics).Where(l => !l.Silent)
             .Select(l => $"{l.Tick / 1920}/{l.Tick % 1920}: {l.Text}")
             .Order(System.StringComparer.Ordinal).ToArray();
     }

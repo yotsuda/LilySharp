@@ -625,4 +625,79 @@ public class SungVoicesTests
         Assert.False(SungVoices.IsKana("la"));
         Assert.False(SungVoices.IsKana(""));
     }
+
+    // ── a bar the words leave empty (owner's report 2026-12-01, Untitled-1.lys) ──
+
+    [Fact]
+    public void ABarTheWordsLeaveEmpty_IsNotSung()
+    {
+        // The owner's file: the voice held え through the three empty bars.
+        var voice = Assert.Single(Voices("""
+            tempo 100
+            time 4/4
+            part melody {
+              lyrics verse
+              section A { e'4 d e f | g2 g | c d | e f }
+            }
+            lyrics verse {
+              section A {
+                ほ え ほ え | | | |
+              }
+            }
+            form { A }
+            singer female on melody sings verse
+            score { staff melody  lyrics verse }
+            """));
+        Assert.Equal(new[] { "ほ", "え", "ほ", "え" }, voice.Notes.Select(n => n.Lyric));
+        Assert.True(voice.Notes[^1].Breath);
+    }
+
+    [Fact]
+    public void AHoldAcrossABarLine_IsStillSung()
+    {
+        var notes = Assert.Single(Voices(Book("c'4 d | e f |", "あ _ | _ _ |"))).Notes;
+        Assert.Equal(new string?[] { "あ", null, null, null }, notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { false, true, true, true }, notes.Select(n => n.Melisma));
+    }
+
+    [Fact]
+    public void TheNotesAfterABarsLastSyllable_AreStillItsMelisma()
+    {
+        // Three syllables over four notes in one bar: the fourth carries ら on, as before.
+        var notes = Assert.Single(Voices(Book("c'8 d e f | g4 a |", "さ く ら | よ い |"))).Notes;
+        Assert.Equal(new string?[] { "さ", "く", "ら", null, "よ", "い" }, notes.Select(n => n.Lyric));
+        Assert.True(notes[3].Melisma);
+    }
+
+    [Fact]
+    public void ABarTheWordsDoNotWriteAtAll_IsStillTheLastSyllablesMelisma()
+    {
+        // The words end before the music (no `| |` written): the notes after are the last
+        // syllable's, by the rule that was (docs/singing-design.md §4).
+        var notes = Assert.Single(Voices(Book("c'4 d | e f |", "さ く |"))).Notes;
+        Assert.Equal(new string?[] { "さ", "く", null, null }, notes.Select(n => n.Lyric));
+    }
+
+    [Fact]
+    public void AnEmptyBarOfTheSecondVerse_SilencesOnlyTheSecondPass()
+    {
+        var voice = Assert.Single(Voices("""
+            tempo 4 = 120
+            time 2/4
+            part melody { clef treble  instrument soprano }
+            section A {
+              melody { c'4 d | e f | }
+              lyrics verse {
+                verse 1 { さ く | ら よ | }
+                verse 2 { は な | | }
+              }
+            }
+            singer sings verse on melody
+            form { A A }
+            score { staff melody  lyrics verse on melody }
+            """));
+        Assert.Equal(new[] { "さ", "く", "ら", "よ", "は", "な" }, voice.Notes.Select(n => n.Lyric));
+        Assert.True(voice.Notes[^1].Breath);
+    }
+
 }

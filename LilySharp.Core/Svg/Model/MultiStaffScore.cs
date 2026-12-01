@@ -198,6 +198,14 @@ public sealed record MultiStaffScore
     internal ImmutableDictionary<int, (string Part, ImmutableArray<Measure> Measures)> RowMelodies { get; init; }
         = ImmutableDictionary<int, (string Part, ImmutableArray<Measure> Measures)>.Empty;
 
+    /// <summary>
+    /// The bars the words leave EMPTY (<c>ほ え ほ え | | | |</c>), placed as <see cref="Lyrics"/> are —
+    /// one item with no text on each such bar's first note. The page draws none of them; the
+    /// files read them so a voice rests there (<c>Svg.Collector.SungSyllables</c>, owner's report
+    /// 2026-12-01: the voice held the last syllable's vowel through them).
+    /// </summary>
+    internal ImmutableArray<LyricItem> SilentLyricBars { get; init; } = ImmutableArray<LyricItem>.Empty;
+
     /// <summary>Music marks (segno, coda, fine, D.S., etc.). Init: a one-staff score takes the key's
     /// words after it is wrapped (MeasureCollector.WithKeyNames).</summary>
     public ImmutableArray<MusicMarkItem> MusicMarks { get; init; }

@@ -100,10 +100,15 @@ internal sealed class LyricCollector
         // The stanza number a `verse N { … }` prints before its line (LyricItem.StanzaLabel);
         // 0 for a plain line. A body long enough to wrap into further rows labels its first
         // row only.
-        int stanzaLabel = 0)
+        int stanzaLabel = 0,
+        // Where the words leave a bar EMPTY — its bar line and nothing else: one item on the
+        // bar's first note the words could take (Text empty), filed here for the voice to rest
+        // from there (SungSyllables.Read, SungVoices). The page draws none of them.
+        List<LyricItem>? silentBars = null)
     {
         var lyrics = ImmutableArray.CreateBuilder<LyricItem>();
-        var syllables = ParseSyllablesFrom(syllableMeasures);
+        var emptyBars = new HashSet<int>();
+        var syllables = ParseSyllablesFrom(syllableMeasures, emptyBars);
         overflow = null;
         int unplacedSyllableCount = 0;
         string firstDroppedText = "";
@@ -166,6 +171,20 @@ internal sealed class LyricCollector
             // next stacked verse (and any unsung notes left in the bar are skipped).
             if (isBarline)
             {
+                // A bar the words leave EMPTY is not sung (owner's report 2026-12-01: under
+                // `ほ え ほ え | | | |` the voice held え through the three bars after): nothing
+                // holds across it either — a `_` after it holds nothing, as after a blank.
+                if (emptyBars.Contains(position))
+                {
+                    if (silentBars != null && lm < measureCount && measures[lm].Count > 0)
+                    {
+                        var slot = measures[lm][0];
+                        silentBars.Add(new LyricItem("", slot.MeasureIndex, slot.ItemIndex, VoiceId: voiceId,
+                            VerseNumber: verse, StanzaLabel: verse == verseNumber ? stanzaLabel : 0, Timing: slot.Timing,
+                            SourcePosition: position, HideStanza: hideStanza, WrapRow: verse - verseNumber));
+                    }
+                    lastPlaced = -1;
+                }
                 lm++;
                 pos = 0;
                 if (lm >= measureCount)
@@ -286,7 +305,10 @@ internal sealed class LyricCollector
 
     /// <summary>Parses syllables from an explicit set of lyric-measure nodes
     /// (a block's own measures, or one inner section's).</summary>
-    internal static List<(string Text, LyricConnectorType Connector, int Position, bool IsBarline, bool IsMelisma)> ParseSyllablesFrom(IEnumerable<SyntaxNode> measureNodes)
+    /// <param name="emptyBars">When given, gets the position of each bar line that closes a bar
+    /// with nothing written in it — no syllable, no marker (<c>_</c>, <c>~</c>, <c>__</c>, <c>--</c>),
+    /// no blank.</param>
+    internal static List<(string Text, LyricConnectorType Connector, int Position, bool IsBarline, bool IsMelisma)> ParseSyllablesFrom(IEnumerable<SyntaxNode> measureNodes, HashSet<int>? emptyBars = null)
     {
         var result = new List<(string, LyricConnectorType, int, bool, bool)>();
 
@@ -324,8 +346,15 @@ internal sealed class LyricCollector
         // melisma (one more held note, no line). Connectors attach by looking BACK at
         // the last real syllable so a melisma marker can also consume the held note.
         // Marker roles are classified by the shared reader the lyrics-row path uses.
+        bool written = false;   // anything in the bar so far
         foreach (var (role, text, position) in allTokens)
         {
+            if (role != LyricSyllableReader.Marker.Barline)
+                written = true;
+            else if (!written)
+                emptyBars?.Add(position);
+            else
+                written = false;
             switch (role)
             {
                 case LyricSyllableReader.Marker.Barline:
