@@ -59,7 +59,10 @@ describe('the preview\'s page, built', () => {
         assert.match(html, /vscode\.postMessage\(\{ type: 'audioBlocked', state: audioCtx\.state \}\);[\s\S]{0,400}?showClickToHear\(\);/);
         // Kept until the page is clicked (owner's request 2026-12-01): no timer takes it away, a flash gives it back.
         assert.match(html, /function showClickToHear\(\) \{\s*clickToHear = true;\s*zoomInfo\.textContent = 'Click the preview once to hear its sound';\s*zoomInfo\.classList\.add\('visible'\);\s*\}/);
-        assert.match(html, /setTimeout\(\(\) => \{ if \(clickToHear\) \{ showClickToHear\(\); \} else \{ zoomInfo\.classList\.remove\('visible'\); \} \}, ms \|\| 2500\);/);
+        assert.match(html, /function infoDone\(\) \{\s*if \(clickToHear\) \{ showClickToHear\(\); \} else \{ zoomInfo\.classList\.remove\('visible'\); \}\s*\}/);
+        // …and every word in that place ends there: the zoom's "100%" at each render took it away (owner's report).
+        assert.doesNotMatch(html, /setTimeout\(\(\) => \{?\s*zoomInfo\.classList\.remove\('visible'\)/);
+        assert.match(html, /hideTimeout = setTimeout\(infoDone, 1500\);/);
         assert.match(html, /function resumeAudioOnGesture\(\) \{\s*if \(clickToHear\) \{ clickToHear = false; zoomInfo\.classList\.remove\('visible'\); \}[\s\S]{0,500}?ensureRunning\(ctx, AUDIO_WAKE_WAIT_MS\)[\s\S]{0,300}?rebuildAudio\('a click did not wake it'\)/);
     });
 });

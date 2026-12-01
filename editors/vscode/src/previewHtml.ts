@@ -882,9 +882,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             zoomInfo.textContent = Math.round(scale * 100) + '%';
             zoomInfo.classList.add('visible');
             clearTimeout(hideTimeout);
-            hideTimeout = setTimeout(() => {
-                zoomInfo.classList.remove('visible');
-            }, 1500);
+            hideTimeout = setTimeout(infoDone, 1500);
             updatePageInfo();
         }
 
@@ -2513,12 +2511,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function flashInfo(text, ms) {
             zoomInfo.textContent = text;
             zoomInfo.classList.add('visible');
-            // A word flashed while the click is still wanted gives the place back to it.
-            setTimeout(() => { if (clickToHear) { showClickToHear(); } else { zoomInfo.classList.remove('visible'); } }, ms || 2500);
+            setTimeout(infoDone, ms || 2500);
         }
         // The sound is blocked until this page has a click (the browser's autoplay rule): said on
         // the page and kept there until the click or a key on the page (resumeAudioOnGesture).
+        // Every word that comes and goes in the same place ends in infoDone, which gives it back
+        // (owner's report 2026-12-01: the zoom's own "100%", shown at each render, took it away).
         let clickToHear = false;
+        function infoDone() {
+            if (clickToHear) { showClickToHear(); } else { zoomInfo.classList.remove('visible'); }
+        }
         function showClickToHear() {
             clickToHear = true;
             zoomInfo.textContent = 'Click the preview once to hear its sound';
@@ -7600,7 +7602,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         if (message.error) {
                             zoomInfo.textContent = 'Play: ' + message.error;
                             zoomInfo.classList.add('visible');
-                            setTimeout(() => zoomInfo.classList.remove('visible'), 2500);
+                            setTimeout(infoDone, 2500);
                         }
                     } else if (pendingDawFollow) {
                         // These notes were fetched to follow the DAW: nothing plays here.
