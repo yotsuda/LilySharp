@@ -195,8 +195,10 @@ public class DocKeywordListTests
     private static bool IsStrayInsideAScore(string word)
     {
         var span = new { Start = ScorePrefix.Length, End = ScorePrefix.Length + word.Length };
+        // A `lyrics` row is taken and wants the track's name (LYS4089: a lyrics track always has
+        // one, owner's decision 2026-12-01) — a branch that reached its item, not a stray.
         return SyntaxTree.Parse($"{ScorePrefix}{word} }}").Diagnostics
-            .Any(d => d.Severity == DiagnosticSeverity.Error
+            .Any(d => d.Severity == DiagnosticSeverity.Error && d.Code != DiagnosticCodes.LyricsNeedsName
                    && d.Span.Start < span.End && d.Span.Start + d.Span.Length > span.Start);
     }
 

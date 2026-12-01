@@ -1781,6 +1781,12 @@ public static class DiagnosticCodes
     /// <c>Semantics.AnnotationNameValidator</c> for a note. The word is not sung.</summary>
     public const string LyricExpression = "LYS4088";
 
+    /// <summary>Lyric error: a lyrics track with no name — <c>lyrics { … }</c>, a score's bare
+    /// <c>lyrics</c> row — or one whose name is a header word (<c>language</c>, <c>sings</c>,
+    /// <c>singer</c>). A lyrics track always has a name (owner's decision 2026-12-01): parts, singer
+    /// lines and score rows refer to it by that name. The parser; such words print and sing nowhere.</summary>
+    public const string LyricsNeedsName = "LYS4089";
+
     /// <summary>Error: a span end whose name is not the one the span was opened with —
     /// <c>@8va … @!15ma</c> (owner's decision 2026-10-28: a span is closed by its own name;
     /// <c>Semantics.SpanNames</c>). The quick fix writes the start's name.</summary>

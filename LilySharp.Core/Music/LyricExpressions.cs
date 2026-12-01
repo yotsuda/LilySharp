@@ -174,6 +174,21 @@ public static class LyricExpressions
         return sent.Count == 0 ? null : string.Join(' ', sent);
     }
 
+    /// <summary>The word that ends a syllable in breath — sung on the syllable's LAST note when its
+    /// vowel is sung again after a breath (<c>Midi.SungVoices</c>; Cantoria's answer, 2026-12-01).</summary>
+    public const string BreathOut = "breathOut";
+
+    /// <summary>True when <paramref name="word"/> is among <paramref name="sent"/> (as <see cref="Resolve"/> gives them).</summary>
+    public static bool Has(string? sent, string word) => sent != null && sent.Split(' ').Contains(word);
+
+    /// <summary><paramref name="sent"/> with <paramref name="word"/> added, in the vocabulary's order.</summary>
+    public static string? With(string? sent, string word)
+        => Resolve((sent?.Split(' ') ?? []).Append(word).ToList());
+
+    /// <summary><paramref name="sent"/> without <paramref name="word"/>; null when nothing is left.</summary>
+    public static string? Without(string? sent, string word)
+        => Resolve((sent?.Split(' ') ?? []).Where(w => w != word).ToList());
+
     /// <summary>The words of an axis among <paramref name="sent"/> (as <see cref="Resolve"/> gives them)
     /// — what goes on over a whole syllable, where a word that happens once does not — or null.</summary>
     public static string? OfAnAxis(string? sent)

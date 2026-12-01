@@ -311,7 +311,8 @@ public static class PartReferenceFinder
     public static TrackName? DeclaredTrackName(SyntaxNode node) => node switch
     {
         ChordPartBlockSyntax c => new TrackName(c.NameToken ?? c.ChordsKeyword, true),
-        LyricsBlockSyntax l => new TrackName(l.NameToken ?? l.LyricsKeyword, false),
+        // A lyrics block with no name declares nothing: a lyrics track always has one (LYS4089).
+        LyricsBlockSyntax l => l.NameToken is { } name ? new TrackName(name, false) : null,
         _ => null,
     };
 
@@ -326,10 +327,8 @@ public static class PartReferenceFinder
         ChordRowRenderSyntax row => row.NameToken is { } n
             ? Referenceable(n) is { } t ? new TrackName(t, true) : null
             : new TrackName(row.ChordsKeyword, true),
-        // A bare `lyrics` row names the unnamed track by its keyword (UnnamedLyricsName).
-        LyricsRowRenderSyntax row => row.NameToken is { } n
-            ? Referenceable(n) is { } t ? new TrackName(t, false) : null
-            : new TrackName(row.LyricsKeyword, false),
+        // A bare `lyrics` row names nothing (LYS4089: a lyrics track always has a name).
+        LyricsRowRenderSyntax row => row.NameToken is { } n && Referenceable(n) is { } t ? new TrackName(t, false) : null,
         SingerDeclarationSyntax line => line.TrackToken is { } w && Referenceable(w) is { } sung ? new TrackName(sung, false) : null,
         PartLyricsDeclarationSyntax own => Referenceable(own.NameToken) is { } listed ? new TrackName(listed, false) : null,
         _ => null,

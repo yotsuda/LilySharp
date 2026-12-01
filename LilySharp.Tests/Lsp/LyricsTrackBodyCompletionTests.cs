@@ -76,7 +76,7 @@ public class LyricsTrackBodyCompletionTests
 
     [Theory]
     [InlineData("lyrics w { ")]                    // plain track
-    [InlineData("lyrics { ")]                      // nameless track
+    [InlineData("lyrics@whisper w { ")]            // with the track's expressions on its keyword
     [InlineData("lyrics w { ")]       // bound track — the spelling that regressed
     public void EverySpellingOfTheHeader_OpensTheSameTrackContext(string doc)
         => Assert.Equal(LilySharpLanguageServer.CompletionContext.LyricsBlock,

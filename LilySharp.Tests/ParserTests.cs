@@ -299,7 +299,7 @@ public class ParserTests
         // A VALID lyrics block whose final measure omits the trailing '|' before
         // '}' must round-trip exactly: the synthetic barline is zero-width, so it
         // emits no '|' and shifts no following node's position.
-        var source = "section M { m { c'4 | } lyrics { hello world } }";
+        var source = "section M { m { c'4 | } lyrics words { hello world } }";
         var tree = SyntaxTree.Parse(source);
         Assert.Equal(source, tree.ToFullString());
     }
@@ -1257,7 +1257,7 @@ theme");
     [Fact]
     public void ParseLyricsBlock()
     {
-        var source = "lyrics { Hap -- py birth -- day }";
+        var source = "lyrics words { Hap -- py birth -- day }";
         var tree = SyntaxTree.Parse(source);
 
         Assert.False(tree.HasErrors);
@@ -1268,8 +1268,8 @@ theme");
     [Fact]
     public void ParseMusicWithLyrics()
     {
-        // The notes move into the part; `lyrics { … }` is still a top-level block.
-        var tree = MusicSource.Parse("c d e f g", "lyrics { do re mi fa sol }");
+        // The notes move into the part; `lyrics words { … }` is still a top-level block.
+        var tree = MusicSource.Parse("c d e f g", "lyrics words { do re mi fa sol }");
 
         Assert.False(tree.HasErrors);
         Assert.Single(tree.GetNodes<LyricsBlockSyntax>());

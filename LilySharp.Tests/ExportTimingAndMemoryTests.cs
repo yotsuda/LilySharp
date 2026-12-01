@@ -106,10 +106,10 @@ public class ExportTimingAndMemoryTests
             part m { clef treble }
             section A {
               m { c''4 d'' e'' f'' | r4 g''4~ g''4 a''4 | }
-              lyrics { la la la la | mor -- ning }
+              lyrics words { la la la la | mor -- ning }
             }
             form { A }
-            score { staff m  lyrics }
+            score { staff m  lyrics words }
             """));
         var lyrics = midi.Tracks.SelectMany(t => t.Lyrics).OrderBy(l => l.Tick).ToList();
         Assert.Equal(new[] { 0, 480, 960, 1440, 2400, 3360 }, lyrics.Select(l => l.Tick).ToArray());

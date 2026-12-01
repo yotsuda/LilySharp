@@ -24,10 +24,11 @@ using Xunit;
 namespace LilySharp.Tests;
 
 /// <summary>
-/// The unnamed part, chords and lyrics (owner's decision 2026-10-09,
-/// docs/anonymous-blocks-design.md): each answers to an internal name a writer cannot spell
-/// (<see cref="SyntaxFacts.UnnamedPartName"/> and its two siblings), and a score's bare
-/// <c>staff</c> / <c>tab</c> / <c>chords</c> / <c>lyrics</c> names it.
+/// The unnamed part and chords (owner's decision 2026-10-09, docs/anonymous-blocks-design.md):
+/// each answers to an internal name a writer cannot spell (<see cref="SyntaxFacts.UnnamedPartName"/>
+/// and its sibling), and a score's bare <c>staff</c> / <c>tab</c> / <c>chords</c> names it. A lyrics
+/// track always has a name (owner's decision 2026-12-01): an unnamed one, and a bare <c>lyrics</c>
+/// row, are LYS4089.
 /// </summary>
 [Trait("Category", "Unit")]
 public class AnonymousBlockTests
@@ -47,21 +48,21 @@ public class AnonymousBlockTests
           section A { c''4 d e f | g2 g | }
         }
         chords { section A { C | G } }
-        lyrics { section A { Twin- kle twin- kle | lit- tle | } }
+        lyrics words { section A { Twin- kle twin- kle | lit- tle | } }
         form { A }
         """;
 
     [Fact]
-    public void TheUnnamedPartChordsAndLyrics_AreRenderedByTheBareKeywords()
+    public void TheUnnamedPartAndChords_AreRenderedByTheBareKeywords()
     {
-        string source = OnePart + "score {\n  chords\n  staff\n  lyrics\n}\n";
+        string source = OnePart + "score {\n  chords\n  staff\n  lyrics words\n}\n";
         Assert.Empty(Errors(source));
         var spec = RenderSpecParser.FindFirst(SyntaxTree.Parse(source))!;
         Assert.Contains(spec.Items, i => i is ChordRowSpec { PartName: SyntaxFacts.UnnamedChordsName });
         var staff = Assert.Single(spec.Items.OfType<SingleStaffSpec>()).Staff;
         Assert.Equal(SyntaxFacts.UnnamedPartName, staff.VoiceName);
-        // The unnamed track sings the unnamed part, so it folds under its staff.
-        Assert.Equal(new[] { SyntaxFacts.UnnamedLyricsName }, staff.WithLyrics);
+        // The row under the unnamed part's staff sings it, so it folds under that staff.
+        Assert.Equal(new[] { "words" }, staff.WithLyrics);
 
         string svg = Svg(source);
         Assert.Contains(">lit<", svg);
@@ -82,22 +83,23 @@ public class AnonymousBlockTests
     [Fact]
     public void WithNoPartAtAll_ABareStaffRendersTheSectionsMusic()
     {
-        string source = "section A { c''4 d e f | g2 g | }\nlyrics { section A { a b c d | e f | } }\n"
-            + "score { staff  lyrics }\n";
+        string source = "section A { c''4 d e f | g2 g | }\nlyrics words { section A { a b c d | e f | } }\n"
+            + "score { staff  lyrics words }\n";
         Assert.Empty(Errors(source));
         string svg = Svg(source);
         Assert.Contains(">e<", svg);
     }
 
-    [Fact]
-    public void TheUnnamedLyrics_SingTheOnlyNamedPart()
-    {
-        string source = "part melody { clef treble  section A { c''4 d e f | } }\n"
-            + "lyrics { section A { la la la la | } }\nscore { staff melody  lyrics }\n";
-        Assert.Empty(Errors(source));
-        var staff = Assert.Single(RenderSpecParser.FindFirst(SyntaxTree.Parse(source))!.Items.OfType<SingleStaffSpec>()).Staff;
-        Assert.Equal(new[] { SyntaxFacts.UnnamedLyricsName }, staff.WithLyrics);
-    }
+    [Theory]
+    [InlineData("lyrics { section A { la la la la | } }\nscore { staff melody  lyrics words }\n", "needs a name")]
+    [InlineData("lyrics@whisper { section A { la la la la | } }\nscore { staff melody }\n", "needs a name")]
+    [InlineData("lyrics words { section A { la la la la | } }\nscore { staff melody  lyrics }\n", "names the track it places")]
+    [InlineData("lyrics language japanese { section A { la la la la | } }\nscore { staff melody }\n", "'language' is a header word, not a name: lyrics words language japanese")]
+    [InlineData("lyrics language { section A { la la la la | } }\nscore { staff melody }\n", "'language' is a header word")]
+    [InlineData("lyrics singer { section A { la la la la | } }\nscore { staff melody }\n", "'singer' is a header word")]
+    public void ALyricsTrack_AlwaysHasAName(string tail, string says)
+        => Assert.Contains(Errors("part melody { clef treble  section A { c''4 d e f | } }\n" + tail),
+            d => d.Code == DiagnosticCodes.LyricsNeedsName && d.Message.Contains(says));
 
     [Fact]
     public void AnUnnamedPart_MustBeTheOnlyPart()
@@ -118,7 +120,7 @@ public class AnonymousBlockTests
     [Fact]
     public void TheUnnamedBlocks_RoundTrip()
     {
-        string source = OnePart + "score {\n  chords as roman\n  staff \"Voice\"\n  lyrics\n}\n";
+        string source = OnePart + "score {\n  chords as roman\n  staff \"Voice\"\n  lyrics words\n}\n";
         var root = SyntaxTree.Parse(source).GetRoot();
         Assert.Equal(source, root.ToFullString());
         foreach (var n in root.DescendantNodes())

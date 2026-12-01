@@ -620,10 +620,10 @@ public class MusicXmlExportShapeTests
             part v { clef treble }
             section A {
               v { c''4 d' | }
-              lyrics { glo ri~a | }
+              lyrics words { glo ri~a | }
             }
             form { A }
-            score { staff v  lyrics }
+            score { staff v  lyrics words }
             """);
         var lyric = doc.Descendants("lyric")
             .First(l => l.Elements("elision").Any());

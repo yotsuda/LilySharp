@@ -49,7 +49,7 @@ public class DuplicateTrackSectionValidatorTests
     public void LyricsTrack_RepeatingASectionName_Errors()
     {
         Assert.True(HasDuplicate(Parts + """
-            lyrics {
+            lyrics words {
               section A { la la la la | }
               section B { up up up up | }
               section B { down down down down | }
@@ -64,7 +64,7 @@ public class DuplicateTrackSectionValidatorTests
     {
         var validator = new DuplicateTrackSectionValidator();
         validator.Validate(SyntaxTree.Parse(Parts + """
-            lyrics {
+            lyrics words {
               section B { up up up up | }
               section B { down down down down | }
             }
@@ -79,7 +79,7 @@ public class DuplicateTrackSectionValidatorTests
     public void LyricsTrack_NumberedVersesInOneSection_IsClean()
     {
         Assert.False(HasDuplicate(Parts + """
-            lyrics {
+            lyrics words {
               section A { la la la la | }
               section B { verse 1 { up up up up | } verse 2 { down down down down | } }
             }
@@ -102,7 +102,7 @@ public class DuplicateTrackSectionValidatorTests
     public void DistinctSectionNames_AreClean()
     {
         Assert.False(HasDuplicate(Parts + """
-            lyrics { section A { la la la la | } section B { up up up up | } }
+            lyrics words { section A { la la la la | } section B { up up up up | } }
             form { A B }
             score { staff melody }
             """));

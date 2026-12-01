@@ -48,7 +48,7 @@ public class InstrumentCompletionTests
     [InlineData("part flute \"Flute\" \"Fl.\" { instrument ", true)]
     [InlineData("part flute \"Flute\" { instrument ", true)]
     [InlineData("part m { instrument piano-", true)]     // hyphenated partial keeps the context
-    [InlineData("lyrics { play my instrument ", false)]  // ordinary English word in lyrics
+    [InlineData("lyrics words { play my instrument ", false)]  // ordinary English word in lyrics
     [InlineData("title \"My instrument ", false)]        // inside a string literal
     [InlineData("form { instrument ", false)]       // structure body, not a part
     // A part's music: the player changes instrument there (2026-11-22, docs/eval4-features-design.md §1).

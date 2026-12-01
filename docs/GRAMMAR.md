@@ -471,7 +471,9 @@ SingerGender   = 'male' | 'female' ;
                     tenor and treble_8 clefs are male, others female. Another word before a name
                     is LYS4040.
                     With no name it sings the track the part names ('lyrics NAME' in its header;
-                    LYS4054 if it names several), else the unnamed lyrics. A name the part does
+                    LYS4054 if it names several), else the file's only lyrics track; with several,
+                    LYS4042 asks for 'sings NAME' (owner's decision 2026-12-01: a lyrics track
+                    always has a name, so there is no unnamed one to fall back on). A name the part does
                     not list, where it lists any, is warned about (LYS4055). 'on' names the part,
                     or a voice of one; with none, the file's only part, else the one part every score prints
                     the words under, else LYS4043. One part sings one set of words IN A SECTION, in a
@@ -1518,7 +1520,7 @@ PartDecl       = ( 'part' | 'strokes' ) , [ PartName ] , [ String ] , [ PartBody
                     composition checks pass it by). *)
                  (* An UNNAMED 'part { … }' (2026-10-09) is allowed only as the file's ONE
                     part (LYS1007 otherwise). A score's bare 'staff' / 'tab' renders it, a
-                    section's bare music is its music, and an unnamed lyrics track on it.
+                    section's bare music is its music, and a lyrics row under it sings it.
                     A file that declares no part at all writes its music straight into its
                     sections, and a bare 'staff' renders that the same way. *)
 
@@ -1537,7 +1539,8 @@ PartDecl       = ( 'part' | 'strokes' ) , [ PartName ] , [ String ] , [ PartBody
 PartName       = BareWord ;        (* minus the reserved words above *)
 PartBody       = '{' , { PartProperty | PartLyrics } , '}' ;
 PartLyrics     = 'lyrics' , Identifier ;
-                 (* The words this part sings: names a track and defines nothing, one statement
+                 (* The words this part sings: names a track (every lyrics track has a name,
+                    owner's decision 2026-12-01) and defines nothing, one statement
                     a track. A track named on a singer line or a row for a part that lists
                     others is LYS4055, hum and solfege included.
                     docs/lyrics-singer-design.md §10. *)
@@ -1909,17 +1912,21 @@ PartBlock      = PartName , MusicBlock ;
    'language' picks the words: ドレミファソラシ, do re mi fa sol la ti, 哆来咪发唆拉西,
    도레미파솔라시. One name a note: a tied-into note, a rest and a grace note take none, a
    chord takes its top note. Under written words the names stand on the next row. *)
-LyricsBlock    = 'lyrics' , { '@' , Expression } , [ Identifier ] , [ 'language' , LanguageName ] , '{' , { LyricMeasure | LyricVerse } , '}' ;
-                 (* The block's EXPRESSIONS are glued to the KEYWORD, named track or not (owner's
-                    decision 2026-12-01): 'lyrics@whisper { … }' (the unnamed track),
-                    'lyrics@whisper words language japanese { … }', 'lyrics@whisper@dark words { … }'.
-                    They cover every syllable inside THIS block's braces — another block of the same
-                    track, in another section, has its own or none. Not after the name: the name
-                    and 'language' keep their places ('lyrics@whisper language { }' is still a track
-                    named language). '@ord' here is LYS4088, as on a verse (Expression, below). *)
-                 (* 'lyrics language { ... }' is a track named language. A track's language is the
-                    first block of that name that writes one. *)
-                 (* The UNNAMED track (2026-10-09) is placed by a score's bare 'lyrics' row. *)
+LyricsBlock    = 'lyrics' , { '@' , Expression } , Identifier , [ 'language' , LanguageName ] , '{' , { LyricMeasure | LyricVerse } , '}' ;
+                 (* A lyrics track ALWAYS HAS A NAME (owner's decision 2026-12-01): parts, singer
+                    lines and score rows refer to a track by its name, and the unnamed one
+                    (2026-10-09 to 2026-12-01) could be referred to only by writing nothing. An
+                    unnamed 'lyrics { … }' is LYS4089, as is a name that is a header word —
+                    'language', 'sings', 'singer': 'lyrics language japanese { }' writes no name,
+                    'lyrics language { }' names nothing; write 'lyrics words language japanese { … }'.
+                    The part and chords keep their unnamed forms. A track's language is the first
+                    block of that name that writes one. *)
+                 (* The block's EXPRESSIONS are glued to the KEYWORD (owner's decision
+                    2026-12-01): 'lyrics@whisper words language japanese { … }',
+                    'lyrics@whisper@dark words { … }'. They cover every syllable inside THIS
+                    block's braces — another block of the same track, in another section, has its
+                    own or none. Not after the name: the name and 'language' keep their places.
+                    '@ord' here is LYS4088, as on a verse (Expression, below). *)
 LyricMeasure   = { LyricSyllable } , '|' ;
 LyricVerse     = 'verse' , [ '~' ] , Integer , { ( ',' | '-' ) , Integer } , { '@' , Expression } , '{' , { LyricMeasure } , '}' ;
                  (* A VERSE: the words for the Nth time the section is SUNG — 'verse 1 { … }
@@ -2554,8 +2561,11 @@ ScoreItem      = StaffRender                        (* staff partName — BARE, 
                                                         keyboard plays the chords already. Its
                                                         MusicXML harmonies are written. A row
                                                         cannot be placed by the name silent *)
-               | 'lyrics' , [ PartRef ] , [ 'on' , PartRef ]
+               | 'lyrics' , ( PartRef | String ) , [ 'on' , PartRef ]
                                                      (* lyrics ROW: where the words are PRINTED,
+                                                        naming the track (a bare 'lyrics' row
+                                                        is LYS4089: a track always has a name,
+                                                        owner's decision 2026-12-01).
                                                         it sounds nothing (SingerDecl sings).
                                                         Directly below a staff the row is that
                                                         staff's verse. 'on' names the melody

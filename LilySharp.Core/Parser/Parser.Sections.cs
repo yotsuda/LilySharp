@@ -87,8 +87,6 @@ internal sealed partial class Parser
 
     private GreenNode? ParseSectionItem()
     {
-        // An unnamed `lyrics { … }` is the file's unnamed track (2026-10-09), placed by a
-        // score's bare `lyrics` row — the same block as at the top level.
         return Current.Kind switch
         {
             // A `using` includes a whole FILE, so only the file level can hold one. Reported
@@ -101,7 +99,7 @@ internal sealed partial class Parser
             SyntaxKind.TempoKeyword => ParseTempoDeclaration(),
             SyntaxKind.TimeKeyword => ParseTimeSignature(),
             SyntaxKind.PartialKeyword => ParsePartialDeclaration(),
-            // Only the NAMED form reaches here; the unnamed `lyrics { … }` was rejected above.
+            // A lyrics track always has a name (owner's decision 2026-12-01; LYS4089 in ParseLyricsBlock).
             SyntaxKind.LyricsKeyword => ParseLyricsBlock(),
             SyntaxKind.ChordsKeyword => ParseChordPartBlock(),
             // A section-level grob directive (by-section): `override Grob.prop = value`
@@ -147,8 +145,14 @@ internal sealed partial class Parser
         };
     }
 
+    /// <summary>The words of a lyrics block's header, never its name (owner's decision 2026-12-01).</summary>
+    private static readonly HashSet<string> LyricsHeaderWords = new(StringComparer.Ordinal)
+    {
+        Music.LyricLanguage.Keyword, "sings", Music.LyricSinger.Keyword,
+    };
+
     /// <summary>
-    /// Parse lyrics block: lyrics { syllable syllable | syllable | }
+    /// Parse lyrics block: lyrics NAME { syllable syllable | syllable | }
     /// </summary>
     /// <remarks>
     /// Lyrics are aligned with notes by measure:
@@ -161,9 +165,22 @@ internal sealed partial class Parser
     private LyricsBlockGreen ParseLyricsBlock()
     {
         var keyword = GlueTrackExpressions(Expect(SyntaxKind.LyricsKeyword));
-        // Optional voice-binding name: `lyrics sop { … }` aligns to voice 'sop'.
-        // A PART NAME, not just an identifier: the clef words are legal part names.
+        // The track's name: `lyrics words { … }`. A PART NAME, not just an identifier: the clef
+        // words are legal part names. A lyrics track ALWAYS has one (owner's decision 2026-12-01:
+        // parts, singer lines and score rows refer to it by it — the unnamed one could be referred
+        // to only by writing nothing), and the header's words are never it (LYS4089).
         var name = IsPartNameToken(Current) && !IsLyricsLanguageClause() ? Advance() : (SyntaxToken?)null;
+        if (name == null || LyricsHeaderWords.Contains(name.Text))
+        {
+            string word = name?.Text ?? (Current.Kind == SyntaxKind.Identifier && LyricsHeaderWords.Contains(Current.Text) ? Current.Text : "");
+            const string Example = "lyrics words language japanese { … }";
+            _diagnostics.Error(name != null ? new TextSpan(_textPosition - name.FullWidth + name.LeadingTriviaWidth, name.Width)
+                    : new TextSpan(_textPosition - keyword.FullWidth + keyword.LeadingTriviaWidth, keyword.Width),
+                DiagnosticCodes.LyricsNeedsName,
+                word.Length > 0
+                    ? $"'{word}' is a header word, not a name: {Example}"
+                    : "A lyrics track needs a name: lyrics words { … } — parts, singer lines and score rows refer to it by that name.");
+        }
         // `language english`: what the words are written in. Contextual: an ordinary
         // identifier everywhere else, claimed only between a track name and its brace.
         var clauses = new List<SyntaxToken?>();
@@ -225,7 +242,7 @@ internal sealed partial class Parser
 
     /// <summary>
     /// A track block's expressions, glued to its KEYWORD — <c>lyrics@whisper words { … }</c>,
-    /// <c>lyrics@whisper { … }</c> for the unnamed track (owner's decision 2026-12-01; Cantoria's
+    /// <c>lyrics@whisper@dark words { … }</c> (owner's decision 2026-12-01; Cantoria's
     /// request 4): they become one token with <paramref name="keyword"/>, so the name, the
     /// <c>language</c> and the brace stay in the slots every reader finds them by
     /// (<c>LyricsBlockSyntax.Expressions</c> reads them back). Wrong words are LYS4088, as on a verse.
@@ -676,9 +693,9 @@ internal sealed partial class Parser
     private bool IsLanguageDeclaration()
         => Current.Text == Music.LyricLanguage.Keyword && Peek(1)?.Kind == SyntaxKind.Identifier;
 
-    /// <summary><c>language NAME</c> in a lyrics head: the word with a bare word after it. So
-    /// <c>lyrics language { … }</c> stays a track
-    /// called language.</summary>
+    /// <summary><c>language NAME</c> in a lyrics head: the word with a bare word after it. A
+    /// <c>language</c> with none (<c>lyrics language { … }</c>) is no track's name either: it is
+    /// LYS4089 (owner's decision 2026-12-01).</summary>
     private bool IsLyricsLanguageClause()
         => Check(SyntaxKind.Identifier) && Current.Text == Music.LyricLanguage.Keyword
             && Peek(1) is { Kind: SyntaxKind.Identifier };

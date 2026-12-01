@@ -179,7 +179,7 @@ public class SingsLyricsTests
     }
 
     [Theory]
-    [InlineData("lyrics { la | }")]
+    [InlineData("lyrics words { la | }")]
     [InlineData("lyrics w { la | }")]
     public void ATrackWithANameOfItsOwn_IsNoError(string track)
         => Assert.DoesNotContain(Validate($$"""

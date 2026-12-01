@@ -168,21 +168,21 @@ public class SectionNameCompletionTests
     }
 
     [Fact]
-    public void AfterSection_InUnnamedLyricsBlock_IsItsOwnContext()
+    public void AfterSection_InALyricsTrackWithExpressions_IsItsOwnContext()
     {
-        // The lyrics track name is optional — `lyrics { … }`. The keyword then lands in
-        // the frame's Name, not its Prefix, and the context must still fire.
-        var text = "lyrics { section ";
+        // `lyrics@whisper words { … }`: the track's expressions on its keyword are blanked out
+        // before the frame is read, so the context still fires.
+        var text = "lyrics@whisper words { section ";
         Assert.Equal(LilySharpLanguageServer.CompletionContext.AfterSection,
             LilySharpLanguageServer.GetCompletionContext(text, text.Length));
     }
 
     [Fact]
-    public void UnnamedLyricsBlock_OffersKnownSectionsNotYetInThisTrack()
+    public void ALyricsTrack_OffersKnownSectionsNotYetInThisTrack()
     {
         var text =
             "part melody { section A { c' } section B { d' } }\n" +
-            "lyrics { section A { la la } section ";
+            "lyrics words { section A { la la } section ";
         Assert.Equal(new[] { "B" }, Missing(text));
     }
 
@@ -235,12 +235,12 @@ public class SectionNameCompletionTests
         Assert.Equal("editor.action.triggerSuggest", section.Command?.CommandIdentifier);
     }
 
-    // ----- directly inside a top-level lyrics { } track (before typing `section`) -----
+    // ----- directly inside a top-level lyrics words { } track (before typing `section`) -----
 
     [Fact]
     public void DirectlyInsideTopLevelLyricsBlock_IsLyricsBlockContext_NotMusic()
     {
-        foreach (var text in new[] { "lyrics { ", "lyrics words { " })
+        foreach (var text in new[] { "lyrics words { ", "lyrics@whisper words { " })
             Assert.Equal(LilySharpLanguageServer.CompletionContext.LyricsBlock,
                 LilySharpLanguageServer.GetCompletionContext(text, text.Length));
     }
@@ -250,7 +250,7 @@ public class SectionNameCompletionTests
     {
         var text =
             "part melody { section A { c' } section B { d' } }\n" +
-            "lyrics { ";   // caret after `{ ` on the SAME line (not a fresh line)
+            "lyrics words { ";   // caret after `{ ` on the SAME line (not a fresh line)
         var items = LilySharpLanguageServer.GetLyricsSectionCompletions(text, text.Length).Items;
         var labels = items.Select(i => i.Label).ToArray();
         // Named scaffolds (label reads `section A`, matching what is inserted) …
@@ -274,7 +274,7 @@ public class SectionNameCompletionTests
         // line's indent), with no forced leading newline.
         var text =
             "part melody { section A { c' } }\n" +
-            "lyrics {\n  ";
+            "lyrics words {\n  ";
         var items = LilySharpLanguageServer.GetLyricsSectionCompletions(text, text.Length).Items;
         Assert.Equal("section A {\n\t$0\n}", items.Single(i => i.Label == "section A").InsertText);
         Assert.Equal("section $1 {\n\t$0\n}", items.Single(i => i.Label == "section").InsertText);
@@ -285,7 +285,7 @@ public class SectionNameCompletionTests
     {
         var text =
             "part melody { section A { c' } section B { d' } }\n" +
-            "lyrics { section A { la } ";   // A already present → only B (plus the new-section item)
+            "lyrics words { section A { la } ";   // A already present → only B (plus the new-section item)
         var labels = LilySharpLanguageServer.GetLyricsSectionCompletions(text, text.Length)
             .Items.Select(i => i.Label).ToArray();
         Assert.Contains("section B", labels);
@@ -296,9 +296,9 @@ public class SectionNameCompletionTests
     [Fact]
     public void NoteBoundSectionCellLyrics_IsNotLyricsBlockContext()
     {
-        // `section A { melody {} lyrics { ` is a note-bound cell (its body is syllables),
+        // `section A { melody {} lyrics words { ` is a note-bound cell (its body is syllables),
         // NOT a top-level track — it must not get the section-scaffold list.
-        var text = "section A { melody { c } lyrics { ";
+        var text = "section A { melody { c } lyrics words { ";
         Assert.NotEqual(LilySharpLanguageServer.CompletionContext.LyricsBlock,
             LilySharpLanguageServer.GetCompletionContext(text, text.Length));
     }
@@ -306,9 +306,9 @@ public class SectionNameCompletionTests
     [Fact]
     public void InsideAnInnerSectionOfALyricsTrack_IsNotLyricsBlockContext()
     {
-        // `lyrics { section A { ` — the innermost open block is the section body
+        // `lyrics words { section A { ` — the innermost open block is the section body
         // (syllables), not the lyrics-track level.
-        var text = "lyrics { section A { ";
+        var text = "lyrics words { section A { ";
         Assert.NotEqual(LilySharpLanguageServer.CompletionContext.LyricsBlock,
             LilySharpLanguageServer.GetCompletionContext(text, text.Length));
     }

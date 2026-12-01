@@ -65,16 +65,16 @@ public class VsqxExportShapeTests
     [Fact]
     public void Lyrics_AttachToNotesInOrder()
     {
-        // A `lyrics { }` block INSIDE the section (beside the voice) is how a
+        // A `lyrics words { }` block INSIDE the section (beside the voice) is how a
         // syllable line associates with the melody (cf. showcase/07-lead-sheet).
         var root = Export("""
             part m { clef treble }
             section A {
               m { c'4 d e f | }
-              lyrics { la le li lo | }
+              lyrics words { la le li lo | }
             }
             form { A }
-            score { staff m  lyrics }
+            score { staff m  lyrics words }
             """);
         var notes = Notes(root);
         Assert.Equal(4, notes.Count);

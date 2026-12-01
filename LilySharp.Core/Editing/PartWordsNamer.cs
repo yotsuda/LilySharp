@@ -65,7 +65,7 @@ public static class PartWordsNamer
             }
         }
         if (string.IsNullOrEmpty(track) || part == null
-            || track == SyntaxFacts.UnnamedLyricsName || GeneratedLyrics.IsGenerated(track)
+            || GeneratedLyrics.IsGenerated(track)
             || LyricBindings.TracksOfPart(root, part).Contains(track))
             return null;
         var declaration = root.ChildNodes().OfType<PartDeclarationSyntax>().FirstOrDefault(p => p.Name.Text == part);

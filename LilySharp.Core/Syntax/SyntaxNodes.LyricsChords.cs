@@ -63,11 +63,10 @@ public sealed class LyricsBlockSyntax : SyntaxNode
     /// </summary>
     public SyntaxTokenNode? NameToken => HasName ? (SyntaxTokenNode)GetChild(1)! : null;
 
-    /// <summary>The track name — <see cref="SyntaxFacts.UnnamedLyricsName"/> for an unnamed
-    /// block (2026-10-09), which a score places with a bare <c>lyrics</c> row and which
-    /// sings the unnamed part, or the file's only part, unless it says otherwise
-    /// (<see cref="Music.LyricBindings"/>).</summary>
-    public string? VoiceName => NameToken?.Text ?? SyntaxFacts.UnnamedLyricsName;
+    /// <summary>The track name. A lyrics track always has one (owner's decision 2026-12-01: it is
+    /// referred to from parts, singer lines and score rows); a block written without one is the
+    /// parser's LYS4089, and answers the empty name, which nothing refers to.</summary>
+    public string? VoiceName => NameToken?.Text ?? "";
 
     /// <summary>The language the track's words are written in as the block names it
     /// (<c>lyrics en language english { … }</c>), or null when it names none

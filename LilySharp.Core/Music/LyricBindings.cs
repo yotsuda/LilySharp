@@ -56,30 +56,24 @@ public static class LyricBindings
     private static Dictionary<string, string> BuildMap(SyntaxNode root)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
-        bool unnamedTrack = false;
-        foreach (var node in root.SitesOfKinds(SyntaxKind.LyricsBlock).OfType<LyricsBlockSyntax>())
-            if (node.NameToken == null)
-                unnamedTrack = true;
         // Where the score places it (docs/lyrics-singer-design.md): the first row's melody, what
         // the validators and the composing checks mean by a track's part. A track can be
         // placed on several parts; each row knows its own (RenderSpecParser.RowTarget).
         foreach (var row in root.SitesOfKinds(SyntaxKind.LyricsRowRender).OfType<LyricsRowRenderSyntax>())
             if ((row.SingsTarget ?? Svg.Collector.RenderSpecParser.SungStaffAbove(row, out _)) is { } placed)
                 map.TryAdd(row.PartName, placed);
-        // The UNNAMED track that states no `sings` (2026-10-09) sings the file's one part: the
-        // unnamed part, the only declared one, or — a file that declares none and writes its
-        // music straight into its sections — the unnamed part a bare `staff` renders. With
-        // several parts it stays unbound, like any track that names no melody.
-        if (unnamedTrack && !map.ContainsKey(SyntaxFacts.UnnamedLyricsName))
-        {
-            var parts = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var n in root.SitesOfKinds(Editing.PartReferenceFinder.DeclaringKinds))
-                if (Editing.PartReferenceFinder.DeclaredName(n) is { } declared)
-                    parts.Add(declared.Text);
-            if (parts.Count <= 1)
-                map[SyntaxFacts.UnnamedLyricsName] = parts.Count == 1 ? parts.First() : SyntaxFacts.UnnamedPartName;
-        }
         return map;
+    }
+
+    /// <summary>The names of the file's written lyrics tracks, each once, in written order — a
+    /// singer line with no <c>sings</c>, on a part that names no words, sings the only one.</summary>
+    public static IReadOnlyList<string> WrittenTracks(SyntaxNode root)
+    {
+        var names = new List<string>();
+        foreach (var node in root.SitesOfKinds(SyntaxKind.LyricsBlock).OfType<LyricsBlockSyntax>())
+            if (node.NameToken?.Text is { } name && !names.Contains(name))
+                names.Add(name);
+        return names;
     }
 
     private static readonly ConditionalWeakTable<SyntaxNode, Dictionary<string, List<string>>> PartWords = new();

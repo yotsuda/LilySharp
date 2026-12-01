@@ -84,7 +84,7 @@ public class CreateRedExhaustivenessTests
             "title \"Song\"\ncomposer \"Trad\"\ntempo 120\ntime 3/4\nkey g major\n" +
             "part melody { clef treble }\n" +
             "section Main { melody { c4 d( e) f ~ f | <c e g>2 g4 | tuplet 3/2 { a8 b c } grace { d16 } e4 | } " +
-            "lyrics { la la la la | la la | } }\n" +
+            "lyrics words { la la la la | la la | } }\n" +
             "form { |: Main :| }\n" +
             "score out { staff melody }\n" +
             "score audio { melody instrument:1 }\n";

@@ -63,7 +63,7 @@ internal sealed class TrackNeedsSectionsValidator : ISemanticValidator
                 continue;
             _diagnostics.Error(block.LyricsKeyword.Span, DiagnosticCodes.LyricTrackNeedsSections,
                 "In a file grouped by part, a lyrics track must group its verses by section: " +
-                "write 'lyrics { section A { … } }' (mirroring the part's sections).");
+                $"write 'lyrics {block.NameToken?.Text ?? "words"} {{ section A {{ … }} }}' (mirroring the part's sections).");
         }
 
         foreach (var block in root.DescendantNodes<ChordPartBlockSyntax>())

@@ -93,7 +93,7 @@ public class IncrementalReuseSoundnessTests
         part melody
         section Main {
           melody { c'4 d e f | g4 a b c | }
-          lyrics { Twin- kle lit- tle | star how I you | }
+          lyrics words { Twin- kle lit- tle | star how I you | }
         }
         form { Main }
         score x { staff melody }

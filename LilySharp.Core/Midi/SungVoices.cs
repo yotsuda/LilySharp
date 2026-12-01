@@ -38,7 +38,9 @@ namespace LilySharp.Core.Midi;
 /// DiffSinger voice sings), null where none is written; <paramref name="Expressions"/> the expressions
 /// the syllable is sung with, space-separated in the vocabulary's order (<c>ゆ@breathy</c>,
 /// <c>verse 2@whisper { }</c> resolved; <see cref="Music.LyricExpressions"/>, Cantoria's request 4) — on
-/// the syllable's note, never on a melisma's, the engine spreading them over its notes.
+/// the syllable's note, never on a melisma's, the engine spreading them over its notes — save a
+/// vowel sung again after a breath, which keeps the words of an axis and takes the breathOut
+/// when it is the syllable's last.
 public sealed record SungNote(double Start, double Duration, double Pitch, string? Lyric, bool Melisma, bool Breath, int SourcePos, double? Level = null, double? LevelEnd = null, bool Inhale = false, bool Hyphen = false, double? Vibrato = null, double? VibratoRate = null, string? Sing = null, string? Phonemes = null,
     SungGlide Glide = default, IReadOnlyList<(double At, double Cents)>? Bend = null, string? Expressions = null);
 
@@ -211,6 +213,7 @@ public static class SungVoices
             var notes = new List<SungNote>(sung.Count);
             string? syllable = null;    // the last syllable sung, which a held note carries on
             string? voiced = null;      // and the expressions of its voice (an axis's: whisper, tense, dark …)
+            int fadesAt = -1;           // the note of that syllable that carries its breathOut, or -1
             for (int i = 0; i < sung.Count; i++)
             {
                 var (note, end, lyric, melisma) = sung[i];
@@ -226,14 +229,24 @@ public static class SungVoices
                     syllable = lyric;
                     expressed = expressions.GetValueOrDefault(note.StartTick);
                     voiced = Music.LyricExpressions.OfAnAxis(expressed);
+                    fadesAt = Music.LyricExpressions.Has(expressed, Music.LyricExpressions.BreathOut) ? notes.Count : -1;
                 }
                 else if (syllable != null && notes.Count > 0 && notes[^1].Breath)
                 {
-                    // The vowel sung again is still the syllable: a whisper goes on whispering. What
-                    // happens once — its end in breath, its crisp consonant, its kobushi — does not.
+                    // The vowel sung again is still the syllable (Cantoria's answer, 2026-12-01): a
+                    // whisper goes on whispering; its crisp consonant and its kobushi were the first
+                    // note's; and its end in breath is the END of the syllable — the last vowel sung
+                    // again — so breathOut moves here from the note before (Cantoria cannot tell a
+                    // vowel sung again from a new syllable: only Lily# can place it).
                     lyric = VowelOf(syllable, language);
                     melisma = false;
                     expressed = voiced;
+                    if (fadesAt >= 0)
+                    {
+                        notes[fadesAt] = notes[fadesAt] with { Expressions = Music.LyricExpressions.Without(notes[fadesAt].Expressions, Music.LyricExpressions.BreathOut) };
+                        expressed = Music.LyricExpressions.With(expressed, Music.LyricExpressions.BreathOut);
+                        fadesAt = notes.Count;
+                    }
                 }
                 bool joined = i < sung.Count - 1 && sung[i + 1].Note.StartTick <= end;
                 bool breath = !joined || note.BreathAfter;

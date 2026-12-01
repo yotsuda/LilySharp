@@ -88,7 +88,7 @@ public class PartOwnWordsTests
     [Fact]
     public void ALyricsWithABody_InAHeader_IsStillRefused()
     {
-        foreach (var body in new[] { "lyrics words { あ | }", "lyrics { あ | }", "lyrics words language japanese { あ | }" })
+        foreach (var body in new[] { "lyrics words { あ | }", "lyrics words language japanese { あ | }" })
             Assert.Contains(Validate($"part sop {{ {body} }}\n" + Music + "score { staff sop }\n"), d => d.Code == DiagnosticCodes.LyricsInsidePart);
     }
 
@@ -115,17 +115,18 @@ public class PartOwnWordsTests
     public void ALineWithNoWords_WhereThePartNamesNone_SaysWhatToWrite()
     {
         var d = Assert.Single(Validate(Music + "singer on sop\nscore { staff sop  lyrics words on sop }\n"), d => d.Code == DiagnosticCodes.SingerWordsUnknown);
-        Assert.Equal("This file has no unnamed lyrics to sing, and the part names none of its own. "
+        Assert.Equal("This line names no words, the part names none of its own, and the file has several lyrics. "
             + "Name the words on the part, 'part sop { lyrics mw }' (in its header, with what it already has), "
             + "or on this line, 'singer on sop sings mw' — the file's lyrics are mw, words.", d.Message);
-        // One lyrics in the file: that one, and no list.
-        var one = Assert.Single(Validate(Music.Replace("lyrics mw { か き く け | }", "") + "singer on sop\nscore { staff sop }\n"), d => d.Code == DiagnosticCodes.SingerWordsUnknown);
-        Assert.EndsWith("or on this line, 'singer on sop sings words'.", one.Message);
+        // One lyrics in the file: the line sings it (owner's decision 2026-12-01: no unnamed track to fall back on).
+        string oneTrack = Music.Replace("lyrics mw { か き く け | }", "") + "singer on sop\nscore { staff sop }\n";
+        Assert.DoesNotContain(Validate(oneTrack), d => d.Code == DiagnosticCodes.SingerWordsUnknown);
+        Assert.Equal("words", Assert.Single(LyricSinger.LinesOf(SyntaxTree.Parse(oneTrack).GetRoot())).Track);
         // Either way out clears it.
         Assert.DoesNotContain(Validate("part sop { lyrics words }\n" + Music + "singer on sop\nscore { staff sop }\n"), d => d.Code == DiagnosticCodes.SingerWordsUnknown);
         Assert.DoesNotContain(Validate(Music + "singer on sop sings words\nscore { staff sop }\n"), d => d.Code == DiagnosticCodes.SingerWordsUnknown);
         // No lyrics at all.
-        Assert.Equal("This file has no lyrics to sing.", LyricSingsValidator.NoUnnamedWords("sop", []));
+        Assert.Equal("This file has no lyrics to sing.", LyricSingsValidator.NoWordsNamed("sop", []));
     }
 
     [Fact]
@@ -175,11 +176,11 @@ public class PartOwnWordsTests
     }
 
     [Fact]
-    public void ASingerWithNoName_WhereThePartNamesNone_IsTheUnnamedTrack()
+    public void ASingerWithNoName_WhereThePartNamesNone_SingsTheFilesOnlyTrack()
     {
-        var src = "part sop { clef treble }\nsection A { sop { c'2 d | } }\nlyrics { あ い | }\nform { A }\nsinger sings on sop\nscore { staff sop  lyrics }\n";
+        var src = "part sop { clef treble }\nsection A { sop { c'2 d | } }\nlyrics words { あ い | }\nform { A }\nsinger sings on sop\nscore { staff sop  lyrics words }\n";
         AssertNoErrors(src);
-        Assert.Equal(SyntaxFacts.UnnamedLyricsName, Assert.Single(LyricSinger.LinesOf(SyntaxTree.Parse(src).GetRoot())).Track);
+        Assert.Equal("words", Assert.Single(LyricSinger.LinesOf(SyntaxTree.Parse(src).GetRoot())).Track);
     }
 
     [Fact]

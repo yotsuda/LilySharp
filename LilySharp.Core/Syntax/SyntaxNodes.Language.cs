@@ -288,8 +288,10 @@ public sealed class SingerDeclarationSyntax : SyntaxNode
         }
     }
 
-    /// <summary>The track sung: its name, or the unnamed track's.</summary>
-    public string TrackName => TrackToken?.Text ?? SyntaxFacts.UnnamedLyricsName;
+    /// <summary>The track sung as the line writes it, or the empty name when it writes no
+    /// <c>sings</c> — the part's own words, or the file's only track (<c>Music.LyricSinger.LinesOf</c>
+    /// resolves it; owner's decision 2026-12-01: there is no unnamed track).</summary>
+    public string TrackName => TrackToken?.Text ?? "";
 
     /// <summary>The <c>with</c> that begins the voice's settings, or null.</summary>
     public SyntaxTokenNode? WithKeyword

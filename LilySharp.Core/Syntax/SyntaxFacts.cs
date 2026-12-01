@@ -466,10 +466,6 @@ internal static class SyntaxFacts
     /// bare <c>chords</c> row names it.</summary>
     public const string UnnamedChordsName = "chords";
 
-    /// <summary>The name an UNNAMED <c>lyrics { … }</c> block answers to; see
-    /// <see cref="UnnamedChordsName"/>.</summary>
-    public const string UnnamedLyricsName = "lyrics";
-
     /// <summary>The name an UNNAMED <c>part { … }</c> answers to — allowed only when it is the
     /// file's one part; a score's bare <c>staff</c> / <c>tab</c> names it. See
     /// <see cref="UnnamedChordsName"/>.</summary>

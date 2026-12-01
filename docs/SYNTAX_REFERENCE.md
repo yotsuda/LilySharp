@@ -2347,8 +2347,9 @@ that states one states the other, as the bass clarinet above does.
 
 ### One part, no names
 
-A piece with one part may leave the part, its chords and its lyrics unnamed — the score
-then names them with the bare keyword:
+A piece with one part may leave the part and its chords unnamed — the score then names them
+with the bare keyword. Its lyrics are named, as every lyrics track is (owner's decision
+2026-12-01: parts, singer lines and score rows refer to a track by its name):
 
 ```
 part {
@@ -2356,20 +2357,22 @@ part {
   section A { c'4 d e f | g2 g | }
 }
 chords { section A { C | G } }
-lyrics { section A { Twin- kle twin- kle | lit- tle | } }
+lyrics words { section A { Twin- kle twin- kle | lit- tle | } }
 
 form { A }
 
 score {
   chords
   staff
-  lyrics
+  lyrics words
 }
 ```
 
 An unnamed `part` must be the file's only part. With no `part` at all, music written straight into a section is the one
 part's, and a bare `staff` renders it. A bare word right after `staff`, `tab`, `chords` or
-`lyrics` is always a name.
+`lyrics` is always a name. An unnamed `lyrics { … }` and a bare `lyrics` row are errors
+(LYS4089), and so is a track named `language`, `sings` or `singer` — those are header words:
+`lyrics words language japanese { … }`.
 
 ### Section with Parts
 
@@ -2888,8 +2891,7 @@ nothing. Glue them last on the syllable, after its reading and its phonemes: `�
 `漢[かん]@whisper`, `병[/pp.y.eo.NG/]@crisp`, several in a row `き@whisper@breathOut`; on a syllable
 inside a word, before its hyphen: `Twin@crisp- kle`. On a verse, after its numbers, they cover every
 syllable inside: `verse 2@whisper { … }`; on a lyrics block, glued to its keyword, they cover that
-block (and no other block of the track): `lyrics@whisper words { … }`, `lyrics@whisper { … }` for
-the unnamed track. The words: `breathy` `whisper` (breath), `tense` `relaxed`
+block (and no other block of the track): `lyrics@whisper words { … }`. The words: `breathy` `whisper` (breath), `tense` `relaxed`
 (tension), `dark` `bright` (colour) — one of each at a time — and `breathOut` (the end fades into
 breath), `crisp` (a clear, longer consonant), `kobushi`, which happen once (on a block, on every
 syllable in it). The innermost word of a kind wins — block, then verse, then syllable — other
@@ -2936,13 +2938,14 @@ singer female on sop        // sings the words the part names
 ```
 
 With no name a `singer` line sings the track its part names; where the part names several that is
-an error (LYS4054), and a name is written. A part may name several tracks, one statement each. A
+an error (LYS4054), and a name is written. Where the part names none, it sings the file's only
+lyrics track; with several, it is an error (LYS4042) asking for `sings NAME`. A part may name several tracks, one statement each. A
 track a part does not list, named on a `singer` line or on a row for that part, is warned about
 (LYS4055), which catches a part printing one track and singing another. A part that lists no track
 is not checked. Words themselves (`lyrics NAME { … }`) are not written inside a part (LYS4049).
 
 **Words the file does not write**: `hum` and `solfege` are track names made from the notes, with no
-`lyrics { }` block. `singer female on sop sings hum` hums on ん; `singer female on alt sings solfege`
+`lyrics NAME { }` block. `singer female on sop sings hum` hums on ん; `singer female on alt sings solfege`
 sings the note names, and the row `lyrics solfege` prints them under the notes (`lyrics hum` is an
 error, LYS4050: there is nothing to print). Solfege is movable do, in the file's `language`.
 

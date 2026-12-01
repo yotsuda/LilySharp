@@ -281,12 +281,12 @@ public class PartReferenceFinderTests
     }
 
     /// <summary>
-    /// An UNNAMED <c>chords { … }</c> / <c>lyrics { … }</c> is the file's unnamed track
+    /// An UNNAMED <c>chords { … }</c> is the file's unnamed track (an unnamed <c>lyrics { … }</c>, LYS4089, declares none)
     /// (2026-10-09), declared by its keyword — never by slot 1, which is the opening BRACE
     /// and which a naive reading would have collected as a track called "{".
     /// </summary>
     [Fact]
-    public void UnnamedChordOrLyricBlockDeclaresTheUnnamedTrack()
+    public void UnnamedChordBlockDeclaresTheUnnamedTrack_AnUnnamedLyricsBlockNothing()
     {
         var rows = PartReferenceFinder.Tracks(Root("""
             section Main {
@@ -298,7 +298,7 @@ public class PartReferenceFinderTests
             score x { staff m }
             """));
         Assert.Equal(new[] { SyntaxFacts.UnnamedChordsName }, rows.ChordTracks);
-        Assert.Equal(new[] { SyntaxFacts.UnnamedLyricsName }, rows.LyricTracks);
+        Assert.Empty(rows.LyricTracks);     // a lyrics track always has a name (LYS4089)
     }
 
     /// <summary>

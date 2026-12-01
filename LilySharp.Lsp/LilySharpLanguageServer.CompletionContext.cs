@@ -564,7 +564,7 @@ public sealed partial class LilySharpLanguageServer
             string rest = text[end..(lineEnd < 0 ? text.Length : lineEnd)];
             var sings = System.Text.RegularExpressions.Regex.Match(rest, @"\bsings[ \t]+(?<t>(?!on\b)[^\s{}""]+)");
             bool wrote = System.Text.RegularExpressions.Regex.IsMatch(rest, @"\bsings\b");
-            string? track = sings.Success ? sings.Groups["t"].Value : wrote ? LilySharp.Core.Music.LyricSinger.UnnamedTrack : null;
+            string? track = sings.Success ? sings.Groups["t"].Value : wrote ? "" : null;
             // `sings on PART` with no name sings what the part names (GetSingerSlot reads it).
             var on = sings.Success ? null : System.Text.RegularExpressions.Regex.Match(rest, @"\bsings[ \t]+on[ \t]+(?<p>[^\s{}""]+)");
             // The language the line says (`singer alice female japanese ▮`): the voices offered are

@@ -91,7 +91,7 @@ public class PartPropertyCompletionTests
     [InlineData("part m { midiInstrument ", true)]                   // typed by hand, no quotes yet
     [InlineData("part m { instrument flute midiInstrument \"", true)]
     [InlineData("part m { midiInstrument \"flute\" ", false)]        // the value is written: back to the properties
-    [InlineData("lyrics { midiInstrument \"", false)]                // not a part header
+    [InlineData("lyrics words { midiInstrument \"", false)]                // not a part header
     [InlineData("title \"midiInstrument ", false)]                   // a title holding the word
     [InlineData("section S { m { midiInstrument \"", false)]         // a part REFERENCE body
     public void MidiInstrumentContext_FiresInsideAPartHeader(string text, bool expected)
@@ -107,7 +107,7 @@ public class PartPropertyCompletionTests
     [InlineData("part b { tuning ba", true)]                    // mid-word
     [InlineData("part b { clef bass tuning ", true)]
     [InlineData("part b { tuning bass ", false)]                 // the value is written
-    [InlineData("lyrics { tuning ", false)]                      // not a part header
+    [InlineData("lyrics words { tuning ", false)]                      // not a part header
     [InlineData("title \"tuning ", false)]                       // a title holding the word
     [InlineData("section S { b { tuning ", false)]               // a part REFERENCE body
     public void TuningContext_FiresInsideAPartHeader(string text, bool expected)

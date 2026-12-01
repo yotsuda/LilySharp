@@ -2643,7 +2643,7 @@ public sealed partial class LilySharpLanguageServer
             => LilySharp.Core.Music.LyricLanguage.Names.FirstOrDefault(n => LilySharp.Core.Music.LyricLanguage.CodeOf(n) == languageOf(track)) ?? languageOf(track);
         return
         [
-            .. names.Where(n => !LilySharp.Core.Music.GeneratedLyrics.IsGenerated(n) && n != LilySharp.Core.Music.LyricSinger.UnnamedTrack).Select((n, i) => new CompletionItem
+            .. names.Where(n => !LilySharp.Core.Music.GeneratedLyrics.IsGenerated(n) && n.Length > 0).Select((n, i) => new CompletionItem
             {
                 Label = n,
                 Kind = CompletionItemKind.Reference,
@@ -3165,7 +3165,7 @@ public sealed partial class LilySharpLanguageServer
         Label = "lyrics",
         Kind = CompletionItemKind.Snippet,
         InsertTextFormat = InsertTextFormat.Snippet,
-        InsertText = "lyrics ${1:verse} {\n\tsection ${2:A} {\n\t\t$0\n\t}\n}",
+        InsertText = "lyrics ${1:words} {\n\tsection ${2:A} {\n\t\t$0\n\t}\n}",
         Detail = "Named lyrics track (a score prints it with a `lyrics NAME` row, a `singer` line sings it)",
     };
 
@@ -4176,7 +4176,7 @@ public sealed partial class LilySharpLanguageServer
         "}",
         "",
         "// The words; the score prints them under the staff.",
-        "lyrics verse {",
+        "lyrics words {",
         "  section A { Twin- kle twin- kle | lit- tle star | How I won- der | what you are | }",
         "  section B {",
         "    verse ~1 { Up a- bove the | world so high | }",
@@ -4188,7 +4188,7 @@ public sealed partial class LilySharpLanguageServer
         "",
         "score {",
         "  staff melody",
-        "  lyrics verse",
+        "  lyrics words",
         "}",
         "",
     ]);

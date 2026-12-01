@@ -207,9 +207,6 @@ public static class LyricSinger
     /// voice of that gender). Lower-case, closed.</summary>
     public static readonly IReadOnlyList<string> Genders = ["male", "female"];
 
-    /// <summary>The track name of the file's unnamed lyrics, for the language server's reading of a head.</summary>
-    public const string UnnamedTrack = SyntaxFacts.UnnamedLyricsName;
-
     /// <summary>What joins, in a part's one lyric event, the voices of several <c>singer</c> lines on
     /// its words; <see cref="Midi.SungVoices"/> makes one voice of each again. A line that names no
     /// voice is the empty piece.</summary>
@@ -342,16 +339,21 @@ public static class LyricSinger
                 voice = target;
                 part = parts.FirstOrDefault(p => LyricBindings.VoicesOfPart(root, p).Contains(target));
             }
-            // No name written: the track the part names (§10); of several, see below.
+            // No name written: the track the part names (§10); of several, see below; of none, the
+            // file's only track (owner's decision 2026-12-01: there is no unnamed track to fall
+            // back on — with several, the line sings nothing and LYS4042 asks for `sings NAME`).
             if (declaration.TrackToken == null && part != null && LyricBindings.TracksOfPart(root, part) is [var own])
                 track = own;
+            else if (declaration.TrackToken == null && (part == null || LyricBindings.TracksOfPart(root, part).Count == 0)
+                     && LyricBindings.WrittenTracks(root) is [var only])
+                track = only;
             lines.Add(new Line(declaration.Singer, track, part, voice, declaration, score, declaration.PersonToken?.Text));
         }
         // …or, of several the part names, the ONE in the singer's language — the line's own
         // `language`, else the file's (owner's decision 2026-11-12: "alice sings lead, and lead
         // names its English words: the line need not say en"). None or several in it: an error,
-        // said by the validator (LYS4054), and the unnamed track meanwhile.
-        if (lines.Any(l => l.Node.TrackToken == null && l.Part != null && l.Track == SyntaxFacts.UnnamedLyricsName))
+        // said by the validator (LYS4054), and no track meanwhile.
+        if (lines.Any(l => l.Node.TrackToken == null && l.Part != null && l.Track.Length == 0))
         {
             var languageOf = LyricLanguage.ReaderOf(root);
             for (int i = 0; i < lines.Count; i++)

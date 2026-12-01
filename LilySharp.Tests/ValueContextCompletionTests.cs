@@ -618,7 +618,7 @@ public class ValueContextCompletionTests
     // the directive, and the kinds are not offered.
     [InlineData("lyrics v { section A { repeat ")]
     [InlineData("lyrics v { section A { repeat ")]
-    [InlineData("section A { m { c } lyrics { repeat ")]
+    [InlineData("section A { m { c } lyrics words { repeat ")]
     [InlineData("part m { repeat ")]
     [InlineData("repeat ")]
     [InlineData("title \"repeat ")]

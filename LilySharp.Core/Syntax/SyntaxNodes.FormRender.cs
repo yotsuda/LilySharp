@@ -1081,16 +1081,16 @@ public sealed class LyricsRowRenderSyntax : SyntaxNode
     public SyntaxTokenNode LyricsKeyword => (SyntaxTokenNode)GetChild(0)!;
 
     /// <summary>The token naming the track to place, or null for a bare <c>lyrics</c> — the
-    /// file's unnamed track.</summary>
+    /// parser's LYS4089 (a lyrics track always has a name, owner's decision 2026-12-01).</summary>
     public SyntaxTokenNode? NameToken =>
         GetChild(1) is SyntaxTokenNode t && !(t.Kind == SyntaxKind.Identifier && t.Text == "on" && SlotCount > 2) ? t : null;
 
-    /// <summary>The lyrics part name to place (e.g. <c>lyrics verse</c> → "verse"; a bare
-    /// <c>lyrics</c> → <see cref="SyntaxFacts.UnnamedLyricsName"/>).</summary>
+    /// <summary>The lyrics part name to place (e.g. <c>lyrics words</c> → "words"; a bare
+    /// <c>lyrics</c>, an error, → the empty name, which places nothing).</summary>
     /// <remarks>A row that names a SINGER (<c>lyrics carol</c>, where carol is a singer and no
     /// track; owner's decision 2026-11-12) places that singer's words: the track
     /// <c>Editing.SingerParts</c> writes for her, as this row's score reads her lines.</remarks>
-    public string PartName => NameToken is not { } name ? SyntaxFacts.UnnamedLyricsName
+    public string PartName => NameToken is not { } name ? ""
         : IsSingerWords ? Music.LyricSinger.WordsOfSingerAt(this, name.Text) : name.Text;
 
     /// <summary>Whether the row names a singer and not a track: her words, as she sings them.</summary>

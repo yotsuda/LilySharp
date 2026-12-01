@@ -217,13 +217,33 @@ public sealed class LyricExpressionsTests
     }
 
     [Fact]
-    public void AVowelSungAgainAfterABreath_GoesOnWithTheVoice_NotWithWhatHappensOnce()
+    public void AVowelSungAgainAfterABreath_GoesOnWithTheVoice_AndTakesTheBreathOut()
     {
-        var tree = SyntaxTree.Parse(Book("ゆ@whisper@breathOut _ き こ |", music: "c'4@breath d e f |"));
+        // Cantoria's answer (2026-12-01): the axis words go on; crisp and kobushi stay on the first
+        // note; breathOut is the END of the syllable, so it moves to the vowel sung again.
+        var tree = SyntaxTree.Parse(Book("ゆ@whisper@breathOut@crisp@kobushi _ き こ |", music: "c'4@breath d e f |"));
         Assert.Empty(tree.Diagnostics);
         var notes = Voice(tree).Notes;
         Assert.Equal(new[] { "ゆ", "う", "き", "こ" }, notes.Select(n => n.Lyric));
-        Assert.Equal(new[] { "whisper breathOut", "whisper", null, null }, notes.Select(n => n.Expressions));
+        Assert.Equal(new[] { "whisper crisp kobushi", "whisper breathOut", null, null }, notes.Select(n => n.Expressions));
+    }
+
+    [Fact]
+    public void SeveralVowelsSungAgain_OnlyTheLastTakesTheBreathOut_FromABlockToo()
+    {
+        var tree = SyntaxTree.Parse(Book("verse 1@breathOut { ゆ@dark _ _ こ | }", music: "c'4@breath d@breath e f |", head: "lyrics@whisper"));
+        Assert.Empty(tree.Diagnostics);
+        var notes = Voice(tree).Notes;
+        Assert.Equal(new[] { "ゆ", "う", "う", "こ" }, notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { "whisper dark", "whisper dark", "whisper dark breathOut", "whisper breathOut" }, notes.Select(n => n.Expressions));
+    }
+
+    [Fact]
+    public void WithNoVowelSungAgain_TheBreathOutStaysOnTheSyllablesNote()
+    {
+        var notes = Voice(SyntaxTree.Parse(Book("ゆ@breathOut _ き こ |"))).Notes;
+        Assert.Equal(new[] { "ゆ", null, "き", "こ" }, notes.Select(n => n.Lyric));
+        Assert.Equal(new[] { "breathOut", null, null, null }, notes.Select(n => n.Expressions));
     }
 
     [Fact]
@@ -297,15 +317,14 @@ public sealed class LyricExpressionsTests
     }
 
     [Theory]
-    [InlineData("lyrics@whisper language { ゆ き こ ね | }", "language", null)]      // still a track NAMED language
-    [InlineData("lyrics@whisper { ゆ き こ ね | }", null, null)]                     // the unnamed track
+    [InlineData("lyrics@whisper w { a b c d | }", "w", null)]
     [InlineData("lyrics@whisper w language english { a b c d | }", "w", "english")]
     public void TheHeaderReaders_DoNotMistakeTheWordsForAName(string cell, string? name, string? language)
     {
         var tree = SyntaxTree.Parse("part melody { clef treble }\nsection A {\n  melody { c'4 d e f | }\n  " + cell + "\n}\nform { A }\nscore { staff melody }\n");
         Assert.DoesNotContain(tree.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
         var block = Block(tree);
-        Assert.Equal(name ?? SyntaxFacts.UnnamedLyricsName, block.VoiceName);
+        Assert.Equal(name, block.VoiceName);
         Assert.Equal(name, block.NameToken?.Text);
         Assert.Equal(language, block.Language);
         Assert.Equal(new[] { "whisper" }, block.Expressions);

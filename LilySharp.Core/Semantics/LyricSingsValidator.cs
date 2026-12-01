@@ -45,19 +45,19 @@ internal sealed class LyricSingsValidator : ISemanticValidator
 
     /// <summary>
     /// LYS4042 on a singer line that names no words (<c>singer on melody</c>) where the part names
-    /// none and the file has no unnamed lyrics: the line sings nothing — and what to write. The
-    /// file's lyrics all have names, so the words are named on the part (the standard,
-    /// docs/lyrics-singer-design.md §10) or on the line (<c>sings NAME</c>). Owner's request
-    /// 2026-11-20: the message said only that there were no unnamed lyrics, and a chart that
-    /// joined its named words to the part by a score's row alone sang nothing with no way out said.
+    /// none and the file has several lyrics tracks (with one, the line sings it): the line sings
+    /// nothing — and what to write: the words named on the part (the standard,
+    /// docs/lyrics-singer-design.md §10) or on the line (<c>sings NAME</c>). Owner's decisions
+    /// 2026-11-20 (say the way out) and 2026-12-01 (a lyrics track always has a name, so there is
+    /// no unnamed track to fall back on).
     /// </summary>
-    internal static string NoUnnamedWords(string? part, IReadOnlyCollection<string> tracks)
+    internal static string NoWordsNamed(string? part, IReadOnlyCollection<string> tracks)
     {
         if (tracks.Count == 0)
             return "This file has no lyrics to sing.";
         var names = tracks.OrderBy(t => t, StringComparer.Ordinal).ToList();
         string p = part ?? "PART", w = names[0];
-        return "This file has no unnamed lyrics to sing, and the part names none of its own. "
+        return "This line names no words, the part names none of its own, and the file has several lyrics. "
             + $"Name the words on the part, 'part {p} {{ lyrics {w} }}' (in its header, with what it already has), "
             + $"or on this line, 'singer on {p} sings {w}'"
             + (names.Count > 1 ? $" — the file's lyrics are {string.Join(", ", names)}." : ".");
@@ -264,8 +264,8 @@ internal sealed class LyricSingsValidator : ISemanticValidator
     private void WarnIfNotListed(SyntaxNode root, string part, string? written, string track, TextSpan at)
     {
         var listed = LyricBindings.TracksOfPart(root, part);
-        if (listed.Count == 0 || listed.Contains(track))
-            return;
+        if (written == null || listed.Count == 0 || listed.Contains(track))
+            return;     // (a bare `lyrics` row names no track: the parser's LYS4089)
         // Words Lily# makes from the notes — the hum, the note names — are no track for a part
         // to list (evaluation 2026-11-12: `singer taro male on him sings hum in Verse` warned
         // that part him did not list 'hum', and adding it there is an error).
@@ -287,7 +287,7 @@ internal sealed class LyricSingsValidator : ISemanticValidator
         var lines = LyricSinger.LinesOf(root);
         if (lines.Count == 0)
             return;
-        var tracks = root.DescendantNodes<LyricsBlockSyntax>().Select(b => b.VoiceName).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var tracks = root.DescendantNodes<LyricsBlockSyntax>().Select(b => b.VoiceName).OfType<string>().Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
         var wordsOfPart = new Dictionary<(int Score, string Part), List<(string Track, HashSet<string>? Sections)>>();
         var voicesOnPart = new HashSet<(int Score, string Part, string? Singer)>();
         foreach (var line in lines)
@@ -326,7 +326,7 @@ internal sealed class LyricSingsValidator : ISemanticValidator
             // A name the part lists and no block defines is already said at the part (LYS1007).
             if (!GeneratedLyrics.IsGenerated(line.Track) && !tracks.Contains(line.Track) && (node.TrackToken != null || own.Count == 0))
                 _diagnostics.Error(at.Span, DiagnosticCodes.SingerWordsUnknown,
-                    node.TrackToken == null ? NoUnnamedWords(line.Part, tracks) : $"No lyrics are named '{line.Track}'.");
+                    node.TrackToken == null ? NoWordsNamed(line.Part, tracks) : $"No lyrics are named '{line.Track}'.");
             if (node.OnToken is { } on)
             {
                 if (!partNames.Contains(on.Text) && !voiceNames.Contains(on.Text))
@@ -379,7 +379,7 @@ internal sealed class LyricSingsValidator : ISemanticValidator
     {
         var languageOfTrack = LyricLanguage.ReaderOf(root);
         var sungIn = LyricSinger.SungLanguageReaderOf(root);
-        var tracks = root.DescendantNodes<LyricsBlockSyntax>().Select(b => b.VoiceName).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var tracks = root.DescendantNodes<LyricsBlockSyntax>().Select(b => b.VoiceName).OfType<string>().Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
         static string NameOf(string code) => LyricLanguage.Names.FirstOrDefault(n => LyricLanguage.CodeOf(n) == code) ?? code;
         foreach (var line in lines)
         {

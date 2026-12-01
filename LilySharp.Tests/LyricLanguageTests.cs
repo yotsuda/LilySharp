@@ -106,20 +106,14 @@ public class LyricLanguageTests
         Assert.Contains(source[error.Span.Start..error.Span.End], new[] { "japanes", "English" });
     }
 
-    [Fact]
-    public void ATrackMayStillBeCalledLanguage()
+    [Theory]
+    [InlineData("lyrics language { la la la la | }")]            // no track is named language (owner's decision 2026-12-01)
+    [InlineData("lyrics language english { la la la la | }")]    // …and a track always has a name
+    public void LanguageIsAHeaderWord_NeverATracksName(string lyrics)
     {
-        var block = Assert.Single(Parsed(Book("", "lyrics language { la la la la | }")).GetRoot().DescendantNodes<LyricsBlockSyntax>());
-        Assert.Equal("language", block.VoiceName);
-        Assert.Null(block.Language);
-    }
-
-    [Fact]
-    public void AnUnnamedTrack_TakesTheClause()
-    {
-        var block = Assert.Single(Parsed(Book("", "lyrics language english { la la la la | }")).GetRoot().DescendantNodes<LyricsBlockSyntax>());
-        Assert.Equal(SyntaxFacts.UnnamedLyricsName, block.VoiceName);
-        Assert.Equal("english", block.Language);
+        var tree = SyntaxTree.Parse(Book("", lyrics));
+        var error = Assert.Single(tree.Diagnostics, d => d.Code == DiagnosticCodes.LyricsNeedsName);
+        Assert.Contains("'language' is a header word, not a name", error.Message);
     }
 
     [Theory]
@@ -166,10 +160,12 @@ public class LyricLanguageTests
         => Assert.Null(Sung(Book("", Words)).Singer);
 
     [Fact]
-    public void ATrackMayStillBeCalledSinger()
+    public void NoTrackIsCalledSinger_ItIsAHeaderWord()
     {
-        var block = Assert.Single(Parsed(Book("", "lyrics singer { la la la la | }", "singer sings singer")).GetRoot().DescendantNodes<LyricsBlockSyntax>());
-        Assert.Equal("singer", block.VoiceName);
+        // Owner's decision 2026-12-01: language, sings and singer are never a track's name.
+        var error = Assert.Single(SyntaxTree.Parse(Book("", "lyrics singer { la la la la | }", "singer sings singer")).Diagnostics,
+            d => d.Code == DiagnosticCodes.LyricsNeedsName);
+        Assert.Contains("'singer' is a header word, not a name", error.Message);
     }
 
     [Fact]
@@ -340,9 +336,12 @@ public class LyricLanguageTests
         => Assert.Contains(offered, Offered(Declared + line));
 
     [Fact]
-    public void AnUnnamedRow_TakesOn()
+    public void ARowWithNoName_IsAnError_AndStillReadsItsOn()
     {
-        var row = Assert.Single(SyntaxTree.Parse("score { staff m  lyrics on m }").GetRoot().DescendantNodes<LyricsRowRenderSyntax>());
+        // A lyrics track always has a name (owner's decision 2026-12-01), and its row names it.
+        var tree = SyntaxTree.Parse("score { staff m  lyrics on m }");
+        Assert.Contains(tree.Diagnostics, d => d.Code == DiagnosticCodes.LyricsNeedsName);
+        var row = Assert.Single(tree.GetRoot().DescendantNodes<LyricsRowRenderSyntax>());
         Assert.Null(row.NameToken);
         Assert.Equal("m", row.SingsTarget);
     }
@@ -374,7 +373,7 @@ public class LyricLanguageTests
 
     [Theory]
     [InlineData("lyrics words { la ")]                       // the words themselves
-    [InlineData("lyrics { lyrics on sop ")]                  // a syllable that reads like a head
+    [InlineData("lyrics w { lyrics on sop ")]                // a syllable that reads like a head
     [InlineData("title \"the singer \"a\" sings w ")]        // a string
     [InlineData("// singer \"a\" sings w ")]                 // a comment
     public void TheBodyAndOtherText_AreNoLine(string text)
@@ -389,7 +388,7 @@ public class LyricLanguageTests
     [Theory]
     [InlineData("singer male \"neutrino/SOMA\" sings w", Words, "staff m  lyrics w", "neutrino/SOMA")]
     [InlineData("singer female \"neutrino/REINA\" sings w on m", Words, "staff m  lyrics w", "neutrino/REINA")]
-    [InlineData("singer male \"neutrino/SOMA\" sings", "lyrics { さ く ら ら | }", "staff m  lyrics", "neutrino/SOMA")]
+    [InlineData("singer male \"neutrino/SOMA\" sings", "lyrics w { さ く ら ら | }", "staff m  lyrics w", "neutrino/SOMA")]   // the file's only track
     public void AGender_MayStandBeforeTheName(string singer, string lyrics, string row, string expected)
     {
         string source = Sheet(lyrics, singer, row);
@@ -582,7 +581,7 @@ public class LyricLanguageTests
     [InlineData("singer male sings w", Words, "staff m  lyrics w", "male")]
     [InlineData("singer female sings w on m", Words, "staff m  lyrics w", "female")]
     [InlineData("singer male \"\" sings w", Words, "staff m  lyrics w", "male")]       // what taking `singer male` and leaving the list writes
-    [InlineData("singer male sings", "lyrics { さ く ら ら | }", "staff m  lyrics", "male")]
+    [InlineData("singer male sings", "lyrics w { さ く ら ら | }", "staff m  lyrics w", "male")]
     public void AGenderAlone_IsTheSinger(string singer, string lyrics, string row, string expected)
     {
         string source = Sheet(lyrics, singer, row);

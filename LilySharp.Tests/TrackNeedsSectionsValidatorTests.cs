@@ -92,7 +92,7 @@ public class TrackNeedsSectionsValidatorTests
             time 4/4
             key c major
             part melody { clef treble }
-            section A { melody { c''4 d' e' f' | } lyrics { Do re mi fa | } }
+            section A { melody { c''4 d' e' f' | } lyrics words { Do re mi fa | } }
             form { A }
             score { staff melody }
             """));
@@ -102,7 +102,7 @@ public class TrackNeedsSectionsValidatorTests
     public void Structureless_FlatLyrics_IsClean()
     {
         // No parts-with-sections: layout is not by-part, so flat lyrics are fine.
-        Assert.False(LyricsFlagged("time 4/4\n{ c4 d e f }\nlyrics { one two three four }\n"));
+        Assert.False(LyricsFlagged("time 4/4\n{ c4 d e f }\nlyrics words { one two three four }\n"));
     }
 
     // ---- chords: the same four questions, which is the point ----

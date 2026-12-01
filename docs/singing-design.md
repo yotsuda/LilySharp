@@ -194,7 +194,7 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
 - **Expressions on a syllable** (Cantoria's request 4, 2026-12-01; the owner's idea of 2026-11-29):
   `ゆ@breathy`, `漢[かん]@whisper`, `き@whisper@breathOut`, glued LAST, after the reading and the
   phonemes; on a verse, `verse 2@whisper { … }`; on a lyrics block, glued to its keyword,
-  `lyrics@whisper words { … }` (`lyrics@whisper { … }` unnamed; owner's decision 2026-12-01). Nine words (`Music.LyricExpressions`): breathy
+  `lyrics@whisper words { … }` (owner's decision 2026-12-01). Nine words (`Music.LyricExpressions`): breathy
   whisper (breath), tense relaxed (tension), dark bright (colour), breathOut crisp kobushi (once);
   and `@ord`, Lily#'s own, which takes the blocks' words off one syllable. They ride the phonemes'
   path (`LyricReading.Parse` → `LyricSyllableReader`, which resolves the track block's and the
@@ -215,8 +215,11 @@ The score spellings here (`lyrics NAME sings PART`) were replaced on 2026-11-10:
   name, `language` and the brace keep the slots every reader finds them by
   (`LyricsBlockSyntax.Expressions` reads them; `lyrics@whisper language { }` is still a track
   named language); ⑷ on the syllable's note only, as the phonemes — Cantoria spreads them over
-  the melisma; a vowel sung again after a breath is still the syllable and keeps the words of an
-  axis (a whisper goes on), not the ones that happen once; ⑸ any case is read (Cantoria's
+  the melisma; a vowel sung again after a breath is still the syllable (Cantoria's answer,
+  2026-12-01): it keeps the words of an axis (a whisper goes on), crisp and kobushi stay on the
+  first note (the vowel has no consonant; a kobushi turns once), and breathOut — the END of the
+  syllable fading into breath — moves to the last vowel sung again (with none, it stays on the
+  syllable's note; Cantoria cannot tell a vowel sung again from a new syllable); ⑸ any case is read (Cantoria's
   contract), the canonical spelling sent; ⑹ no page, MusicXML, LilyPond, .mid or VSQX writes them
   (the page may later print a vocal score's small italics; not yet). A lyric that truly holds an
   `@` is quoted: `"a@b"`.

@@ -66,7 +66,7 @@ score { staff sop  lyrics words }
 | `lyrics NAME` in a score | the nearest staff above it, passing over lyrics and chords rows, `hidden` staves counted; with no staff above, the even-spread row; directly under a condensed or combined staff, an error |
 | `singer … sings NAME` | the file's only part; the one part every score prints these words under; otherwise an error |
 
-An unnamed `lyrics { }` is sung by `singer S sings` with no name. A definition takes no `on`.
+A `singer S sings` with no name sings the track its part names, else the file's only lyrics track; with several, it is an error (LYS4042) asking for `sings NAME`. There is no unnamed `lyrics { }` (owner's decision 2026-12-01: a lyrics track always has a name, LYS4089). A definition takes no `on`.
 
 ## 5. What sounds
 

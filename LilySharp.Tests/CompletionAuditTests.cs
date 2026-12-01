@@ -127,7 +127,7 @@ public class CompletionAuditTests
     // by-part track's inner section, mid-verse.
     [InlineData("section A { lyrics w { ", "LyricsBody")]
     [InlineData("section A { lyrics w { ", "LyricsBody")]
-    [InlineData("section A { melody { c } lyrics { ", "LyricsBody")]
+    [InlineData("section A { melody { c } lyrics words { ", "LyricsBody")]
     [InlineData("lyrics w { section A { ", "LyricsBody")]
     [InlineData("lyrics w { section A { Twin- kle ", "LyricsBody")]
     [InlineData("section A { lyrics w { ゆ@", "LyricsBody")]               // the expressions (LyricsBody_AfterAnAt…)

@@ -140,7 +140,7 @@ public class ChordDisplayCompletionTests
         const string oneStaff = "part melody { section A { c''4 d e f } }\n";
         var item = LyricsItem(oneStaff);
         Assert.DoesNotContain("sings", item.InsertText!);
-        Assert.DoesNotContain("${", item.InsertText!.Replace("${1:verse}", "").Replace("${2:A}", ""));
+        Assert.DoesNotContain("${", item.InsertText!.Replace("${1:words}", "").Replace("${2:A}", ""));
 
         // …and what it leaves in the document compiles — tab stops resolved to their
         // defaults and the final caret filled, which is the file a writer has after
@@ -149,7 +149,7 @@ public class ChordDisplayCompletionTests
         // snippet's own output (`expanded.Replace("sings part", "sings melody")`) to get a
         // book that compiles — the repair WAS the defect the user reported, sitting in the
         // net that was supposed to catch it.
-        AssertCompiles(oneStaff, item, "score { staff melody  lyrics verse }");
+        AssertCompiles(oneStaff, item, "score { staff melody  lyrics words }");
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class ChordDisplayCompletionTests
         {
             var item = LyricsItem(text);
             Assert.DoesNotContain("sings", item.InsertText!);
-            Assert.Contains("lyrics ${1:verse} {", item.InsertText!);
+            Assert.Contains("lyrics ${1:words} {", item.InsertText!);
             Assert.Null(item.Command);
         }
     }

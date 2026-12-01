@@ -33,7 +33,7 @@ public class ChordEntryCompletionTests
     [InlineData("chords harmony { section A { ", true)]  // by-part inner section
     [InlineData("chords harmony { C | ", true)]
     [InlineData("part melody { section A { ", false)]    // music, not chords
-    [InlineData("lyrics { section A { ", false)]
+    [InlineData("lyrics words { section A { ", false)]
     [InlineData("section A { melody { ", false)]
     [InlineData("chords harmony ", false)]               // before the brace = the name
     [InlineData("", false)]

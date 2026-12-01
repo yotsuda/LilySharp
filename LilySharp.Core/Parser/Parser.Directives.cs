@@ -265,7 +265,7 @@ internal sealed partial class Parser
                 + "'staff { … }' / 'voice { … }'.",
             "relative" => "Lily# is relative by default — drop '\\relative …'; switch modes "
                 + "with 'octave absolute'.",
-            "addlyrics" => "Lily# writes lyrics as 'lyrics { … }', not '\\addlyrics'.",
+            "addlyrics" => "Lily# writes lyrics as 'lyrics words { … }', not '\\addlyrics'.",
             // The fraction is the other way up, which no "drop the backslash" can say (found
             // writing a piano piece to try the grammar, 2026-11-12: seven errors, none of them this).
             "times" => "A tuplet is 'tuplet 3/2 { … }' in Lily#: three in the time of two — the fraction of "
