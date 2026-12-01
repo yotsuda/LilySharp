@@ -29,3 +29,26 @@ export async function installedDaws(platform: string = process.platform, env: No
         || await any(programs.cubase ?? []);
     return [...(cubase ? ['Cubase'] : []), ...(reaper ? ['REAPER'] : [])];   // (in the alphabet's order: owner's request 2026-11-30)
 }
+
+/** The VST3 plugins in the folders a DAW looks in (Common Files, the user's own), Suonatore's aside: their bundles' names,
+ *  a vendor's folder looked into (owner's request 2026-12-01: Suonatore plays them with no DAW). Empty off Windows. */
+export function installedVst3(platform: string = process.platform, env: NodeJS.ProcessEnv = process.env): string[] {
+    if (platform !== 'win32') { return []; }
+    const path = nodePath.win32;
+    const roots = [path.join(env.CommonProgramFiles ?? 'C:\\Program Files\\Common Files', 'VST3'),
+        ...(env.LOCALAPPDATA ? [path.join(env.LOCALAPPDATA, 'Programs', 'Common', 'VST3')] : [])];
+    const found: string[] = [];
+    const look = (dir: string, depth: number) => {
+        let entries: fs.Dirent[] = [];
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+        for (const e of entries) {
+            if (/\.vst3$/i.test(e.name)) {
+                if (!/^suonatore\.vst3$/i.test(e.name)) { found.push(e.name.replace(/\.vst3$/i, '')); }
+            } else if (e.isDirectory() && depth > 0) {
+                look(path.join(dir, e.name), depth - 1);
+            }
+        }
+    };
+    for (const r of roots) { look(r, 2); }
+    return found;
+}

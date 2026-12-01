@@ -8,6 +8,7 @@
 #   commands.html <- commands-body.html every editor command, one by one (under Editor)
 #   scan.html     <- scan-body.html     Calamo: the reader extension, reading and checking a scan (under Editor)
 #   sing.html     <- sing-body.html     having the words sung: Cantoria, voices, the singer line (under Editor)
+#   instruments.html <- instruments-body.html  Suonatore: a score on your VST3 instruments, free ones, expression maps (under Editor)
 #   about.html    <- about-body.html    lineage, licence, speed, architecture
 # and the learn pages from the lessons themselves.
 # Shares its stylesheet with the showcase page: the CSS is lifted out of
@@ -153,6 +154,11 @@ $pages = @(
        Desc = 'Give Lily# a recording of a song and it writes the chord chart: tempo, key, bar lines, sections and the chord of every bar. Then play the recording under the chart, loop and slow it down, and turn the band''s parts on and off.'
        Sub = 'From a recording — the chord chart of a song, and the record to practise with'
        Authority = 'Lily# Studio and Orecchiante are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
+    @{ Out = 'instruments.html'; Body = 'instruments-body.html'; Section = 'editor.html'
+       Title = 'Lily# — your instruments'
+       Desc = 'Play a Lily# score through the VST3 instruments you have, without a DAW: Suonatore, the sound of each part chosen in its header and heard at once, free instruments to start with, and expression maps for keyswitches and dynamics.'
+       Sub = 'Your instruments — a score played through VST3 instruments, with Suonatore'
+       Authority = 'Lily# Studio and Suonatore are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
     @{ Out = 'about.html'; Body = 'about-body.html'; Section = 'about.html'
        Title = 'Lily# — about'
        Desc = 'What Lily# owes LilyPond, its licence and fonts, how it is put together, and why the preview keeps up.'

@@ -3,7 +3,7 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { installedDaws as find } from '../src/dawFind';
+import { installedDaws as find, installedVst3 } from '../src/dawFind';
 
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'dawOffer.ts'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
@@ -25,9 +25,29 @@ describe('the plug button for a user with a DAW and no Suonatore', () => {
         const item = pkg.contributes.menus['editor/title'].find((m: { command: string }) => m.command === 'lilysharp.offerSuonatore');
         assert.equal(item.when, 'resourceLangId == lilysharp && lilysharp.offerSuonatore');
         assert.match(src, /getExtension\(SUONATORE_ID\) !== undefined;\s*daws = has \? \[\]/);
+        // Shown for a DAW or a VST3 plugin (owner's request 2026-12-01: Suonatore plays the instruments with no DAW).
+        assert.match(src, /setContext', CONTEXT_KEY, daws\.length > 0 \|\| plugins\.length > 0\)/);
         // (every DAW found, named: 'REAPER or Cubase')
-        assert.match(src, /Play this score in \$\{daws\.length > 0 \? daws\.join\(' or '\) : 'your DAW'\}:/);
+        assert.match(src, /` — and in \$\{daws\.join\(' or '\)\}`/);
         const command = pkg.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.offerSuonatore');
         assert.equal(command.icon, '$(plug)');
+    });
+    it('is said once when a part\'s sound is written with no Suonatore, and can be asked no more', () => {
+        assert.match(src, /\(\^\|\[\\s\{;\]\)sound\[ \\t\]\+"\[\^"\\n\]\+"/);
+        assert.match(src, /globalState\.update\(NO_MORE_KEY, true\)/);
+        assert.match(src, /INSTRUMENTS_PAGE = 'https:\/\/yotsuda\.github\.io\/LilySharp\/instruments\.html'/);
+    });
+    it('finds the VST3 plugins where a DAW looks, Suonatore\'s own aside', () => {
+        if (process.platform !== 'win32') { assert.deepEqual(installedVst3(), []); return; }
+        const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'vst3-'));
+        try {
+            const common = path.join(root, 'Common', 'VST3');
+            fs.mkdirSync(path.join(common, 'Steinberg', 'HALion Sonic.vst3'), { recursive: true });
+            fs.mkdirSync(path.join(common, 'Surge XT.vst3'), { recursive: true });
+            fs.mkdirSync(path.join(root, 'Local', 'Programs', 'Common', 'VST3', 'Suonatore.vst3'), { recursive: true });
+            assert.deepEqual(installedVst3('win32', { CommonProgramFiles: path.join(root, 'Common'), LOCALAPPDATA: path.join(root, 'Local') }).sort(), ['HALion Sonic', 'Surge XT']);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
     });
 });

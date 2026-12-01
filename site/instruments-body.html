@@ -1,0 +1,165 @@
+<div class="layout">
+
+<nav class="toc">
+  <p class="grp">Your instruments</p>
+  <ol>
+    <li><a href="#what">What it does</a></li>
+    <li><a href="#install">Install Suonatore</a></li>
+    <li><a href="#first">A part on an instrument</a></li>
+    <li><a href="#sounds">Choose the sound</a></li>
+    <li><a href="#free">Free instruments</a></li>
+    <li><a href="#expression">Techniques and dynamics</a></li>
+    <li><a href="#daw">In your DAW</a></li>
+    <li><a href="#terms">Instruments and their terms</a></li>
+  </ol>
+</nav>
+
+<article>
+
+<section id="what">
+  <h2>What it does</h2>
+  <p>The preview plays a score through a sound font. With <b>Suonatore</b>, each part can be played by a
+  <b>VST3 instrument</b> you have instead — a sampled piano, an orchestra, a synthesizer — and you hear
+  every edit at once, without opening a DAW.</p>
+  <p>Suonatore is a <b>separate free extension</b>,
+  <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.suonatore">Suonatore Instrument
+  Player</a>, for Windows (x64). No instrument comes with it: it plays the ones you install. Everything runs
+  on your own computer, and nothing is sent anywhere.</p>
+</section>
+
+<section id="install">
+  <h2>Install Suonatore</h2>
+  <ol class="llist">
+    <li>In VS Code's Extensions view (<kbd>Ctrl+Shift+X</kbd>), search for <b>Suonatore</b> and install
+    <i>Suonatore Instrument Player</i>.</li>
+    <li>Install at least one VST3 instrument and its sounds. If you have none yet, <a href="#free">Free
+    instruments</a> lists some to start with.</li>
+  </ol>
+</section>
+
+<section id="first">
+  <h2>A part on an instrument</h2>
+  <p>A part's header names its instrument and sound with <code>sound</code>, written as a singer's voice
+  is, the instrument first:</p>
+<pre>part vn { clef treble  sound "HALion Sonic/Solo Violin" }</pre>
+  <p>Press ▶ in the preview: that part now plays through the instrument, the others through the sound
+  font. The instrument alone, <code>sound "HALion Sonic"</code>, plays what is chosen in its window.</p>
+  <ul>
+    <li><b>Show</b>, above the part, opens the instrument's own window; <b>VST Instrument…</b> chooses
+    an instrument for a part that has none.</li>
+    <li>The instruments and their settings are kept beside the score, in <code>&lt;score&gt;.suonatore</code>,
+    and come back the next time.</li>
+    <li>The score's <code>mix</code> sets each part's level and place, and a part a singer sings sounds
+    its voice, as in the preview.</li>
+  </ul>
+</section>
+
+<section id="sounds">
+  <h2>Choose the sound</h2>
+  <ul>
+    <li>Type <code>sound "</code> (or choose <code>sound</code> from the completion in a part's header):
+    the sounds at hand are listed, and the one you choose is heard.</li>
+    <li>On a <code>sound</code>, <kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> steps to the sound before or
+    after and plays it — during playback too, where it is heard in the score.</li>
+    <li>The list is the sounds saved as presets. A sound you try in the instrument's window is kept for
+    the list by itself, and when you close the window its name is written into the header (for
+    instruments whose state says it, such as HALion Sonic and Groove Agent SE).</li>
+    <li><b>Suonatore: Keep Every Sound of an Instrument…</b> goes down the instrument's whole list for you:
+    open its first sound in the window (click it, press Enter), then leave the window to it. The sounds
+    are kept on your computer only.</li>
+  </ul>
+</section>
+
+<section id="free">
+  <h2>Free instruments</h2>
+  <p>These are free to download from their makers, and run on Windows as VST3 instruments. Each needs its
+  maker's installer, and most an account with them; read their terms. Checked on 1 December 2026: offers
+  change, so check the maker's page.</p>
+  <table class="g">
+    <tr><th>Instrument</th><th>What it is</th><th>What it needs</th></tr>
+    <tr><td><a href="https://www.spitfireaudio.com/bbc-symphony-orchestra-discover/"><b>BBC Symphony Orchestra Discover</b></a> (Spitfire Audio)</td>
+      <td>A symphony orchestra, small and quick to install (about 200 MB)</td>
+      <td>The Spitfire Audio app and an account</td></tr>
+    <tr><td><a href="https://www.spitfireaudio.com/products/spitfire-symphony-orchestra-discover"><b>Spitfire Symphony Orchestra Discover</b></a> (Spitfire Audio)</td>
+      <td>A larger orchestra: 44 instruments, solos and legatos (about 6 GB)</td>
+      <td>Kontakt Player 7.5.2 or later (free, in Komplete Start below) and an account</td></tr>
+    <tr><td><a href="https://www.native-instruments.com/en/products/komplete/bundles/komplete-start/"><b>Komplete Start</b></a> (Native Instruments)</td>
+      <td>Kontakt Player with its factory selection, synthesizers and more</td>
+      <td>Native Access and an account</td></tr>
+    <tr><td><a href="https://splice.com/instrument"><b>Splice INSTRUMENT</b></a> (Splice)</td>
+      <td>The former Spitfire LABS sounds and other free sounds (more on subscription)</td>
+      <td>A free Splice account</td></tr>
+    <tr><td><a href="https://new.steinberg.net/vst-instruments/halion/se/"><b>HALion Sonic</b></a> (Steinberg)</td>
+      <td>A player, with free instruments for it: LoFi Piano, Colors Free, Novel Piano. It brings no sounds
+      of its own; its factory library comes with Cubase and Dorico</td>
+      <td>A Steinberg ID and the Steinberg Download Assistant</td></tr>
+    <tr><td><a href="https://plogue.com/products/sforzando.html"><b>sforzando</b></a> (Plogue) with
+      <a href="https://versilian-studios.com/vsco-community/"><b>VSCO 2 Community Edition</b></a> (Versilian Studios)</td>
+      <td>A player for SFZ instruments, and a chamber orchestra for it whose samples are public domain (CC0)</td>
+      <td>Nothing (VSCO asks for an optional small contribution)</td></tr>
+    <tr><td><a href="https://www.decentsamples.com/product/decent-sampler-plugin/"><b>Decent Sampler</b></a> (Decent Samples)</td>
+      <td>A player, with many free instruments for it, about a hundred on Pianobook</td>
+      <td>An e-mail address</td></tr>
+    <tr><td><a href="https://surge-synthesizer.github.io/downloads"><b>Surge XT</b></a> (Surge Synth Team)</td>
+      <td>A synthesizer, open source</td>
+      <td>Nothing</td></tr>
+  </table>
+  <p>After installing one, it is found the next time you play or choose an instrument. Players whose
+  sounds are chosen inside their own window (Kontakt Player, sforzando, Decent Sampler) are played with
+  <code>sound "Kontakt"</code> and the like; choose the sound in their window.</p>
+</section>
+
+<section id="expression">
+  <h2>Techniques and dynamics</h2>
+  <p>Many sampled instruments change their playing technique — legato, staccato, pizzicato — when a
+  <b>keyswitch</b> (a key below the playing range) or a controller is sent, and follow the dynamics on a
+  controller (CC1 or CC11). An <code>expression</code> map tells Suonatore what an instrument needs, so the
+  score's own marks play it:</p>
+<pre>expression "HALion Sonic/Solo Violin" {
+  dynamics cc 11
+  natural key C0
+  legato key C#0
+  staccato key D0 vel 100
+  pizz key E0
+}
+part vn { clef treble  sound "HALion Sonic/Solo Violin" }
+section A { vn { c''4@p( d'' e'') f''@staccato | g''4@pizz a'' b''@arco c'''@f | } }
+form { A }
+score { staff vn }</pre>
+  <ul>
+    <li>A row is the techniques and what calls them up: <code>key</code> (a MIDI note number, or a note name
+    with C3 = 60), <code>vel</code>, <code>cc NUMBER VALUE</code>, <code>program</code>, <code>channel</code>.
+    Techniques joined with <code>+</code> are called up together: <code>pizz + conSord key F0</code>.</li>
+    <li>The techniques are the articulations (<code>@staccato</code>, <code>@accent</code>, …), legato under a
+    slur, a tremolo (<code>c2:32</code>), the technique words <code>@pizz … @arco</code>,
+    <code>@colLegno</code>, <code>@sulPont</code>, <code>@sulTasto</code>, <code>@flautando</code>,
+    <code>@conSord … @senzaSord</code>, <code>@flz</code> and <code>@ordinario</code> (each printed above the
+    staff), and <code>natural</code> for everything else. A technique only one library has is written
+    <code>@tech("Leg Agile")</code>, which prints nothing.</li>
+    <li>A Cubase expression map is read as it is: <code>expression "HALion Sonic/Solo Violin" from
+    "Violin.expressionmap"</code>. The file is looked for beside the score, then in your library folder,
+    as a <code>using</code> is.</li>
+    <li>A map for the instrument alone, <code>expression "HALion Sonic" { … }</code>, serves all its sounds.
+    Keep the maps you share in a file of the library and bring it in with
+    <code>using "halion-sonic.lys"</code>.</li>
+  </ul>
+  <p>The grammar is in the reference, <a href="grammar.html">Expression Map</a>.</p>
+</section>
+
+<section id="daw">
+  <h2>In your DAW</h2>
+  <p>Suonatore also plays a score in REAPER and Cubase: a VST3 plugin on each track plays its part through
+  the instrument on the track, the preview lights the notes where the DAW plays, and the preview's ▶
+  plays the DAW. <b>Suonatore: Set Up the DAW for This Score</b> prepares REAPER in one command (tracks,
+  tempo map, markers); Cubase opens a DAWproject. Its pages in VS Code walk you through each.</p>
+</section>
+
+<section id="terms">
+  <h2>Instruments and their terms</h2>
+  <p>Each instrument is its maker's, used under its maker's terms. The presets Suonatore keeps for you
+  (the sounds you try, the sounds kept from an instrument's list) are copies of the instrument's settings
+  for your own use: they need the instrument to sound, and they are not to be passed on.</p>
+</section>
+
+</article>
+</div>
