@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[preview]` **The voices' microphone is a lamp in the Play key**, at its lower right inside the key, in place of a disc over its corner: dark while nothing is sung yet, amber blinking while the voices are being sung, blue when they are ready, red when one will not be sung. A voice's line in the mixer shows the same lamp.
 - `[preview]` **The header's keys in a new order: the score with its Export and Ask AI, playing and where it stands, the tempo and the mixer, the pages, then Range.**
 - `[preview]` **Tempo, Count-in and Metronome have a panel of their own**, opened by a new key in the preview's header (a metronome, before the mixer's): the same fader, 50–200% (a double-click puts back 100%), and the same two keys. The key stays lit while the tempo is not 100% or Count-in or Metronome is on, the panel closed too, and the tempo (while it is not 100%) stands over the key's metronome — no longer on the bar and time display. The mixer is the mix alone, and its Reset All no longer touches the tempo, Count-in or Metronome.
 - `[language]` **A lyrics track always has a name**: the `lyrics` snippet writes `lyrics words { … }` (the placeholder was `verse`), and an unnamed `lyrics { … }`, a bare `lyrics` row in a score or a track named `language`, `sings` or `singer` is an error saying to name it.

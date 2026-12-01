@@ -115,4 +115,12 @@ describe('the deck\'s skin', () => {
         assert.doesNotMatch(html, /#practicePanel[^{,]*(mtempo|tempoSlider|tempoValue|countInBtn|picto)/);
         assert.match(html, /case 'setDeckSkin':\s*applyDeckSkin\(message\.skin\);/);
     });
+    // Owner's request 2026-12-01: the voices' microphone a lamp in the key, not a disc over its corner.
+    it('lights the voices\' microphone inside ▶ and a voice\'s line, a lamp of the state\'s colour', () => {
+        const html = build('black');
+        assert.match(html, /#deck \.voice-badge, #practicePanel \.parts \.voice-badge \{\s*right: 4px; bottom: 3px; width: 9px; height: 9px; padding: 0;\s*background: none; border-radius: 0;/);
+        for (const state of ['preparing', 'ready', 'failed'])
+            assert.match(html, new RegExp(`#deck \\.voice-badge\\[data-state="${state}"\\], #practicePanel \\.parts \\.voice-badge\\[data-state="${state}"\\] \\{\\s*color: [^;]+; filter: drop-shadow`));
+        assert.doesNotMatch(html, /#(deck|practicePanel) \.voice-badge \{ background: #1b1d20; \}/);
+    });
 });

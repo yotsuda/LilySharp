@@ -392,7 +392,32 @@ export const DECK_CSS = `
             text-shadow: 0 0 4px rgba(79, 216, 255, 0.5);
         }
         #deck #pageCount { color: #9aa3ad; }
-        #deck .voice-badge { background: #1b1d20; }
+        /* The voices' microphone as a lamp in the key (owner's request 2026-12-01: a disc hung over the
+           corner of ▶ could be no part of a real key): inside the face at its lower right, no disc —
+           dark while nothing is sung yet, amber blinking while the engine sings, blue lit when every
+           voice is ready, red when one will not be sung. The same on a voice's line in the mixer. */
+        #deck .voice-badge, #practicePanel .parts .voice-badge {
+            right: 4px; bottom: 3px; width: 9px; height: 9px; padding: 0;
+            background: none; border-radius: 0;
+        }
+        #deck .voice-badge svg, #practicePanel .parts .voice-badge svg { width: 9px; height: 9px; }
+        #deck .voice-badge, #practicePanel .parts .voice-badge,
+        #deck .voice-badge[data-state="waiting"], #practicePanel .parts .voice-badge[data-state="waiting"] {
+            /* (unlit, it still reads: a grey lens a little brighter than the key's face, a hair of light
+               on its lower edge — owner's report 2026-12-01: darker, it was lost) */
+            color: #8a9099; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.18));
+        }
+        #deck .voice-badge[data-state="preparing"], #practicePanel .parts .voice-badge[data-state="preparing"] {
+            color: ${LED_AMBER}; filter: drop-shadow(0 0 2px rgba(255, 191, 60, 0.8));
+        }
+        #deck .voice-badge[data-state="ready"], #practicePanel .parts .voice-badge[data-state="ready"] {
+            color: ${LED_BLUE}; filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.9));
+        }
+        #deck .voice-badge[data-state="failed"], #practicePanel .parts .voice-badge[data-state="failed"] {
+            color: #ff5a4f; filter: drop-shadow(0 0 2px rgba(255, 90, 79, 0.9));
+        }
+        /* (the lamp takes the key's hover with it: the pointer on it is on the key) */
+        #deck .play-wrap:hover #playBtn:not(.playing) { background-image: ${KEY_HOVER}; }
         /* Icons drawn wider than tall (the mixer's sideways faders, Repeat's arrows — owner's request
            2026-11-30: a little longer side to side): their own width at the icons' 15px height. */
         #deck button.icon svg.wide { width: 19px; }
@@ -533,7 +558,6 @@ export const DECK_CSS = `
             width: 24px; height: 22px; padding: 0; line-height: 0;
         }
         #practicePanel #recOctDown svg, #practicePanel #recOctUp svg { width: 12px; height: 12px; display: block; }
-        #practicePanel .voice-badge { background: #1b1d20; }
         /* A fader: the cap in its slot, its scale under it — laid over the cap's travel, half a cap
            (6.5px) in from either end, so a mark is where the cap's centre line stands at that level. */
         #practicePanel input[type="range"].fader, #tempoPanel input[type="range"].fader {
