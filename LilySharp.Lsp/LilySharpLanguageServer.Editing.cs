@@ -423,6 +423,8 @@ public sealed partial class LilySharpLanguageServer
             actions.Add(drumSteps);
         if (WriteSingerPartAction(doc, uri, startOffset) is { } singerPart)
             actions.Add(singerPart);
+        if (InlineExpressionMapAction(doc, uri, startOffset) is { } inlineMap)
+            actions.Add(inlineMap);
         if (JoinSectionsAction(doc, uri, startOffset, endOffset) is { } join)
             actions.Add(join);
         if (JoinBarsAction(doc, uri, startOffset, endOffset) is { } joinBars)

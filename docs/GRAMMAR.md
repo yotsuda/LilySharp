@@ -1555,6 +1555,9 @@ Key            = Integer | NoteName ;                           (* 0-127, or C-2
      legato; "Long" and "Sustain" are natural); the others are the library's, called up by
      @tech("...") with the name. The block's rows replace the file's sounds of the same techniques
      or add to them. Not read: remote keys, note changers, groups, off-messages.
+     The lightbulb on it, "Write the map in Lily#", writes the file's sounds and the block's rows
+     over the declaration as rows of Lily#'s own (from left out): the book is whole in one file,
+     and the map reads and changes as text. A Cubase map is never embedded as its XML.
    - A common map stands in a file of the library (Documents\Lily#\Library, or the folders of
      lilysharp.library.folders) and a book brings it with 'using "halion-sonic.lys"'.
    - 'expression' is a word, not a reserved one: matched at the head of a top-level item.

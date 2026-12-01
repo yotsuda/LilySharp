@@ -343,6 +343,58 @@ public static class ExpressionMaps
         return map with { Slots = slots };
     }
 
+    /// <summary>A key as a map writes it: the note name read with C3 = 60 (<see cref="KeyNumber"/>'s), sharps for the black keys
+    /// (24 is <c>C0</c>, 13 <c>C#-1</c>).</summary>
+    public static string KeyName(int key)
+    {
+        string[] names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        return names[key % 12] + (key / 12 - 2).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The map written as a block of Lily#'s own, <c>from</c> left out — what the quick fix writes over an
+    /// <c>expression … from "….expressionmap"</c> (owner's decision 2026-12-01: a Cubase map brought into the book as text one can
+    /// read and change, not embedded as its XML). One row a sound, in the map's order; a library's sound named in a comment when its
+    /// name says more than its techniques. A sound that sends nothing (a file's plain <c>Normal</c> slot) is a comment: a row must
+    /// send something, and a note it would take sends nothing either way. Of two sounds for the same techniques, the first (the
+    /// one a note takes, <see cref="SlotFor"/>).
+    /// </summary>
+    public static string Write(ExpressionMap map, string indent = "  ")
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(Keyword).Append(" \"").Append(map.Target).Append("\" {\n");
+        if (map.Dynamics != "velocity")
+            sb.Append(indent).Append("dynamics ").Append(map.Dynamics).Append('\n');
+        var written = new List<MapSlot>();
+        foreach (var slot in map.Slots)
+        {
+            if (written.Any(w => SameTechniques(w, [.. slot.Techniques], [.. slot.LibraryNames])))
+                continue;
+            written.Add(slot);
+            var techniques = string.Join(" + ", slot.Techniques.Concat(slot.LibraryNames.Select(l => $"\"{l.Replace('"', '\'')}\"")));
+            if (techniques.Length == 0)
+                continue;
+            var actions = new List<string>();
+            foreach (var a in slot.Actions)
+                actions.Add((a.Status & 0xF0) switch
+                {
+                    0x90 => $"key {KeyName(a.Data1)}" + (a.Data2 != 100 ? $" vel {a.Data2.ToString(CultureInfo.InvariantCulture)}" : ""),
+                    0xB0 => $"cc {a.Data1.ToString(CultureInfo.InvariantCulture)} {a.Data2.ToString(CultureInfo.InvariantCulture)}",
+                    _ => $"program {a.Data1.ToString(CultureInfo.InvariantCulture)}",
+                });
+            if (slot.Channel is int ch)
+                actions.Add($"channel {(ch + 1).ToString(CultureInfo.InvariantCulture)}");
+            bool named = slot.Name.Length > 0 && Plain(slot.Name) != Plain(techniques);
+            sb.Append(indent);
+            if (actions.Count == 0)
+                sb.Append("// ").Append(techniques).Append(": sends nothing").Append(named ? $" ({slot.Name})" : "");
+            else
+                sb.Append(techniques).Append(' ').Append(string.Join(' ', actions)).Append(named ? $"   // {slot.Name}" : "");
+            sb.Append('\n');
+        }
+        return sb.Append('}').ToString();
+    }
+
     /// <summary>The file's maps, in the order they stand (a book's own before those its <c>using</c>s bring: they are appended).</summary>
     public static IReadOnlyList<ExpressionMap> Of(SyntaxNode root)
     {

@@ -260,4 +260,88 @@ public class ExpressionMapTests
         // No block at all.
         Assert.Empty(Check("expression \"X\" from \"Violin.expressionmap\"\n").Codes);
     }
+
+    [Fact]
+    public void AMapFromACubaseFile_IsWrittenAsLilysOwnRows_AndReadsBackTheSame()
+    {
+        // Owner's decision 2026-12-01: a Cubase map brought into the book as rows one can read, not as its XML.
+        var map = Map("expression \"X\" from \"Violin.expressionmap\" { dynamics cc 11  staccato + conSord key 40  tremolo key 41 }\n");
+        var whole = ExpressionMaps.WithFile(map, _ => OldMap, out _) with { From = null };
+        Assert.Equal("""
+            expression "X" {
+              dynamics cc 11
+              natural key C0 vel 120   // Long
+              staccato + conSord key E1
+              "Leg Agile (Vel E R)" key D#0 vel 120
+              tremolo key F1
+            }
+            """.Replace("\r\n", "\n"), ExpressionMaps.Write(whole));
+
+        // Cubase 15's, with a channel, a program change, and a sound that sends nothing.
+        var fresh = ExpressionMapFile.Read(NewMap, out _)!;
+        var mute = new MapSlot("Normal", ["natural"], [], [], null);
+        var moved = new MapSlot("Div", [], ["Divisi"], [], 2);
+        var written = ExpressionMaps.Write(new ExpressionMap("Y", "velocity", [mute, .. fresh, moved, fresh[0]]));
+        Assert.Equal("""
+            expression "Y" {
+              // natural: sends nothing (Normal)
+              staccato key B4 vel 120   // Short
+              pizz program 4
+              "Divisi" channel 3   // Div
+            }
+            """.Replace("\r\n", "\n"), written);
+        // Read back: the same sounds (the one that sends nothing aside, and the second of the same techniques).
+        var back = Map(written + "\n");
+        Assert.Equal(["staccato", "pizz", "\"Divisi\""], back.Slots.Select(s => s.Name));
+        Assert.Equal(fresh[0].Actions, back.Slots[0].Actions);
+        Assert.Equal(fresh[1].Actions, back.Slots[1].Actions);
+        Assert.Equal(2, back.Slots[2].Channel);
+        Assert.Empty(Check(written + "\n").Codes);
+        Assert.Equal("C-2", ExpressionMaps.KeyName(0));
+        Assert.Equal("G8", ExpressionMaps.KeyName(127));
+    }
+
+    [Fact]
+    public void TheLightbulb_OnAMapFromAFile_WritesItsRowsOverIt()
+    {
+        var dir = System.IO.Directory.CreateTempSubdirectory("lys-map-");
+        try
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir.FullName, "Basses.expressionmap"), NewMap);
+            string text = "expression \"HALion Sonic\" from \"Basses.expressionmap\" { natural key C0 }\nexpression \"Other\" from \"None.expressionmap\"\n"
+                + "part b { clef bass  sound \"HALion Sonic\" }\nsection A { b { c1 | } }\nform { A }\n";
+            var server = new LilySharp.Lsp.LilySharpLanguageServer(System.IO.Stream.Null, System.IO.Stream.Null);
+            var uri = new System.Uri(System.IO.Path.Combine(dir.FullName, "book.lys"));
+            server.DidOpen(new LilySharp.Lsp.Protocol.DidOpenTextDocumentParams
+            {
+                TextDocument = new LilySharp.Lsp.Protocol.TextDocumentItem { Uri = uri, Text = text, LanguageId = "lilysharp", Version = 1 },
+            });
+            LilySharp.Lsp.Protocol.CodeAction? At(int offset)
+            {
+                var (l, c) = LilySharp.Lsp.LilySharpLanguageServer.GetLineAndCharacter(text, offset);
+                return (server.GetCodeActions(new LilySharp.Lsp.Protocol.CodeActionParams
+                {
+                    TextDocument = new LilySharp.Lsp.Protocol.TextDocumentIdentifier { Uri = uri },
+                    Range = new LilySharp.Lsp.Protocol.Range { Start = new LilySharp.Lsp.Protocol.Position(l, c), End = new LilySharp.Lsp.Protocol.Position(l, c) },
+                }) ?? []).FirstOrDefault(a => a.Title.StartsWith("Write the map in Lily#", System.StringComparison.Ordinal));
+            }
+            var action = At(text.IndexOf("Basses", System.StringComparison.Ordinal));
+            Assert.NotNull(action);
+            var edit = Assert.Single(Assert.Single(action!.Edit!.Changes!).Value);
+            Assert.Equal("""
+                expression "HALion Sonic" {
+                  staccato key B4 vel 120   // Short
+                  pizz program 4
+                  natural key C0
+                }
+                """.Replace("\r\n", "\n"), edit.NewText);
+            Assert.Equal(0, edit.Range.Start.Line);
+            Assert.Null(At(text.IndexOf("None", System.StringComparison.Ordinal)));   // (the file is not there)
+            Assert.Null(At(text.IndexOf("part", System.StringComparison.Ordinal)));
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
 }
