@@ -18,6 +18,10 @@
 #
 # Usage: pwsh tools/Deploy-Lsp.ps1 [-Configuration Release] [-SkipCompile]
 # Afterwards: run "Developer: Reload Window" in VS Code.
+#
+# Claude Code sessions do not have to be closed: when lilysharp is registered with Claude Code, its
+# MCP server is registered to a copy of each deploy (%LOCALAPPDATA%\LilySharp\mcp-dev), and new
+# sessions get the new build (see "the MCP server's copy" below).
 
 param(
     [string]$Configuration = 'Release',
@@ -244,9 +248,69 @@ function Publish-Server([string[]]$Extra) {
     return [System.Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion
 }
 
+# ------------------------------------------------------ the MCP server's copy --
+
+# CLAUDE CODE RUNS `lysc mcp` FROM A COPY, NOT FROM THE EXTENSION. A session's lysc holds its files
+# (lysc.exe, and LilySharp.Core.dll and the rest it shares with the language server), and a folder
+# with a file open cannot be renamed, so the swap below failed while any Claude Code session ran
+# (owner's report 2026-12-02; measured the same day: Rename-Item of a server folder whose lysc mcp
+# runs is "Access denied"). Killing those would cut every session's tools. So when lilysharp is
+# registered with Claude Code, each deploy copies the server it published to
+# %LOCALAPPDATA%\LilySharp\mcp-dev\<time> and registers that copy: a running session keeps the copy
+# it started with, a new one gets this build. A copy no session runs is removed. This is for this
+# machine's deploys alone: the extension a user installs registers its own lysc, as before.
+$mcpCopies = Join-Path $env:LOCALAPPDATA 'LilySharp\mcp-dev'
+
+# The lysc Claude Code is registered to run, or $null: no Claude Code, or lilysharp not registered.
+function Get-ClaudeLysc {
+    if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { return $null }
+    $said = Invoke-Native { claude mcp get lilysharp 2>&1 }
+    if ($LASTEXITCODE -ne 0) { return $null }
+    $m = [regex]::Match(($said | Out-String), '(?m)^\s*Command:\s*(.+?)\s*$')
+    if ($m.Success) { return $m.Groups[1].Value }
+    return $null
+}
+
+function Publish-McpCopy {
+    if ($null -eq (Get-ClaudeLysc)) { return }
+    $copy = Join-Path $mcpCopies ('{0:yyyyMMdd-HHmmss-fff}' -f (Get-Date))
+    New-Item -ItemType Directory -Path $mcpCopies -Force | Out-Null
+    Copy-Item $repoServer $copy -Recurse -Force
+    $lysc = Join-Path $copy 'lysc.exe'
+    # A copy that cannot start (Smart App Control refusing it, as Test-ServerLaunch says of the
+    # server) is not registered: closing stdin ends `lysc mcp` at once, exit 0.
+    $psi = [Diagnostics.ProcessStartInfo]::new($lysc, 'mcp')
+    $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+    $p = [Diagnostics.Process]::Start($psi)
+    $p.StandardInput.Close()
+    if (-not $p.WaitForExit(15000)) { $p.Kill() }
+    elseif ($p.ExitCode -ne 0) {
+        Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Warning "The MCP server's copy does not start (exit $($p.ExitCode)), so Claude Code's registration is left as it was: $($p.StandardError.ReadToEnd().Trim())"
+        return
+    }
+    # The registration is not the deploy's verdict: what fails here is said, and the deploy goes on.
+    Invoke-Native { claude mcp remove --scope user lilysharp 2>&1 } | Out-Null
+    $said = Invoke-Native { claude mcp add --scope user lilysharp -- $lysc mcp 2>&1 }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "claude mcp add failed, so Claude Code has no lilysharp server now - register it by hand: claude mcp add --scope user lilysharp -- `"$lysc`" mcp`n$($said | Out-String)"
+        return
+    }
+    Write-Host "  Claude Code's MCP server registered to $lysc (new sessions)"
+    # Older copies a session runs cannot be renamed, so they stay whole; the rest go.
+    foreach ($old in Get-ChildItem $mcpCopies -Directory | Where-Object { $_.FullName -ne $copy }) {
+        $removing = "$($old.FullName).removing"
+        if ($old.Name -notlike '*.removing') {
+            try { Rename-Item $old.FullName (Split-Path $removing -Leaf) -ErrorAction Stop } catch { continue }
+        } else { $removing = $old.FullName }
+        Remove-Item $removing -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 $rid = Get-DotnetRid
 Write-Host "Publishing LilySharp.Lsp ($Configuration, $rid)..."
 $builtVersion = Publish-Server @()
+Publish-McpCopy
 
 # ---------------------------------------------------------- pick the target --
 
@@ -306,6 +370,19 @@ Write-Host "Deploying to $dest"
 $wasRunning = Get-ServerProcesses $extDir.FullName
 if ($wasRunning) {
     Write-Host "  a server is running from this extension: $(($wasRunning | ForEach-Object { "$($_.ProcessName)($($_.Id))" }) -join ', ')"
+}
+
+# An AI app's lysc running from the extension itself (a session started before its registration
+# moved to a copy, or an app registered by hand) holds the folder, and is not killed: it is a
+# session's tools. Said before anything is moved.
+$mcpHere = @(Get-Process -Name 'lysc' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($extDir.FullName, [StringComparison]::OrdinalIgnoreCase) })
+if ($mcpHere) {
+    throw @"
+lysc is running from the extension's server folder ($(($mcpHere | ForEach-Object { "pid $($_.Id)" }) -join ', ')), so it cannot be swapped.
+These are AI app sessions (Claude Code) started before their MCP server was registered to a copy$(if (Get-ClaudeLysc) { " (now: $(Get-ClaudeLysc))" }).
+Restart those sessions once (/exit, then claude again) and re-run; later deploys do not need it.
+"@
 }
 
 # -------------------------------------------------------------- the copy -----
@@ -414,6 +491,7 @@ if ($launchError) {
     if ($launchError -match '0x800711C7|control policy|Code Integrity|WLDP') {
         Write-Host '  re-publishing with a fresh assembly identity (Deterministic=false)...' -ForegroundColor Yellow
         $builtVersion = Publish-Server @('-p:Deterministic=false')
+        Publish-McpCopy
         $rounds = Move-ServerIntoPlace
         $deployedVersion = Assert-ServerTree
         $launchError = Test-ServerLaunch (Join-Path $dest 'lilysharp-lsp.dll')
