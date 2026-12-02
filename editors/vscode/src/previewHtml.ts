@@ -3782,6 +3782,27 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const r = dawRange();
             vscode.postMessage({ type: 'dawPlay', q: r.q, to: r.to, repeat: r.repeat });
         }
+        /** A stretch the page would play by itself — a bar heard alone (Alt+M), a place an AI change changed — played by the
+         *  DAW that plays this file, as Play is (owner's decision 2026-12-02: whoever plays, the same sounds — a part's VST3
+         *  sound is the DAW's, and the page's sound font would play its midiInstrument in its place): from the bar line at
+         *  or before the first of the notes isMine names to where the last of them ends, once. False when it cannot (no
+         *  DAW plays this file, no notes in hand, none named): the page plays it itself. */
+        function dawPlayStretch(isMine) {
+            if (!dawPlayerName || !rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') return false;
+            let minT = Infinity, maxEnd = 0;
+            for (const n of rawNotes) {
+                if (!isMine(n)) continue;
+                if (n.T < minT) minT = n.T;
+                if (n.T + n.D > maxEnd) maxEnd = n.T + n.D;
+            }
+            if (!isFinite(minT)) return false;
+            let from = minT;
+            for (const b of rawBeats) { if (b.T > minT + 1e-6) break; if (b.A) from = b.T; }
+            const q = Math.max(0, Math.round(qOfSeconds(rawBeats, from) * 1e6) / 1e6);
+            const to = Math.round(qOfSeconds(rawBeats, maxEnd) * 1e6) / 1e6;
+            vscode.postMessage({ type: 'dawPlay', q, to: to > q ? to : null, repeat: false });
+            return true;
+        }
         function dawQNow() {
             let q = dawFollow.q + (performance.now() - dawFollow.at) / 1000 * dawFollow.qps;
             const c = dawFollow.cycle;
@@ -4354,6 +4375,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
 
         function auditionMeasure(start, end) {
+            if (dawPlayStretch(n => n.S >= start && n.S < end)) { return; }
             if (!playbackNotes) { return; }
             const sub = playbackNotes.filter(n => n.S >= start && n.S < end);
             if (sub.length === 0) { return; }
@@ -4497,6 +4519,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  is none for the text as it stands. */
         function playChange(positions) {
             if (!positions || positions.length === 0) return;
+            { const named = new Set(positions); if (dawPlayStretch(n => named.has(n.S))) return; }
             if (playbackNotes) { playChangeNow(positions); return; }
             const inFlight = !!pendingAudition;
             pendingAudition = { mode: 'change', positions };
@@ -7912,7 +7935,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
                     paintPlayStale(playingNow());
-                    { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = dawPlayerName ? "Playing in " + dawPlayerName + ": its mixer sets what you hear. These faders set the exports (WAV, MP3, MP4) and the score's mix." : ''; }
+                    // A player with no mixer of its own (Suonatore's) plays as this mixer is set (LinkApi.heard); a DAW, by its own.
+                    { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = !dawPlayerName ? ''
+                        : message.followsMixer ? "Playing with " + dawPlayerName + ": this mixer sets what you hear, its VST3 sounds too."
+                        : "Playing in " + dawPlayerName + ": its mixer sets what you hear. These faders set the exports (WAV, MP3, MP4) and the score's mix."; }
                     break;
                 case 'highlightPosition':
                     editorCaret = { pos: message.position, tokenStart: message.tokenStart, caret: message.caret };

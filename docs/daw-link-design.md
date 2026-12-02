@@ -92,6 +92,20 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     `LinkSong.Mix`（スコアのミックスの線＝`ScorePlayback.MixOf`）。DAW の準備は使わない（DAW のミキサーが主・§10.3 のまま）。Suonatore の
     自前のプレーヤーは、声のトラック `NAME (voice)` を足し、声が届いたら楽器から歌う音符を外し（届くまでは楽器が代わり）、線ごとの音量・
     パン・オンオフとスコアの線で鳴らす。網 `LinkSongTests.TheNotesAVoiceSings_AreMarked_AndTheScoresMixGoesWithTheSong`。
+  - **§4.1 プレビューが聞いている音 `heard`（2026-12-02・オーナーの決定「A」）**: オーナーの報告「声のあるパートをミキサーで楽器も
+    鳴るようにすると、sound があるのに midiInstrument が鳴ったり、鳴らなかったりする」。Suonatore の自前のプレーヤーは `Mix`（スコアの
+    `mix`）だけで鳴らし、プレビューのミキサーで変えたこと（その場のオンオフ・声のパートの楽器・保存していないフェーダー・試している
+    `mix`）を知らなかった。**曲（`song`）はスコアが言うことのまま**にして（DAW のミキサーが主＝上の方針と §10.3）、聞き手の状態を別の
+    窓口にした: `heard(uri, { score? })` → `{ Lines: [{ Kind: part|voice|score, Name?, On, Gain, Volume(dB|null), Pan }], InstrumentsWithVoices }`
+    と `onDidChangeHeard`（ミキサーが変わって 300 ms 落ち着いたら）。中身はプレビューと書き出しと**同じ規則**で Lily# が計算する
+    （`linkHeard.heardOf`: 聞いている `mix` の線＝`lilysharp/mixHeard`・`mix` を聞いていないときはミキサーのフェーダー `mixNow`・
+    スイッチは `underMixSwitches`）＝規則を二重に書かない。その score を出しているプレビューが無ければ `undefined`。**使うのは
+    ミキサーを持たないプレーヤー（Suonatore の自前）だけ**、DAW は使わない。`DawPlayer.followsPreviewMixer: true` のプレーヤーには、
+    プレビューのミキサーの上に「このミキサーが聞こえる音を決める」と出す（DAW のときは今まで通り「DAW のミキサーが決める」）。
+    **プレビューが自分で鳴らしていた一部分**（Alt+M の 1 小節・AI の変更の帯の ▶）も、プレーヤーがあればそちらに頼む（`dawPlayStretch`:
+    最初の音の小節の頭から最後の音の終わりまで、1 回）＝誰が鳴らしても同じ音。プレーヤーが無いときはサウンドフォントが鳴らし、
+    `sound` のあるパートは `midiInstrument` が代わり＝それを状態バーに 1 回言う。Suonatore 側は依頼（Suonatore の `docs/repro/REQUESTS.md` の 1）。
+    網 `linkHeard.test.ts`。
   - 網: `StepRequestTests.ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat`・`MidiInstrumentTests.ASound_IsOneQuotedPluginAndSound`・
     `LinkSongTests.APartsSound_GoesWithIt`。
   - **試聴もパートの音源で（2026-12-02・オーナー「音符をクリックすると鳴るけど、sound 行があれば VST で鳴らせるか」）**: `lilysharp/auditionAt`

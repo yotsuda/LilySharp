@@ -53,7 +53,7 @@ import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { DeckSkin, deckSkinOf } from './previewDeck';
 import { stemsApi } from './stems';
-import { dawPlayerOf, linkApi } from './link';
+import { dawPlayerOf, linkApi, tellHeardChanged } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
@@ -1488,6 +1488,11 @@ export function activate(context: vscode.ExtensionContext) {
             context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
             postToPreview: (lys, message) => void previewPanels.get(lys.toString())?.webview.postMessage(message),
             soundFont: () => previewSoundFontPath(context.extensionUri),
+            // What the preview hears, for Suonatore's own player (LinkApi.heard): its mixer, where it shows that score.
+            practiceFor: (lys, score) => {
+                const panel = previewPanels.get(lys.toString());
+                return panel && (selectedRenders.get(lys.toString()) || '') === score ? previewPractice.get(panel) : undefined;
+            },
         }),
     };
 }
@@ -1899,6 +1904,8 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 const was = previewPractice.get(panel);
                 const now = message.practice as PracticeState;
                 previewPractice.set(panel, now);
+                // …and for a player that plays as this mixer is set (Suonatore's own: LinkApi.heard).
+                if (JSON.stringify(was) !== JSON.stringify(now)) { tellHeardChanged(vscode.Uri.parse(uri)); }
                 // A new tempo: the voice is sung again at it (docs/singing-design.md §5). A voice
                 // the score does not sing turned on (voicesOn, session 1163): asked for at once.
                 const onBefore = (was?.voicesOn ?? []).join('\n'), onNow = (now.voicesOn ?? []).join('\n');
@@ -1934,6 +1941,17 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 if (!client || !clientReady) {
                     panel.webview.postMessage({ type: 'playbackData', seq: message.seq, error: 'language server not running' });
                     return;
+                }
+                // The page plays itself, and a part writes a VST3 sound: the sound font plays its midiInstrument in that
+                // sound's place — said once a session for the file (owner's report 2026-12-02: "a part with a sound played
+                // its midiInstrument"). The VST3 sounds play when Suonatore plays the file.
+                if (!dawPlayerOf(uri) && !toldStandInSound.has(uri)) {
+                    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
+                    if (doc && /^[ \t]*sound[ \t]+"/m.test(doc.getText())) {
+                        toldStandInSound.add(uri);
+                        vscode.window.setStatusBarMessage('Lily#: the preview plays its sound font here — a part\'s VST3 sound plays when Suonatore plays the score; until then its midiInstrument stands in.', 10000);
+                        outputChannel.appendLine('Playback: the sound font plays in place of the VST3 sounds (no Suonatore player for this file).');
+                    }
                 }
                 // Another file, or another score of it: the page's voices are the last one's, kept
                 // by PART NAME, and a Play right after the switch would sing them over the new notes
@@ -2671,6 +2689,9 @@ interface RenderInfo {
     Type: string;
     Filename: string;
 }
+
+/** The files told this session that the sound font stands in for their VST3 sounds (requestPlayback). */
+const toldStandInSound = new Set<string>();
 
 /** The AI changes the previews show, by score (URI): the text before and after (docs/ai-tools-design.md §6), and the
  *  message for the page until it is sent — once the page has the picture of the text after. */

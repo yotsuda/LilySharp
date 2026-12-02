@@ -26,7 +26,7 @@ describe('the link on the exports', () => {
     const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
 
     it('is spread into what activate returns, beside the stems', () => {
-        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*\}\),/);
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*(?:\/\/[^\n]*\n\s*)?practiceFor: \(lys, score\) => \{[\s\S]{0,300}?previewPractice\.get\(panel\) : undefined;\s*\},\s*\}\),/);
     });
 
     it('gives the preview\'s sound font, so that a DAW plays the score with the same sound', () => {
@@ -67,7 +67,7 @@ describe('the stems for a DAW: the voices alone', () => {
     });
     it('lets a DAW play the file for the preview\'s Play, and tells the preview which (setDawPlayer)', () => {
         const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
-        assert.match(link, /setDawPlayer: \(lys, player\) => \{\s*if \(player\) \{ dawPlayers\.set\(lys\.toString\(\), player\); \} else \{ dawPlayers\.delete\(lys\.toString\(\)\); \}\s*deps\.postToPreview\(lys, \{ type: 'dawPlayer', name: player\?\.name \?\? null \}\);/);
+        assert.match(link, /setDawPlayer: \(lys, player\) => \{\s*if \(player\) \{ dawPlayers\.set\(lys\.toString\(\), player\); \} else \{ dawPlayers\.delete\(lys\.toString\(\)\); \}\s*deps\.postToPreview\(lys, \{ type: 'dawPlayer', name: player\?\.name \?\? null, followsMixer: player\?\.followsPreviewMixer === true \}\);/);
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /if \(message\.type === 'dawPlay' \|\| message\.type === 'dawStop'\) \{[\s\S]{0,400}player\.play\(Math\.max\(0, message\.q\), typeof message\.to === 'number' && Number\.isFinite\(message\.to\) && message\.to > message\.q \? message\.to : null, message\.repeat === true\);[\s\S]{0,120}player\.stop\(\);/);
         assert.match(ext, /if \(message\.type === 'webviewReady'\) \{\s*\/\/ \(and whether a DAW plays this file for its Play\)/);

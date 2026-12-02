@@ -81,7 +81,7 @@ describe('the notes the DAW\'s place lights', () => {
     it('say in the mixer, while a DAW plays the file for Play, that its mixer sets what is heard', () => {
         // (owner's decision 2026-11-29: the faders kept — they set the exports and the score's mix — and said so)
         assert.match(page, /<div id="dawMixNote" class="mnote" hidden><\/div>/);
-        assert.match(page, /note\.hidden = !dawPlayerName; note\.textContent = dawPlayerName \? "Playing in " \+ dawPlayerName \+ ": its mixer sets what you hear\. These faders set the exports \(WAV, MP3, MP4\) and the score's mix\."/);
+        assert.match(page, /note\.hidden = !dawPlayerName; note\.textContent = !dawPlayerName \? ''[\s\S]{0,200}?: "Playing in " \+ dawPlayerName \+ ": its mixer sets what you hear\. These faders set the exports \(WAV, MP3, MP4\) and the score's mix\."/);
     });
     it('tell the DAW playing the file where it now stops or turns when the loop button is turned', () => {
         // (owner's report 2026-11-29: Repeat turned off while REAPER looped A-B, it went on looping)

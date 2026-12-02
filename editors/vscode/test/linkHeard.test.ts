@@ -1,0 +1,87 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import { describe, it } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { HeardPart, heardOf } from '../src/linkHeard';
+import { PracticeState } from '../src/webview/playbackCore';
+
+// Owner's report 2026-12-02: a part a voice sings, its instrument turned on in the preview's mixer, played nothing in its
+// VST3 sound (Suonatore leaves a sung note to the voice) or the sound font's midiInstrument. The owner's decisions: "it has
+// to sound as the mixer is set" (2026-12-01), and the song stays what the score says, the mixer's state beside it (A).
+
+const parts: HeardPart[] = [
+    { Name: 'vn', Sung: true, InScore: true },
+    { Name: 'kit', Sung: false, InScore: false },
+    { Name: 'bass', Sung: false, InScore: true },
+];
+const menu = (over: Partial<PracticeState> = {}): PracticeState => ({ speed: 1, muted: [], click: false, countIn: false, ...over });
+
+describe('what the preview hears, for a player with no mixer of its own', () => {
+    it('plays a sung part\'s sung notes on its instrument only when the mixer turned the instrument on', () => {
+        assert.deepEqual(heardOf(parts, null, menu()).InstrumentsWithVoices, []);
+        assert.deepEqual(heardOf(parts, null, menu({ instrumentsOn: ['vn'] })).InstrumentsWithVoices, ['vn']);
+        // …not while the part itself is off.
+        assert.deepEqual(heardOf(parts, null, menu({ instrumentsOn: ['vn'], muted: ['vn'] })).InstrumentsWithVoices, []);
+    });
+
+    it('says every line on or off: a part muted, one the score leaves out unless turned on, a voice turned off', () => {
+        const on = (h: ReturnType<typeof heardOf>, kind: string, name?: string) => h.Lines.find(l => l.Kind === kind && l.Name === name)?.On;
+        const plain = heardOf(parts, null, menu());
+        assert.equal(on(plain, 'part', 'vn'), true);
+        assert.equal(on(plain, 'voice', 'vn'), true);
+        assert.equal(on(plain, 'part', 'kit'), false);
+        assert.equal(on(plain, 'score'), true);
+        const set = heardOf(parts, null, menu({ muted: ['bass'], extraOn: ['kit'], voicesOff: ['vn'] }));
+        assert.equal(on(set, 'part', 'bass'), false);
+        assert.equal(on(set, 'part', 'kit'), true);
+        assert.equal(on(set, 'voice', 'vn'), false);
+    });
+
+    it('reads the mix heard as the preview and the exports read it: its rows, its switches, the faders while none is heard', () => {
+        const mix = { Lines: [{ Kind: 'part', Track: 'bass', Gain: 0.5, Pan: -0.5 }, { Kind: 'part', Track: 'vn', On: true }, { Kind: 'voice', Track: 'vn', Gain: 0.25 }] };
+        const heard = heardOf(parts, mix, menu());
+        const bass = heard.Lines.find(l => l.Kind === 'part' && l.Name === 'bass')!;
+        assert.equal(bass.Gain, 0.5);
+        assert.ok(Math.abs(bass.Volume! - -6.0206) < 1e-3);
+        assert.equal(bass.Pan, -0.5);
+        assert.equal(heard.Lines.find(l => l.Kind === 'voice')!.Gain, 0.25);
+        // A sung part's line `on` in the mix: its instrument beside the voice (underMixSwitches), as the preview hears it.
+        assert.deepEqual(heard.InstrumentsWithVoices, ['vn']);
+        // The mixer's own faders while no mix is heard stand in for the mix.
+        const own = heardOf(parts, mix, menu({ mixNow: { parts: { bass: { gain: 1 } } } }));
+        assert.equal(own.Lines.find(l => l.Kind === 'part' && l.Name === 'bass')!.Gain, 1);
+        // A page whose lists are the mix's already: the switches are not laid on again.
+        assert.deepEqual(heardOf(parts, mix, menu({ mixSwitched: true })).InstrumentsWithVoices, []);
+    });
+
+    it('is the link\'s own call beside the song, told when the mixer changes, and the preview says who sets the sound', () => {
+        const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
+        const link = src('link.ts'), ext = src('extension.ts'), page = src('previewHtml.ts');
+        assert.match(link, /heard\(lys: vscode\.Uri, options\?: LinkSongOptions\): Promise<LinkHeard \| undefined>;/);
+        assert.match(link, /onDidChangeHeard: vscode\.Event<vscode\.Uri>;/);
+        assert.match(link, /return heardOf\(song\.Parts\.map\(p => \(\{ Name: p\.Name, Sung: p\.Sung, InScore: p\.InScore \}\)\), mix, practice\);/);
+        assert.match(ext, /if \(JSON\.stringify\(was\) !== JSON\.stringify\(now\)\) \{ tellHeardChanged\(vscode\.Uri\.parse\(uri\)\); \}/);
+        assert.match(page, /message\.followsMixer \? "Playing with " \+ dawPlayerName \+ ": this mixer sets what you hear, its VST3 sounds too\."/);
+        // A stretch the page would play by itself goes to the player too: a bar alone (Alt+M), an AI change's place.
+        assert.match(page, /function auditionMeasure\(start, end\) \{\s*if \(dawPlayStretch\(n => n\.S >= start && n\.S < end\)\) \{ return; \}/);
+        assert.match(page, /if \(dawPlayStretch\(n => named\.has\(n\.S\)\)\) return;/);
+        // The sound font standing in for a VST3 sound is said.
+        assert.match(ext, /the preview plays its sound font here — a part\\'s VST3 sound plays when Suonatore plays the score/);
+    });
+});

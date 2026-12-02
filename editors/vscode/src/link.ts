@@ -22,6 +22,9 @@
 
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
+import { LinkHeard, heardOf } from './linkHeard';
+import type { PlaybackMix, PracticeState } from './webview/playbackCore';
+export type { LinkHeard, HeardLine } from './linkHeard';
 
 /** The version of what the exports' link carries: a change a caller must know of counts it on. */
 export const LINK_VERSION = 1;
@@ -64,6 +67,14 @@ export interface LinkApi {
     song(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkSong>;
     /** A .lys whose song may have changed: its text rested after an edit, or it was saved. */
     onDidChangeSong: vscode.Event<vscode.Uri>;
+    /** What the preview of `lys` hears where it shows that score (§4.1; owner's decisions 2026-12-01 "it has to sound as the
+     *  mixer is set" and 2026-12-02): every line on or off, its gain and its place, and the sung parts whose instrument the
+     *  mixer turned on beside the voice — the preview mixer's own state, apart from the song (which says what the score
+     *  says). For a player with no mixer of its own (Suonatore's); a DAW's mixer is the DAW's. Undefined with no preview of
+     *  that score open. */
+    heard(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkHeard | undefined>;
+    /** A .lys whose preview's mixer changed what it hears (a line switched, a fader let go, another mix chosen). */
+    onDidChangeHeard: vscode.Event<vscode.Uri>;
     /** Where the DAW plays (§6): the .lys's preview lights the notes there, as when it plays itself —
      *  `q` in quarter notes from the start, `bpm` the DAW's tempo there; null or not playing ends it.
      *  Told again and again while the DAW plays (a few times a second); the preview runs on between.
@@ -120,6 +131,9 @@ export function soundStepperOf(): SoundStepper | undefined { return soundStepper
 /** What plays a .lys in a DAW for the preview's Play (setDawPlayer): its name ("REAPER"), to say on the button. */
 export interface DawPlayer {
     name: string;
+    /** It plays as the preview's mixer is set (`heard`) — a player with no mixer of its own, Suonatore's — and not by a
+     *  DAW's mixer: the preview says so above its faders. */
+    followsPreviewMixer?: boolean;
     /** Play from q (quarters from the start) to `to` (null: on to the end), and there stop — or, `repeat`, turn back to q
      *  round and round (the DAW's loop); its loop is off otherwise. As the preview plays itself: A-B, the loop button. */
     play(q: number, to?: number | null, repeat?: boolean): void;
@@ -148,7 +162,13 @@ export interface LinkDeps {
     postToPreview: (lys: vscode.Uri, message: object) => void;
     /** The preview's sound font, as a path. */
     soundFont: () => string | undefined;
+    /** The practice menu and mixer of the preview of `lys` that shows the score `score` ('' the first); undefined with none. */
+    practiceFor: (lys: vscode.Uri, score: string) => PracticeState | undefined;
 }
+
+/** Tells the link's listeners that the preview of `lys` hears otherwise (onDidChangeHeard): its mixer changed. */
+let heardChanged: ((lys: vscode.Uri) => void) | undefined;
+export function tellHeardChanged(lys: vscode.Uri): void { heardChanged?.(lys); }
 
 /** The exports' link, and what keeps onDidChangeSong told; the listeners go with the context. */
 export function linkApi(deps: LinkDeps): LinkApi {
@@ -165,10 +185,23 @@ export function linkApi(deps: LinkDeps): LinkApi {
         vscode.workspace.onDidChangeTextDocument(e => { if (e.document.languageId === 'lilysharp' && e.contentChanges.length > 0) { soon(e.document.uri); } }),
         vscode.workspace.onDidSaveTextDocument(d => { if (d.languageId === 'lilysharp') { soon(d.uri); } }),
         { dispose: () => { for (const t of timers.values()) { clearTimeout(t); } } });
+    // The mixer's changes, told as the text's are: a fader dragged is one change when it rests.
+    const heardEmitter = new vscode.EventEmitter<vscode.Uri>();
+    deps.context.subscriptions.push(heardEmitter);
+    const heardTimers = new Map<string, NodeJS.Timeout>();
+    heardChanged = uri => {
+        const key = uri.toString();
+        const t = heardTimers.get(key);
+        if (t) { clearTimeout(t); }
+        heardTimers.set(key, setTimeout(() => { heardTimers.delete(key); heardEmitter.fire(uri); }, LINK_SETTLE_MS));
+    };
+    deps.context.subscriptions.push({ dispose: () => { for (const t of heardTimers.values()) { clearTimeout(t); } heardChanged = undefined; } });
     return {
         linkVersion: LINK_VERSION,
         song: (lys, options) => songOf(deps, lys, options ?? {}),
         onDidChangeSong: changed.event,
+        heard: (lys, options) => heardIn(deps, lys, options ?? {}),
+        onDidChangeHeard: heardEmitter.event,
         follow: (lys, at) => {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
             const cs = at?.cycleStart, ce = at?.cycleEnd;
@@ -178,7 +211,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
         soundFont: () => deps.soundFont(),
         setDawPlayer: (lys, player) => {
             if (player) { dawPlayers.set(lys.toString(), player); } else { dawPlayers.delete(lys.toString()); }
-            deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null });
+            deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null, followsMixer: player?.followsPreviewMixer === true });
         },
         setSoundStepper: stepper => { soundStepper = stepper; },
         setAuditioner: a => { auditioner = a; },
@@ -195,4 +228,18 @@ async function songOf(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions)
         ...(open ? { textDocument: { uri: lys.toString() } } : { path: lys.fsPath }),
         renderName: options.score ?? null,
     });
+}
+
+/** What the preview of `lys` hears in that score (LinkApi.heard): its practice state over the mix it hears — the server's
+ *  lines of the mix chosen (`lilysharp/mixHeard`) — read by heardOf, for every part of the song. */
+async function heardIn(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions): Promise<LinkHeard | undefined> {
+    const practice = deps.practiceFor(lys, options.score ?? '');
+    if (!practice) { return undefined; }
+    const song = await songOf(deps, lys, options);
+    const client = deps.getClient();
+    if (!client || song.Error) { return undefined; }
+    const mix = await client.sendRequest<PlaybackMix | null>('lilysharp/mixHeard', {
+        textDocument: { uri: lys.toString() }, renderName: options.score ?? null, mixName: practice.mixName ?? null,
+    });
+    return heardOf(song.Parts.map(p => ({ Name: p.Name, Sung: p.Sung, InScore: p.InScore })), mix, practice);
 }
