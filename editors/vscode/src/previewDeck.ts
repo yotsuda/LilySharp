@@ -424,7 +424,7 @@ export const DECK_CSS = `
             right: 4px; top: 3px; width: 9px; height: 9px; padding: 0;
             background: none; border-radius: 0;
         }
-        /* (a ukulele laid aslant, along the slant of Play's triangle — owner's request 2026-12-02) */
+        /* (a ukulele laid aslant from upper left to lower right, along the slant of Play's triangle — owner's requests 2026-12-02) */
         #deck .vst-badge svg { width: 9px; height: 9px; }
         #deck .vst-badge, #deck .vst-badge[data-state="asleep"] {
             opacity: 1;
