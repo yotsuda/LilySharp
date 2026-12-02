@@ -141,7 +141,7 @@ describe('the composing guide', () => {
         // In File > New File…, it is a choice of the one "Lily# Score (.lys)…" entry (owner's decision 2026-11-26).
         const core = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'menuContextCore.ts'), 'utf8');
         assert.match(core, /command: 'lilysharp\.composeWithAiInChat', label: 'Compose with AI…'/);
-        assert.match(transform, /registerCommand\('lilysharp\.composeWithAiInChat', \(\) => runComposeInChat\(deps\)\)/);
+        assert.match(transform, /registerCommand\('lilysharp\.composeWithAiInChat', \(\) => runComposeInChat\(\)\)/);
         const fn = transform.slice(transform.indexOf('async function runComposeInChat'), transform.indexOf('async function runAiTransform('));
         // Nothing opened before the piece comes (owner's request 2026-10-29): the chat writes the
         // header the guide gives, and its proposal opens the piece.

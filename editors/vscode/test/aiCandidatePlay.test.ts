@@ -351,11 +351,6 @@ describe('the AI candidate panel\'s page script', () => {
         assert.deepEqual(lit.at(-1), { w: 'after', n: 1 });
         assert.equal(played.length, 1, 'the panel\'s own synth is not struck');
         run('stopOwn()');
-        const core = require('../src/aiTransformCore') as { playsItself: (s?: { script: string; processor: string; soundFont: string; midiOutput: string }) => boolean };
-        assert.equal(core.playsItself({ script: 'a', processor: 'b', soundFont: 'c', midiOutput: '' }), true);
-        assert.equal(core.playsItself({ script: 'a', processor: 'b', soundFont: 'c', midiOutput: 'Port 1' }), false);
-        assert.equal(core.playsItself({ script: 'a', processor: 'b', soundFont: '', midiOutput: '' }), false);
-        assert.equal(core.playsItself(undefined), false);
         const has = (require('../src/aiTransformCore') as { hasSynth: (s?: { script: string; processor: string; soundFont: string; midiOutput: string }) => boolean }).hasSynth;
         assert.equal(has({ script: 'a', processor: 'b', soundFont: 'c', midiOutput: 'Port 1' }), true);
         assert.equal(has({ script: 'a', processor: 'b', soundFont: '', midiOutput: 'Port 1' }), false);

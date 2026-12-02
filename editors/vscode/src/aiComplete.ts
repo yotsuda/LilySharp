@@ -94,7 +94,7 @@ export function registerAiComplete(context: vscode.ExtensionContext, deps: AiTra
             inflightKey = key;
             inflightToken = token;
             deps.log(`Ghost completion: asked at ${position.line + 1}:${position.character + 1}`);
-            inflightPromise = computeSuggestion(deps, client, document, position, offset, token);
+            inflightPromise = computeSuggestion(deps, client, document, offset, token);
             const text = await inflightPromise;
             if (inflightKey === key) {
                 inflightKey = '';
@@ -188,7 +188,6 @@ async function computeSuggestion(
     deps: AiTransformDeps,
     client: LanguageClient,
     document: vscode.TextDocument,
-    position: vscode.Position,
     offset: number,
     token: vscode.CancellationToken,
 ): Promise<string | undefined> {

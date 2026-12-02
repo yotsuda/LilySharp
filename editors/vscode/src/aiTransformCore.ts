@@ -153,12 +153,6 @@ export function withoutPlan(raw: string): string {
     return raw.replace(/<plan>[\s\S]*?(<\/plan>|$)/g, '');
 }
 
-/** The `<plan>` a reply opens with, trimmed; null when it has none. */
-export function planOf(raw: string): string | null {
-    const m = raw.match(/<plan>([\s\S]*?)(<\/plan>|$)/);
-    return m && m[1].trim().length > 0 ? m[1].trim() : null;
-}
-
 /** One `<edit>` of a reply, as written. */
 export interface ReplyEdit { old: string; new: string; }
 
@@ -579,11 +573,6 @@ export function octaveOutliers(original: readonly ResolvedPitch[], candidate: re
     });
 }
 
-/** True when the edit changes nothing — a reply identical to what it would replace. */
-export function isUnchanged<S extends SpanLike>(edit: CandidateEdit<S>): boolean {
-    return edit.text === edit.snap.origSelectedText;
-}
-
 /** The fields of a VS Code chat model the automatic choice reads (vscode.LanguageModelChat). */
 export interface ModelLike {
     readonly id: string;
@@ -847,12 +836,6 @@ export interface CandidateSynth { script: string; processor: string; soundFont: 
 /** Whether a candidate panel's page has the synth: its bundle, its processor and a sound font. */
 export function hasSynth(synth: CandidateSynth | undefined): boolean {
     return !!synth && synth.script.length > 0 && synth.processor.length > 0 && synth.soundFont.length > 0;
-}
-
-/** Whether a candidate panel sounds its own Play on that synth: it has one, and no MIDI output is
- *  chosen (the port then plays, asked of the server by the host). */
-export function playsItself(synth: CandidateSynth | undefined): boolean {
-    return hasSynth(synth) && synth!.midiOutput.length === 0;
 }
 
 /** A voice a candidate's Play sings: its part, the WAV, and how long the WAV runs before the

@@ -41,7 +41,7 @@ import {
     CandidateEdit as CoreCandidateEdit, ChangedSpan, MarkInSelection, MarkReadings, SEL_CLOSE, SEL_OPEN, cleanCandidate,
     TextChange, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, marksContext, octaveOutliers, splitNote,
     startTimeAt, toCandidateEdit, wholeFileEdit, carrySelection, changedWords, wholeTextMarkup, titleOf, isPlaceholderTitle,
-    cleanTitle, withTitle, asksForOneStaff, partCount, aiFailure, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, CandidateSynth, playsItself, hasSynth, diagLines,
+    cleanTitle, withTitle, asksForOneStaff, partCount, aiFailure, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, CandidateSynth, hasSynth, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
     lastUserMessageAt,
 } from './aiTransformCore';
@@ -213,7 +213,7 @@ export function registerAiTransform(context: vscode.ExtensionContext, deps: AiTr
         // Composing is Copilot's chat's alone (owner's decision 2026-11-07: two composers, "Compose
         // with AI…" and "Compose with AI in Chat…", were hard to tell apart; the chat's, where the
         // model is picked and its thinking seen, stays).
-        vscode.commands.registerCommand('lilysharp.composeWithAiInChat', () => runComposeInChat(deps)),
+        vscode.commands.registerCommand('lilysharp.composeWithAiInChat', () => runComposeInChat()),
         vscode.commands.registerCommand('lilysharp.writeSongOverChords', (uri?: vscode.Uri) => runWriteSongOverChords(uri)),
         vscode.commands.registerCommand('lilysharp.arrangeAccompaniment', (uri?: vscode.Uri) => runArrangeAccompaniment(uri)),
     );
@@ -422,7 +422,7 @@ async function showProposal(deps: AiTransformDeps, client: LanguageClient, show:
                 return show.NotDecided;
             }
             if (decision === 'accept') {
-                again = await applyCandidate(deps, snapshot, text);
+                again = await applyCandidate(snapshot, text);
                 if (again !== undefined) {
                     continue;
                 }
@@ -529,7 +529,7 @@ async function chatSessionLog(): Promise<string | undefined> {
  * the header, the steps, a starting point drawn at random — and the composing guide from
  * lilysharp_readGuide. Its proposal opens the piece in the editor, unsaved.
  */
-async function runComposeInChat(deps: AiTransformDeps): Promise<void> {
+async function runComposeInChat(): Promise<void> {
     const description = await vscode.window.showInputBox({
         title: 'Lily# — Compose with AI',
         // The model decides the piece more than anything the guide says (owner's trials 2026-11-07:
@@ -814,13 +814,13 @@ async function drive(
     // What the AI reads and writes, and every candidate is spliced into; `snapshot` stays the
     // document's (its resolved facts, its @todo marks, and the edit Accept applies).
     const work = ai.snap;
-    const prepare = async (step: (s: string) => void, token: vscode.CancellationToken) => {
+    const prepare = async (step: (s: string) => void) => {
         // Quality log (§M5) — local only, no telemetry.
         deps.log(`AI transform: "${instruction}" via ${chat.label}`);
 
         // Resolved facts of the selection (§5): un-blindfold the model. Best-effort.
         step('reading the score');
-        const facts = await getFacts(client, snapshot, token);
+        const facts = await getFacts(client, snapshot);
         // The @todo marks in the selection and an OMR reader's readings of them (B6).
         const marks = await getMarks(client, snapshot);
 
@@ -873,7 +873,7 @@ async function drive(
                 // The step first, the request last: a notification has no line breaks (VS Code makes
                 // them spaces), and a long request wraps after the step instead of burying it.
                 const step = (s: string) => progress.report({ message: `${s}… — “${asked}”` });
-                prepared ??= await prepare(step, token);
+                prepared ??= await prepare(step);
                 if (token.isCancellationRequested) return null;
                 const { facts, baselineErrors, baselineWarnings, messages } = prepared;
 
@@ -1347,9 +1347,9 @@ async function drive(
                 return 'Not written — it could not be brought back to the file\'s relative octaves.';
             }
             const edit = wholeFileEdit(snapshot, back);
-            return applyCandidate(deps, edit.snap, edit.text);
+            return applyCandidate(edit.snap, edit.text);
         }
-        return applyCandidate(deps, candidate.snap, candidate.text);
+        return applyCandidate(candidate.snap, candidate.text);
     }
 }
 
@@ -1735,7 +1735,7 @@ function formatDiags(diags: CandidateDiagnostic[], withFix = false): string {
 // Resolved facts
 // ======================================================================
 
-async function getFacts(client: LanguageClient, snapshot: Snapshot, token: vscode.CancellationToken): Promise<ResolvedPitchFact[]> {
+async function getFacts(client: LanguageClient, snapshot: Snapshot): Promise<ResolvedPitchFact[]> {
     try {
         const resp = await client.sendRequest<FactsForRangeResponse>('lilysharp/factsForRange', {
             textDocument: { uri: snapshot.uri.toString() },
@@ -2015,7 +2015,7 @@ function getCandidateHtml(
     /** Proposed by Copilot's chat: no Ask Again — what to change is said in the chat (owner's
      *  request 2026-10-29). */
     fromChat = false,
-    /** The synth the panel plays with; none, or a MIDI output chosen: the preview plays (playsItself). */
+    /** The synth the panel plays with (hasSynth); a MIDI output chosen, Play sends the notes there. */
     synth?: CandidateSynth,
 ): string {
     // The synth's bundle goes with the page whenever there is one (it holds the cursor the lit
@@ -2706,7 +2706,7 @@ ${PLAIN_TONES_JS}
 // ======================================================================
 
 /** Undefined when written, else what the panel says about why not. */
-async function applyCandidate(deps: AiTransformDeps, snapshot: Snapshot, candidate: string): Promise<string | undefined> {
+async function applyCandidate(snapshot: Snapshot, candidate: string): Promise<string | undefined> {
     const uri = currentUri(snapshot.uri);
     // A document no editor shows (asked from the preview, its editor tab closed) is let go by VS
     // Code after a while — the AI thinks for minutes — though the file is there as it was (owner's

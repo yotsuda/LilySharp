@@ -22,8 +22,8 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-    SEL_CLOSE, SEL_OPEN, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, isUnchanged, marksContext, octaveOutliers,
-    pickModel, isAutoModel, pitchToMidi, splitNote, planOf, withoutPlan, startTimeAt, toCandidateEdit, changedWords, diffMarkup, wholeTextMarkup,
+    SEL_CLOSE, SEL_OPEN, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, marksContext, octaveOutliers,
+    pickModel, isAutoModel, pitchToMidi, splitNote, withoutPlan, startTimeAt, toCandidateEdit, changedWords, diffMarkup, wholeTextMarkup,
     aiFailure, isConnectionError, spokenDuration, servedModelsIn, cleanCandidate, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, diagLines,
     lastUserMessageAt,
 } from '../src/aiTransformCore';
@@ -328,7 +328,7 @@ describe('a selection-only reply', () => {
 
     it('that repeats the selection is unchanged', () => {
         const edit = toCandidateEdit(snapshotOf(FILE, SEL), SEL);
-        assert.ok(edit && !isProblem(edit) && isUnchanged(edit));
+        assert.ok(edit && !isProblem(edit) && edit.text === edit.snap.origSelectedText);   // as Ask AI tells it
     });
 
     it('that is empty is nothing', () => {
@@ -371,7 +371,7 @@ describe('a whole-file reply', () => {
 
     it('that is the file as it was is unchanged', () => {
         const edit = toCandidateEdit(snapshotOf(FILE, SEL), `<file>\n${FILE}</file>`);
-        assert.ok(edit && !isProblem(edit) && isUnchanged(edit));
+        assert.ok(edit && !isProblem(edit) && edit.text === edit.snap.origSelectedText);   // as Ask AI tells it
     });
 });
 
@@ -394,13 +394,11 @@ describe('the note a reply carries', () => {
     // quote a <note> or the music, and not lost when the reply is cut off inside them.
     it('is read past a composer\'s <plan>, which is neither the note nor the edit', () => {
         const reply = '<plan>Key E minor; A (8) B (8) A\' (8).\n<note>not this</note> e4 f g a |</plan>\n<note>力強い曲にしました。</note>\ne4 f g a |';
-        assert.equal(planOf(reply), 'Key E minor; A (8) B (8) A\' (8).\n<note>not this</note> e4 f g a |');
         assert.deepEqual(splitNote(reply), { note: '力強い曲にしました。', rest: '\n\ne4 f g a |' });
         const edit = toCandidateEdit(snapshotOf(FILE, SEL), reply);
         assert.ok(edit && !isProblem(edit));
         assert.equal(edit.text, 'e4 f g a |');
         assert.equal(withoutPlan('<plan>cut off here'), '');
-        assert.equal(planOf('e4 |'), null);
     });
 });
 
@@ -455,7 +453,7 @@ describe('a reply of edits', () => {
 
     it('that change nothing are unchanged', () => {
         const edit = toCandidateEdit(snapshotOf(FILE, SEL), '<edit><old>staff m</old><new>staff m</new></edit>');
-        assert.ok(edit && !isProblem(edit) && isUnchanged(edit));
+        assert.ok(edit && !isProblem(edit) && edit.text === edit.snap.origSelectedText);   // as Ask AI tells it
     });
 });
 
