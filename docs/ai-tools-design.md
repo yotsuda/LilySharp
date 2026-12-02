@@ -96,3 +96,24 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
   `draftScore` answer in Claude Code.
 - Step 4: done (`fbcbe9541` the gate, `writePart` and edits; `b2bcfaf46` `listVoices`).
 - Step 5: done (the commit after `b2bcfaf46`). The plan is carried out.
+
+## 4. After the plan: Copilot's feedback of 2026-12-02
+
+Copilot's chat composed 笑顔のリズム (a band of six parts, eight sections) and wrote what it found hard. The
+owner asked for these three:
+
+- **A draft says what Lily# already sees in it.** A dotted half counted as two and a half beats was found
+  only when the whole piece was proposed, eight sections on. Each `draftScore` answer now ends with the
+  mistakes a proposal is always sent back for (a bar that does not add up, a note out of range, a syllable
+  with no note) and what does not parse (`AiTools.DraftNotices`). What a draft lacks yet (a score, a
+  form) is not said.
+- **`draftScore`'s edits take `all: true`**, as `proposeScore`'s do: one slip in several sections is mended
+  in one edit.
+- **The grammar says which parts a new piece needs.** Read whole it was 27 parts before a note. A part
+  whose headings are all about what a piece may not have (a tab, drums, words, a lead sheet, text on the
+  page, fonts, the paper, a mix, the layout) is marked "only for …" in the contents, and each part names
+  the next one every piece needs (`AiGuides.OnlyFor`). On the day a band piece with words and drums, as this one,
+  read 22; with no words, 20; a piano piece, 19.
+
+Two points were left: the tools lost in the middle (the owner's Reload Window while the chat ran — not
+Lily#'s), and one section a call, which keeps a reply from running long and being cut off.

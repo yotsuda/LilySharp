@@ -239,7 +239,7 @@ public class AiToolsTests
         Assert.Equal("title \"A\"\nc4 f4 e4\ng4\n", session.Draft(P("x", "Piece.lys")));
         Assert.Equal("Nothing changed: edit 1's `old` is not in the draft — copy it exactly as the draft has it.",
             Draft($$"""{"file":"{{File}}","edits":[{"old":"b4","new":"a4"}]}"""));
-        Assert.Equal("Nothing changed: edit 1's `old` is in the draft more than once — give a longer one, found once.",
+        Assert.Equal("Nothing changed: edit 1's `old` is in the draft more than once — give `all: true` to change every one, or a longer one, found once.",
             Draft($$"""{"file":"{{File}}","edits":[{"old":"4","new":"8"}]}"""));
         Assert.Equal("Nothing changed: edit 1 needs `old` (text in the draft) and `new`.", Draft($$"""{"file":"{{File}}","edits":[{"old":""}]}"""));
         Assert.Equal("Nothing changed: give `text` to add to the draft, or `edits` to change it.", Draft($$"""{"file":"{{File}}"}"""));
@@ -252,6 +252,25 @@ public class AiToolsTests
         Draft($$"""{"file":"{{File}}","restart":true,"text":"section A {\n}\nform { A }\nscore {\n}"}""");
         Assert.Contains("Next: propose it again with lilysharp_proposeScore, this file and `draft: true`.",
             Draft($$"""{"file":"{{File}}","edits":[{"old":"form { A }","new":"form { A A }"}]}"""));
+    }
+
+    // Copilot's feedback 2026-12-02: a slip made in several sections was mended by a longer `old` for each, and a dotted
+    // half counted as two and a half beats was found only when the whole piece was proposed, eight sections later.
+    [Fact]
+    public void A_draft_is_mended_everywhere_with_all_and_says_what_Lily_sharp_already_sees_in_it()
+    {
+        var session = new AiSession();
+        string file = P("x", "Song.lys");
+        string Draft(object input) => Call("draftScore", J(input), session: session);
+        Assert.DoesNotContain("already sees", Draft(new { file, text = "octave absolute\ntime 4/4\npart melody { instrument flute }" }));
+        string said = Draft(new { file, text = "section A {\n  melody { c''4 d'' e'' f'' | g''2. a''2 | }\n}\nsection B {\n  melody { g''2. a''2 | c''1 | }\n}" });
+        Assert.Contains("\nLily# already sees this in the draft (the lines are the draft's) — mend it with `edits` now, before the next part:\n  - line 5", said);
+        Assert.Contains("  - line 8", said);
+        Assert.DoesNotContain("no score", said);   // what a draft lacks yet is not said
+        string mended = Draft(new { file, edits = new[] { new { old = "g''2. a''2", @new = "g''2 a''2", all = true } } });
+        Assert.DoesNotContain("already sees", mended);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(session.Draft(file)!, "g''2 a''2").Count);
+        Assert.Contains("already sees", AiTools.DraftNotices("octave absolute\ntime 4/4\npart melody { instrument flute }\nsection A {\n  melody { c''4 d'' }} | }\n}\n"));
     }
 
     // Owner's trials 2026-11-08: told the whole way at the start, a model composed the whole piece in thought

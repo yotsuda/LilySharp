@@ -76,13 +76,13 @@
         "canBeReferencedInPrompt": true,
         "tags": ["lilysharp", "lys", "music", "score", "notation", "compose", "song"],
         "userDescription": "Writes a new piece into a draft a part at a time, unseen until the AI proposes it whole.",
-        "modelDescription": "Use this to write a NEW Lily# piece a part at a time before proposing it: one reply that runs long is cut off and lost. Give the new file's absolute path and `text`, the next part of the file (the header and the parts, then a section, then the next, then the form and the score); it is added at the draft's end. `edits` (each `old`, found once in the draft, and its `new`) mend what is there; `restart` begins the draft again. The draft is not shown to the musician and not compiled; the answer says what it holds. When the whole piece is in it, propose it with lilysharp_proposeScore, the same file and `draft: true`.",
+        "modelDescription": "Use this to write a NEW Lily# piece a part at a time before proposing it: one reply that runs long is cut off and lost. Give the new file's absolute path and `text`, the next part of the file (the header and the parts, then a section, then the next, then the form and the score); it is added at the draft's end. `edits` (each `old`, found once in the draft — or everywhere with `all: true` — and its `new`) mend what is there; `restart` begins the draft again. The draft is not shown to the musician; the answer says what it holds, and what Lily# already sees in it (a bar that does not add up, a note out of range, a syllable with no note, a line that does not parse) to mend before the next part. When the whole piece is in it, propose it with lilysharp_proposeScore, the same file and `draft: true`.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "file": { "type": "string", "description": "The new .lys file's absolute path, as lilysharp_checkName found it free." },
             "text": { "type": "string", "description": "The next part of the file, added at the draft's end." },
-            "edits": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" } }, "required": ["old", "new"] }, "description": "Changes to the draft as it stands: each `old`, copied exactly and found once, becomes `new`. Made before `text` is added." },
+            "edits": { "type": "array", "items": { "type": "object", "properties": { "old": { "type": "string" }, "new": { "type": "string" }, "all": { "type": "boolean", "description": "true: change every place `old` stands. Without it `old` must be in the draft exactly once." } }, "required": ["old", "new"] }, "description": "Changes to the draft as it stands: each `old`, copied exactly and found once (or everywhere with `all`), becomes `new`. Made before `text` is added." },
             "restart": { "type": "boolean", "description": "true: throw the draft away and begin it again with `text`." }
           },
           "required": ["file"]

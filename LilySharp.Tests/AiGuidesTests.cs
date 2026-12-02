@@ -79,10 +79,17 @@ public class AiGuidesTests
     {
         Assert.Equal("- part 1: Title; Sub\n- part 2: (goes on)", AiGuides.Contents(["# `Title` (one)\ntext\n## Sub", "plain"]));
         string first = Read("grammar", 1);
-        Assert.StartsWith("The Lily# grammar, in parts (lilysharp_readGuide, topic \"grammar\", part N). To write a NEW piece, read them all.", first);
+        Assert.StartsWith("The Lily# grammar, in parts (lilysharp_readGuide, topic \"grammar\", part N). To write a NEW piece, read every part not marked \"only for\", and of those the ones for what the piece has.", first);
         Assert.Contains("\n- part 1: ", first);
         Assert.Contains("[Part 1 of ", first);
-        Assert.Contains("Read part 2 next: lilysharp_readGuide, topic \"grammar\", part 2 — every part before you write a new piece; to change a score that is there, the parts its contents (part 1) name for what you write.]", first);
+        Assert.Contains("For a new piece, read part 2 next: lilysharp_readGuide, topic \"grammar\", part 2. To change a score that is there, the parts its contents (part 1) name for what you write.]", first);
+        // Copilot's feedback 2026-12-02: 27 parts before a note. A part a new piece needs only for what it may not have
+        // (a tab, fonts, the paper) is marked so, and the part before it says which comes next for every piece.
+        Assert.Contains(" — only for fonts\n", first);
+        Assert.Contains("— only for drums\n", first);
+        Assert.Matches(@"For a new piece, read part \d+ next: lilysharp_readGuide, topic ""grammar"", part \d+ \(parts? [\d–]+: only for [^\]]*fonts[^\]]* — read the ones the piece has\)\.",
+            string.Concat(Enumerable.Range(1, 30).Select(p => Read("grammar", p))));
+        Assert.Equal([null, "drums", null, "drums", "drums, a mix"], AiGuides.OnlyFor(["# A", "## Drums", "## Tuplets\n## Drums", "goes on", "## Drums\n## Mix"]));
         // How the tools are used comes first, as Copilot's instructions file has it.
         Assert.StartsWith("\n**Changing or writing a .lys file**: do it through the `lilysharp_proposeScore` tool (#proposeScore)", AiGuides.Grammar());
         Assert.Contains("\n\n" + Docs("GRAMMAR_FOR_LLM.md"), AiGuides.Grammar());

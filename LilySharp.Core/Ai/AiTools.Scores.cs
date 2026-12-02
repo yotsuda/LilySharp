@@ -232,7 +232,23 @@ public static partial class AiTools
             return error!;
         call.Session.SetDraft(file, draft);
         // Edits alone to a whole draft are the mending of a proposal sent back: its next step is proposing it again.
-        return DraftSummary(Path.GetFileName(file), draft, mended: edits.Count > 0 && append.Length == 0);
+        return DraftSummary(Path.GetFileName(file), draft, mended: edits.Count > 0 && append.Length == 0) + DraftNotices(draft);
+    }
+
+    /// <summary>
+    /// What Lily# sees in a draft already, said with each part of it (Copilot's feedback 2026-12-02: a dotted half note
+    /// counted as two and a half beats was found only when the whole piece was proposed, eight sections later): the
+    /// mistakes a proposal is always sent back for — a bar that does not add up, a note out of its instrument's range, a
+    /// syllable with no note — and what does not parse. Nothing a draft lacks yet (a score, a form) is said. Empty when
+    /// there is nothing.
+    /// </summary>
+    public static string DraftNotices(string draft)
+    {
+        var parsed = SyntaxTree.Parse(draft).Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Span.Start).ToHashSet();
+        var seen = Check(draft).Where(d => (d.Severity == "error" && parsed.Contains(d.Offset))
+            || (d.Severity == "warning" && (BarLengthCodes.Contains(d.Code ?? "") || d.Code is OutOfRangeCode or LostSyllableCode))).ToList();
+        return seen.Count == 0 ? ""
+            : $"\nLily# already sees this in the draft (the lines are the draft's) — mend it with `edits` now, before the next part:\n{DiagnosticLines(seen, draft)}";
     }
 
     /// <summary>A draft after one call: the edits first, each <c>old</c> found exactly once in the draft as it
@@ -246,13 +262,21 @@ public static partial class AiTools
         {
             string? old = edits[i].ValueKind == JsonValueKind.Object && edits[i].TryGetProperty("old", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString() : null;
             string? neu = edits[i].ValueKind == JsonValueKind.Object && edits[i].TryGetProperty("new", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+            bool all = edits[i].ValueKind == JsonValueKind.Object && edits[i].TryGetProperty("all", out var a) && a.ValueKind == JsonValueKind.True;
             if (string.IsNullOrEmpty(old) || neu is null)
                 return (null, $"Nothing changed: edit {i + 1} needs `old` (text in the draft) and `new`.");
             int at = draft.IndexOf(old, StringComparison.Ordinal);
             if (at < 0)
                 return (null, $"Nothing changed: edit {i + 1}'s `old` is not in the draft — copy it exactly as the draft has it.");
+            // `all`: every place it stands, as proposeScore's edits take it (Copilot's feedback 2026-12-02: one slip made in
+            // several sections was mended by giving each a longer `old`, found once).
+            if (all)
+            {
+                draft = draft.Replace(old, neu, StringComparison.Ordinal);
+                continue;
+            }
             if (draft.IndexOf(old, at + 1, StringComparison.Ordinal) >= 0)
-                return (null, $"Nothing changed: edit {i + 1}'s `old` is in the draft more than once — give a longer one, found once.");
+                return (null, $"Nothing changed: edit {i + 1}'s `old` is in the draft more than once — give `all: true` to change every one, or a longer one, found once.");
             draft = draft[..at] + neu + draft[(at + old.Length)..];
         }
         if (append.Length > 0)

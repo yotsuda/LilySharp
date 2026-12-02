@@ -158,13 +158,30 @@ public static class AiGuides
         part = Math.Max(1, part);
         // One part of a guide, saying which comes next (owner's report 2026-10-29: whole, it went to a
         // temp file, read back with PowerShell — "Run in terminal?" mid-compose).
-        string Paged(string name, IReadOnlyList<string> pages, string before = "")
+        string Paged(string name, IReadOnlyList<string> pages, string before = "", IReadOnlyList<string?>? only = null)
         {
             if (part > pages.Count)
                 return $"The {name} has {pages.Count} part(s); there is no part {part}.";
             string body = before + pages[part - 1];
             if (pages.Count == 1)
                 return body;
+            // The grammar: the next part every new piece needs, the ones between named for what they hold alone.
+            if (only != null)
+            {
+                int need = Enumerable.Range(part + 1, pages.Count - part).FirstOrDefault(k => only[k - 1] == null);
+                int skipTo = need > 0 ? need - 1 : pages.Count;
+                string skipped = skipTo > part
+                    ? $"part{(skipTo > part + 1 ? $"s {part + 1}–{skipTo}" : $" {skipTo}")}: only for "
+                        + string.Join(", ", Enumerable.Range(part + 1, skipTo - part).Select(k => only[k - 1]).Distinct())
+                        + " — read the ones the piece has"
+                    : "";
+                return $"{body}\n\n[Part {part} of {pages.Count} of the {name}. "
+                    + (part == pages.Count ? "The end.]"
+                        : need > 0
+                            ? $"For a new piece, read part {need} next: lilysharp_readGuide, topic \"grammar\", part {need}{(skipped.Length > 0 ? $" ({skipped})" : "")}. "
+                                + "To change a score that is there, the parts its contents (part 1) name for what you write.]"
+                            : $"The end of what every new piece needs; {skipped}.]");
+            }
             string next = topic is "start" or "composing" ? "composing" : topic is "learn" or "song" or "accompaniment" ? topic : "grammar";
             string before2 = topic == "learn" ? "teach"
                 : topic is "composing" or "start" or "song" or "accompaniment" ? "write"
@@ -189,12 +206,14 @@ public static class AiGuides
         if (topic is not ("composing" or "start"))
         {
             var pages = Pages(Grammar(), PageBytes, PageBytes - ContentsBytes);
+            var only = OnlyFor(pages);
             // What each part holds, said before the first: a change to a score needs a part or two, not all.
             return Paged("Lily# grammar", pages, part == 1
-                ? "The Lily# grammar, in parts (lilysharp_readGuide, topic \"grammar\", part N). To write a NEW piece, read them all. To change a score "
+                ? "The Lily# grammar, in parts (lilysharp_readGuide, topic \"grammar\", part N). To write a NEW piece, read every part not marked "
+                    + "\"only for\", and of those the ones for what the piece has. To change a score "
                     + "that is there, the score itself shows how it is written (lilysharp_readScore): read only the parts that hold what you do not find in it.\n"
-                    + Contents(pages) + "\n\n"
-                : "");
+                    + Contents(pages, only) + "\n\n"
+                : "", only);
         }
         // Its first part has room for how a new piece begins, which goes before it.
         var guide = Pages(Compose(), PageBytes, PageBytes - StartBytes);
@@ -263,7 +282,10 @@ public static class AiGuides
         + "nothing more in that reply; then the plan, and the draft begun with the lilysharp_draftScore "
         + "tool (#draftScore) — the header and the parts; then each section (a long one in halves), "
         + "its section notes written in your reply just before it as the composing guide says, "
-        + "then the form and the score — `text` added at the draft's end each time; nothing of it is shown until you propose it.\n"
+        + "then the form and the score — `text` added at the draft's end each time; nothing of it is shown until you propose it. "
+        // Copilot's feedback 2026-12-02: a bar a beat long found only at the proposal, eight sections on.
+        + "Each answer of that tool says what Lily# already sees in the draft — a bar that does not add up, a note out of range: "
+        + "mend it with its `edits` (`all: true` for every place it stands) before the next section.\n"
         + "Propose it, whole, with the lilysharp_proposeScore tool (#proposeScore), giving that path and `draft: true`: it compiles the "
         + "piece, sends back its errors and warnings to fix, and writes it into the document — do not run a compiler "
         + "yourself, nor anything else in a terminal: Lily#'s tools and your file tools do all a new piece needs. If that tool is not available, write the piece into the file instead"
@@ -279,13 +301,58 @@ public static class AiGuides
     /// all fourteen parts of it, 100 KB and over a minute, each part having said "read the next" and
     /// none what the next held).
     /// </summary>
-    public static string Contents(IReadOnlyList<string> pages) => string.Join("\n", pages.Select((page, i) =>
+    public static string Contents(IReadOnlyList<string> pages, IReadOnlyList<string?>? only = null) => string.Join("\n", pages.Select((page, i) =>
     {
-        var heads = Regex.Matches(page, @"^#{1,2} +(.+)$", RegexOptions.Multiline)
-            .Select(m => Regex.Replace(m.Groups[1].Value.Replace("`", ""), @"\s*\(.*$", "").Trim())
-            .Where(h => h.Length > 0).ToList();
-        return $"- part {i + 1}: {(heads.Count > 0 ? string.Join("; ", heads) : "(goes on)")}";
+        var heads = Heads(page);
+        return $"- part {i + 1}: {(heads.Count > 0 ? string.Join("; ", heads) : "(goes on)")}"
+            + (only?[i] is string what ? $" — only for {what}" : "");
     }));
+
+    /// <summary>A part's headings (<c>#</c>, <c>##</c>), each without its backticks and its note in brackets.</summary>
+    static List<string> Heads(string page) => Regex.Matches(page, @"^#{1,2} +(.+)$", RegexOptions.Multiline)
+        .Select(m => Regex.Replace(m.Groups[1].Value.Replace("`", ""), @"\s*\(.*$", "").Trim())
+        .Where(h => h.Length > 0).ToList();
+
+    /// <summary>
+    /// The grammar's headings a new piece needs only when it has what they are about, and what that is (Copilot's
+    /// feedback 2026-12-02: 27 parts of grammar read before a note, a band piece needing no tab, no fonts, no paper).
+    /// </summary>
+    static readonly Dictionary<string, string> Occasional = new()
+    {
+        ["Tablature"] = "a tab staff",
+        ["Drums"] = "drums",
+        ["Lyrics"] = "words to sing",
+        ["Lead sheet"] = "a lead sheet",
+        ["Multiple forms"] = "excerpts",
+        ["Override / revert"] = "engraving overrides",
+        ["A text for the page"] = "text on the page",
+        ["Performance note"] = "text on the page",
+        ["Words"] = "text on the page",
+        ["Text fonts"] = "fonts",
+        ["Music font"] = "fonts",
+        ["Paper"] = "the paper",
+        ["Mix"] = "a mix",
+        ["Layout"] = "the layout (a guitar's chord diagrams, staff sizes, breaks)",
+    };
+
+    /// <summary>
+    /// For each part of the grammar, what alone it holds when a new piece needs it only for that (its headings all
+    /// occasional; a part with none goes on with the heading before it) — else null: every new piece reads it.
+    /// </summary>
+    public static IReadOnlyList<string?> OnlyFor(IReadOnlyList<string> pages)
+    {
+        var only = new List<string?>();
+        string? last = null;
+        foreach (string page in pages)
+        {
+            var heads = Heads(page);
+            var of = heads.Count > 0 ? heads : last != null ? [last] : [];
+            only.Add(of.Count > 0 && of.All(Occasional.ContainsKey) ? string.Join(", ", of.Select(h => Occasional[h]).Distinct()) : null);
+            if (heads.Count > 0)
+                last = heads[^1];
+        }
+        return only;
+    }
 
     /// <summary>
     /// A guide cut into parts of at most <paramref name="limit"/> UTF-8 bytes, at blank lines where it can
