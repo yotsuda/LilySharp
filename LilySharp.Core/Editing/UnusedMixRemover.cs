@@ -34,7 +34,7 @@ namespace LilySharp.Core.Editing;
 /// used name is the used one (a reference binds to the first, <see cref="MixPlanReader"/>); a later
 /// one of the same name (LYS-refused) is removed.</item>
 /// <item>The tree is the one the piece is played from — its <c>using</c>s read, the document its
-/// prefix (<paramref name="documentLength"/>): a score here may name a mix written in a file it reads,
+/// prefix (<c>Remove</c>'s <c>documentLength</c>): a score here may name a mix written in a file it reads,
 /// which is never removed (nor counted), and a mix here named only by a score here is used.</item>
 /// <item>A document with no score of its own is refused: its mixes may be named by files that read
 /// it with <c>using</c>, which this one cannot see.</item>
