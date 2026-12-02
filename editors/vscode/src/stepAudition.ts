@@ -382,15 +382,18 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
                 if (typingWait.pending || deps.isPlaying(uri)) { return; }
                 const answer = await askAt(editor);
                 // A tuning or an instrument preset sounds when it changes, not when the caret passes it; a midiInstrument and
-                // a `sound "…"` sound what they are set to (owner's request 2026-12-02), struck as when they change.
+                // a `sound "…"` sound what they are set to (owner's request 2026-12-02), a midiInstrument struck as when it
+                // changes. A `sound` is the VST3 instrument's alone: Suonatore sounds it, or nothing does (the owner, the same
+                // day: the midiInstrument in its place was unnatural).
                 const kind = answer?.Kind ?? '';
-                if (answer && !deps.isPlaying(uri) && !SILENT_ON_CARET.has(kind)
-                    && memory.caretLanded(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program })) {
-                    const setting = kind === 'instrument' || kind === 'sound';
-                    const heard = kind === 'sound' ? hearsSound(uri, answer) : inInstrument(uri, answer);
-                    if (!heard) {
-                        play(uri, answer.Pitches, answer.Timbre, answer.Program, setting ? answer.Strum : undefined, setting ? answer.Apart : undefined);
-                    }
+                if (!answer || deps.isPlaying(uri) || SILENT_ON_CARET.has(kind)) { return; }
+                if (kind === 'sound') {
+                    if (memory.caretLandedOnSound(uri, answer.Key)) { hearsSound(uri, answer); }
+                    return;
+                }
+                if (memory.caretLanded(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program }) && !inInstrument(uri, answer)) {
+                    const setting = kind === 'instrument';
+                    play(uri, answer.Pitches, answer.Timbre, answer.Program, setting ? answer.Strum : undefined, setting ? answer.Apart : undefined);
                 }
             });
         }),

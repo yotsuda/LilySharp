@@ -102,8 +102,9 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     `StepRequestTests.TheAudition_NamesThePartAndItsVst3Sound`・`auditionCore.test.ts`。
   - **カーソルが `midiInstrument` と `sound` に乗ると、その音を鳴らす（同日・オーナーの依頼）**: 前は変えたときだけ（`SOUNDS_WHEN_CHANGED`）。
     今はカーソルでも鳴る（`SILENT_ON_CARET` に残るのは `tuning` と `instrument` だけ）。`sound` の上は `auditionAt` が Kind `sound`・パート・
-    音色と、パートの midiInstrument（無ければ instrument、無ければピアノの C4）の音を返し（`NoteStepper.SoundAudition`）、拡張は
-    Suonatore の `hearSound` に先に訊く（音色に合う試し弾き）。網 `TheAudition_OnASound_IsThatSound_AndThePartsOwnVoiceBesideIt`。
+    音色だけを返し（音の高さなし・`NoteStepper.SoundAudition`）、拡張は Suonatore の `hearSound`（音色に合う試し弾き）に頼む。**鳴らせなければ
+    黙る**（オーナー、同日:「ホストが起きていないときに midiInstrument の音が鳴るのは不自然」→ 選択「鳴らさない」）。記憶は位置だけで
+    （`AuditionMemory.caretLandedOnSound`）。網 `TheAudition_OnASound_IsThatSound_AndNothingInItsPlace`。
 
 ## 5. Link 拡張とプラグインの通信
 

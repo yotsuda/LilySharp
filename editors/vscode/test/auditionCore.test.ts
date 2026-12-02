@@ -54,9 +54,17 @@ describe('an audition in a part\'s VST3 instrument', () => {
         assert.deepEqual([...SILENT_ON_CARET].sort(), ['instrumentpreset', 'tuning']);
         assert.ok(SOUNDS_WHEN_CHANGED.has('instrument'), 'a midiInstrument still sounds when it changes too');
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stepAudition.ts'), 'utf8');
-        assert.match(src, /!SILENT_ON_CARET\.has\(kind\)/);
-        assert.match(src, /const heard = kind === 'sound' \? hearsSound\(uri, answer\) : inInstrument\(uri, answer\);/);
+        assert.match(src, /SILENT_ON_CARET\.has\(kind\)\) \{ return; \}/);
+        // A sound is Suonatore's alone: nothing in its place where it cannot (the owner, the same day).
+        assert.match(src, /if \(kind === 'sound'\) \{\s*if \(memory\.caretLandedOnSound\(uri, answer\.Key\)\) \{ hearsSound\(uri, answer\); \}\s*return;\s*\}/);
         assert.match(src, /play\(uri, answer\.Pitches, answer\.Timbre, answer\.Program, setting \? answer\.Strum : undefined, setting \? answer\.Apart : undefined\);/);
+        // The sound line, which has no pitches, is new by its place alone.
+        const memory = new AuditionMemory();
+        assert.equal(memory.caretLandedOnSound(DOC, 40), true);
+        assert.equal(memory.caretLandedOnSound(DOC, 40), false, 'staying on it');
+        assert.equal(memory.caretLanded(DOC, { key: 7, pitches: [60] }), true);
+        assert.equal(memory.caretLandedOnSound(DOC, 40), true, 'come back to it');
+        assert.equal(memory.caretLandedOnSound(DOC, -1), false);
     });
 });
 

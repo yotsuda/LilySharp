@@ -157,6 +157,16 @@ export class AuditionMemory {
         return true;
     }
 
+    /** A caret landed on a part's `sound "…"`, which the server gives no pitches (Suonatore sounds it, or nothing does):
+     *  new by its place alone. Records it when so. */
+    caretLandedOnSound(doc: string, key: number): boolean {
+        if (key < 0) { return false; }
+        const prev = this.last.get(doc);
+        if (prev && prev.key === key) { return false; }
+        this.last.set(doc, { key, signature: `sound@${key}` });
+        return true;
+    }
+
     /** Something sounded this answer (a step): remember it as the last one. */
     record(doc: string, answer: AuditionAnswer): void {
         this.last.set(doc, { key: answer.key, signature: signatureOf(answer) });
