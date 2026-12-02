@@ -437,7 +437,7 @@ describe('the preview\'s Range panel', () => {
     // recording to A = 440, docs/recording-design.md §3 2.)
     it('plays the recording moved by the chart\'s transpose, and keeps the panel\'s octave', () => {
         assert.match(html, /function recSound\(\) \{ return \{ octave: recSettings\.octave, chart: chartShift \}; \}/);
-        assert.match(html, /let recSettings = \{ octave: 0 \};/);
+        assert.match(html, /let recSettings = \{ octave: 0, timing: 'recording' \};/);
         const glue = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'recording.ts'), 'utf8');
         assert.match(html, /<div class="prow moctrow" id="recOctRow"><span class="plbl">Octave<\/span>/);
         assert.doesNotMatch(html, /recSpeedSlider|recSemiSlider|recCentSlider|recLinkBtn|recChartRow|recReset|recSummary|id="recSettings"|<details|recTuneBtn|recTuning/);
@@ -463,7 +463,8 @@ describe('the preview\'s Range panel', () => {
         assert.match(extension, /panel\.webview\.postMessage\(\{ type: 'chartTranspose', semitones: response\.ChartTranspose \?\? 0 \}\);/);
         assert.match(html, /vscode\.postMessage\(\{ type: 'recordingSettings', chart: recording\.chart, name: recording\.name, settings: recSettings \}\);/);
         assert.match(html, /const kept = m\.settings && typeof m\.settings === 'object' \? Number\(m\.settings\.octave\) : 0;/);
-        assert.match(glue, /void settingsStore\.update\(settingsKey\(chart, audio\), octave === 0 \? undefined : \{ octave \}\);/);
+        // (the octave and the timing, each only where it is not the default; nothing kept when both are)
+        assert.match(glue, /const kept = \{ \.\.\.\(s\.octave !== 0 \? \{ octave: s\.octave \} : \{\}\), \.\.\.\(s\.timing === 'score' \? \{ timing: 'score' \} : \{\}\) \};\s*void settingsStore\.update\(settingsKey\(chart, audio\), Object\.keys\(kept\)\.length > 0 \? kept : undefined\);/);
         assert.match(extension, /keepRecordingSettings\(message\.chart, message\.name, message\.settings\);/);
     });
 

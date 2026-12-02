@@ -623,6 +623,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .mixer-panel .mhead.mtempo { margin-bottom: 0; flex-wrap: wrap; row-gap: 4px; }
         .mixer-panel .mhead.mtempo .fader { width: auto; flex: 1 1 70px; min-width: 70px; }
         .mixer-panel .mhead.mtempo > button.toggle { flex: 0 0 auto; white-space: nowrap; }
+        /* Timing, under it, with a recording beside the chart: two words, one pressed (owner's choice 2026-12-02). */
+        .mixer-panel .mhead.mtiming { margin: 6px 0 0; }
+        .mixer-panel .mhead.mtiming .seg { display: inline-flex; gap: 0; }
+        .mixer-panel .mhead.mtiming .seg > button.toggle { white-space: nowrap; border-radius: 0; }
+        .mixer-panel .mhead.mtiming .seg > button.toggle:first-child { border-radius: 3px 0 0 3px; }
+        .mixer-panel .mhead.mtiming .seg > button.toggle:last-child { border-radius: 0 3px 3px 0; margin-left: -1px; }
+        .mixer-panel .mhead.mtiming .seg > button.toggle:disabled { opacity: 0.55; cursor: default; }
         /* Reset Listening at the MASTER row's right end. */
         .mixer-panel .mreset { margin-left: auto; }
         .mixer-panel #resetListening { white-space: nowrap; }
@@ -751,6 +758,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         <button type="button" id="tempoClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button>
         <div class="mgroup">
             <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
+            <!-- With a recording beside the chart and none of it heard: the score on the recording's bars, or on its
+                 own tempo (owner's request 2026-12-02). Shown by showTiming. -->
+            <div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingRec" class="toggle" aria-pressed="true">Recording</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
         </div>
     </div>
     <!-- The mixer (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a heading; Score and
@@ -5783,7 +5793,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // mixer's, its own key says them: showMixerHead; Repeat has its own key, and A-B its
             // flags on the page.)
             tempoBtn.setAttribute('aria-pressed', String(speedOn || practice.click || practice.countIn));
-            if (typeof showMixerHead === 'function' && document.getElementById('scoreAllBtn')) showMixerHead();
+            if (typeof showMixerHead === 'function' && document.getElementById('scoreAllBtn')) { showMixerHead(); showTiming(); }
             // Repeat, the header's button (owner's decision 2026-11-19; it was a row of the panel).
             loopBtn.setAttribute('aria-pressed', String(loopOn));
             tempoSlider.value = String(Math.round(practice.speed * 100));
@@ -6346,7 +6356,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var recPartPans = {};
         // The panel's own setting: the octave (owner's decision 2026-11-19 — the speed, the
         // semitones, the cents and "pitch with speed" are gone), kept per recording by the extension.
-        let recSettings = { octave: 0 };
+        let recSettings = { octave: 0, timing: 'recording' };
         const recOnBtn = document.getElementById('recOnBtn');
         const recLevelSlider = document.getElementById('recLevelSlider');
         // The chart's own transpose (the file's top-level transpose and the drawn score's, in
@@ -6393,6 +6403,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             document.getElementById('recOctRow').title = chartShift !== 0
                 ? 'The recording follows the score\\'s transpose (' + signed(chartShift) + ' semitones)' : '';
             showMixerHead();
+            showTiming();
             // (its fader and pan are the mix's "recording" row: mixControls draws them — showMix)
             if (recPlayer) recPlayer.setLevel(recHeard());
             postPracticeState();    // (the exports mix the recording in as it sounds now)
@@ -6560,7 +6571,31 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  recording beside it plays on the recording's bars, heard or not (owner's decision 2026-12-02: turned off in the
          *  mixer while playing, the voices were sung again for the score's own seconds — the switch is a mute). */
         function recTimesOnly() {
-            return !!(recording && !recording.error && recording.bars.length > 0 && !recordingAlong());
+            return !!(recording && !recording.error && recording.bars.length > 0 && !recordingAlong() && recSettings.timing !== 'score');
+        }
+        /** The Timing row of the tempo panel (owner's request 2026-12-02): with a recording beside the chart, its bars placed —
+         *  Recording or Score, chosen while none of it is heard; while it is heard, the score is on its bars and the choice waits. */
+        function showTiming() {
+            const row = document.getElementById('timingRow');
+            const shown = !!(recording && !recording.error && recording.bars.length > 0);
+            row.hidden = !shown;
+            if (!shown) return;
+            const heard = recordingAlong();
+            const score = !heard && recSettings.timing === 'score';
+            const rec = document.getElementById('timingRec'), sc = document.getElementById('timingScore');
+            rec.setAttribute('aria-pressed', String(!score));
+            sc.setAttribute('aria-pressed', String(score));
+            rec.disabled = heard; sc.disabled = heard;
+            const why = heard ? 'The recording is heard: the score plays on its bars. Turn the recording off in the mixer to choose' : '';
+            rec.title = why || 'The score plays on the recording\\'s bars, the recording heard or not';
+            sc.title = why || 'The score plays at its own tempo while the recording is not heard — the voices are sung again for it';
+        }
+        /** Timing chosen: kept for this recording, and what plays goes on from here on it. */
+        function chooseTiming(timing) {
+            if (!recording || recordingAlong() || recSettings.timing === timing) return;
+            recSettings.timing = timing;
+            vscode.postMessage({ type: 'recordingSettings', chart: recording.chart, name: recording.name, settings: recSettings });
+            practiceChanged(practice.speed);
         }
         /** Why the recording plays alone (warpNow null while it is on), in words. */
         function recAloneReason() {
@@ -6618,7 +6653,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // Another recording: its own octave, as kept the last time (recording.ts), else as recorded.
             if (!same) {
                 const kept = m.settings && typeof m.settings === 'object' ? Number(m.settings.octave) : 0;
-                recSettings = { octave: Number.isFinite(kept) ? Math.max(-2, Math.min(2, Math.round(kept))) : 0 };
+                recSettings = { octave: Number.isFinite(kept) ? Math.max(-2, Math.min(2, Math.round(kept))) : 0,
+                    timing: m.settings && m.settings.timing === 'score' ? 'score' : 'recording' };
             }
             if (!same) { recPartsOff = []; recPartLevels = {}; recPartPans = {}; recAllOn = false; }
             // A chart just made from this recording starts with it on: Play sounds it (owner's
@@ -6870,6 +6906,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const none = mixless();
             vscode.postMessage({ type: 'mixEdit', action: 'save', mixName: none ? MIX_DEFAULT : mixChoice, strips: none ? tempStrips() : null });
         });
+        document.getElementById('timingRec').addEventListener('click', () => chooseTiming('recording'));
+        document.getElementById('timingScore').addEventListener('click', () => chooseTiming('score'));
         document.getElementById('recOctDown').addEventListener('click', () => { recSettings.octave = Math.max(-2, recSettings.octave - 1); recChanged(); });
         document.getElementById('recOctUp').addEventListener('click', () => { recSettings.octave = Math.min(2, recSettings.octave + 1); recChanged(); });
         // The slider says its value as it moves and sets the tempo where it is let go: a

@@ -116,6 +116,19 @@ describe('a silent recording', () => {
     // seconds. A recording beside the chart times the score whether it is heard or not: off is a mute, as silent is.
     it('times the score on its bars when it is turned off too, so that nothing is sung again', () => {
         const page = read('src', 'previewHtml.ts');
-        assert.match(page, /function recTimesOnly\(\) \{\s*return !!\(recording && !recording\.error && recording\.bars\.length > 0 && !recordingAlong\(\)\);/);
+        assert.match(page, /function recTimesOnly\(\) \{\s*return !!\(recording && !recording\.error && recording\.bars\.length > 0 && !recordingAlong\(\) && recSettings\.timing !== 'score'\);/);
+    });
+
+    // Owner's request 2026-12-02: with none of the recording heard, the score's timing chosen in the tempo panel —
+    // Recording (its bars) or Score (its own tempo); while it is heard, the choice waits.
+    it('lets the tempo panel choose the timing while none of the recording is heard, and keeps it', () => {
+        const page = read('src', 'previewHtml.ts');
+        assert.match(page, /<div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing<\/span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingRec" class="toggle" aria-pressed="true">Recording<\/button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score<\/button>/);
+        assert.match(page, /const heard = recordingAlong\(\);\s*const score = !heard && recSettings\.timing === 'score';/);
+        assert.match(page, /rec\.disabled = heard; sc\.disabled = heard;/);
+        assert.match(page, /if \(!recording \|\| recordingAlong\(\) \|\| recSettings\.timing === timing\) return;\s*recSettings\.timing = timing;\s*vscode\.postMessage\(\{ type: 'recordingSettings'[^\n]*\n\s*practiceChanged\(practice\.speed\);/);
+        assert.match(page, /timing: m\.settings && m\.settings\.timing === 'score' \? 'score' : 'recording' \};/);
+        const glue = read('src', 'recording.ts');
+        assert.match(glue, /\.\.\.\(s\.timing === 'score' \? \{ timing: 'score' \} : \{\}\)/);
     });
 });

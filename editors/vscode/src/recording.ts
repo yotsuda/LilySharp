@@ -335,15 +335,16 @@ export function recordingSettingsFor(chart: string, audio: string): Record<strin
     return kept && typeof kept === 'object' ? kept as Record<string, unknown> : undefined;
 }
 
-/** Keeps the panel's setting for `audio` beside `chart` (the panel says it as it changes): the
- *  octave alone — never the chart's transpose, which comes with each picture. (What an earlier
- *  build kept beside it — speed, semitones, cents, linked — is dropped with the next octave kept,
- *  and not read meanwhile.) */
+/** Keeps the panel's settings for `audio` beside `chart` (the panel says them as they change): the
+ *  octave, and the timing while the recording is not heard (`score`: the score's own tempo — owner's
+ *  request 2026-12-02; the recording's bars are the default) — never the chart's transpose, which comes
+ *  with each picture. Each kept only where it is not the default. */
 export function keepRecordingSettings(chart: string, audio: string, settings: unknown): void {
     if (!settingsStore || !settings || typeof settings !== 'object') { return; }
-    const octave = (settings as Record<string, unknown>).octave;
-    if (typeof octave !== 'number' || !Number.isFinite(octave)) { return; }
-    void settingsStore.update(settingsKey(chart, audio), octave === 0 ? undefined : { octave });
+    const s = settings as Record<string, unknown>;
+    if (typeof s.octave !== 'number' || !Number.isFinite(s.octave)) { return; }
+    const kept = { ...(s.octave !== 0 ? { octave: s.octave } : {}), ...(s.timing === 'score' ? { timing: 'score' } : {}) };
+    void settingsStore.update(settingsKey(chart, audio), Object.keys(kept).length > 0 ? kept : undefined);
 }
 
 /** The recordings already asked about, so a preview re-rendering does not ask again. */
