@@ -110,7 +110,7 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         assert.match(page, /const VST_LOADING_SHOWN_MS = 700;/);
         // The lamp on each VST3 part's line in the mixer too, in the same state (owner's request 2026-12-02).
         assert.match(ext, /vstParts = \(song\.Parts \?\? \[\]\)\.filter\(p => p\.Sound\)\.map\(p => p\.Name\);/);
-        assert.match(page, /\} else if \(part && kind === 'part' && vstParts\.has\(part\)\) \{[\s\S]{0,400}lamp\.appendChild\(document\.querySelector\('#vstBadge svg'\)\.cloneNode\(true\)\);/);
+        assert.match(page, /\} else if \(kind === 'part' && vstParts\.has\(levelKey\)\) \{[\s\S]{0,400}lamp\.appendChild\(document\.querySelector\('#vstBadge svg'\)\.cloneNode\(true\)\);/);
         assert.match(page, /for \(const lamp of document\.querySelectorAll\('#partsList \.vst-badge'\)\) \{/);
         // Each part's own state as the player tells it (owner's decision 2026-12-02: each part goes over to its VST3 sound as
         // it is ready; Suonatore's request 8): loading with a bar along the line, ready, failed; one not told waits unlit.

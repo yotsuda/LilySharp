@@ -3840,7 +3840,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // waits unlit while others load. (A quick start shows nothing here either.)
             const told = vstPartStates.size > 0;
             for (const lamp of document.querySelectorAll('#partsList .vst-badge')) {
-                const btn = lamp.closest('button'), own = btn ? vstPartStates.get(btn.dataset.part) : undefined;
+                const btn = lamp.closest('button'), own = vstPartStates.get(lamp.dataset.part);
                 const rowState = !state ? null
                     : state === 'asleep' ? 'asleep'
                     : own || (told && state === 'loading' ? 'asleep' : state);
@@ -6356,10 +6356,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     bar.setAttribute('aria-hidden', 'true');
                     bar.appendChild(document.createElement('span'));
                     b.appendChild(bar);
-                } else if (part && kind === 'part' && vstParts.has(part)) {
+                } else if (kind === 'part' && vstParts.has(levelKey)) {
                     // A part with a VST3 sound: the instruments' lamp, the very drawing over Play (renderVstBadge sets its state).
                     const lamp = document.createElement('span');
                     lamp.className = 'vst-badge';
+                    lamp.dataset.part = levelKey;
                     lamp.setAttribute('aria-hidden', 'true');
                     lamp.appendChild(document.querySelector('#vstBadge svg').cloneNode(true));
                     b.appendChild(lamp);
