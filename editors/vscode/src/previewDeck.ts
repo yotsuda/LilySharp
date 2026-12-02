@@ -421,7 +421,7 @@ export const DECK_CSS = `
            the player that plays them sleeps (Play wakes it), amber blinking while it loads the sounds, blue lit while it
            plays them, red when it could not start. */
         #deck .vst-badge {
-            right: 3px; top: 2px; width: 10px; height: 10px; padding: 0;
+            right: 4.5px; top: 2px; width: 10px; height: 10px; padding: 0;
             background: none; border-radius: 0;
         }
         /* (a ukulele laid aslant from upper left to lower right, along the slant of Play's triangle — owner's requests 2026-12-02) */
