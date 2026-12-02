@@ -500,7 +500,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         :root.theme-dark .vst-badge { background: #2d2d2d; }
         :root.theme-dark .vst-badge[data-state="ready"] { color: #4fa3ff; }
         .toolbar .vst-bar {
-            position: absolute; left: 0; right: 8px; top: -5px; height: 3px;
+            /* (centred on Play: as far in from either end — owner's request 2026-12-02) */
+            position: absolute; left: 6px; right: 6px; top: -5px; height: 3px;
             border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
         }
         .toolbar .vst-bar[hidden] { display: none; }
