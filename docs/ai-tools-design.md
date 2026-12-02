@@ -197,8 +197,9 @@ think of a good screen for it." Not built; this is the proposal.
 
 - **Written in at once.** Every proposal goes into the editor as one edit, unsaved; Ctrl+Z takes all of it back. No Accept
   button: what is not wanted is undone. (Copilot's own edits in an editor work so too: written, then kept or undone.)
-- **The difference on the score, not in the text.** The preview draws the notes that changed in a colour and the notes that
-  went in light grey where they stood, until the next edit by hand. A wrong turn in the music (the seventh the octave moves
+- **The difference on the score, not in the text.** The preview draws the notes added in **green** and the notes taken away
+  in **red** where they stood (the owner's decision of 2026-12-02); a note changed is both, the old one red, the new one green.
+  They stay until the next edit by hand. A wrong turn in the music (the seventh the octave moves
   made) is seen at a glance where a text diff hides it.
 - **One thin strip over the preview**: "AI changed: B bars 3–5, words `english`, a new score `english`" with two buttons,
   **▶ Play what changed** and **Undo**. It goes at the next edit, or when closed.
@@ -209,5 +210,8 @@ think of a good screen for it." Not built; this is the proposal.
 - **What still goes back**: what would break the score — it does not compile, a bar does not add up, a syllable has no
   note. The rest (a range, chords no hand holds, the music check of a new piece) is told to the model after the writing, and
   shown in the strip as warnings, not used to refuse.
-- **To decide**: whether the panel goes, or stays for a new piece only; whether the strip offers *Play what changed*
-  (a span the preview already plays: the changed bars); the colours.
+- **To decide**: whether the proposal panel (the AI candidate panel: the score before and after, Accept / Ask Again /
+  Reject) goes. A new piece never used it — it is written into its empty file already — so the question is only the changes
+  to a score that is there. And whether the strip offers *Play what changed*: each change a button of its own (bars near each
+  other, a bar or less apart, one span), played as the preview's Range plays a span; a change with no bar (a part's
+  instrument, a score) plays from the start.
