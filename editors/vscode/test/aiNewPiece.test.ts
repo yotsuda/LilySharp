@@ -284,7 +284,7 @@ describe('the composing guide', () => {
         // painted on the picture before — the notes after the words went green, not the words).
         assert.doesNotMatch(show, /panel\.webview\.postMessage/);
         assert.match(ext, /const drawnText = document\.getText\(\);\s*const rendering = client\.sendRequest<SvgResponse>\('lilysharp\/svg'/);
-        assert.match(ext, /if \(response\.Pages \|\| response\.Svg\) \{\s*postAiChangesFor\(uri, drawnText\);\s*\}/);
+        assert.match(ext, /if \(response\.Pages \|\| response\.Svg\) \{\s*postAiChangesFor\(uri, drawnText\);/);
         assert.match(ext, /if \(shown\?\.message && shown\.after === drawn\) \{/);
         // Edited again — undone, or anything typed — the marks go.
         assert.match(ext, /if \(shown && event\.contentChanges\.length > 0 && event\.document\.getText\(\) !== shown\.after\) \{\s*aiChangesShown\.delete\(uri\);\s*void previewPanels\.get\(uri\)\?\.webview\.postMessage\(\{ type: 'aiChangesClear' \}\);/);

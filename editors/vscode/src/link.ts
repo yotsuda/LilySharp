@@ -75,6 +75,10 @@ export interface LinkApi {
     heard(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkHeard | undefined>;
     /** A .lys whose preview's mixer changed what it hears (a line switched, a fader let go, another mix chosen). */
     onDidChangeHeard: vscode.Event<vscode.Uri>;
+    /** What wakes a player for a .lys that has none (owner's choice: "Play and choosing a sound wake the host"; report
+     *  2026-12-02: the host not started, the preview's Play played the sound font in the VST3 sounds' place): the preview's
+     *  Play asks it where `wants(lys)`, and plays in the player once it is set (setDawPlayer); undefined: none. */
+    setPlayerStarter(starter: PlayerStarter | undefined): void;
     /** Where the DAW plays (§6): the .lys's preview lights the notes there, as when it plays itself —
      *  `q` in quarter notes from the start, `bpm` the DAW's tempo there; null or not playing ends it.
      *  Told again and again while the DAW plays (a few times a second); the preview runs on between.
@@ -128,6 +132,20 @@ let soundStepper: SoundStepper | undefined;
 /** The sound stepper set (setSoundStepper), if any. */
 export function soundStepperOf(): SoundStepper | undefined { return soundStepper; }
 
+/** What wakes a player for a .lys (setPlayerStarter): Suonatore's host, for a score whose parts have VST3 sounds. */
+export interface PlayerStarter {
+    /** Its name, said while it starts ("Suonatore"). */
+    name: string;
+    /** Whether it would play this .lys (a part of it writes a `sound`, say): asked as the preview draws it — at once. */
+    wants(lys: vscode.Uri): boolean;
+    /** Wakes the player for this .lys: resolves once it has set it (setDawPlayer), or rejects with words for the user. */
+    start(lys: vscode.Uri): Promise<void>;
+}
+
+let playerStarter: PlayerStarter | undefined;
+/** The starter set (setPlayerStarter), if any. */
+export function playerStarterOf(): PlayerStarter | undefined { return playerStarter; }
+
 /** What plays a .lys in a DAW for the preview's Play (setDawPlayer): its name ("REAPER"), to say on the button. */
 export interface DawPlayer {
     name: string;
@@ -164,6 +182,8 @@ export interface LinkDeps {
     soundFont: () => string | undefined;
     /** The practice menu and mixer of the preview of `lys` that shows the score `score` ('' the first); undefined with none. */
     practiceFor: (lys: vscode.Uri, score: string) => PracticeState | undefined;
+    /** A starter set or taken away: the previews are told again whether their Play can wake a player. */
+    starterChanged?: () => void;
 }
 
 /** Tells the link's listeners that the preview of `lys` hears otherwise (onDidChangeHeard): its mixer changed. */
@@ -212,7 +232,9 @@ export function linkApi(deps: LinkDeps): LinkApi {
         setDawPlayer: (lys, player) => {
             if (player) { dawPlayers.set(lys.toString(), player); } else { dawPlayers.delete(lys.toString()); }
             deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null, followsMixer: player?.followsPreviewMixer === true });
+            deps.starterChanged?.();    // (a player there needs no waking; one gone may be woken again)
         },
+        setPlayerStarter: starter => { playerStarter = starter; deps.starterChanged?.(); },
         setSoundStepper: stepper => { soundStepper = stepper; },
         setAuditioner: a => { auditioner = a; },
     };

@@ -81,6 +81,14 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // A stretch the page would play by itself goes to the player too: a bar alone (Alt+M), an AI change's place.
         assert.match(page, /function auditionMeasure\(start, end\) \{\s*if \(dawPlayStretch\(n => n\.S >= start && n\.S < end\)\) \{ return; \}/);
         assert.match(page, /if \(dawPlayStretch\(n => named\.has\(n\.S\)\)\) return;/);
+        // Play wakes a player that can be woken for the file (owner's choice "Play wakes the host"; report 2026-12-02: the host
+        // not started, the VST3 sound was not heard): asked once, played in once it is set, the page's own Play if it cannot be.
+        assert.match(link, /setPlayerStarter\(starter: PlayerStarter \| undefined\): void;/);
+        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,120}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
+        assert.match(page, /if \(dawPlayerName && pendingDawStart\) \{ pendingDawStart = false;[^\n]*dawPlayFromA\(\); \}/);
+        assert.match(page, /case 'dawStartFailed':[\s\S]{0,300}document\.getElementById\('playBtn'\)\.click\(\);/);
+        assert.match(ext, /await starter\.start\(vscode\.Uri\.parse\(uri\)\);/);
+        assert.match(ext, /name = starter && !dawPlayerOf\(uri\) && starter\.wants\(vscode\.Uri\.parse\(uri\)\) \? starter\.name : null;/);
         // The sound font standing in for a VST3 sound is said.
         assert.match(ext, /the preview plays its sound font here — a part\\'s VST3 sound plays when Suonatore plays the score/);
     });

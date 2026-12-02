@@ -3751,6 +3751,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // here), Stop asks it to stop, and the page follows the DAW as ever. The bar's place in quarters is the notes'
         // (barStartIn), asked for first when none are in hand (pendingDawPlay).
         var dawPlayerName = null;
+        // A player Play can wake for this file (its name, as the host says: 'dawStartable'), or null; whether this page has asked
+        // it once since (a player that did not come is not asked at every Play: the page plays itself), and a Play waiting for it.
+        var dawStartable = null, dawStartTried = false, pendingDawStart = false;
         // Paused or stopped from here: the follow ends at once, and words of the DAW still playing sent before it heard are
         // let go a moment (DAW_HOLD_MS) — a DAW paused may compute nothing more, and tell no stop: the lit notes ran on
         // 1.5 s, until the silence ended the follow (owner's report 2026-11-29: REAPER paused, the notes went on a second).
@@ -4576,6 +4579,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
 
         document.getElementById('playBtn').addEventListener('click', () => {
             if (dawPlayerName) { paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); return; }   // (the DAW plays it: dawPlayFromA)
+            // A player that can be woken for this file (Suonatore, for a part's VST3 sound: dawStartable) — Play wakes it and it
+            // plays (owner's choice: "Play and choosing a sound wake the host"; report 2026-12-02: with the host not started, the
+            // VST3 sound was not heard). Once it is there ('dawPlayer'), it plays from A; if it cannot be, the page plays itself.
+            if (dawStartable && !dawStartTried) {
+                dawStartTried = true;
+                pendingDawStart = true;
+                flashInfo('Starting ' + dawStartable + ' for the VST3 sounds…', 4000);
+                vscode.postMessage({ type: 'dawStart' });
+                return;
+            }
             // The recording on but not loaded: the score plays alone this time (and says why).
             if (recOn && recording && !recording.ready) {
                 flashInfo(recording.error || 'The recording is not loaded yet: the score alone', 4000);
@@ -7932,9 +7945,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         else startPlayback(playbackNotes, startAt, false, false, 0, 0);
                     }
                     break;
+                case 'dawStartable':
+                    // (another starter, or the file's sounds changed: it may be asked again)
+                    if ((message.name || null) !== dawStartable) dawStartTried = false;
+                    dawStartable = typeof message.name === 'string' && message.name ? message.name : null;
+                    break;
+                case 'dawStartFailed':
+                    // The player could not be woken: this Play is the page's own, the sound font in the VST3 sounds' place.
+                    if (pendingDawStart) { pendingDawStart = false; flashInfo((message.reason || 'The player did not start') + ': the sound font plays', 5000); document.getElementById('playBtn').click(); }
+                    break;
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
                     paintPlayStale(playingNow());
+                    // The player Play woke is there: it plays the Play that woke it.
+                    if (dawPlayerName && pendingDawStart) { pendingDawStart = false; paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); }
+                    if (!dawPlayerName) dawStartTried = false;
                     // A player with no mixer of its own (Suonatore's) plays as this mixer is set (LinkApi.heard); a DAW, by its own.
                     { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = !dawPlayerName ? ''
                         : message.followsMixer ? "Playing with " + dawPlayerName + ": this mixer sets what you hear, its VST3 sounds too."

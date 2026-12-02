@@ -53,7 +53,7 @@ import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { DeckSkin, deckSkinOf } from './previewDeck';
 import { stemsApi } from './stems';
-import { dawPlayerOf, linkApi, tellHeardChanged } from './link';
+import { dawPlayerOf, linkApi, playerStarterOf, tellHeardChanged } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
@@ -1488,6 +1488,8 @@ export function activate(context: vscode.ExtensionContext) {
             context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
             postToPreview: (lys, message) => void previewPanels.get(lys.toString())?.webview.postMessage(message),
             soundFont: () => previewSoundFontPath(context.extensionUri),
+            // A player's starter set or gone: every preview is told again whether its Play can wake one.
+            starterChanged: () => { for (const [uri, panel] of previewPanels) { tellStartable(uri, panel, true); } },
             // What the preview hears, for Suonatore's own player (LinkApi.heard): its mixer, where it shows that score.
             practiceFor: (lys, score) => {
                 const panel = previewPanels.get(lys.toString());
@@ -1945,7 +1947,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 // The page plays itself, and a part writes a VST3 sound: the sound font plays its midiInstrument in that
                 // sound's place — said once a session for the file (owner's report 2026-12-02: "a part with a sound played
                 // its midiInstrument"). The VST3 sounds play when Suonatore plays the file.
-                if (!dawPlayerOf(uri) && !toldStandInSound.has(uri)) {
+                if (!dawPlayerOf(uri) && !toldStandInSound.has(uri) && !toldStartable.get(panel)) {
                     const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri);
                     if (doc && /^[ \t]*sound[ \t]+"/m.test(doc.getText())) {
                         toldStandInSound.add(uri);
@@ -2230,6 +2232,20 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     const editor = await vscode.window.showTextDocument(doc, { preview: false });
                     editor.selection = new vscode.Selection(range.start, range.end);
                     editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+                }
+            } else if (message.type === 'dawStart') {
+                // Play, with a player that can be woken for this file (tellStartable): wake it; it plays once it is set
+                // (setDawPlayer → the page's 'dawPlayer'). Not woken: the page plays the sound font, and says why.
+                const starter = playerStarterOf();
+                try {
+                    if (!starter) { throw new Error('no player can be started'); }
+                    outputChannel.appendLine(`Playback: Play wakes ${starter.name} for ${uri}`);
+                    await starter.start(vscode.Uri.parse(uri));
+                    if (!dawPlayerOf(uri)) { throw new Error(`${starter.name} started but does not play this file`); }
+                } catch (e) {
+                    const reason = e instanceof Error ? e.message : String(e);
+                    outputChannel.appendLine(`Playback: the player did not start — ${reason}`);
+                    void panel.webview.postMessage({ type: 'dawStartFailed', reason });
                 }
             } else if (message.type === 'aiChangesUndo') {
                 // The strip's Undo: the score as it was before the AI's change, while it still stands as written.
@@ -2653,6 +2669,7 @@ async function updatePreviewContent(
         }
         if (response.Pages || response.Svg) {
             postAiChangesFor(uri, drawnText);
+            tellStartable(uri, panel);
         }
         // The sung voice follows the text (owner's request 2026-11-08, session 1148): after each
         // render the host learns which parts' voices are of an earlier text, drops them from the
@@ -2688,6 +2705,24 @@ interface RenderInfo {
     Name: string;
     Type: string;
     Filename: string;
+}
+
+/** What each preview was last told of the player its Play can wake (the starter's name, or null). */
+const toldStartable = new WeakMap<vscode.WebviewPanel, string | null>();
+
+/** Tells the preview of `uri` whether its Play can wake a player for it (LinkApi.setPlayerStarter): the starter's name where
+ *  one is set, wants the file, and no player plays it yet; told when it changes (or `force`). */
+function tellStartable(uri: string, panel: vscode.WebviewPanel, force = false): void {
+    const starter = playerStarterOf();
+    let name: string | null = null;
+    try {
+        name = starter && !dawPlayerOf(uri) && starter.wants(vscode.Uri.parse(uri)) ? starter.name : null;
+    } catch {
+        name = null;
+    }
+    if (!force && toldStartable.has(panel) && toldStartable.get(panel) === name) { return; }
+    toldStartable.set(panel, name);
+    void panel.webview.postMessage({ type: 'dawStartable', name });
 }
 
 /** The files told this session that the sound font stands in for their VST3 sounds (requestPlayback). */
