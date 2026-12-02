@@ -114,7 +114,7 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     `setPlayerStarter({ name, wants(lys), start(lys) })`: プレビューを描くたびに `wants` を訊き（`tellStartable`→ページの
     `dawStartable`）、プレーヤーが無いのに ▶ が押されたら `start` を頼み（`dawStart`）、プレーヤーが付いたら（`dawPlayer`）その ▶ を
     A から鳴らす。起こせなければ理由を出してページが自分で鳴らす（`dawStartFailed`）。起こすのは 1 回まで（来なかったプレーヤーを毎回
-    待たない・プレーヤーが去れば次の ▶ でまた起こす）。Suonatore 側は依頼 3（`7b9a20b`: 音色を読み込んでから `setDawPlayer`）。
+    待たない・プレーヤーが去れば次の ▶ でまた起こす）。Suonatore 側は依頼 3（音色を読み込んでから `setDawPlayer`）。
     **同日のオーナーの決定で 2 つ改めた**: ① 「VST も score に使われていればすぐ起動（マイクがプレビューを開くとすぐ準備するのと
     同じ）」＝プレビューを描いて starter が欲しがれば、そのプレビューで 1 回、すぐ `start`（`tellStartable`→`startPlayer`→ページの
     `dawStarting`）。手で閉じたホストは自分では起こし直さない（▶ かプレビューの開き直しで）。「起こすのは ▶ と音色の選択」を置き換えた。

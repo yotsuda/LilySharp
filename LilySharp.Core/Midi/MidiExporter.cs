@@ -1455,6 +1455,8 @@ public sealed class MidiExporter
         foreach (var part in order)
         {
             programs.Add(part is null ? 0
+                // (a chord row's track: the row's midiInstrument, else the default sound — owner's decision 2026-12-03)
+                : IsChordRowTrack(part) ? ChordRowProgram(part) ?? 0
                 : Header(part) is { MidiInstrument: null, Preset: null } && sungParts.Contains(part) ? GeneralMidi.ChoirAahs
                 : Header(part).MidiProgram);
             pitchedParts.Add((part is null ? unclaimed! : byPart[part]).Any(n => n.Channel != 9));
@@ -2773,6 +2775,11 @@ public sealed class MidiExporter
 
     private static bool IsChordRowTrack(string part) => part.EndsWith(ChordRowTrackSuffix, StringComparison.Ordinal);
 
+    /// <summary>The General MIDI program a chord row's track (<c>NAME (chords)</c>) plays: its <c>midiInstrument</c>
+    /// (<see cref="Semantics.ChordRowSettings"/>), or null — the default sound.</summary>
+    private int? ChordRowProgram(string track)
+        => _root is { } root ? Semantics.ChordRowSettings.MidiProgramOf(root, track[..^ChordRowTrackSuffix.Length]) : null;
+
     /// <summary>
     /// The chord tracks the score being exported places — its <c>chords NAME</c> rows and
     /// the <c>staff … with chords NAME</c> attachments. Only these sound (owner decision
@@ -3276,6 +3283,9 @@ public sealed class MidiExporter
         if (SwitchedInstrument(partName) is { } switched
             && LilySharp.Core.Svg.Model.InstrumentDefaults.GetMidiProgram(switched) is int switchedProgram)
             return GeneralMidi.PreviewTimbreFamily(switchedProgram);
+        // A chord row that names its sound (ChordRowSettings) takes the preview timbre from it, as a part does.
+        if (IsChordRowTrack(partName) && ChordRowProgram(partName) is int rowProgram)
+            return GeneralMidi.PreviewTimbreFamily(rowProgram);
         var header = Header(partName);
         if (header.MidiInstrument != null
             || LilySharp.Core.Svg.Model.InstrumentDefaults.GetMidiProgram(header.Preset) != null)

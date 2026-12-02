@@ -136,11 +136,15 @@ public sealed class LinkSong
                 .GroupBy(l => l.Track!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.Last().On!.Value, StringComparer.Ordinal);
 
-            // Each part's `sound`, by its name (a chords track has none of its own).
+            // Each part's `sound`, by its name — and a chord row's, by its track's (`NAME (chords)`: the row's sound at its
+            // block's head, Semantics.ChordRowSettings, owner's decision 2026-12-03).
             var sounds = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var decl in tree.GetNodes<PartDeclarationSyntax>())
                 if (Semantics.PartHeaderDefaults.SoundOf(decl) is { } s)
                     sounds[decl.Name.Text] = s;
+            foreach (var row in tree.GetRoot().DescendantNodes<ChordPartBlockSyntax>().Select(b => b.PartName).OfType<string>().Distinct(StringComparer.Ordinal))
+                if (Semantics.ChordRowSettings.SoundOf(tree.GetRoot(), row) is { } s)
+                    sounds[row + " (chords)"] = s;
 
             // The notes a voice sings: a part with a singer, outside the sections nobody sings (SungVoices.Unsung — the
             // preview's own rule; the score's export, where the voices are).

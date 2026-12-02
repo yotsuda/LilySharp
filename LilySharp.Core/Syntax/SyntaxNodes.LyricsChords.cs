@@ -208,11 +208,29 @@ public sealed class ChordPartBlockSyntax : SyntaxNode
             for (int i = OpenBraceIndex + 1; i < SlotCount - 1; i++)
             {
                 var child = GetChild(i);
-                if (child != null)
+                // (the row's sound at the head is no item of the row: Properties)
+                if (child != null && child is not PropertyAssignmentSyntax)
                     yield return child;
             }
         }
     }
+
+    /// <summary>The row's sound written at the block's head (<c>midiInstrument "…"</c>, <c>sound "…"</c> — owner's decision
+    /// 2026-12-03), as a part header's properties; read across the track's blocks by
+    /// <see cref="Semantics.ChordRowSettings"/>.</summary>
+    public IEnumerable<PropertyAssignmentSyntax> Properties
+    {
+        get
+        {
+            for (int i = OpenBraceIndex + 1; i < SlotCount - 1; i++)
+                if (GetChild(i) is PropertyAssignmentSyntax p)
+                    yield return p;
+        }
+    }
+
+    /// <summary>True when the block writes the row's sound and nothing else — the declaration of it, which may stand at
+    /// the top level of a file grouped by part.</summary>
+    public bool IsSettingsOnly => Properties.Any() && !Items.Any();
 
     /// <summary>Inner section declarations of the by-part chord track form
     /// (<c>chords name { section A { c1 } section B { c1 } }</c>) — each holds this

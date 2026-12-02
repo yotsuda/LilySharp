@@ -3658,6 +3658,24 @@ but voices none, so Lily# picks one voicing, the same everywhere: every tone tak
 pitch from G3 up to (not including) G4, and a slash bass its pitch an octave below that —
 `G7/B` sounds B2 G3 B3 D4 F4. Hovering the symbol in the editor lists those pitches.
 
+**The row's sound.** The track plays the default sound (acoustic grand) unless the row names its
+own, as a part header does: `midiInstrument "…"` — one of the General MIDI names — for the
+preview, the .mid and the exports, and `sound "PLUGIN/SOUND"` for the VST3 sound Suonatore plays
+it with. They stand at the head of a `chords` block, before any chord; write them once, in a
+block of their own at the top level — the row's declaration, allowed in a file grouped by part
+too:
+
+```lys
+chords prog { midiInstrument "string ensemble 1"  sound "HALion Sonic/Warm Pad" }
+
+section A { chords prog { Eb | Fm | Gm | Cm | } }
+```
+
+The values are checked as a part header's are; a second block of the row that writes another
+value is an error (LYS2025) — a row sounds one way. The row's fixed voicing suits a sound that
+holds — a pad, an organ, strings; for a piano's or a guitar's accompaniment write a part, and let
+`lilysharp_chordVoicings` choose its shapes.
+
 **Joining bars in pairs.** A chart a transcription read at half the bar's length — `C | D |`
 where the music has one bar of C and D — is mended by selecting its bars and choosing **Join
 Bars in Pairs…** from the lightbulb (or **Lily#: Join Bars in Pairs** from the Command Palette).

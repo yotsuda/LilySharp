@@ -3293,6 +3293,48 @@ public sealed partial class LilySharpLanguageServer
             : GetChordEntryCompletions(text, offset);
     }
 
+    /// <summary>The row's sound words a <c>chords</c> block's head takes (owner's decision 2026-12-03,
+    /// <see cref="LilySharp.Core.Semantics.ChordRowSettings"/>): <c>midiInstrument "…"</c> and <c>sound "…"</c>, each
+    /// with its quotes and the caret between them — the popup of names opens there.</summary>
+    internal static CompletionItem[] ChordRowSettingCompletions() =>
+    [
+        new CompletionItem
+        {
+            Label = LilySharp.Core.Semantics.ChordRowSettings.MidiInstrumentProperty, Kind = CompletionItemKind.Property,
+            Detail = "The row's General MIDI sound (the preview, the .mid, the exports)",
+            InsertText = "midiInstrument \"$0\"", InsertTextFormat = InsertTextFormat.Snippet, SortText = "0a",
+            Command = new Command { Title = "Suggest the names", CommandIdentifier = "editor.action.triggerSuggest" },
+        },
+        new CompletionItem
+        {
+            Label = LilySharp.Core.Semantics.PartHeaderDefaults.SoundProperty, Kind = CompletionItemKind.Property,
+            Detail = "The row's VST3 sound, \"PLUGIN/SOUND\", that Suonatore plays it with",
+            InsertText = "sound \"$0\"", InsertTextFormat = InsertTextFormat.Snippet, SortText = "0b",
+            Command = new Command { Title = "Suggest the names", CommandIdentifier = "editor.action.triggerSuggest" },
+        },
+    ];
+
+    /// <summary>Whether the caret stands at the head of a <c>chords</c> block — after its brace with nothing before it
+    /// but the row's sound words and their values (the word being typed aside), where those words may be written.</summary>
+    internal static bool AtChordsBlockHead(string text, int offset)
+    {
+        int brace = text.LastIndexOf('{', Math.Max(0, offset - 1));
+        if (brace < 0)
+            return false;
+        int head = brace - 1;
+        while (head >= 0 && text[head] != '\n' && text[head] != '}' && text[head] != '{')
+            head--;
+        string intro = text[(head + 1)..brace].Trim();
+        if (!(intro == "chords" || intro.StartsWith("chords ", StringComparison.Ordinal)))
+            return false;
+        string between = System.Text.RegularExpressions.Regex.Replace(text[(brace + 1)..offset], "\"[^\"\\n]*\"?", " ");
+        var words = between.Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToList();
+        // (the word being typed, touching the caret, is no word before it)
+        if (offset > 0 && !char.IsWhiteSpace(text[offset - 1]) && words.Count > 0)
+            words.RemoveAt(words.Count - 1);
+        return words.All(LilySharp.Core.Semantics.ChordRowSettings.IsSetting);
+    }
+
     /// <summary>
     /// What a chords track's bars take at the caret: the key's chords, by name and by degree
     /// (<see cref="GetDiatonicChordCompletions"/>), and — at a bar line — the four break words

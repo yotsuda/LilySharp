@@ -481,9 +481,22 @@ public sealed partial class LilySharpLanguageServer
                 };
             if (AnnotationArgumentName(doc.Text, offset) != null)
                 return new CompletionList { Items = [] };
+            // The row's sound at the block's head (owner's decision 2026-12-03), as a part header's: the General MIDI names
+            // after `midiInstrument`; inside `sound "…"` Suonatore lists the sounds (its own completion).
+            string inString = KeywordBeforeCurrentString(doc.Text, offset);
+            if (inString == LilySharp.Core.Semantics.ChordRowSettings.MidiInstrumentProperty
+                || (WordBeforeCursor(doc.Text, offset) == LilySharp.Core.Semantics.ChordRowSettings.MidiInstrumentProperty && !IsInsideStringLiteral(doc.Text, offset)))
+                return GetMidiInstrumentCompletions(doc.Text, offset, position);
+            if (inString == LilySharp.Core.Semantics.PartHeaderDefaults.SoundProperty)
+                return new CompletionList { Items = [] };
             if (context is not (CompletionContext.ChordsTrackBody or CompletionContext.AfterSection
                     or CompletionContext.AfterValueAnnotationPlacement))
-                return GetChordEntryCompletions(doc.Text, offset);
+            {
+                var entries = GetChordEntryCompletions(doc.Text, offset);
+                return AtChordsBlockHead(doc.Text, offset)
+                    ? new CompletionList { Items = [.. ChordRowSettingCompletions(), .. entries.Items] }
+                    : entries;
+            }
         }
 
         // `tempo 100 |`: the feel words. Mid-music (`c4 tempo 96 |`) a NOTE may follow as

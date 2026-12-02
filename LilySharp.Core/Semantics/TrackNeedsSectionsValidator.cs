@@ -68,7 +68,8 @@ internal sealed class TrackNeedsSectionsValidator : ISemanticValidator
 
         foreach (var block in root.DescendantNodes<ChordPartBlockSyntax>())
         {
-            if (block.HasSections || HasPartOrSectionAncestor(block))
+            // (the row's sound alone — its declaration, owner's decision 2026-12-03 — has no bars to anchor)
+            if (block.HasSections || block.IsSettingsOnly || HasPartOrSectionAncestor(block))
                 continue;
             // Name the track when it has one, so the fix can be pasted: the writer's own
             // spelling is what they are being asked to wrap, not a placeholder.

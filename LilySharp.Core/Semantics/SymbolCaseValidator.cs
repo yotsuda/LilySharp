@@ -180,6 +180,10 @@ internal sealed class SymbolCaseValidator : ISemanticValidator
         foreach (var part in TopLevelNodes.OfRoot<PartDeclarationSyntax>(tree.GetRoot()))
             foreach (var prop in part.Properties)
                 Check(prop);
+        // A chord row's sound at its block's head (owner's decision 2026-12-03): the same two properties, the same values.
+        foreach (var row in tree.GetRoot().DescendantNodes<ChordPartBlockSyntax>())
+            foreach (var prop in row.Properties)
+                Check(prop);
     }
 
     private void Check(PropertyAssignmentSyntax prop)

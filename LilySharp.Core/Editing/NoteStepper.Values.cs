@@ -342,7 +342,11 @@ public static partial class NoteStepper
     {
         string part = "";
         for (SyntaxNode? n = property.Parent; n != null; n = n.Parent)
+        {
             if (n is PartDeclarationSyntax decl) { part = decl.Name.Text; break; }
+            // (a chord row's sound: its track's name, as the song gives it — owner's decision 2026-12-03)
+            if (n is ChordPartBlockSyntax row && row.PartName is { } rowName) { part = rowName + " (chords)"; break; }
+        }
         return InstrumentNameToken(property) is { } token
             ? new SoundStep(token.Span.Start, token.Span.End, StringLiteral.Value(token.Text), part, dir, semitone)
             : new SoundStep(property.NameToken.Span.End, property.NameToken.Span.End, "", part, dir, semitone);

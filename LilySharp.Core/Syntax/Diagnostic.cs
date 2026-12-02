@@ -1825,6 +1825,11 @@ public static class DiagnosticCodes
     /// write <c>steps 4. { }</c>.</summary>
     public const string StepsBeatOffMeter = "LYS2024";
 
+    /// <summary>Chord error: a chord row's sound (<c>midiInstrument</c> or <c>sound</c> at a <c>chords</c> block's head, owner's
+    /// decision 2026-12-03) written again with another value. A row sounds one way; the first stands. The message says to
+    /// write it once, in a block of its own at the top level.</summary>
+    public const string ChordRowSettingConflict = "LYS2025";
+
     /// <summary>Warning: a key whose signature has more than seven sharps or flats — <c>key des
     /// minor</c> is eight flats, B double-flat in the signature — named with the enharmonic key that
     /// sounds the same (<c>key cis minor</c>, four sharps). Owner's review 2026-10-30: a composed

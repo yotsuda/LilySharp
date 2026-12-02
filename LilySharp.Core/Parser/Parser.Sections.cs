@@ -770,6 +770,14 @@ internal sealed partial class Parser
         var items = new List<GreenNode?>();
         List<(int At, TextSpan Span)>? breaks = null;
 
+        // The row's sound at the block's head, as a part header writes it (owner's decision 2026-12-03):
+        // `chords prog { midiInstrument "string ensemble 1"  sound "HALion Sonic/Warm Pad" }` — the General
+        // MIDI sound its track plays and the VST3 sound Suonatore plays it with (Semantics.ChordRowSettings).
+        // Written once, a block of them alone at the top level; ChordPartBlockSyntax.Properties reads them,
+        // Items passes them by.
+        while (Check(SyntaxKind.Identifier) && Semantics.ChordRowSettings.IsSetting(Current.Text))
+            items.Add(ParsePartProperty());
+
         while (!Check(SyntaxKind.CloseBrace) && !Check(SyntaxKind.EndOfFile))
         {
             // By-part chord track: a `chords` block may hold its own `section`
