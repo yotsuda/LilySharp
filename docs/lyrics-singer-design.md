@@ -128,7 +128,18 @@ heard on each engine before it is settled; ら is the fallback.
 ## 8. Limits kept
 
 A `singer` line at the top level is every score's default; a line inside a score replaces the defaults of its
-part in that score (owner's decision 2026-11-10). No change of singer within a part; two voices of one part
+part in that score (owner's decision 2026-11-10).
+
+**A line that names no words sings what the score shows** (owner's decision 2026-12-02): a score that printed only the
+English words under the melody sang the Japanese ones, the part's first track. In a score, a line with no `sings` (and no
+singer's own name) sings the rows of words the score binds to its part — under its staff, or by `on` — of several, the one
+in the line's own `language` where it says one, else the topmost; a score that shows no words under the part leaves the
+line as the file resolves it (§4, the language rule of §10). So each score sings what it prints, and several sung melodies
+each sing the row under their own staff (`LyricSinger.ShownWords`, read by `LinesFor`; LYS4087 looks at what every score
+sings). The words' language is the words'; whether a voice sings it is the machine's to say: where Cantoria's plan says
+no installed voice can sing a line, the editor puts a warning on its `singer` line — why, that the part's instrument
+plays, and the way out: a line of the score's own with a voice of the words' language, or other words for the line
+(`unsingableProblem`). The compiler does not guess at voices: the file means the same on every machine. No change of singer within a part; two voices of one part
 cannot have two singers; a sung part's instrument stays off in bars with no words.
 
 ## 9. Order of work

@@ -50,7 +50,9 @@ internal sealed class UnsungSyllableValidator : ISemanticValidator
         if (lines.Count == 0)
             return;
         var languageOf = LyricSinger.SungLanguageReaderOf(root);
-        var tracks = lines.Where(l => languageOf(l) == LyricLanguage.DefaultCode).Select(l => l.Track).ToHashSet(StringComparer.Ordinal);
+        // The words each score sings: a line with no `sings` sings what the score shows under its part (LyricSinger.LinesFor).
+        var sungLines = lines.Concat(RenderSpecParser.FindAll(root).SelectMany(spec => LyricSinger.LinesFor(root, spec)));
+        var tracks = sungLines.Where(l => languageOf(l) == LyricLanguage.DefaultCode).Select(l => l.Track).ToHashSet(StringComparer.Ordinal);
         if (tracks.Count == 0)
             return;
         foreach (var block in root.DescendantNodes<LyricsBlockSyntax>())

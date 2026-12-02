@@ -16,7 +16,7 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { Said, SungVoiceDto, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, silentSyllableProblems, silentSyllables, silentSyllablesNotice, singerFailureCause, singerFailureText, unsungSyllable, unsungSyllableNotice, unsungSyllableProblem, voiceWho, wordsProblems } from '../src/singerCore';
+import { Said, SungVoiceDto, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, silentSyllableProblems, silentSyllables, silentSyllablesNotice, singerFailureCause, singerFailureText, unsungSyllable, unsungSyllableNotice, unsungSyllableProblem, unsingableProblem, voiceWho, wordsProblems } from '../src/singerCore';
 
 // Owner, 2026-11-13 (kaze.lys): the engine failed on the alto - NEUTRINO's "Failed to load phrase
 // data" - and the editor showed its words for eight seconds in the status bar, naming no line of
@@ -205,5 +205,19 @@ describe('the Problems panel\'s voices', () => {
         assert.equal(problems.keep('a.lys', ['sop']), false);
         problems.forget('a.lys');
         assert.deepEqual(problems.of('a.lys'), []);
+    });
+});
+// Owner's decision 2026-12-02 (docs/lyrics-singer-design.md §8): a line with no `sings` sings the words the score shows — a
+// Japanese voice given a score's English words cannot sing them, and Cantoria's plan says so before anything is sung. Said
+// at the singer line, with the way out: a line of the score's own with a voice of the words' language.
+describe('what is said when no voice installed can sing a line', () => {
+    it('names the line, why, that the instrument plays, and a singer line in the score that shows the words', () => {
+        const english: SungVoiceDto = { ...alto, Language: 'en' };
+        const problem = unsingableProblem(english, 'neutrino/REINA does not sing en.', TEXT);
+        assert.equal(problem.message,
+            'alt (singer female "neutrino/REINA" on alt, line 3) is not sung: neutrino/REINA does not sing en — its part\'s instrument plays instead. '
+            + 'Give the score that shows these words a singer line of its own with a voice that sings English '
+            + '(inside its score { }: singer "…" on alt), or have this line sing other words (sings NAME).');
+        assert.equal(TEXT.slice(problem.start, problem.end), 'singer female "neutrino/REINA"   on alt');
     });
 });

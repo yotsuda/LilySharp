@@ -382,6 +382,34 @@ export function engineFailureProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 
 }
 
 /**
+ * The warning for a voice no voice installed can sing — Cantoria's plan said so, before anything is sung — on its `singer`
+ * line (owner's decision 2026-12-02, docs/lyrics-singer-design.md §8: a line with no `sings` sings the words the score shows,
+ * and a Japanese voice given a score's English words cannot sing them). Until then it was said in a notification once a
+ * session and the output's log alone. Says why, that the part's instrument plays, and the two ways out: a line in the score
+ * that shows these words, with a voice of their language; or other words for this line.
+ */
+export function unsingableProblem(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'Language' | 'SingerStart' | 'SingerEnd' | 'Notes'>,
+    reason: string, text: string): VoiceProblem {
+    const onLine = typeof voice.SingerStart === 'number' && typeof voice.SingerEnd === 'number' && voice.SingerEnd > voice.SingerStart;
+    const first = voice.Notes.find(n => typeof n.S === 'number' && n.S >= 0)?.S ?? 0;
+    const start = onLine ? voice.SingerStart! : first;
+    const end = onLine ? voice.SingerEnd! : wordEnd(text, first);
+    const language = voice.Language ? languageName(voice.Language) : 'their language';
+    return {
+        start, end,
+        message: `${voiceWho(voice, text)} is not sung: ${reason.trim().replace(/\.$/, '')} — its part's instrument plays instead. `
+            + `Give the score that shows these words a singer line of its own with a voice that sings ${language} `
+            + `(inside its score { }: singer "…" on ${voice.Part}), or have this line sing other words (sings NAME).`,
+    };
+}
+
+/** A language's name in a sentence, from its code (`en` → English); the code itself for one not named here. */
+function languageName(code: string): string {
+    const names: Record<string, string> = { ja: 'Japanese', en: 'English', zh: 'Chinese', ko: 'Korean', es: 'Spanish', it: 'Italian', la: 'Latin', de: 'German', fr: 'French' };
+    return names[code] ?? code;
+}
+
+/**
  * A second warning for a syllable the voice has no sound for, ON THE NOTE it stands under (owner,
  * 2026-11-19: "a clearer error in VS Code" - the warning on the `singer` line is sixty lines from
  * the word that has to change): what cannot be sung, by whom, and the two ways out. None for any

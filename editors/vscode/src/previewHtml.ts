@@ -2711,12 +2711,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const bytes = message.bytes;
             if (!bytes || !bytes.buffer) { return; }
             if (!sungNowHas(message.part)) { return; }  // a voice of a part this score does not sing (session 1160)
+            const generation = voiceGeneration;
             const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
             audioContext().decodeAudioData(copy).then(buffer => {
                 // The buffer begins lead seconds before the score's 0 (VOICE_LEAD_S), with the
                 // first syllable's consonant in that lead: pre is how much of it sounds before the
                 // beat — what a Play from the top lets the instruments wait for (startPlayback).
                 // (No backticks in this script: it lives in a template literal.)
+                // Decoded after the voices were cleared (another score or document, while it decoded): an earlier score's,
+                // and not set — it would sing in the score now shown. Said in the output either way, which voice the page
+                // holds for a part (owner's report 2026-12-02: a score switched while playing sang the old score's voice).
+                const stale = generation !== voiceGeneration || !sungNowHas(message.part);
+                vscode.postMessage({ type: 'webviewPerf', text: 'voice: ' + message.part + ' decoded, ' + buffer.duration.toFixed(1) + ' s, key ' + String(message.key || '').slice(0, 12)
+                    + (stale ? ' - of an earlier score: dropped' : '') });
+                if (stale) { return; }
                 const lead = message.lead || 0;
                 const s = lead > 0 && window.LysSynth && window.LysSynth.soundStart
                     ? window.LysSynth.soundStart(buffer.getChannelData(0), buffer.sampleRate, lead) : null;
@@ -2740,12 +2748,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // is a lost answer, not a slow one).
         const PLACEHOLDER_MS = 10000;
         let placeholderTimer = null;
+        // Counted up each time the voices are cleared: a voice decoded across a clear is an earlier score's (setVoice).
+        let voiceGeneration = 0;
         function clearVoices(pending) {
             // Voices taken away while they sing (the engine changed, the singers went): the list
             // sounding was laid out without their parts' instruments, so the parts fell silent to the
             // list's end - a loop's ten minutes (measured 2026-11-19 in a real VS Code: the voice
             // stopped, and no strike of its part went to the synth in the rounds after). What plays
             // is laid out again from here, the instruments standing in.
+            vscode.postMessage({ type: 'webviewPerf', text: 'voice: cleared (' + voices.size + ' held, ' + voiceSources.length + ' sounding)' });
+            voiceGeneration++;
             const sang = voiceSources.length > 0;
             stopVoices(); voices.clear(); voiceStates.clear();
             sungNow = null;
@@ -3098,6 +3110,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 vscode.postMessage({ type: 'webviewPerf', text: 'voice: the synth script is an old build (no voiceCues / withVoiceLead) - reload the window' });
                 return;
             }
+            vscode.postMessage({ type: 'webviewPerf', text: 'voice: sings ' + sounding.map(k => k + ' (' + voices.get(k).buffer.duration.toFixed(1) + ' s, key ' + String(voices.get(k).key || '').slice(0, 12) + ')').join(', ') });
             for (const key of sounding) {
                 const v = voices.get(key);
                 const lead = v.lead || 0;

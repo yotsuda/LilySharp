@@ -30,7 +30,7 @@ import { PracticeState, VOICE_LEAD_S, voiceEntries } from './webview/playbackCor
 import { CantoriaExtensionBackend, RenderedVoice, VoiceRenderer } from './singer';
 import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerGoesOnToSings, singerLineOf, singerSettingSlot, singMarkSlot, singersWritten, singParameterDetail, singProblems, SingSettingDto, SingParameter, SingProgress, CANTORIA_EXTENSION_ID, PREPARE_IDLE_MS, EngineWatch, prepareAllowanceMs, PrepareMode, PrepareQueue, StageClock, SungVoiceDto, sungKey, VOICE_RENDER_FIRST_RATE, VoiceSampleQueue, byVoiceId, cantoriaApiOf, fitsGender, learnRenderRate, prepareModeOf, afterSingerWord, voiceMenuKey, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, VoiceGuide, singerLanguageColumn, singerValueAt, singsLanguage, stepVoice, sungSeconds, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger, unsingableGuide, unsingableReason } from './singerCore';
 import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
-import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
+import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, unsingableProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
 import { TimeWarp, timeWarp, warpKey } from './recordingCore';
 
 export interface SingingDeps {
@@ -1070,6 +1070,9 @@ export async function prepareVoices(panel: vscode.WebviewPanel, uri: string, rea
             prepareQueue.cancelSlot(slot);
             tellUnsingable(id, nobody);
             void panel.webview.postMessage({ type: 'voiceState', part: id, speed, state: 'failed', detail: nobody });
+            // …and at its singer line in the Problems panel, with the way out (a voice of the words' language in the score
+            // that shows them: docs/lyrics-singer-design.md §8).
+            if (shownText !== undefined && voiceProblems.set(uri, 'engine', id, [unsingableProblem(voice, nobody, shownText)])) { showVoiceProblems(uri); }
             continue;
         }
         // (the notes on the recording's seconds when it sounds with the score: another key)

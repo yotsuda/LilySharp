@@ -278,7 +278,49 @@ public static class LyricSinger
             var own = lines.Where(l => spec != null && spec.SourceStart >= 0 && l.Score == spec.SourceStart).ToList();
             lines = [.. lines.Where(l => l.Score < 0 && !Replaces(own, l)), .. own];
         }
-        return OnPrintedParts(root, spec, lines);
+        return OnPrintedParts(root, spec, ShownWords(root, spec, lines));
+    }
+
+    /// <summary>
+    /// <paramref name="lines"/> with each line that names no words (<c>singer female on vn</c>, no <c>sings</c>) singing the
+    /// words <paramref name="spec"/> shows under its part — the score sings what it shows (owner's decision 2026-12-02: a
+    /// score that printed the English words under the melody sang the Japanese, the part's first track). Of several rows
+    /// under the part, the one in the line's own <c>language</c> where it says one, else the topmost. A score that shows no
+    /// words under the part leaves the line as the file resolves it (<see cref="BuildLines"/>); a line that says what it
+    /// sings, or a singer's own name, is as written.
+    /// </summary>
+    private static IReadOnlyList<Line> ShownWords(SyntaxNode root, RenderSpec? spec, IReadOnlyList<Line> lines)
+    {
+        if (spec == null || !lines.Any(l => l.Node.TrackToken == null && l.Person == null && l.Part != null))
+            return lines;
+        // The rows of words the score shows under each part, top to bottom: those under its staff, then those it binds by `on`.
+        var shown = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Add(string part, string track)
+        {
+            if (!shown.TryGetValue(part, out var list))
+                shown[part] = list = [];
+            if (!list.Contains(track))
+                list.Add(track);
+        }
+        foreach (var binding in spec.GetVoiceBindings())
+            if (!binding.WithLyrics.IsDefaultOrEmpty)
+                foreach (string track in binding.WithLyrics)
+                    Add(binding.VoiceName, track);
+        foreach (var row in spec.AllLyricsRows)
+            if (row.Sings is { } on && row.PartName is { Length: > 0 } track)
+                Add(on, track);
+        if (shown.Count == 0)
+            return lines;
+        var languageOf = LyricLanguage.ReaderOf(root);
+        return [.. lines.Select(l =>
+        {
+            if (l.Node.TrackToken != null || l.Person != null || l.Part == null
+                || !(l.Voice != null && shown.TryGetValue(l.Voice, out var rows) || shown.TryGetValue(l.Part, out rows)))
+                return l;
+            string? language = LyricLanguage.CodeOf(l.Node.LanguageToken?.Text);
+            string track = (language != null ? rows.FirstOrDefault(t => languageOf(t) == language) : null) ?? rows[0];
+            return track == l.Track ? l : l with { Track = track };
+        })];
     }
 
     /// <summary>
