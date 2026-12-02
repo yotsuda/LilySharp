@@ -89,7 +89,9 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // The player of the VST3 sounds started as the preview opens, as the voices are prepared (owner's decision 2026-12-02),
         // once for the preview; Play starts it where it is not (closed by hand, or it did not start).
         assert.match(link, /setPlayerStarter\(starter: PlayerStarter \| undefined\): void;/);
-        assert.match(ext, /if \(name && !autoStarted\.has\(panel\)\) \{\s*autoStarted\.add\(panel\);\s*void startPlayer\(uri, panel, 'the preview'\);/);
+        // (once for each file the preview shows: the follower turned to another score with VST3 sounds starts it for that one)
+        assert.match(ext, /const autoStarted = new WeakMap<vscode\.WebviewPanel, Set<string>>\(\);/);
+        assert.match(ext, /if \(name && !started\.has\(uri\)\) \{\s*started\.add\(uri\);\s*void startPlayer\(uri, panel, 'the preview'\);/);
         assert.match(ext, /message\.type === 'dawStart'\) \{[\s\S]{0,300}await startPlayer\(uri, panel, 'Play'\);/);
         assert.match(page, /case 'dawStarting':[\s\S]{0,400}vstState = 'loading';/);
         // Play before it is ready plays at once in the sound font, and goes over to the player the moment it is there, from

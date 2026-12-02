@@ -53,7 +53,7 @@ import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { DeckSkin, deckSkinOf } from './previewDeck';
 import { stemsApi } from './stems';
-import { dawPlayerOf, linkApi, playerStarterOf, tellHeardChanged, tellShownScoreChanged } from './link';
+import { dawPlayerMessage, dawPlayerOf, linkApi, playerStarterOf, tellHeardChanged, tellShownScoreChanged } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
@@ -281,7 +281,7 @@ function retargetPreview(panel: vscode.WebviewPanel, document: vscode.TextDocume
     panel.title = previewTitle(to, panel);
     outputChannel.appendLine(`Preview follows ${from} -> ${to}`);
     void panel.webview.postMessage({ type: 'retarget', from, to });
-    void panel.webview.postMessage({ type: 'dawPlayer', name: dawPlayerOf(to)?.name ?? null });   // (the new file's DAW, if one plays it)
+    void panel.webview.postMessage(dawPlayerMessage(to));   // (the new file's DAW, if one plays it)
     updatePreviewContent(document, panel, context);
     if (scanDeps) { previewReady(to, scanDeps); }
 }
@@ -1807,7 +1807,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
             }
             if (message.type === 'webviewReady') {
                 // (and whether a DAW plays this file for its Play)
-                if (uri) { void panel.webview.postMessage({ type: 'dawPlayer', name: dawPlayerOf(uri)?.name ?? null }); }
+                if (uri) { void panel.webview.postMessage(dawPlayerMessage(uri)); }
                 // A (re)loaded webview is blank — drop the dedup memory so the next render
                 // always re-posts, even if the SVG matches what a previous instance showed,
                 // and the page version, so the next answer carries every page.
@@ -2720,15 +2720,18 @@ function tellStartable(uri: string, panel: vscode.WebviewPanel, force = false): 
     void panel.webview.postMessage({ type: 'dawStartable', name });
     // A score whose parts use VST3 sounds has their player started as the preview opens, as the voices are prepared (owner's
     // decision 2026-12-02: "the microphone prepares as soon as the preview opens — the VST3 sounds too"): once for the
-    // preview. A player closed by hand is not started again by itself — Play, or the preview opened anew, starts it.
-    if (name && !autoStarted.has(panel)) {
-        autoStarted.add(panel);
+    // preview and file (the follower turned to another score with VST3 sounds starts it for that one). A player closed by
+    // hand is not started again by itself — Play, or the preview opened anew, starts it.
+    const started = autoStarted.get(panel) ?? new Set<string>();
+    autoStarted.set(panel, started);
+    if (name && !started.has(uri)) {
+        started.add(uri);
         void startPlayer(uri, panel, 'the preview');
     }
 }
 
-/** The previews whose player was started as they opened (tellStartable): once each. */
-const autoStarted = new WeakSet<vscode.WebviewPanel>();
+/** The files each preview started the player for as it showed them (tellStartable): once each. */
+const autoStarted = new WeakMap<vscode.WebviewPanel, Set<string>>();
 
 /**
  * Wakes the player for the file `uri` (LinkApi.setPlayerStarter), the page told: it starts ('dawStarting'), how many of its

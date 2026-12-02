@@ -195,6 +195,14 @@ export interface LinkDeps {
     shownScore: (lys: vscode.Uri) => string | undefined;
 }
 
+/** The page's word of the player that plays the file `uri` (its name, null for none) and whether it plays as the preview's
+ *  mixer is set — the instruments' lamp over Play lights by it. One message wherever it is told (set, the page loaded, the
+ *  follower turned to the file: owner's report 2026-12-02, turned to a score with VST3 sounds the lamp did not show). */
+export function dawPlayerMessage(uri: string): { type: 'dawPlayer'; name: string | null; followsMixer: boolean } {
+    const player = dawPlayerOf(uri);
+    return { type: 'dawPlayer', name: player?.name ?? null, followsMixer: player?.followsPreviewMixer === true };
+}
+
 /** Tells the link's listeners that the preview of `lys` shows another score (onDidChangeShownScore). */
 let shownScoreChanged: ((lys: vscode.Uri) => void) | undefined;
 export function tellShownScoreChanged(lys: vscode.Uri): void { shownScoreChanged?.(lys); }
@@ -249,7 +257,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
         soundFont: () => deps.soundFont(),
         setDawPlayer: (lys, player) => {
             if (player) { dawPlayers.set(lys.toString(), player); } else { dawPlayers.delete(lys.toString()); }
-            deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null, followsMixer: player?.followsPreviewMixer === true });
+            deps.postToPreview(lys, dawPlayerMessage(lys.toString()));
             deps.starterChanged?.();    // (a player there needs no waking; one gone may be woken again)
         },
         setPlayerStarter: starter => { playerStarter = starter; deps.starterChanged?.(); },

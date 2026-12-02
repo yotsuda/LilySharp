@@ -67,7 +67,11 @@ describe('the stems for a DAW: the voices alone', () => {
     });
     it('lets a DAW play the file for the preview\'s Play, and tells the preview which (setDawPlayer)', () => {
         const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
-        assert.match(link, /setDawPlayer: \(lys, player\) => \{\s*if \(player\) \{ dawPlayers\.set\(lys\.toString\(\), player\); \} else \{ dawPlayers\.delete\(lys\.toString\(\)\); \}\s*deps\.postToPreview\(lys, \{ type: 'dawPlayer', name: player\?\.name \?\? null, followsMixer: player\?\.followsPreviewMixer === true \}\);/);
+        assert.match(link, /setDawPlayer: \(lys, player\) => \{\s*if \(player\) \{ dawPlayers\.set\(lys\.toString\(\), player\); \} else \{ dawPlayers\.delete\(lys\.toString\(\)\); \}\s*deps\.postToPreview\(lys, dawPlayerMessage\(lys\.toString\(\)\)\);/);
+        // One message wherever the page is told (owner's report 2026-12-02: turned to a score with VST3 sounds, the page heard
+        // the player without followsMixer and the instruments' lamp did not show).
+        assert.match(link, /return \{ type: 'dawPlayer', name: player\?\.name \?\? null, followsMixer: player\?\.followsPreviewMixer === true \};/);
+        assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8'), /type: 'dawPlayer'/);
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /if \(message\.type === 'dawPlay' \|\| message\.type === 'dawStop'\) \{[\s\S]{0,400}player\.play\(Math\.max\(0, message\.q\), typeof message\.to === 'number' && Number\.isFinite\(message\.to\) && message\.to > message\.q \? message\.to : null, message\.repeat === true\);[\s\S]{0,120}player\.stop\(\);/);
         assert.match(ext, /if \(message\.type === 'webviewReady'\) \{\s*\/\/ \(and whether a DAW plays this file for its Play\)/);
