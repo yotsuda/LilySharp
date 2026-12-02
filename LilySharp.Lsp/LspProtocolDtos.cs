@@ -1143,14 +1143,28 @@ public class AiToolParams
     public string? Tool { get; set; }
     public Newtonsoft.Json.Linq.JToken? Input { get; set; }
     public AiToolScore? Score { get; set; }
+    /// <summary>The scores open in the editor, saved or not, by their paths (an unsaved one's, the path it is named by).</summary>
+    public string[]? Open { get; set; }
 }
 
-/// <summary>A score as the editor holds it: its file, its text, and where that text stands.</summary>
+/// <summary>A score as the editor holds it: its file, its text, and its state (saved, or open and not saved).</summary>
 public class AiToolScore
 {
     public string? File { get; set; }
     public string? Text { get; set; }
-    public string? Standing { get; set; }
+    public string? State { get; set; }
+}
+
+/// <summary>Parameters for lilysharp/aiDraft: a new piece's file.</summary>
+public class AiDraftParams
+{
+    public string? File { get; set; }
+}
+
+/// <summary>Response for lilysharp/aiDraft: the piece's draft, if one is written.</summary>
+public class AiDraftResponse
+{
+    public string? Text { get; set; }
 }
 
 /// <summary>Response for lilysharp/aiTool: the answer, as the model reads it.</summary>

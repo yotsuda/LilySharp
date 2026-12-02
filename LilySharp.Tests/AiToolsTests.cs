@@ -32,13 +32,13 @@ public class AiToolsTests
         score { A }
         """;
 
-    private static string Call(string tool, string input, AiScore? score = null, bool hasEditor = true) =>
-        AiTools.Invoke(new AiCall { Tool = tool, Input = input, Score = score, HasEditor = hasEditor });
+    private static string Call(string tool, string input, AiScore? score = null, bool hasEditor = true, AiSession? session = null, string[]? open = null) =>
+        AiTools.Invoke(new AiCall { Tool = tool, Input = input, Score = score, HasEditor = hasEditor, Session = session ?? new(), OpenScores = open ?? [] });
 
     [Fact]
     public void ReadChords_names_the_score_and_where_it_stands_and_reads_it_in_absolute_octaves()
     {
-        string said = Call("readChords", """{"parts":["gtr",""]}""", new AiScore(@"C:\music\Song.lys", Song, "as it stands in the editor"));
+        string said = Call("readChords", """{"parts":["gtr",""]}""", new AiScore(@"C:\music\Song.lys", Song));
         // The chords it lists as a part writes them are in the absolute octaves the score is read in.
         Assert.Equal("Song.lys, as it stands in the editor. "
             + Core.Harmony.ChordHarmonizer.DescribeProgression(AiTools.AbsoluteForAi(Song), null, ["gtr"]), said);
@@ -71,7 +71,7 @@ public class AiToolsTests
     [Fact]
     public void ReviewScore_puts_how_to_read_its_report_in_front()
     {
-        string said = Call("reviewScore", """{"audience":"advanced"}""", new AiScore(@"C:\music\Song.lys", Song, "as saved"));
+        string said = Call("reviewScore", """{"audience":"advanced"}""", new AiScore(@"C:\music\Song.lys", Song), hasEditor: false);
         Assert.StartsWith(AiTools.ReviewReading + "\n\nThe report on Song.lys, as saved:\n", said);
         Assert.Contains("\"advanced\"", said);
         Assert.Contains("Start with what works (`strengths`)", AiTools.ReviewReading);
@@ -93,6 +93,174 @@ public class AiToolsTests
             Call("chordVoicings", """{"chord":"G7","count":3.7}"""));
         Assert.Equal(Core.Editing.ChordVoicingFinder.DescribeProgression(["C", "Am", "F", "G"], "guitar", null, null, onStrings: "1-4"),
             Call("chordVoicings", """{"chords":["C","Am","","F","G"],"strings":"1-4"}"""));
+    }
+
+    // Owner's request 2026-10-29: the chat's agent read the disk, where an unsaved score is not — the score is
+    // read as the host holds it, in absolute octaves, and what Lily# says of it follows its text.
+    [Fact]
+    public void ReadScore_reads_the_score_as_it_stands_in_absolute_octaves_and_says_what_Lily_sharp_finds()
+    {
+        string said = Call("readScore", """{"file":"C:\\music\\Song.lys"}""", new AiScore(@"C:\music\Song.lys", Song, AiScore.Dirty));
+        Assert.StartsWith("Song.lys (open in the editor, with changes not saved), 4 lines, as it stands — shown in absolute octaves "
+            + "(the file itself is in relative octaves; every pitch here says its own octave). To change it, call lilysharp_proposeScore with `edits`", said);
+        Assert.Contains("\n" + AiTools.AbsoluteForAi(Song), said);
+        const string clean = "octave absolute\ntime 4/4\npart melody\nsection A {\n  melody { c'1 | }\n}\nform { ~A }\nscore { staff melody }\n";
+        string mended = Call("readScore", """{"file":"C:\\music\\Short.lys"}""", new AiScore(@"C:\music\Short.lys", clean.Replace("c'1 |", "c'2 |")), hasEditor: false);
+        Assert.StartsWith("Short.lys (saved), 9 lines, as it stands. To change it, call lilysharp_proposeScore with `edits`, each `old` copied from this text", mended);
+        Assert.Contains("\n\nWhat Lily# says of it (the lines and columns are the file's):\n  - line 5", mended);
+        Assert.EndsWith("\n\nLily# finds nothing to warn of in it.", Call("readScore", """{"file":"C:\\c.lys"}""", new AiScore(@"C:\c.lys", clean)));
+        Assert.Equal("Nothing read: give `file` (the .lys file's absolute path).", Call("readScore", "{}", new AiScore(@"C:\c.lys", clean)));
+        Assert.Equal("Nothing read: no score C:\\x.lys is open in the editor or on the disk.", Call("readScore", """{"file":"C:\\x.lys"}"""));
+    }
+
+    // Owner's report 2026-11-11: to revoice a guitar part's chords the chat read a 12.8 KB score from a temp file
+    // thirteen times — the reading by part, and in pages each read whole.
+    private const string Band = """
+        title "T"
+        key bes major
+
+        part gtr "Guitar" {
+          instrument guitar
+        }
+        part bass "Bass" { instrument bass }
+        phrase gBb { r8 <bes, f bes d' f'>8 | }
+        phrase bBb { bes,,4 | }
+        section A {
+          bass { bBb }
+          // gtr { } in a comment is not the part's
+          gtr { gBb gBb }
+          lyrics w { la | }
+        }
+        section B {
+          bass { bBb }
+        }
+        score { staff gtr  staff bass }
+        """;
+
+    [Fact]
+    public void One_part_is_read_alone_its_header_lines_its_block_its_music_in_each_section_and_its_phrases()
+    {
+        string band = Band.ReplaceLineEndings("\n");
+        string view = AiTools.ScorePartView(band, "gtr")!;
+        Assert.StartsWith("[lines 1-3]\ntitle \"T\"\nkey bes major\n[lines 4-6]\npart gtr \"Guitar\" {", view);
+        Assert.Contains("[line 8]\nphrase gBb { r8 <bes, f bes d' f'>8 | }", view);
+        Assert.Contains("[lines 10-15]\nsection A {\n  …\n  gtr { gBb gBb }\n  …\n}", view);
+        Assert.DoesNotContain("bBb", view);
+        Assert.DoesNotContain("section B", view);
+        Assert.DoesNotContain("staff gtr", view);
+        Assert.DoesNotContain("in a comment", view);
+        Assert.Null(AiTools.ScorePartView(band, "drums"));
+        Assert.Null(AiTools.ScorePartView(band, "gtr {"));
+        // As the tool says it: the part's edits keep to it; a part the score has not is named among those it has.
+        string said = Call("readScore", """{"file":"C:\\b.lys","part":"gtr"}""", new AiScore(@"C:\b.lys", band));
+        Assert.Contains("This is part `gtr` alone: its own block, its music in each section and the phrases it calls. "
+            + "With `part: \"gtr\"` beside `edits`, they change this part's text alone", said);
+        Assert.Equal("Nothing read: b.lys has no part `drums`. Its parts: gtr, bass. Leave `part` out to read the whole score.",
+            Call("readScore", """{"file":"C:\\b.lys","part":"drums"}""", new AiScore(@"C:\b.lys", band)));
+    }
+
+    [Fact]
+    public void A_long_reading_comes_in_pages_cut_at_line_ends_measured_in_bytes()
+    {
+        Assert.Equal(["a\nb"], AiTools.ScorePages("a\nb", 100));
+        static string Block(int n) => string.Join("\n", Enumerable.Range(0, 10).Select(i => $"line {n}.{i} of the score, some notes"));
+        string text = string.Join("\n\n", Block(1), Block(2), Block(3));
+        var pages = AiTools.ScorePages(text, 500);
+        Assert.True(pages.Count >= 2);
+        Assert.All(pages, p => Assert.True(System.Text.Encoding.UTF8.GetByteCount(p) <= 500));
+        Assert.Equal(text, string.Join("\n", pages));
+        Assert.Equal(2, AiTools.ScorePages(new string('あ', 300) + "\n" + new string('い', 300), 1000).Count);
+        // As the tool says it: the next page named, and a page past the end said so.
+        string score = "octave absolute\n" + string.Join("\n", Enumerable.Range(0, 400).Select(i => $"// line {i} of a long comment"));
+        string first = Call("readScore", """{"file":"C:\\l.lys"}""", new AiScore(@"C:\l.lys", score));
+        Assert.Contains("[Page 1 of 2. Read the next with lilysharp_readScore, the same file, `page: 2` — or give `part` (a part's name) to read one part alone.]", first);
+        Assert.Contains("[Page 2 of 2. The end.]", Call("readScore", """{"file":"C:\\l.lys","page":"2"}""", new AiScore(@"C:\l.lys", score)));
+        Assert.Equal("Nothing read: this reading of l.lys has 2 page(s); there is no page 3.",
+            Call("readScore", """{"file":"C:\\l.lys","page":3}""", new AiScore(@"C:\l.lys", score)));
+    }
+
+    // Owner's report 2026-10-30: "line 159" of a drum line of 70 phrases did not say at which one bar 57 starts.
+    [Fact]
+    public void Diagnostics_are_said_a_line_and_message_at_a_time_the_spot_on_a_long_line_quoted_and_a_note_out_of_range_moved()
+    {
+        AiDiagnostic At(int offset, string message, string? code = null) => new(offset, 1, 0, offset, "warning", message, code);
+        string line = "c4 " + string.Join(" ", Enumerable.Repeat("d8 e8", 30)) + " c,8";
+        var another = new AiDiagnostic(0, 1, 0, line.Length, "warning", "another", null);   // at the line's end: no spot to quote
+        Assert.Equal($"  - line 1 (2 times): below the range [here is column {line.Length - 2}: `c,8`] — you wrote `c,8`: write it an octave higher, `c8`\n  - line 1: another",
+            AiTools.DiagnosticLines([At(line.Length - 3, "below the range", "LYS1052"), At(line.Length - 3, "below the range", "LYS1052"), another], line));
+        Assert.Contains($" [here is column 4: `{line[3..43]}…`]", AiTools.DiagnosticLines([At(3, "x")], line));
+        var below = new AiDiagnostic(0, 1, 0, 0, "warning", "c,8 is below the range of the flute", "LYS1052");
+        Assert.Equal(" — you wrote `fis,,4.`: write it an octave higher, `fis,4.`", AiTools.RangeFixOf(below, "fis,,4. d"));
+        Assert.Equal(" — you wrote `e4`: write it an octave higher, `e'4`", AiTools.RangeFixOf(below, "e4~ e"));
+        Assert.Equal(" — you wrote `c8`: write it an octave lower, `c,8`", AiTools.RangeFixOf(below with { Message = "above the range" }, "c8"));
+        Assert.Equal("", AiTools.RangeFixOf(below with { Code = "LYS2001" }, "c4"));
+        Assert.Equal("", AiTools.RangeFixOf(below, "<c e>4"));
+    }
+
+    // Owner's request 2026-10-29: the chat listed the folder in a terminal to see that a name was free.
+    [Fact]
+    public void CheckName_says_a_name_is_free_or_names_a_free_one_beside_it_a_file_or_an_open_score_taking_it()
+    {
+        string folder = Directory.CreateTempSubdirectory("lys-name-").FullName;
+        try
+        {
+            string piece = Path.Combine(folder, "Kaze-no-Ribbon.lys");
+            string free = Call("checkName", $$"""{"file":{{System.Text.Json.JsonSerializer.Serialize(piece)}}}""");
+            Assert.StartsWith($"Free: Kaze-no-Ribbon.lys is not taken in {folder} — propose the new piece there. Next: the plan alone — ", free);
+            File.WriteAllText(piece, "");
+            string open = Path.Combine(folder, "Kaze-no-Ribbon-2.lys");   // open in the editor, not saved
+            string taken = Call("checkName", $$"""{"file":{{System.Text.Json.JsonSerializer.Serialize(piece)}}}""", open: [open.ToUpperInvariant()]);
+            Assert.StartsWith($"Taken: Kaze-no-Ribbon.lys is already a score in {folder}. Name the new piece {Path.Combine(folder, "Kaze-no-Ribbon-3.lys")} — it is free", taken);
+            Assert.Equal("Nothing checked: give `file`, the new .lys file's absolute path.", Call("checkName", """{"file":"Piece.lys"}"""));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    // Owner's report 2026-11-08: a choir piece written in one reply ran past ten minutes and was cut off three
+    // times, nothing kept — the piece goes into a draft a part at a time, proposed whole at the end.
+    [Fact]
+    public void DraftScore_adds_each_part_on_a_line_of_its_own_mends_by_edits_found_once_and_begins_again_on_restart()
+    {
+        var session = new AiSession();
+        string Draft(string input) => Call("draftScore", input, session: session);
+        const string File = "C:\\\\x\\\\Piece.lys";
+        Assert.StartsWith("Draft of Piece.lys: 1 lines, no section yet", Draft($$"""{"file":"{{File}}","text":"title \"A\""}"""));
+        Draft($$"""{"file":"{{File}}","text":"c4 d4 e4"}""");
+        Assert.Equal("title \"A\"\nc4 d4 e4\n", session.Draft(@"C:\x\piece.lys"));
+        Draft($$"""{"file":"{{File}}","edits":[{"old":"d4","new":"f4"}],"text":"g4\n"}""");
+        Assert.Equal("title \"A\"\nc4 f4 e4\ng4\n", session.Draft(@"C:\x\Piece.lys"));
+        Assert.Equal("Nothing changed: edit 1's `old` is not in the draft — copy it exactly as the draft has it.",
+            Draft($$"""{"file":"{{File}}","edits":[{"old":"b4","new":"a4"}]}"""));
+        Assert.Equal("Nothing changed: edit 1's `old` is in the draft more than once — give a longer one, found once.",
+            Draft($$"""{"file":"{{File}}","edits":[{"old":"4","new":"8"}]}"""));
+        Assert.Equal("Nothing changed: edit 1 needs `old` (text in the draft) and `new`.", Draft($$"""{"file":"{{File}}","edits":[{"old":""}]}"""));
+        Assert.Equal("Nothing changed: give `text` to add to the draft, or `edits` to change it.", Draft($$"""{"file":"{{File}}"}"""));
+        Draft($$"""{"file":"{{File}}","restart":true,"text":"new"}""");
+        Assert.Equal("new\n", session.Draft(@"C:\x\Piece.lys"));
+        Assert.Equal("Nothing drafted: give `file`, the new .lys file's absolute path.", Draft("""{"file":"Piece.lys","text":"a"}"""));
+        // Edits alone mend a proposal sent back: propose it again.
+        Assert.Contains("Next: propose it again with lilysharp_proposeScore, this file and `draft: true`.",
+            Draft($$"""{"file":"{{File}}","edits":[{"old":"new","new":"old"}]}"""));
+    }
+
+    // Owner's trials 2026-11-08: told the whole way at the start, a model composed the whole piece in thought
+    // before its plan — each answer says the next step alone, the five minutes where a section's thinking begins.
+    [Fact]
+    public void A_draft_says_what_it_holds_and_its_next_step_alone()
+    {
+        string said = AiTools.DraftSummary("Piece.lys", "title \"A\"\nsection Verse {\n}\nsection Chorus {\n}\n");
+        Assert.StartsWith("Draft of Piece.lys: 5 lines, sections Verse, Chorus; form not yet, score not yet.", said);
+        Assert.Contains("Next: the section your plan has after these, alone — its section notes in your reply", said);
+        Assert.Contains("Next: the first section of your plan alone", AiTools.DraftSummary("P.lys", "title \"A\"\npart s { instrument soprano }\n"));
+        Assert.Contains("Next: section B alone — its section notes in your reply", AiTools.DraftSummary("P.lys", "section A {\n}\nform { A ~B A C }\n"));
+        string whole = AiTools.DraftSummary("P.lys", "section A {\n}\nform { A }\nscore {\n}\n");
+        Assert.Contains("The piece looks whole. Next: propose it with lilysharp_proposeScore, giving this file and `draft: true`", whole);
+        Assert.DoesNotContain("five minutes", whole);
+        Assert.Contains("Answer within five minutes, thinking included", AiTools.DraftSummary("P.lys", "title \"A\"\n"));
+        Assert.Contains("no section yet; form written, score written", AiTools.DraftSummary("P.lys", "form { A }\nscore {\n}\n"));
     }
 
     [Fact]

@@ -107,10 +107,11 @@ public sealed partial class LilySharpLanguageServer
             {
                 Tool = @params.Tool ?? "",
                 Input = @params.Input?.ToString(Newtonsoft.Json.Formatting.None) ?? "{}",
-                Score = @params.Score is { } s ? new LilySharp.Core.Ai.AiScore(s.File ?? "", s.Text ?? "", s.Standing ?? "as it stands in the editor") : null,
+                Score = @params.Score is { } s ? new LilySharp.Core.Ai.AiScore(s.File ?? "", s.Text ?? "", s.State ?? LilySharp.Core.Ai.AiScore.Saved) : null,
                 HasEditor = true,
                 Session = _aiSession,
                 Lysc = BundledLysc,
+                OpenScores = @params.Open ?? [],
             }),
         }, token);
 
@@ -131,6 +132,17 @@ public sealed partial class LilySharpLanguageServer
         => Task.FromResult(new AiDrawnTonicResponse { Tonic = _aiSession.TakeDrawnTonic() });
 
     /// <summary>
+    /// A new piece's draft, written with <c>lilysharp_draftScore</c>, for <c>lilysharp_proposeScore</c> to
+    /// propose while that tool is the extension's (docs/ai-tools-design.md §2, step 4 moves it here).
+    /// </summary>
+    [JsonRpcMethod("lilysharp/aiDraft", UseSingleObjectParameterDeserialization = true)]
+    public Task<AiDraftResponse> AiDraftAsync(AiDraftParams @params, CancellationToken token)
+        => Task.FromResult(new AiDraftResponse
+        {
+            Text = string.IsNullOrWhiteSpace(@params.File) || !Path.IsPathFullyQualified(@params.File) ? null : _aiSession.Draft(@params.File),
+        });
+
+    /// <summary>
     /// Music written into a score by place — a part's section, some of its bars, a new part
     /// (<see cref="LilySharp.Core.Editing.PartWriter"/>; owner's proposal 2026-11-11) — for the
     /// arranging chat's tool. The text alone is made: the document is not touched.
@@ -148,43 +160,13 @@ public sealed partial class LilySharpLanguageServer
     public CheckCandidateResponse CheckCandidate(CheckCandidateParams @params)
     {
         var text = @params.Text ?? "";
-        var tree = SyntaxTree.Parse(text);
-
-        var diags = new List<CandidateDiagnostic>();
-        void Add(LilySharp.Core.Syntax.Diagnostic d)
+        // The compiler's word on a text (AiTools.Check: a candidate whose validation throws is simply
+        // "not valid", not a server error), its places as the editor counts lines.
+        var diags = LilySharp.Core.Ai.AiTools.Check(text).Select(d =>
         {
-            var (line, col) = GetLineAndColumn(text, d.Span.Start);
-            diags.Add(new CandidateDiagnostic
-            {
-                Line = line,
-                Char = col,
-                Offset = d.Span.Start,
-                Length = d.Span.Length,
-                Severity = d.Severity switch
-                {
-                    CoreDiagnosticSeverity.Error => "error",
-                    CoreDiagnosticSeverity.Warning => "warning",
-                    CoreDiagnosticSeverity.Info => "info",
-                    _ => "hint"
-                },
-                Message = d.Message,
-                Code = d.Code,
-            });
-        }
-
-        foreach (var d in tree.Diagnostics)
-            Add(d);
-        // Semantic validation can throw on a badly-shaped-but-parseable tree; a
-        // candidate that trips it is simply "not valid", not a server error.
-        try
-        {
-            foreach (var d in LilySharp.Core.Semantics.SemanticValidation.Run(tree))
-                Add(d);
-        }
-        catch (Exception ex)
-        {
-            diags.Add(new CandidateDiagnostic { Message = $"Validation failed: {ex.Message}" });
-        }
+            var (line, col) = GetLineAndColumn(text, d.Offset);
+            return new CandidateDiagnostic { Line = line, Char = col, Offset = d.Offset, Length = d.Length, Severity = d.Severity, Message = d.Message, Code = d.Code };
+        }).ToList();
 
         return new CheckCandidateResponse
         {

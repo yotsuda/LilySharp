@@ -756,8 +756,10 @@ lysc mcp
 
 Serves Lily#'s tools for a language model as an MCP server on standard input and output (JSON-RPC 2.0,
 one message a line), for Claude Code, Codex, Gemini CLI or a desktop chat: the guides
-(`lilysharp_readGuide`), a score's chords (`lilysharp_readChords`), the voicings a player can hold
-(`lilysharp_chordVoicings`) and the review (`lilysharp_reviewScore`). Their descriptions and answers are
+(`lilysharp_readGuide`), reading a score with what Lily# finds in it (`lilysharp_readScore`), its chords
+(`lilysharp_readChords`), the voicings a player can hold (`lilysharp_chordVoicings`), the review
+(`lilysharp_reviewScore`), and a new piece's free name and its draft (`lilysharp_checkName`,
+`lilysharp_draftScore`). Their descriptions and answers are
 the ones Copilot's chat is given in the editor (docs/ai-tools-design.md). A score is read from the disk,
 as saved. The extension's *Set Up AI Tools for Claude Code* registers it; by hand:
 

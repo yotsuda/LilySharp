@@ -44,8 +44,8 @@ import {
     cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, drawnKeyNote, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, newPieceOverScore, CandidateSynth, playsItself, hasSynth, headerLanguageNote, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
     lastUserMessageAt, heldClashesOf, noTuneOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
-    applyDraft, draftSummary, DraftInput, FROM_DRAFT_NOTE,
-    applyScoreEdits, ScoreEdit, scorePartView, scorePages, withoutLengthAskedShort,
+    FROM_DRAFT_NOTE,
+    applyScoreEdits, ScoreEdit, withoutLengthAskedShort,
 } from './aiTransformCore';
 import { CANTORIA_EXTENSION_ID, cantoriaApiOf, cantoriaTooOld, leftToTheInstrument, voiceListText } from './singerCore';
 import { withTodoMark } from './omrAiFixCore';
@@ -361,29 +361,6 @@ const FROM_EDITS_NOTE = '\n\nThis was proposed as edits. Where this says to call
     + 'text, send `edits` again instead — all of them, corrected: they apply to the score as it stands, which the '
     + 'refused proposal did not change.';
 
-/** Each new piece's draft, by its file (draftKey): written a part at a time with lilysharp_draftScore,
- *  never shown nor compiled, until lilysharp_proposeScore proposes it with `draft: true`. Kept after,
- *  for the chat to mend and propose again. */
-const drafts = new Map<string, string>();
-const draftKey = (file: string) => path.resolve(file).toLowerCase();
-
-/** One call of the draft tool: the draft as it stands after it, said to the chat, or why nothing changed. */
-function draftScore(deps: AiTransformDeps, input: DraftInput | undefined): string {
-    if (!input || typeof input.file !== 'string' || !path.isAbsolute(input.file)) {
-        return 'Nothing drafted: give `file`, the new .lys file\'s absolute path.';
-    }
-    const key = draftKey(input.file);
-    const result = applyDraft(drafts.get(key), input);
-    if ('error' in result) {
-        return result.error;
-    }
-    drafts.set(key, result.text);
-    deps.log(`AI proposal (chat): draft of ${path.basename(input.file)} — ${result.text.length} characters.`);
-    // Edits alone are the mending of a proposal sent back: its next step is proposing it again.
-    const mended = Array.isArray(input.edits) && input.edits.length > 0 && !(typeof input.text === 'string' && input.text.length > 0);
-    return draftSummary(path.basename(input.file), result.text, mended);
-}
-
 /**
  * The tool Copilot's chat proposes a score with (owner's request 2026-10-29: the chat's thinking in
  * view, and the decision on the score as Ask AI makes it): Lily# compiles the proposal — one that
@@ -415,22 +392,8 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
     }));
     // A new piece written a part at a time (owner's report 2026-11-08: a choir piece written in one
     // reply ran past ten minutes and was cut off, three times over, nothing kept).
-    context.subscriptions.push(lm.registerTool<DraftInput>('lilysharp_draftScore', {
-        prepareInvocation: options => ({
-            invocationMessage: `Writing ${path.basename(options.input?.file ?? 'the piece')}'s draft…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(draftScore(deps, options.input)),
-        ]),
-    }));
-    context.subscriptions.push(lm.registerTool<ReadScoreInput>('lilysharp_readScore', {
-        prepareInvocation: options => ({
-            invocationMessage: `Reading ${path.basename(options.input?.file ?? 'the score')} as it stands in the editor…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await readScore(deps, options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'draftScore', input => `Writing ${typeof input?.file === 'string' ? path.basename(input.file) : 'the piece'}'s draft…`);
+    registerLilyTool(context, deps, 'readScore', input => `Reading ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'} as it stands in the editor…`);
     registerLilyTool(context, deps, 'reviewScore', input => `Reviewing ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
     // Music written by place (owner's proposal 2026-11-11): a part's section, some bars, a new part.
     context.subscriptions.push(lm.registerTool<WritePartInput>('lilysharp_writePart', {
@@ -455,14 +418,7 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
             new vscode.LanguageModelTextPart(await listVoices(options.input)),
         ]),
     }));
-    context.subscriptions.push(lm.registerTool<ReadScoreInput>('lilysharp_checkName', {
-        prepareInvocation: options => ({
-            invocationMessage: `Checking that ${path.basename(options.input?.file ?? 'the name')} is free…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await checkName(options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'checkName', input => `Checking that ${typeof input?.file === 'string' ? path.basename(input.file) : 'the name'} is free…`);
     registerLilyTool(context, deps, 'readGuide', input => input?.topic === 'composing' ? 'Reading the Lily# composing guide…'
         : input?.topic === 'song' ? 'Reading how to write a song over a score…'
         : input?.topic === 'accompaniment' ? 'Reading how to arrange an accompaniment over a score…'
@@ -495,14 +451,32 @@ async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyTool
     const active = vscode.window.activeTextEditor?.document;
     const doc = typeof input?.file === 'string' && input.file.length > 0 ? await scoreDocument(input.file)
         : active?.languageId === 'lilysharp' ? active : undefined;
+    // The scores open, saved or not: a new piece's name is none of them (checkName).
+    const open = vscode.workspace.textDocuments.filter(d => (d.uri.scheme === 'file' || d.uri.scheme === 'untitled') && path.isAbsolute(d.uri.fsPath))
+        .map(d => d.uri.fsPath);
     try {
         const answer = await client.sendRequest<{ Text: string }>('lilysharp/aiTool', {
             Tool: tool, Input: input ?? {},
-            Score: doc ? { File: doc.uri.fsPath, Text: doc.getText(), Standing: 'as it stands in the editor' } : null,
+            Score: doc ? { File: doc.uri.fsPath, Text: doc.getText(), State: scoreState(doc) } : null,
+            Open: open,
         });
         return answer.Text;
     } catch (e) {
         return `Nothing done: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
+    }
+}
+
+/** A score's state, as Lily#'s tools say it (LilySharp.Core.Ai.AiScore). */
+function scoreState(doc: vscode.TextDocument): string {
+    return doc.isUntitled ? 'open in the editor, not saved' : doc.isDirty ? 'open in the editor, with changes not saved' : 'saved';
+}
+
+/** A new piece's draft, written with lilysharp_draftScore (lilysharp/aiDraft); undefined with none, or no answer. */
+async function draftOf(client: LanguageClient, file: string): Promise<string | undefined> {
+    try {
+        return (await client.sendRequest<{ Text?: string | null }>('lilysharp/aiDraft', { File: file })).Text ?? undefined;
+    } catch {
+        return undefined;
     }
 }
 
@@ -608,118 +582,6 @@ async function scoreDocument(file: string): Promise<vscode.TextDocument | undefi
             ?? (moved.scheme === 'file' && fs.existsSync(moved.fsPath) ? await vscode.workspace.openTextDocument(moved) : undefined);
 }
 
-/** What Copilot's chat hands the reading tool. */
-interface ReadScoreInput {
-    /** The .lys file, its absolute path — an unsaved one's, the path it is named by. */
-    file: string;
-    /** One part's share alone: its block, its music in each section, the phrases it calls (scorePartView). */
-    part?: string;
-    /** Which part of a long answer, from 1 (scorePages). */
-    page?: number;
-}
-
-/** A reading's most in one answer: under the 8 KB past which Copilot's agent keeps a tool's answer
- *  in a file (owner's report 2026-11-11: a 12.8 KB score went there, and was read back in thirteen
- *  view and grep calls). */
-const SCORE_PAGE_BYTES = 6500;
-
-/** The score as it stands in the editor, saved or not (owner's request 2026-10-29: the chat's agent
- *  reads the disk, where an unsaved score is not and a saved one may be behind the editor). */
-async function readScore(deps: AiTransformDeps, input: ReadScoreInput): Promise<string> {
-    if (!input || typeof input.file !== 'string') {
-        return 'Nothing read: give `file` (the .lys file\'s absolute path).';
-    }
-    const doc = await scoreDocument(input.file);
-    if (!doc) {
-        return `Nothing read: no score ${input.file} is open in the editor or on the disk.`;
-    }
-    const state = doc.isUntitled ? 'open in the editor, not saved' : doc.isDirty ? 'open in the editor, with changes not saved' : 'saved';
-    const text = doc.getText();
-    const said = await saidOf(deps, text);
-    // In absolute octaves, as Ask AI sends it (owner's request 2026-10-29): proposeScore brings the
-    // proposal back to the file's relative octaves. Lines stay where they were.
-    const absolute = await chatAbsolute(deps, text);
-    if (absolute !== undefined) {
-        deps.log('AI proposal (chat): the score read in absolute octaves.');
-    }
-    const shown = absolute ?? text;
-    const name = path.basename(doc.uri.fsPath);
-    // One part's share, where one is asked for.
-    const wanted = typeof input.part === 'string' && input.part.trim().length > 0 ? input.part.trim() : undefined;
-    const view = wanted ? scorePartView(shown, wanted) : undefined;
-    if (wanted && view === undefined) {
-        const parts = [...shown.matchAll(/^\s*part\s+([A-Za-z_][\w-]*)/gm)].map(m => m[1]);
-        return `Nothing read: ${name} has no part \`${wanted}\`. Its parts: ${parts.join(', ') || 'none'}. Leave \`part\` out to read the whole score.`;
-    }
-    const how = (absolute !== undefined
-        ? ' — shown in absolute octaves (the file itself is in relative octaves; every pitch here says its own octave). '
-            + 'To change it, call lilysharp_proposeScore with `edits`, each `old` copied from this text and its `new` in '
-            + 'absolute octaves too (or with the whole text, keeping `octave absolute`): Lily# brings it back to the file\'s relative octaves.'
-        : '. To change it, call lilysharp_proposeScore with `edits`, each `old` copied from this text (or with the whole new text).')
-        + (view !== undefined
-            ? ` This is part \`${wanted}\` alone: its own block, its music in each section and the phrases it calls. `
-                + `With \`part: "${wanted}"\` beside \`edits\`, they change this part's text alone: the rest of the score need not be read. `
-                + '`[lines a-b]` says where a block stands in the file and `…` marks lines left out; neither is in the file.'
-            : '');
-    const pages = scorePages(view ?? shown, SCORE_PAGE_BYTES);
-    const page = Math.max(1, Math.floor(Number(input.page) || 1));
-    if (page > pages.length) {
-        return `Nothing read: this reading of ${name} has ${pages.length} page(s); there is no page ${page}.`;
-    }
-    const last = page === pages.length;
-    const paging = pages.length === 1 ? ''
-        : `\n\n[Page ${page} of ${pages.length}. ` + (last ? 'The end.]'
-            : `Read the next with lilysharp_readScore, the same file${wanted ? ' and part' : ''}, \`page: ${page + 1}\`${view === undefined ? ' — or give `part` (a part\'s name) to read one part alone' : ''}.]`);
-    return `${name} (${state}), ${doc.lineCount} lines, as it stands${how}\n${pages[page - 1]}${paging}${last ? said : ''}`;
-}
-
-/** What Lily# says of the score as it stands, after its text (owner's report 2026-10-30: asked to
- *  mend a drum line that ran past the song, the chat's agent counted its phrases in a terminal
- *  script — "Run in terminal?" — where the warning named the bar to cut it at). */
-async function saidOf(deps: AiTransformDeps, text: string): Promise<string> {
-    const client = deps.getClient();
-    if (!client || !deps.isReady() || isEmptyScore(text)) {
-        return '';
-    }
-    const diags = (await checkText(client, text)).filter(d => d.Severity === 'error' || (d.Severity === 'warning' && !MACHINE_WARNING.test(d.Message)));
-    return diags.length === 0 ? '\n\nLily# finds nothing to warn of in it.'
-        : `\n\nWhat Lily# says of it (the lines and columns are the file's):\n${formatDiags(diags, text)}`;
-}
-
-/**
- * Whether a new piece's file name is free: no file on the disk, no score open in the editor, saved
- * or not, by that name — else the first free one beside it (`Name-2.lys`, …). Owner's request
- * 2026-10-29: the chat listed the folder in a terminal to check, asking "Run in terminal?".
- */
-/** The step after a new piece's name, said in the answer that names it (owner's trials 2026-11-08: told
- *  the whole way at the start, a model composed the whole piece in thought before its plan — ten minutes,
- *  and cut off; each answer now says the next step alone). */
-const PLAN_NEXT = 'Next: the plan alone — the composing guide\'s headings, the piece\'s shape in short lines, no section\'s '
-    + 'chords bar by bar nor its notes yet — then start the draft with lilysharp_draftScore: the header lines, the title, '
-    + 'tempo, meter, key and the parts. Think of no section\'s music in this step: each section is its own step after it. '
-    + 'Answer within five minutes, thinking included: a longer think is cut off by the connection and lost.';
-
-async function checkName(input: ReadScoreInput): Promise<string> {
-    if (!input || typeof input.file !== 'string' || !path.isAbsolute(input.file)) {
-        return 'Nothing checked: give `file`, the new .lys file\'s absolute path.';
-    }
-    const file = path.resolve(input.file);
-    const taken = async (p: string) => fs.existsSync(p) || (await scoreDocument(p)) !== undefined;
-    if (!await taken(file)) {
-        return `Free: ${path.basename(file)} is not taken in ${path.dirname(file)} — propose the new piece there. ` + PLAN_NEXT;
-    }
-    const ext = path.extname(file) || '.lys';
-    const stem = path.basename(file, path.extname(file)).replace(/-\d+$/, '');
-    for (let n = 2; n < 100; n++) {
-        const free = path.join(path.dirname(file), `${stem}-${n}${ext}`);
-        if (!await taken(free)) {
-            return `Taken: ${path.basename(file)} is already a score in ${path.dirname(file)}. Name the new piece ${free} — `
-                + 'it is free — or after another title. ' + PLAN_NEXT;
-        }
-    }
-    return `Taken: ${path.basename(file)} and its numbered names are all in use in ${path.dirname(file)}; name the piece after another title.`;
-}
-
 /** The score in absolute octaves for the chat, or undefined when it goes as it is: a file
  *  already absolute, one the server cannot convert exactly, or no server. */
 async function chatAbsolute(deps: AiTransformDeps, text: string): Promise<string | undefined> {
@@ -789,7 +651,9 @@ async function proposeScore(deps: AiTransformDeps, given: ProposeScoreInput, tok
     }
     // The piece written into its draft, a part at a time (lilysharp_draftScore).
     if (given.draft === true) {
-        const draft = drafts.get(draftKey(given.file));
+        await deps.ensureReady?.();
+        const draftClient = deps.getClient();
+        const draft = draftClient && deps.isReady() && path.isAbsolute(given.file) ? await draftOf(draftClient, given.file) : undefined;
         if (draft === undefined) {
             return `Nothing shown: ${path.basename(given.file)} has no draft. Write the piece into it with lilysharp_draftScore first, `
                 + 'a part at a time, then propose it with `draft: true`.';

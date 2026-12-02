@@ -56,11 +56,14 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    (`lilysharp/aiDrawnTonic`) for `proposeScore` to check, until step 4 moves that check too. How the tools are used,
    which Copilot's instructions file put before the grammar, is `docs/TOOLS_FOR_LLM.md`, read by both. From here,
    other LLMs can use Lily#.
-3. **Reading and writing.**
-   - `readScore`, with its pages and one part's view (`scorePages`, `scorePartView`);
-   - `checkName`, `draftScore` and `writePart`;
-   - edits by old and new text (`applyScoreEdits`).
-4. **The gate of `proposeScore`.** Everything it checks moves to C#, with the session's
+3. **Reading, and a new piece's name and draft.** `readScore`, with its pages, one part's view and what
+   Lily# says of the score; `checkName`, the scores open in the editor taken as files are; `draftScore`,
+   its drafts kept in the session. The extension asks the server for a draft (`lilysharp/aiDraft`) for
+   `proposeScore` to propose, until step 4. What the compiler says of a text (`AiTools.Check`) is one
+   function, the language server's `checkCandidate` its caller too.
+4. **The gate of `proposeScore`, and the tools that go through it.** `writePart` and edits by old and
+   new text (`applyScoreEdits`) move with it: each makes a text that the gate then checks, so neither is
+   offered to another LLM before the gate is. Everything the gate checks moves to C#, with the session's
    once-only memory:
    - errors, bars that do not add up, notes out of range, lost syllables;
    - the music check, and the findings a revision brings;
@@ -68,12 +71,14 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
 
    The checks that now read a finding's sentence (`heldClashesOf`, `noTuneOf`, …) read the
    finding's id instead. The extension keeps the panel. `listVoices` asks Cantoria's own command
-   instead of its extension.
+   instead of its extension. `lilysharp/aiDrawnTonic` and `lilysharp/aiDraft` go.
 5. **What is left over.** The TypeScript no tool uses any more is removed.
 
 ## 3. Where it stands
 
 - Step 1: done (`6e0ab2071`).
-- Step 2: done (`7f1b2c788` the guides, then `lysc mcp` and the setup command). Not yet tried in a
-  real Claude Code session: the extension has to be rebuilt first (Deploy-Lsp, the owner's).
-- Next: step 3.
+- Step 2: done (`7f1b2c788` the guides, `1a45d593d` `lysc mcp` and the setup command). Tried on
+  2026-12-02 after the owner's rebuild: a new Claude Code session lists the tools, and `readChords` and
+  `readGuide` answer as Copilot's chat is answered.
+- Step 3: done (the commit after `1a45d593d`).
+- Next: step 4.

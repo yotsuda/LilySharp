@@ -49,6 +49,26 @@ public sealed class AiSession
             return tonic;
         }
     }
+
+    /// <summary>Each new piece's draft, by its file (the tool <c>draftScore</c>): written a part at a time,
+    /// never shown nor compiled until it is proposed. Kept after, for the model to mend and propose again.</summary>
+    private readonly Dictionary<string, string> _drafts = [];
+
+    private static string DraftKey(string file) => Path.GetFullPath(file).ToLowerInvariant();
+
+    /// <summary>The draft of a new piece's file, if one is written.</summary>
+    public string? Draft(string file)
+    {
+        lock (_gate)
+            return _drafts.GetValueOrDefault(DraftKey(file));
+    }
+
+    /// <summary>The draft of a new piece's file, as it stands now.</summary>
+    public void SetDraft(string file, string draft)
+    {
+        lock (_gate)
+            _drafts[DraftKey(file)] = draft;
+    }
 }
 
 /// <summary>

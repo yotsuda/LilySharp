@@ -123,9 +123,8 @@ describe('the composing guide', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"onLanguageModelTool:lilysharp_checkName"/);
         assert.match(pkg, /"name": "lilysharp_checkName",\s*"toolReferenceName": "checkName"/);
-        assert.match(transform, /lm\.registerTool<ReadScoreInput>\('lilysharp_checkName'/);
-        assert.match(transform, /const taken = async \(p: string\) => fs\.existsSync\(p\) \|\| \(await scoreDocument\(p\)\) !== undefined;/);
-        assert.match(transform, /`\$\{stem\}-\$\{n\}\$\{ext\}`/);
+        // Its answer is Lily#'s own, the scores open in the editor taken too (AiToolsTests).
+        assert.match(transform, /registerLilyTool\(context, deps, 'checkName',/);
         // …and the guide's "start" says to use it, and nothing in a terminal (AiGuidesTests).
     });
     // Owner's review 2026-10-29: a wedding piece's melody dropped a ninth from its climax.
@@ -150,7 +149,7 @@ describe('the composing guide', () => {
     // Owner's request 2026-10-29: the chat edits in absolute octaves, as Ask AI does, and the
     // musician sees and gets the file's relative octaves.
     it('lets the chat read a relative score in absolute octaves, and brings its proposal back', () => {
-        assert.match(transform, /const absolute = await chatAbsolute\(deps, text\);/);
+        // Read in absolute octaves: AiToolsTests. Written by place on the same text, and brought back.
         assert.match(transform, /'lilysharp\/aiOctaves', \{ Text: text, ToAbsolute: true \}/);
         assert.match(transform, /ABSOLUTE_LINE\.test\(text\) && !ABSOLUTE_LINE\.test\(current\) && await chatAbsolute\(deps, current\) !== undefined/);
         assert.match(transform, /'lilysharp\/aiOctaves', \{ Text: text, ToAbsolute: false, Original: current \}/);
@@ -183,9 +182,7 @@ describe('the composing guide', () => {
         assert.match(fn, /'First read how to begin and the composing guide: lilysharp_readGuide, topic "composing"\.\\n'/);
         assert.ok(!/compositionHint|newPieceSteps/.test(fn));
         // How a new piece is proposed, and its header: the guide's "start" (AiGuidesTests).
-        // The name first, alone; each tool's answer says the step after it (owner's trials 2026-11-08).
-        assert.match(transform, /return `Free: \$\{path\.basename\(file\)\} is not taken in \$\{path\.dirname\(file\)\} — propose the new piece there\. ` \+ PLAN_NEXT;/);
-        assert.match(transform, /const PLAN_NEXT = 'Next: the plan alone — /);
+        // The name first, alone; each tool's answer says the step after it (owner's trials 2026-11-08): AiToolsTests.
         // Owner's request 2026-10-29: no save dialog — an unsaved score, saved when the musician wants
         // it kept; and, the same day, no "Composed.lys": the folder is given, the chat names the file
         // after the piece's title.
@@ -262,7 +259,9 @@ describe('the composing guide', () => {
         assert.match(pkg, /"draft": \{ "type": "boolean"[^\n]*\}\s*\},\s*"required": \["file"\]/);
         assert.match(pkg, /"name": "lilysharp_draftScore",\s*"toolReferenceName": "draftScore"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_draftScore"/);
-        assert.match(transform, /lm\.registerTool<DraftInput>\('lilysharp_draftScore'/);
+        assert.match(transform, /registerLilyTool\(context, deps, 'draftScore',/);
+        // The draft is the server's (AiToolsTests), asked for when it is proposed.
+        assert.match(transform, /const draft = draftClient && deps\.isReady\(\) && path\.isAbsolute\(given\.file\) \? await draftOf\(draftClient, given\.file\) : undefined;/);
         assert.match(transform, /lm\.registerTool<ProposeScoreInput>\('lilysharp_proposeScore'/);
         const fn = transform.slice(transform.indexOf('async function proposeScore'), transform.indexOf('async function runComposeInChat'));
         assert.match(fn, /if \(errors\.length > 0\) \{[\s\S]*?return `Not shown to the musician: it does not compile\./);
@@ -305,7 +304,7 @@ describe('the composing guide', () => {
         // The score found as the reading tool finds it — unsaved, else open, else on the disk (owner's
         // report 2026-10-29: renamed on the disk while the chat worked, the open score was written over as new).
         assert.match(fn, /const doc = await scoreDocument\(input\.file\);\s*const uri = doc\?\.uri \?\? vscode\.Uri\.file\(input\.file\);\s*const exists = doc !== undefined;/);
-        const find = transform.slice(transform.indexOf('async function scoreDocument('), transform.indexOf('interface ReadScoreInput'));
+        const find = transform.slice(transform.indexOf('async function scoreDocument('), transform.indexOf('/** The score in absolute octaves for the chat'));
         assert.match(find, /const found = unsavedNamed\(file\) \?\? open\(file\)/);
         // …and, renamed or moved in VS Code since, where it is now: the editor it was asked about
         // (owner's request 2026-10-29: renamed while the chat worked, the change was written as new).
@@ -324,14 +323,10 @@ describe('the composing guide', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"name": "lilysharp_readScore",\s*"toolReferenceName": "readScore"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_readScore"/);
-        assert.match(transform, /lm\.registerTool<ReadScoreInput>\('lilysharp_readScore'/);
-        const fn = transform.slice(transform.indexOf('async function readScore'), transform.indexOf('const musicCheckedFor'));
-        assert.match(fn, /const doc = await scoreDocument\(input\.file\);/);
-        assert.match(fn, /return `\$\{name\} \(\$\{state\}\), \$\{doc\.lineCount\} lines, as it stands\$\{how\}\\n\$\{pages\[page - 1\]\}\$\{paging\}\$\{last \? said : ''\}`;/);
-        // One part alone, and a long reading in pages under the size past which the agent keeps an answer in a file (owner's report 2026-11-11).
-        assert.match(fn, /const view = wanted \? scorePartView\(shown, wanted\) : undefined;/);
-        assert.match(fn, /const pages = scorePages\(view \?\? shown, SCORE_PAGE_BYTES\);/);
-        assert.match(transform, /const SCORE_PAGE_BYTES = 6500;/);
+        // Its answer is Lily#'s own — one part alone, in pages, what Lily# says of it (AiToolsTests) — of the
+        // score as the editor holds it, with its state.
+        assert.match(transform, /registerLilyTool\(context, deps, 'readScore',/);
+        assert.match(transform, /return doc\.isUntitled \? 'open in the editor, not saved' : doc\.isDirty \? 'open in the editor, with changes not saved' : 'saved';/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
         assert.match(tools, /^\*\*Reading a \.lys file\*\*: read it through the `lilysharp_readScore` tool \(#readScore\), not from the disk —\r?$/m);
         const ext = extensionSource();
@@ -340,7 +335,7 @@ describe('the composing guide', () => {
     it('hands Lily#\'s own tools the score a call names, as the editor holds it, and writes nothing', () => {
         const fn = transform.slice(transform.indexOf('async function callLilyTool('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
         assert.match(fn, /: active\?\.languageId === 'lilysharp' \? active : undefined;/);
-        assert.match(fn, /'lilysharp\/aiTool', \{\s*Tool: tool, Input: input \?\? \{\},\s*Score: doc \? \{ File: doc\.uri\.fsPath, Text: doc\.getText\(\), Standing: 'as it stands in the editor' \} : null,/);
+        assert.match(fn, /'lilysharp\/aiTool', \{\s*Tool: tool, Input: input \?\? \{\},\s*Score: doc \? \{ File: doc\.uri\.fsPath, Text: doc\.getText\(\), State: scoreState\(doc\) \} : null,\s*Open: open,/);
         assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile|proposeScore\(/);
     });
     // Owner's proposal 2026-10-30: the composing checks, for a person who asks for a review.
@@ -398,7 +393,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /its chords still named from every part's notes \(the bass says the root of a chord the guitar plays without it\)/);
         assert.match(pkg, /"part": \{ "type": "string", "description": "With `edits`: a part's name\. The edits then change that part's text alone/);
         assert.match(transform, /applyScoreEdits\(await chatAbsolute\(deps, standing\) \?\? standing, edits,\s*typeof given\.part === 'string' \? given\.part : undefined\)/);
-        assert.match(transform, /With \\`part: "\$\{wanted\}"\\` beside \\`edits\\`, they change this part's text alone/);
+        // …as the reading of one part says (AiToolsTests).
         assert.match(tools, /change it with `edits` and the same `part`, which keeps them to that part/);
     });
     // Owner's request 2026-10-29: the instructions files go only with a request about a .lys, so a
@@ -438,10 +433,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /"name": "lilysharp_listVoices",\s*"toolReferenceName": "listVoices"/);
         assert.match(transform, /lm\.registerTool<ListVoicesInput>\('lilysharp_listVoices'/);
         assert.match(transform, /registerLilyTool\(context, deps, 'chordVoicings',/);
-        const read = transform.slice(transform.indexOf('async function readScore('), transform.indexOf('async function checkName('));
-        assert.match(read, /const said = await saidOf\(deps, text\);/);
-        assert.match(read, /const shown = absolute \?\? text;/);
-        assert.match(read, /\$\{pages\[page - 1\]\}\$\{paging\}\$\{last \? said : ''\}`;/);
+        // What lilysharp_readScore says of a score, the spot on a long line quoted: AiToolsTests.
         assert.match(transform, /return diagLines\(diags, d => text \? spotOf\(d, text\) \+ rangeFixOf\(d, text\) : ''\);/);
         // The tools that change a score's music and read its chords are named here too (owner's run
         // 2026-11-11: asked to rewrite a bass line, the chat searched the tools by the names this file

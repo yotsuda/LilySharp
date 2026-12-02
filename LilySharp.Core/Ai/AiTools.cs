@@ -21,10 +21,15 @@ using LilySharp.Core.Harmony;
 namespace LilySharp.Core.Ai;
 
 /// <summary>
-/// A score a tool call names, as its host found it: its file, its text, and where that text stands
-/// ("as it stands in the editor" — the language server's, which reads unsaved scores — or "as saved").
+/// A score a tool call names, as its host found it: its file, its text, and its state — <see cref="Saved"/>,
+/// or open in the editor and not saved, as the language server's host says (it reads unsaved scores).
 /// </summary>
-public sealed record AiScore(string File, string Text, string Standing);
+public sealed record AiScore(string File, string Text, string State = AiScore.Saved)
+{
+    public const string Saved = "saved";
+    public const string Untitled = "open in the editor, not saved";
+    public const string Dirty = "open in the editor, with changes not saved";
+}
 
 /// <summary>
 /// One call of a tool: its name, its input as the model gave it (a JSON object), and the score it
@@ -45,6 +50,11 @@ public sealed class AiCall
     public string Host { get; init; } = "Copilot's chat";
     /// <summary>The compiler a piece written without the proposing tool is checked with, if there is one.</summary>
     public string? Lysc { get; init; }
+    /// <summary>The scores open in the host, saved or not, by their paths: a new piece's name is not one of them.</summary>
+    public IReadOnlyList<string> OpenScores { get; init; } = [];
+
+    /// <summary>Where a score's text stands, as a tool says it.</summary>
+    public string Standing => HasEditor ? "as it stands in the editor" : "as saved";
 }
 
 /// <summary>
@@ -52,10 +62,11 @@ public sealed class AiCall
 /// language server's <c>lilysharp/aiTool</c>, which Copilot's chat calls, and <c>lysc mcp</c>. Each
 /// answers in words the model reads; the host only finds the score and hands the answer on.
 /// </summary>
-public static class AiTools
+public static partial class AiTools
 {
     /// <summary>The tools answered here, by their short names (the extension's are <c>lilysharp_NAME</c>).</summary>
-    public static readonly IReadOnlyList<string> Names = ["readGuide", "readChords", "chordVoicings", "reviewScore"];
+    public static readonly IReadOnlyList<string> Names =
+        ["readGuide", "readScore", "readChords", "chordVoicings", "reviewScore", "checkName", "draftScore"];
 
     /// <summary>A tool as a model is shown it: its name, what it is for and its input's JSON schema.</summary>
     public sealed record Definition(string Name, string Description, string InputSchema);
@@ -95,7 +106,10 @@ public static class AiTools
             "readChords" => ReadChords(call, input),
             "reviewScore" => ReviewScore(call, input),
             "chordVoicings" => ChordVoicings(input),
-            "readGuide" => AiGuides.Read(Str(input, "topic"), PartNumber(input), call.Session, call.Host, call.Lysc),
+            "readGuide" => AiGuides.Read(Str(input, "topic"), PartNumber(input, "part"), call.Session, call.Host, call.Lysc),
+            "readScore" => ReadScore(call, input),
+            "checkName" => CheckName(call, input),
+            "draftScore" => DraftScore(call, input),
             _ => $"No such tool: {call.Tool}.",
         };
     }
@@ -111,7 +125,7 @@ public static class AiTools
         if (call.Score is not { } score)
             return Missing("No chords read", call, input);
         string text = AbsoluteForAi(score.Text);
-        return $"{Path.GetFileName(score.File)}, {score.Standing}. {ChordHarmonizer.DescribeProgression(text, null, Strings(input, "parts"))}";
+        return $"{Path.GetFileName(score.File)}, {call.Standing}. {ChordHarmonizer.DescribeProgression(text, null, Strings(input, "parts"))}";
     }
 
     /// <summary>
@@ -124,7 +138,7 @@ public static class AiTools
         if (call.Score is not { } score)
             return Missing("Nothing reviewed", call, input);
         string report = Editing.ScoreReview.Json(score.Text, Str(input, "audience") ?? "beginner", Str(input, "focus"));
-        return $"{ReviewReading}\n\nThe report on {Path.GetFileName(score.File)}, {score.Standing}:\n{report}";
+        return $"{ReviewReading}\n\nThe report on {Path.GetFileName(score.File)}, {call.Standing}:\n{report}";
     }
 
     /// <summary>How the chat reads the review's report: spoken to whom, in what order, and what not to do.</summary>
@@ -192,10 +206,10 @@ public static class AiTools
     private static string? Str(JsonElement input, string name) =>
         input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString()!.Trim().Length > 0 ? v.GetString() : null;
 
-    /// <summary>Which part of a guide, from 1: a number, or a number written as text.</summary>
-    private static int PartNumber(JsonElement input)
+    /// <summary>Which part of a guide or page of a reading, from 1: a number, or a number written as text.</summary>
+    private static int PartNumber(JsonElement input, string name)
     {
-        double n = !input.TryGetProperty("part", out var v) ? 0
+        double n = !input.TryGetProperty(name, out var v) ? 0
             : v.ValueKind == JsonValueKind.Number ? v.GetDouble()
             : v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) ? s
             : 0;

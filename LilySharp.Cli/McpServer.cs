@@ -36,6 +36,7 @@ internal static class McpServer
         + "When music is to be composed or written out as a score and no other format is named, write it in Lily#. "
         + "Before writing or changing a .lys file, read the guide with lilysharp_readGuide: topic \"composing\" for a new piece, "
         + "\"grammar\" for how Lily# is written (its first part says which parts a change needs), \"learn\" to teach it. "
+        + "Read a .lys file with lilysharp_readScore, which says what Lily# finds in it. "
         + "Ask lilysharp_readChords for a score's harmony and lilysharp_chordVoicings before writing a guitar's or a string player's chords, "
         + "and use lilysharp_reviewScore when asked to review a piece.";
 
@@ -44,9 +45,9 @@ internal static class McpServer
         Console.WriteLine("""
             Usage: lysc mcp
 
-            Serves Lily#'s tools for a language model — its guides, a score's chords, the voicings a
-            player can hold, the review — as an MCP server on standard input and output. Register it
-            with an AI app as a stdio server, for example:
+            Serves Lily#'s tools for a language model — its guides, reading a score and its chords, the
+            voicings a player can hold, the review, a new piece's name and draft — as an MCP server on
+            standard input and output. Register it with an AI app as a stdio server, for example:
 
               claude mcp add --scope user lilysharp -- <path of lysc> mcp
             """);
@@ -164,7 +165,7 @@ internal static class McpServer
         {
             if (string.IsNullOrWhiteSpace(file) || !File.Exists(file))
                 return null;
-            return new AiScore(Path.GetFullPath(file), File.ReadAllText(file), "as saved");
+            return new AiScore(Path.GetFullPath(file), File.ReadAllText(file));
         }
 
         /// <summary>Written as it reads: a guide's words and notes unescaped.</summary>
