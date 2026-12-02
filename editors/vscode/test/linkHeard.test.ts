@@ -84,8 +84,11 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // Play wakes a player that can be woken for the file (owner's choice "Play wakes the host"; report 2026-12-02: the host
         // not started, the VST3 sound was not heard): asked once, played in once it is set, the page's own Play if it cannot be.
         assert.match(link, /setPlayerStarter\(starter: PlayerStarter \| undefined\): void;/);
-        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,120}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
+        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,240}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
         assert.match(page, /if \(dawPlayerName && pendingDawStart\) \{ pendingDawStart = false;[^\n]*dawPlayFromA\(\); \}/);
+        // Play again while it starts plays nothing over it; Stop then lets the waiting Play go.
+        assert.match(page, /if \(pendingDawStart\) \{ flashInfo\('Still starting '/);
+        assert.match(page, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);\s*\/\/[^\n]*\n\s*if \(pendingDawStart\) \{ pendingDawStart = false; flashInfo\('Not played: stopped while '/);
         assert.match(page, /case 'dawStartFailed':[\s\S]{0,300}document\.getElementById\('playBtn'\)\.click\(\);/);
         assert.match(ext, /await starter\.start\(vscode\.Uri\.parse\(uri\)\);/);
         assert.match(ext, /name = starter && !dawPlayerOf\(uri\) && starter\.wants\(vscode\.Uri\.parse\(uri\)\) \? starter\.name : null;/);

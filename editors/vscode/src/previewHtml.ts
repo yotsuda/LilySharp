@@ -4582,10 +4582,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // A player that can be woken for this file (Suonatore, for a part's VST3 sound: dawStartable) — Play wakes it and it
             // plays (owner's choice: "Play and choosing a sound wake the host"; report 2026-12-02: with the host not started, the
             // VST3 sound was not heard). Once it is there ('dawPlayer'), it plays from A; if it cannot be, the page plays itself.
+            // (still starting — it loads the sounds first, a kit some seconds: Play again does not start the sound font over it)
+            if (pendingDawStart) { flashInfo('Still starting ' + (dawStartable || 'the player') + ' — it plays once its sounds are loaded', 3000); return; }
             if (dawStartable && !dawStartTried) {
                 dawStartTried = true;
                 pendingDawStart = true;
-                flashInfo('Starting ' + dawStartable + ' for the VST3 sounds…', 4000);
+                flashInfo('Starting ' + dawStartable + ' for the VST3 sounds — it plays once they are loaded…', 6000);
                 vscode.postMessage({ type: 'dawStart' });
                 return;
             }
@@ -4610,6 +4612,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         });
         document.getElementById('stopBtn').addEventListener('click', () => {
             clearShownBar();
+            // A Play waiting for the player it woke: it does not play when the player comes (the player still starts).
+            if (pendingDawStart) { pendingDawStart = false; flashInfo('Not played: stopped while ' + (dawStartable || 'the player') + ' started', 3000); }
             // Stopped where a Stop left it: back to the A flag — the header's place and the view
             // (owner's decision 2026-11-30, as a DAW's Stop pressed again).
             if (!playUiOn && !paused && !(recPlayer && recPlayer.playing)) {
