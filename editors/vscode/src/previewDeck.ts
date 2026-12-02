@@ -421,14 +421,14 @@ export const DECK_CSS = `
            the player that plays them sleeps (Play wakes it), amber blinking while it loads the sounds, blue lit while it
            plays them, red when it could not start. */
         #deck .vst-badge {
-            right: 4px; top: 1.5px; width: 11px; height: 11px; padding: 0;
+            right: 3.5px; top: 2px; width: 10px; height: 10px; padding: 0;
             background: none; border-radius: 0;
         }
-        /* (a ukulele laid aslant from upper left to lower right, along the slant of Play's triangle — owner's requests 2026-12-02) */
-        #deck .vst-badge svg, #practicePanel .parts .vst-badge svg { width: 11px; height: 11px; }
+        /* (an eighth note, drawn in the microphone's line: the instruments as notes, the voices as the microphone — owner's choice 2026-12-02, after a ukulele too small to read) */
+        #deck .vst-badge svg, #practicePanel .parts .vst-badge svg { width: 10px; height: 10px; }
         /* (the same lamp on a VST3 part's line in the mixer, where the microphone sits on a voice's — owner's request 2026-12-02) */
         #practicePanel .parts .vst-badge {
-            right: 4px; top: auto; bottom: 2px; width: 11px; height: 11px; padding: 0;
+            right: 4px; top: auto; bottom: 3px; width: 10px; height: 10px; padding: 0;
             background: none; border-radius: 0;
         }
         #deck .vst-badge, #deck .vst-badge[data-state="asleep"],
