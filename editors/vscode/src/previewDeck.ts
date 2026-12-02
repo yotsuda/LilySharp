@@ -416,6 +416,22 @@ export const DECK_CSS = `
         #deck .voice-badge[data-state="failed"], #practicePanel .parts .voice-badge[data-state="failed"] {
             color: #ff5a4f; filter: drop-shadow(0 0 2px rgba(255, 90, 79, 0.9));
         }
+        /* The VST3 instruments' lamp, the microphone's mirror (owner's request 2026-12-02: "as the microphone, a light on the
+           key"): inside the face at its UPPER right — the top for the instruments, the bottom for the voices. Unlit while
+           the player that plays them sleeps (Play wakes it), amber blinking while it loads the sounds, blue lit while it
+           plays them, red when it could not start. */
+        #deck .vst-badge {
+            right: 4px; top: 3px; width: 9px; height: 9px; padding: 0;
+            background: none; border-radius: 0;
+        }
+        #deck .vst-badge svg { width: 9px; height: 9px; }
+        #deck .vst-badge, #deck .vst-badge[data-state="asleep"] {
+            opacity: 1;
+            color: #8a9099; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.18));
+        }
+        #deck .vst-badge[data-state="loading"] { color: ${LED_AMBER}; filter: drop-shadow(0 0 2px rgba(255, 191, 60, 0.8)); }
+        #deck .vst-badge[data-state="ready"] { color: ${LED_BLUE}; filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.9)); }
+        #deck .vst-badge[data-state="failed"] { color: #ff5a4f; filter: drop-shadow(0 0 2px rgba(255, 90, 79, 0.9)); }
         /* (the lamp takes the key's hover with it: the pointer on it is on the key) */
         #deck .play-wrap:hover #playBtn:not(.playing) { background-image: ${KEY_HOVER}; }
         /* Icons drawn wider than tall (the mixer's sideways faders, Repeat's arrows — owner's request
