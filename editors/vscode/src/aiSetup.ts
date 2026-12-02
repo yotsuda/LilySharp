@@ -16,7 +16,7 @@
 
 // Set Up AI Tools for Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
 // score and its chords, the voicings a player can hold, the review, a new piece's name and draft, writing
-// a score — for Claude Code, through the bundled lysc's MCP server. Registered again by itself when a new version of the extension brings another lysc.
+// a score, the singing voices — for Claude Code, through the bundled lysc's MCP server. Registered again by itself when a new version of the extension brings another lysc.
 
 import * as vscode from 'vscode';
 import { execFile } from 'child_process';

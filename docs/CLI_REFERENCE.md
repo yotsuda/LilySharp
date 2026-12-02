@@ -760,7 +760,9 @@ one message a line), for Claude Code, Codex, Gemini CLI or a desktop chat: the g
 (`lilysharp_readChords`), the voicings a player can hold (`lilysharp_chordVoicings`), the review
 (`lilysharp_reviewScore`), a new piece's free name and its draft (`lilysharp_checkName`,
 `lilysharp_draftScore`), and writing a score (`lilysharp_proposeScore`, a part's music by place with
-`lilysharp_writePart`), checked first as the editor checks it. Their descriptions and answers are
+`lilysharp_writePart`), checked first as the editor checks it, and the singing voices Cantoria has here
+(`lilysharp_listVoices`, asking `cantoria voices --json` — on the PATH, else in the Cantoria extension of
+VS Code). Their descriptions and answers are
 the ones Copilot's chat is given in the editor (docs/ai-tools-design.md). A score is read from the disk,
 as saved, and what the check lets through is written there — there is no panel to decide on. The
 extension's *Set Up AI Tools for Claude Code* registers it; by hand:

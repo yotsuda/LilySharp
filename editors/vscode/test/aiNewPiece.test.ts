@@ -91,7 +91,7 @@ describe('the composing guide', () => {
     // What the check still finds in a new piece is said to the musician by Lily# itself, the chat not
     // always telling it (owner's request 2026-11-01).
     it('tells the musician what the check still finds in a new piece written in', () => {
-        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** Writes `text` as the whole file'));
         assert.match(fn, /if \(show\.StillFound\.length > 0\) \{[\s\S]*?point\(s\) from the check left in it\.`,\s*'Show Log'\)/);
     });
     // Owner's request 2026-10-29: the chat listed the folder in a terminal to see that a name was free.
@@ -234,7 +234,7 @@ describe('the composing guide', () => {
         // The tool is Lily#'s own — the draft, the check, what the chat is told (AiToolsTests, AiProposeTests);
         // the extension shows what it lets through.
         assert.match(transform, /registerLilyTool\(context, deps, 'proposeScore',/);
-        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** Writes `text` as the whole file'));
         assert.match(fn, /await reviewOnScore\(deps, renderBefore, renderAfter, show\.Caption, wholeTextMarkup\(current, text, changed\)/);
         assert.match(fn, /return show\.Accepted;/);
         // Owner's request 2026-10-29: Accept puts it in the editor and saves nothing.
@@ -378,7 +378,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /"name": "lilysharp_chordVoicings",\s*"toolReferenceName": "chordVoicings"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_listVoices"/);
         assert.match(pkg, /"name": "lilysharp_listVoices",\s*"toolReferenceName": "listVoices"/);
-        assert.match(transform, /lm\.registerTool<ListVoicesInput>\('lilysharp_listVoices'/);
+        assert.match(transform, /registerLilyTool\(context, deps, 'listVoices',/);
         assert.match(transform, /registerLilyTool\(context, deps, 'chordVoicings',/);
         // What lilysharp_readScore says of a score, the spot on a long line quoted: AiToolsTests.
         assert.match(transform, /return diagLines\(diags, d => text \? spotOf\(d, text\) \+ rangeFixOf\(d, text\) : ''\);/);

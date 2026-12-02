@@ -106,7 +106,7 @@ public static partial class AiTools
 {
     /// <summary>The tools answered here, by their short names (the extension's are <c>lilysharp_NAME</c>).</summary>
     public static readonly IReadOnlyList<string> Names =
-        ["readGuide", "readScore", "readChords", "chordVoicings", "reviewScore", "checkName", "draftScore", "proposeScore", "writePart"];
+        ["readGuide", "readScore", "readChords", "chordVoicings", "reviewScore", "checkName", "draftScore", "proposeScore", "writePart", "listVoices"];
 
     /// <summary>A tool as a model is shown it: its name, what it is for and its input's JSON schema.</summary>
     public sealed record Definition(string Name, string Description, string InputSchema);
@@ -154,6 +154,7 @@ public static partial class AiTools
                 "readScore" => ReadScore(call, input),
                 "checkName" => CheckName(call, input),
                 "draftScore" => DraftScore(call, input),
+                "listVoices" => ListVoices(input),
                 _ => $"No such tool: {call.Tool}.",
             }),
         };

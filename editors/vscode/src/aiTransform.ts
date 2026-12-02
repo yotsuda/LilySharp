@@ -45,7 +45,7 @@ import {
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
     lastUserMessageAt,
 } from './aiTransformCore';
-import { CANTORIA_EXTENSION_ID, cantoriaApiOf, cantoriaTooOld, leftToTheInstrument, voiceListText } from './singerCore';
+import { leftToTheInstrument } from './singerCore';
 import { withTodoMark } from './omrAiFixCore';
 import { namesChords, songPartName, songRequest, songWordsName } from './songOverChordsCore';
 import { offerDanceNext } from './songToDance';
@@ -299,12 +299,7 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
     registerLilyTool(context, deps, 'chordVoicings', input => `Finding ${Array.isArray(input?.chords) && input.chords.length > 0
         ? `${input.chords.length} chords'` : `${typeof input?.chord === 'string' ? input.chord : 'the chord'}'s`} voicings on the ${typeof input?.instrument === 'string' ? input.instrument : 'guitar'}…`);
     // The voices a score can name here (owner's request 2026-11-09, session 1202).
-    context.subscriptions.push(lm.registerTool<ListVoicesInput>('lilysharp_listVoices', {
-        prepareInvocation: () => ({ invocationMessage: 'Listing the singing voices…' }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await listVoices(options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'listVoices', () => 'Listing the singing voices…');
     registerLilyTool(context, deps, 'checkName', input => `Checking that ${typeof input?.file === 'string' ? path.basename(input.file) : 'the name'} is free…`);
     registerLilyTool(context, deps, 'readGuide', input => input?.topic === 'composing' ? 'Reading the Lily# composing guide…'
         : input?.topic === 'song' ? 'Reading how to write a song over a score…'
@@ -461,24 +456,6 @@ async function showProposal(deps: AiTransformDeps, client: LanguageClient, show:
 /** A score's state, as Lily#'s tools say it (LilySharp.Core.Ai.AiScore). */
 function scoreState(doc: vscode.TextDocument): string {
     return doc.isUntitled ? 'open in the editor, not saved' : doc.isDirty ? 'open in the editor, with changes not saved' : 'saved';
-}
-
-/** What Copilot's chat hands the voice list. */
-interface ListVoicesInput { provider?: string; gender?: string; language?: string }
-
-/** The voices the Cantoria extension lists, narrowed as asked. */
-async function listVoices(input: ListVoicesInput | undefined): Promise<string> {
-    const extension = vscode.extensions.getExtension(CANTORIA_EXTENSION_ID);
-    if (!extension) { return `No voice can be listed: the Cantoria extension (${CANTORIA_EXTENSION_ID}), which sings, is not installed. A score can still be written without a singer.`; }
-    const old = cantoriaTooOld(extension.packageJSON?.version);
-    if (old) { return `No voice can be listed: ${old.replace(/ Update Cantoria\?$/, '')} Ask the writer to update it. A score can still be written without a singer.`; }
-    try {
-        const api = cantoriaApiOf(extension.isActive ? extension.exports : await extension.activate());
-        if (!api) { return 'No voice can be listed: the installed Cantoria extension is not the shape Lily# reads.'; }
-        return voiceListText(await api.voices(), input ?? {});
-    } catch (e) {
-        return `No voice can be listed: ${e instanceof Error ? e.message : String(e)}`;
-    }
 }
 
 /** Writes `text` as the whole file and opens it, not saved: the musician saves it when they want it

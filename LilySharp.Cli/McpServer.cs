@@ -39,6 +39,7 @@ internal static class McpServer
         + "Read a .lys file with lilysharp_readScore, which says what Lily# finds in it, and write one with lilysharp_proposeScore "
         + "(a part's music with lilysharp_writePart), which checks it and writes it only when its players can play it. "
         + "Ask lilysharp_readChords for a score's harmony and lilysharp_chordVoicings before writing a guitar's or a string player's chords, "
+        + "ask lilysharp_listVoices before naming a singer, "
         + "and use lilysharp_reviewScore when asked to review a piece.";
 
     internal static int ShowHelp()
@@ -47,9 +48,9 @@ internal static class McpServer
             Usage: lysc mcp
 
             Serves Lily#'s tools for a language model — its guides, reading a score and its chords, the
-            voicings a player can hold, the review, a new piece's name and draft, and writing a score,
-            checked first — as an MCP server on standard input and output. Register it with an AI app
-            as a stdio server, for example:
+            voicings a player can hold, the review, a new piece's name and draft, writing a score,
+            checked first, and the singing voices Cantoria has here — as an MCP server on standard
+            input and output. Register it with an AI app as a stdio server, for example:
 
               claude mcp add --scope user lilysharp -- <path of lysc> mcp
             """);

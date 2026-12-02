@@ -74,7 +74,11 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    (`AiShow`): written into the file, or put on the panel, with what the model is told after each
    outcome. The extension keeps the panel and passes on what only it can read, the model and when
    the musician last spoke (Copilot CLI's log). `lilysharp/aiDrawnTonic`, `lilysharp/aiDraft` and
-   `lilysharp/writePart` go. Then `listVoices` asks Cantoria's own command instead of its extension.
+   `lilysharp/writePart` go. Then `listVoices` asks Cantoria's own program (`cantoria voices --json`)
+   instead of its extension: on the PATH, else the one the newest Cantoria extension carries. The
+   program reads the folders from `cantoria.json`, and the owner decided on 2026-12-02 that Cantoria's
+   extension writes its settings there (in Cantoria's repository, the same day), so the program run by itself lists the
+   voices the extension does. A VOICEVOX the extension started on its own port is not running for it.
 5. **What is left over.** The TypeScript no tool uses any more is removed.
 
 ## 3. Where it stands
@@ -85,5 +89,5 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
   `readGuide` answer as Copilot's chat is answered.
 - Step 3: done (`eec85d147`). Tried on 2026-12-02 after the owner's rebuild: `readScore`, `checkName` and
   `draftScore` answer in Claude Code.
-- Step 4: the gate, `writePart` and edits done (the commit after `eec85d147`); `listVoices` is left.
-- Next: `listVoices`, then step 5.
+- Step 4: done (`fbcbe9541` the gate, `writePart` and edits; the commit after it `listVoices`).
+- Next: step 5.

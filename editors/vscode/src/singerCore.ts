@@ -527,31 +527,6 @@ export function fitsGender(voice: Pick<CantoriaVoice, 'gender'>, gender?: string
     return !gender || !voice.gender || voice.gender === gender;
 }
 
-const LANGUAGE_CODES: Record<string, string> = { japanese: 'ja', english: 'en', chinese: 'zh', korean: 'ko', latin: 'la' };
-
-/** The answer of the chat's voice list (owner's request 2026-11-09, session 1202): the names a score can
- *  write, narrowed by provider, gender and language. As in the completion, a voice that does not state its
- *  gender stays when a gender is asked for, and the answer says so. */
-export function voiceListText(voices: readonly CantoriaVoice[], filter: { provider?: string; gender?: string; language?: string }): string {
-    const provider = (filter.provider ?? '').trim().toLowerCase();
-    const gender = (filter.gender ?? '').trim().toLowerCase();
-    const written = (filter.language ?? '').trim().toLowerCase();
-    const language = LANGUAGE_CODES[written] ?? written;
-    if (gender && gender !== 'male' && gender !== 'female') { return `"${filter.gender}" is no gender of a voice: ask for male or female.`; }
-    if (voices.length === 0) { return 'No singing voice is available on this machine. A score can still be written without a singer.'; }
-    const providers = [...new Set(voices.map(v => v.engine))].sort();
-    if (provider && !providers.includes(provider)) { return `No provider named "${filter.provider}" has voices here. There are: ${providers.join(', ')}.`; }
-    const found = byVoiceId(voices.filter(v => (!provider || v.engine === provider) && fitsGender(v, gender) && (!language || singsLanguage(v, language))));
-    const asked = [provider, gender, language].filter(Boolean).join(', ');
-    if (found.length === 0) { return `No voice matches (${asked}). ${voices.length} voices are available with no condition.`; }
-    const lines = found.map(v => {
-        const languages = v.languages ?? (v.language ? [v.language] : []);
-        return [`${v.id}:`, v.label && v.label !== v.name ? v.label : undefined, v.gender ?? 'gender not stated',
-            languages.length > 0 ? `sings ${languages.join(', ')}` : 'languages not stated', v.licence].filter(Boolean).join(' · ').replace(': · ', ': ');
-    });
-    return [`${found.length} voice${found.length === 1 ? '' : 's'}${asked ? ` (${asked})` : ''}:`, ...lines, '',
-        'Write a name after singer, on a line of its own at the top level: singer "neutrino/MERROW" on melody. Two lines with the same words on one part sing it together. A voice sings only the languages it lists.'].join('\n');
-}
 
 /** What the editor says when a voice cannot be listed, and the buttons that go on from it. */
 export interface VoiceGuide { label: string; detail: string; documentation: string; message: string; actions: readonly { label: string; command?: string; url?: string }[] }
