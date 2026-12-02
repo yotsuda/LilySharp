@@ -3828,7 +3828,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (state) badge.dataset.state = state;
             const who = dawPlayerName || dawStartable || 'the player';
             badge.title = state === 'ready' ? who + ' plays the VST3 sounds'
-                : state === 'loading' ? who + ' is loading the VST3 sounds' + (vstLoaded && vstLoaded.total > 0 ? ' (' + vstLoaded.done + ' of ' + vstLoaded.total + ')' : '') + ' — Play plays the sound font meanwhile, and goes over to them once they are loaded'
+                : state === 'loading' ? who + ' is loading the VST3 sounds' + (vstLoaded && vstLoaded.total > 0 ? ' (' + vstLoaded.done + ' of ' + vstLoaded.total + ' done)' : '') + (dawPlayerName ? ' — each part goes over to its VST3 sound as it is ready (blue on its line in the mixer); the others play the sound font meanwhile' : ' — Play plays the sound font meanwhile, and goes over to them once they are loaded')
                 : state === 'failed' ? who + ' did not start: ' + vstFailure + ' — the sound font plays in its place'
                 : state === 'asleep' ? 'The VST3 sounds are played by ' + who + ', which Play wakes' : '';
             const loading = state === 'loading';
