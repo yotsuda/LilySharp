@@ -22,8 +22,33 @@ import {
     AuditionMemory, Debouncer, EDIT_SELECTION_WINDOW_MS, CHORD_MS, NOTE_MS, OCTAVE_DOWN_KEY, OCTAVE_UP_KEY,
     STEP_DOWN_KEY, STEP_UP_KEY, STRUM_MS,
     INSTRUMENT_CHANGE_MAX, auditionDurationMs, caretMoveMaySound, mayChangeATypedPitch, mayChangeAnInstrument,
-    reselectAfterStep, stepFallbackCommand, strumGapMs,
+    reselectAfterStep, stepFallbackCommand, strumGapMs, auditionNotes, APART_GAP_MS,
 } from '../src/auditionCore';
+
+// Owner's decision 2026-12-02: a note in a part whose header writes `sound "PLUGIN/SOUND"` auditions in that VST3
+// instrument where Suonatore has the instruments up, as the preview's synth would play it.
+describe('an audition in a part\'s VST3 instrument', () => {
+    it('is the synth\'s audition as notes: together, strummed, or struck apart, as long as it rings', () => {
+        assert.deepEqual(auditionNotes([60]), [{ key: 60, atMs: 0, lengthMs: NOTE_MS }]);
+        assert.deepEqual(auditionNotes([60, 64, 67]), [60, 64, 67].map(key => ({ key, atMs: 0, lengthMs: CHORD_MS })));
+        const strum = auditionNotes([40, 45, 50], true);
+        assert.deepEqual(strum.map(n => n.atMs), [0, STRUM_MS, 2 * STRUM_MS]);
+        assert.ok(strum.every(n => n.atMs + n.lengthMs === auditionDurationMs(3, true)), 'each string rings to the end');
+        const apart = auditionNotes([28, 33, 38, 43], true, true);
+        assert.deepEqual(apart.slice(0, 3).map(n => n.lengthMs), [1, 2, 3].map(() => STRUM_MS - APART_GAP_MS), 'each let go before the next');
+        assert.equal(apart[3].atMs + apart[3].lengthMs, auditionDurationMs(4, true, true));
+        assert.equal(auditionNotes([200])[0].key, 127);
+    });
+
+    it('is asked first at each audition, and the synth plays where it says no', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stepAudition.ts'), 'utf8');
+        assert.match(src, /&& !inInstrument\(uri, answer\)\) \{\s*play\(uri, answer\.Pitches, answer\.Timbre, answer\.Program\);/);
+        assert.match(src, /&& !inInstrument\(uri, answer, answer\.Strum, answer\.Apart\)\) \{\s*play\(/);
+        assert.match(src, /const first = auditionerOf\(\)\?\.has\(doc\.uri\) \? await askAt\(editor\) : undefined;/);
+        const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
+        assert.match(link, /setAuditioner: a => \{ auditioner = a; \},/);
+    });
+});
 
 describe('a stepped selection stays selected (owner\'s request 2026-10-24)', () => {
     it('selects the new text of each replaced selection, shifted by the edits before it', () => {

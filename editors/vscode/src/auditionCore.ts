@@ -91,6 +91,26 @@ export function auditionDurationMs(pitchCount: number, strum = false, apart = fa
     return pitchCount > 1 ? CHORD_MS : NOTE_MS;
 }
 
+/** A VST3 instrument's legato takes a note let go just as the next comes for a slur, and strikes no head (Suonatore's
+ *  measure, 2026-12-01): a string struck apart is let go this much before the next. */
+export const APART_GAP_MS = 40;
+
+/**
+ * An audition as notes for a part's VST3 instrument (link.ts Auditioner, owner's decision 2026-12-02): what the preview's
+ * synth plays (previewSynth.strike) — together, or a strum one string after another, each held to the end, or struck
+ * apart, each let go before the next — and as long as it rings there (auditionDurationMs).
+ */
+export function auditionNotes(pitches: readonly number[], strum = false, apart = false): { key: number; atMs: number; lengthMs: number }[] {
+    const total = auditionDurationMs(pitches.length, strum, apart);
+    const gap = strumGapMs(strum);
+    return pitches.map((p, i) => {
+        const atMs = i * gap;
+        const last = i === pitches.length - 1;
+        const lengthMs = strum && apart && !last ? Math.max(gap - APART_GAP_MS, 10) : total - atMs;
+        return { key: Math.max(0, Math.min(127, Math.round(p))), atMs, lengthMs };
+    });
+}
+
 /** What the server says the caret (or a typed note) is on: its key (the start
  * offset of the note, member, chord or @chord; -1 for nothing that sounds) and the
  * pitches it sounds. */

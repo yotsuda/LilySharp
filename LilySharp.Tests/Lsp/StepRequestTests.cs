@@ -2956,6 +2956,36 @@ public class StepRequestTests
     }
 
     /// <summary>
+    /// The audition names the part whose note it is and that part's <c>sound "PLUGIN/SOUND"</c>, so that Suonatore
+    /// can sound it in the VST3 instrument (owner's decision 2026-12-02); a part with none, and music no part
+    /// holds, name no sound. A drum note is its part's too.
+    /// </summary>
+    [Fact]
+    public void TheAudition_NamesThePartAndItsVst3Sound()
+    {
+        var violin = AuditionAt("""
+            octave absolute
+            part vn { instrument violin sound "HALion Sonic/Solo Violin" }
+            part fl { instrument flute }
+            section A { vn { c''4 d''‸4 e''2 | } fl { c''1 | } }
+            form { A }
+            """);
+        Assert.Equal("vn", violin.Part);
+        Assert.Equal("HALion Sonic/Solo Violin", violin.Sound);
+        var flute = AuditionAt(Flute("c'4 d'‸4"));
+        Assert.Equal("fl", flute.Part);
+        Assert.Null(flute.Sound);
+        Assert.Null(AuditionAt(Plain("c'4 d'‸4")).Sound);
+        var kit = AuditionAt("""
+            part kit { clef percussion sound "Groove Agent SE" }
+            section A { kit { drums { bd4 s‸n bd sn | } } }
+            form { A }
+            """);
+        Assert.Equal("kit", kit.Part);
+        Assert.Equal("Groove Agent SE", kit.Sound);
+    }
+
+    /// <summary>
     /// The audition and the step name the General MIDI program the preview's SoundFont synth
     /// strikes with: the part's, as the .mid plays it (the flute's 73; a part naming no sound
     /// plays LilyPond's default, 0). A voicing on a rest sounds from no part: the guitar

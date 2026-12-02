@@ -269,9 +269,11 @@ public static partial class NoteStepper
     public sealed record SoundStep(int Start, int End, string Value, string Part, int Direction, bool Semitone);
 
     /// <summary>What the caret is on and what it sounds (MIDI, lowest first), with the timbre,
-    /// the program and the strum as <see cref="StepResult"/> carries them.</summary>
+    /// the program and the strum as <see cref="StepResult"/> carries them; the part whose note it is,
+    /// and that part's <c>sound "PLUGIN/SOUND"</c> — a VST3 sound Suonatore can audition it in
+    /// (owner's decision 2026-12-02) — null where there is none.</summary>
     public sealed record Audition(Target Target, ImmutableArray<int> Pitches, int Timbre, int Program = -1,
-        bool Strum = false, bool Apart = false);
+        bool Strum = false, bool Apart = false, string? Part = null, string? Sound = null);
 
     /// <summary>The most pitches one audition sounds (a selection of a whole passage would
     /// otherwise strike every note of it at once).</summary>
@@ -726,7 +728,10 @@ public static partial class NoteStepper
             && DrumNoteAt(tree, offset) is { } drum)
         {
             var hit = DrumVoice(drum, sounding ?? tree);
-            return hit.Pitches.IsEmpty ? null : new Audition(new Target(TargetKind.Drum, drum), hit.Pitches, hit.Timbre, hit.Program);
+            if (hit.Pitches.IsEmpty)
+                return null;
+            var (drumPart, drumSound) = PartSound(drum, drum.SourceStart, sounding ?? tree);
+            return new Audition(new Target(TargetKind.Drum, drum), hit.Pitches, hit.Timbre, hit.Program, Part: drumPart, Sound: drumSound);
         }
         if (found is not { } target || IsSilent(target.Kind))
             return null;
@@ -743,7 +748,22 @@ public static partial class NoteStepper
         if (ChordOfMember(target) is { } chord)
             target = new Target(TargetKind.Chord, chord);
         var voice = Sound(target, sounding ?? tree);
-        return voice.Pitches.IsEmpty ? null : new Audition(target, voice.Pitches, voice.Timbre, voice.Program, voice.Strum, voice.Apart);
+        if (voice.Pitches.IsEmpty)
+            return null;
+        var (part, sound) = target.Kind is TargetKind.Note or TargetKind.Member or TargetKind.Chord or TargetKind.Voicing
+            ? PartSound(target.Node, target.Key, sounding ?? tree) : (null, null);
+        return new Audition(target, voice.Pitches, voice.Timbre, voice.Program, voice.Strum, voice.Apart, part, sound);
+    }
+
+    /// <summary>The part whose note is at <paramref name="key"/> — the export's, so a phrase a part calls is that
+    /// part's; else the part whose music holds <paramref name="node"/> — and that part's <c>sound</c>.</summary>
+    private static (string? Part, string? Sound) PartSound(SyntaxNode node, int key, SyntaxTree sounding)
+    {
+        string? part = SoundIndex.Of(sounding).PartOfNote(key) ?? PartOf(node);
+        if (part is null)
+            return (null, null);
+        var decl = sounding.GetNodes<PartDeclarationSyntax>().FirstOrDefault(d => d.Name.Text == part);
+        return (part, decl is null ? null : Semantics.PartHeaderDefaults.SoundOf(decl));
     }
 
     /// <summary>The drum note the caret is on — from its name's first character to the end of its
@@ -1916,6 +1936,9 @@ public static partial class NoteStepper
         public Dictionary<string, int> PartShift { get; } = [];
         /// <summary>The part of each position in <see cref="Midi"/>, for <see cref="PartShift"/>.</summary>
         private Dictionary<int, string> PartAt { get; } = [];
+
+        /// <summary>The part the export played the note at a position in, or null.</summary>
+        public string? PartOfNote(int position) => PartAt.GetValueOrDefault(position);
         public Dictionary<int, int> Trace { get; } = [];
 
         private static readonly ConditionalWeakTable<SyntaxTree, SoundIndex> Cache = new();

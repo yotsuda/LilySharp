@@ -94,6 +94,12 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     パン・オンオフとスコアの線で鳴らす。網 `LinkSongTests.TheNotesAVoiceSings_AreMarked_AndTheScoresMixGoesWithTheSong`。
   - 網: `StepRequestTests.ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat`・`MidiInstrumentTests.ASound_IsOneQuotedPluginAndSound`・
     `LinkSongTests.APartsSound_GoesWithIt`。
+  - **試聴もパートの音源で（2026-12-02・オーナー「音符をクリックすると鳴るけど、sound 行があれば VST で鳴らせるか」）**: `lilysharp/auditionAt`
+    の答えに音のパート（export の、無ければ音楽を持つパート）と `sound`（`NoteStepper.Audition.Part`／`Sound`）。拡張の exports の
+    `setAuditioner`（`Auditioner`: `has(lys)`・`audition(lys, part, sound, notes)`＝その場で答える）に、試聴の 3 つの入口（カーソル・打ち込み・
+    送りキー）が先に訊き、`false` ならサウンドフォント。音は `auditionCore.auditionNotes`（和音・ポロロン・1 本ずつ）。**Suonatore のホストが
+    その `.lys` で起きているときだけ**（オーナーの選択: 試聴でホストは起こさない）。Suonatore 側は `host-design.md` §4.8。網
+    `StepRequestTests.TheAudition_NamesThePartAndItsVst3Sound`・`auditionCore.test.ts`。
 
 ## 5. Link 拡張とプラグインの通信
 

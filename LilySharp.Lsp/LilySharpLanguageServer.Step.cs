@@ -110,6 +110,8 @@ public sealed partial class LilySharpLanguageServer
                 Program = audition.Program,
                 Strum = audition.Strum,
                 Apart = audition.Apart,
+                Part = audition.Part,
+                Sound = audition.Sound,
                 Version = doc.Version,
             };
         }

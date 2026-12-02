@@ -84,7 +84,24 @@ export interface LinkApi {
     /** What steps a part's `sound "PLUGIN/SOUND"` (owner's request 2026-12-01): the step keys on it ask this for the sound
      *  before or after and write it; undefined: none (they say Suonatore is needed). */
     setSoundStepper(stepper: SoundStepper | undefined): void;
+    /** What sounds a note the caret lands on, a note typed or stepped, in its part's `sound "PLUGIN/SOUND"` (owner's
+     *  decision 2026-12-02): asked first, the preview's sound font playing it when the answer is false. */
+    setAuditioner(auditioner: Auditioner | undefined): void;
 }
+
+/** Sounds auditions in a part's VST3 sound (setAuditioner) — only where the instruments are up already: an audition never
+ *  waits for them (owner's decision 2026-12-02), so the answers are at once. */
+export interface Auditioner {
+    /** Whether it may sound this .lys's auditions now (its instruments are up for it). */
+    has(lys: vscode.Uri): boolean;
+    /** Sounds `notes` — `key` a MIDI note, `atMs` after now, for `lengthMs` — in `part`'s instrument, whose `sound` the text
+     *  writes as given; true when it does, false when it cannot now (that part not loaded with that sound). */
+    audition(lys: vscode.Uri, part: string, sound: string, notes: readonly { key: number; atMs: number; lengthMs: number }[]): boolean;
+}
+
+let auditioner: Auditioner | undefined;
+/** The auditioner set (setAuditioner), if any. */
+export function auditionerOf(): Auditioner | undefined { return auditioner; }
 
 /** Steps a part's `sound` (setSoundStepper): the VST3 sounds are Suonatore's — it knows the instruments and their saved
  *  sounds, and loads the one it gives. `current` is the value as written ("" for none); `semitone` the Up/Down pair,
@@ -161,6 +178,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
             deps.postToPreview(lys, { type: 'dawPlayer', name: player?.name ?? null });
         },
         setSoundStepper: stepper => { soundStepper = stepper; },
+        setAuditioner: a => { auditioner = a; },
     };
 }
 

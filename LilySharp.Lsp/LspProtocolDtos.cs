@@ -1610,6 +1610,10 @@ public class AuditionAtResponse
     public bool Strum { get; set; }
     /// <summary>Each stopping as the next sounds, as <see cref="StepResponse.Apart"/>.</summary>
     public bool Apart { get; set; }
+    /// <summary>The part whose note it is, and its <c>sound "PLUGIN/SOUND"</c> (a VST3 sound Suonatore can audition it
+    /// in, as <see cref="LilySharp.Core.Editing.NoteStepper.Audition"/> says); null where there is none.</summary>
+    public string? Part { get; set; }
+    public string? Sound { get; set; }
     public int Version { get; set; }
 }
 

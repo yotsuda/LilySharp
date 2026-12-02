@@ -31,10 +31,10 @@ import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import {
     AuditionMemory, CARET_DEBOUNCE_MS, Debouncer, EDIT_SELECTION_WINDOW_MS, SOUNDS_WHEN_CHANGED, TYPING_SETTLE_MS,
-    auditionDurationMs, caretMoveMaySound, mayChangeATypedPitch, mayChangeAnInstrument, reselectAfterStep,
+    auditionDurationMs, auditionNotes, caretMoveMaySound, mayChangeATypedPitch, mayChangeAnInstrument, reselectAfterStep,
     stepFallbackCommand, strumGapMs,
 } from './auditionCore';
-import { soundStepperOf } from './link';
+import { auditionerOf, soundStepperOf } from './link';
 import { singerLineOf, singerWrittenAt } from './singerCore';
 
 export interface StepAuditionDeps {
@@ -91,6 +91,9 @@ interface AuditionAtResponse {
     Version: number;
     Strum?: boolean;
     Apart?: boolean;
+    /** The part whose note it is, and its `sound "PLUGIN/SOUND"` (null: none). */
+    Part?: string | null;
+    Sound?: string | null;
 }
 
 /** lilysharp.playback.audition: gates the three automatic auditions and the step's. */
@@ -121,6 +124,15 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
             apart: !!(strum && apart),
             velocity: velocity ?? -1, part: part ?? null,
         });
+    };
+
+    /** Sounds an answer in its part's VST3 instrument, where the part writes a `sound` and Suonatore has the instruments
+     *  up for the document (link.ts Auditioner, owner's decision 2026-12-02: an audition never waits for them to start);
+     *  false when it does not, and the preview's synth then plays it. */
+    const inInstrument = (uri: string, answer: AuditionAtResponse, strum?: boolean, apart?: boolean): boolean => {
+        const a = auditionerOf();
+        if (!a || !answer.Part || !answer.Sound || answer.Pitches.length === 0) { return false; }
+        return a.audition(vscode.Uri.parse(uri), answer.Part, answer.Sound, auditionNotes(answer.Pitches, strum, apart));
     };
 
     /** Asks the server what the caret of `editor` is on, if the document is still at
@@ -256,10 +268,14 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
         }
         if (auditionEnabled() && response.Pitches.length > 0) {
             const uri = doc.uri.toString();
-            play(uri, response.Pitches, response.Timbre, response.Program, response.Strum, response.Apart, response.Velocity, response.Part);
+            // Where Suonatore's instruments are up, the note stepped is asked after first: its part's VST3 sound plays it.
+            const first = auditionerOf()?.has(doc.uri) ? await askAt(editor) : undefined;
+            if (!first || !inInstrument(uri, { ...first, Pitches: response.Pitches }, response.Strum, response.Apart)) {
+                play(uri, response.Pitches, response.Timbre, response.Program, response.Strum, response.Apart, response.Velocity, response.Part);
+            }
             // The caret now rests on what just sounded: remember it, so the caret
             // audition does not repeat it. The key is asked for, not guessed.
-            const here = await askAt(editor);
+            const here = first ?? await askAt(editor);
             if (here) { memory.record(uri, { key: here.Key, pitches: here.Pitches, program: here.Program }); }
         }
     };
@@ -298,7 +314,8 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
                 if (vscode.window.activeTextEditor !== editor) { return; }
                 const answer = await askAt(editor);
                 if (!answer || !(SOUNDS_WHEN_CHANGED.has(answer.Kind ?? '') ? instrument : pitch)) { return; }
-                if (memory.typed(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program })) {
+                if (memory.typed(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program })
+                    && !inInstrument(uri, answer, answer.Strum, answer.Apart)) {
                     play(uri, answer.Pitches, answer.Timbre, answer.Program, answer.Strum, answer.Apart);
                 }
             });
@@ -359,7 +376,8 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
                 const answer = await askAt(editor);
                 // An instrument or a tuning sounds when it changes, not when the caret passes it.
                 if (answer && !deps.isPlaying(uri) && !SOUNDS_WHEN_CHANGED.has(answer.Kind ?? '')
-                    && memory.caretLanded(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program })) {
+                    && memory.caretLanded(uri, { key: answer.Key, pitches: answer.Pitches, program: answer.Program })
+                    && !inInstrument(uri, answer)) {
                     play(uri, answer.Pitches, answer.Timbre, answer.Program);
                 }
             });
