@@ -108,6 +108,10 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         assert.match(page, /\.vst-badge \{\s*position: absolute; right: -5px; top: -5px;/);
         assert.match(page, /\.toolbar \.vst-bar \{\s*\/\*[^*]*\*\/\s*position: absolute; left: 6px; right: 6px; top: -5px;/);
         assert.match(page, /const VST_LOADING_SHOWN_MS = 700;/);
+        // The lamp on each VST3 part's line in the mixer too, in the same state (owner's request 2026-12-02).
+        assert.match(ext, /vstParts = \(song\.Parts \?\? \[\]\)\.filter\(p => p\.Sound\)\.map\(p => p\.Name\);/);
+        assert.match(page, /\} else if \(part && kind === 'part' && vstParts\.has\(part\)\) \{[\s\S]{0,400}lamp\.appendChild\(document\.querySelector\('#vstBadge svg'\)\.cloneNode\(true\)\);/);
+        assert.match(page, /for \(const lamp of document\.querySelectorAll\('#partsList \.vst-badge'\)\) \{\s*lamp\.hidden = !state;/);
         // (the voices' bar under Play ends where the instruments' bar over it does: owner's request 2026-12-02)
         assert.match(page, /\.toolbar \.voice-bar \{\s*position: absolute; left: 6px; right: 6px; bottom: -5px;/);
         // …a lamp in the key, as the microphone is (owner's request 2026-12-02): inside the face at its upper right.

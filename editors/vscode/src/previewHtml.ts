@@ -685,6 +685,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
            colours are the same rules, on the toggle's lower right. None prepared: grey, as not sung yet. */
         .practice-panel .parts button.voice { position: relative; padding-right: 16px; }
         .practice-panel .parts .voice-badge { right: -4px; bottom: -4px; }
+        /* A part with a VST3 sound: the instruments' lamp on its line, as over Play (owner's request 2026-12-02). */
+        .practice-panel .parts button.vst { position: relative; padding-right: 18px; }
+        .practice-panel .parts .vst-badge { right: -4px; top: auto; bottom: -4px; }
         /* The recording's panel (docs/recording-design.md): its file name and what it is doing. */
         .practice-panel .rec-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .practice-panel .rec-silent { font-style: italic; opacity: 0.8; }
@@ -3819,6 +3822,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             bar.hidden = !loading;
             bar.classList.toggle('unknown', loading && !vstLoaded);
             bar.firstElementChild.style.width = loading && vstLoaded && vstLoaded.total > 0 ? Math.round(100 * vstLoaded.done / vstLoaded.total) + '%' : '';
+            // The same lamp on each VST3 part's line in the mixer (owner's request 2026-12-02), as the voices' microphone is.
+            for (const lamp of document.querySelectorAll('#partsList .vst-badge')) {
+                lamp.hidden = !state;
+                if (state) lamp.dataset.state = state;
+                lamp.title = badge.title;
+            }
         }
         document.getElementById('vstBadge').addEventListener('click', () => document.getElementById('playBtn').click());
         // Paused or stopped from here: the follow ends at once, and words of the DAW still playing sent before it heard are
@@ -6280,6 +6289,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             list.textContent = '';
             partRefreshers = [];
             const parts = message.parts || [], voices = message.voices || [], extra = message.extra || [];
+            const vstParts = new Set(message.vstParts || []);
             if (parts.length + voices.length + extra.length === 0) { list.textContent = '—'; return; }
             // One toggle each, pressed in while it sounds; the lists are by name, so a part muted
             // in another score stays muted.
@@ -6320,6 +6330,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     bar.setAttribute('aria-hidden', 'true');
                     bar.appendChild(document.createElement('span'));
                     b.appendChild(bar);
+                } else if (part && kind === 'part' && vstParts.has(part)) {
+                    // A part with a VST3 sound: the instruments' lamp, the very drawing over Play (renderVstBadge sets its state).
+                    const lamp = document.createElement('span');
+                    lamp.className = 'vst-badge';
+                    lamp.setAttribute('aria-hidden', 'true');
+                    lamp.appendChild(document.querySelector('#vstBadge svg').cloneNode(true));
+                    b.appendChild(lamp);
+                    b.classList.add('vst');
                 }
                 // (Shift+click keeps this line alone: noLineOn, then the line's own flip)
                 const hint = (title ? title + '\\n' : '') + ONLY_THIS_HINT;
@@ -6433,6 +6451,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             drawInMixerOrder(mixerLines);
             // (the recording has its own group in the mixer: its on/off, solo and fader, its parts — §1 1)
             renderVoiceBadge();     // the voices' signs on their fresh toggles
+            renderVstBadge();       // (and the VST3 parts' lamps)
             showMixerHead();        // (the group's All, now that its lines are known)
         }
         function closePractice() {

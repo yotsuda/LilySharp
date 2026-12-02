@@ -2037,7 +2037,15 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     const text = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri)?.getText() ?? '';
                     const ranks = mixerRanks(text, [...parts, ...extra], voiceParts);
                     mixerOrders.set(panel, { parts: [...parts, ...extra], voices: voiceParts, sent: JSON.stringify(ranks) });
-                    panel.webview.postMessage({ type: 'partsData', parts, extra, voices, voicesInScore, voiceLabels, voiceTitles, sungOnly,
+                    // The parts with a VST3 sound (`sound "…"`): their lines carry the instruments' lamp, as Play does (owner's
+                    // request 2026-12-02).
+                    let vstParts: string[] = [];
+                    try {
+                        const song = await client.sendRequest<{ Parts?: { Name: string; Sound: string | null }[] | null }>('lilysharp/link/song',
+                            { textDocument: { uri }, renderName: selectedRenders.get(uri) || null });
+                        vstParts = (song.Parts ?? []).filter(p => p.Sound).map(p => p.Name);
+                    } catch { vstParts = []; }
+                    panel.webview.postMessage({ type: 'partsData', parts, extra, voices, voicesInScore, voiceLabels, voiceTitles, sungOnly, vstParts,
                         partRanks: ranks.parts, voiceRanks: ranks.voices,
                         // The mix heard and the file's mixes: the mixer's strips and its list are theirs.
                         mix: mixLevels(pb.Mix) ?? {}, mixInfo: mixInfoOf(pb.Mix) });

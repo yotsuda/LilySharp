@@ -425,14 +425,20 @@ export const DECK_CSS = `
             background: none; border-radius: 0;
         }
         /* (a ukulele laid aslant from upper left to lower right, along the slant of Play's triangle — owner's requests 2026-12-02) */
-        #deck .vst-badge svg { width: 11px; height: 11px; }
-        #deck .vst-badge, #deck .vst-badge[data-state="asleep"] {
+        #deck .vst-badge svg, #practicePanel .parts .vst-badge svg { width: 11px; height: 11px; }
+        /* (the same lamp on a VST3 part's line in the mixer, where the microphone sits on a voice's — owner's request 2026-12-02) */
+        #practicePanel .parts .vst-badge {
+            right: 4px; top: auto; bottom: 2px; width: 11px; height: 11px; padding: 0;
+            background: none; border-radius: 0;
+        }
+        #deck .vst-badge, #deck .vst-badge[data-state="asleep"],
+        #practicePanel .parts .vst-badge, #practicePanel .parts .vst-badge[data-state="asleep"] {
             opacity: 1;
             color: #8a9099; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.18));
         }
-        #deck .vst-badge[data-state="loading"] { color: ${LED_AMBER}; filter: drop-shadow(0 0 2px rgba(255, 191, 60, 0.8)); }
-        #deck .vst-badge[data-state="ready"] { color: ${LED_BLUE}; filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.9)); }
-        #deck .vst-badge[data-state="failed"] { color: #ff5a4f; filter: drop-shadow(0 0 2px rgba(255, 90, 79, 0.9)); }
+        #deck .vst-badge[data-state="loading"], #practicePanel .parts .vst-badge[data-state="loading"] { color: ${LED_AMBER}; filter: drop-shadow(0 0 2px rgba(255, 191, 60, 0.8)); }
+        #deck .vst-badge[data-state="ready"], #practicePanel .parts .vst-badge[data-state="ready"] { color: ${LED_BLUE}; filter: drop-shadow(0 0 2px rgba(79, 182, 255, 0.9)); }
+        #deck .vst-badge[data-state="failed"], #practicePanel .parts .vst-badge[data-state="failed"] { color: #ff5a4f; filter: drop-shadow(0 0 2px rgba(255, 90, 79, 0.9)); }
         /* (the lamp takes the key's hover with it: the pointer on it is on the key) */
         #deck .play-wrap:hover #playBtn:not(.playing) { background-image: ${KEY_HOVER}; }
         /* Icons drawn wider than tall (the mixer's sideways faders, Repeat's arrows — owner's request
