@@ -122,6 +122,16 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     プレーヤーが付いた瞬間、ページの再生を止め、今の位置（`playbackScoreSeconds`→四分音符）から `dawPlay`（A-B・繰り返しは
     `dawRange` のまま）＝`handOver`。歌声が楽器の代わりから途中で入るのと同じ考え。止めていれば何も渡さない（次の ▶ がプレーヤーの）、
     起こせなければサウンドフォントのまま理由を出す。⚠️ 切り替えの瞬間は、ページを止めてからプレーヤーが鳴り出すまでの隙間がある。
+  - **録音のある譜面（2026-12-03・オーナーの決定「Suonatore が録音に合わせて鳴らす」）**: 報告「カブトムシでミキサーの Audio を
+    オンにしても鳴らない」＝Suonatore が鳴らしている間、プレビューは自分の音（録音も）を出さず、Suonatore は録音を受け取らず
+    譜面のテンポで鳴らしていた（プレビューと書き出しは、録音のある譜面を聞く聞かないにかかわらず録音の小節の上で鳴らす）。
+    窓口 `recording(uri, { score? })` → `{ File, On, Gain, Volume, Pan, Bars: [{ Q, T }] }`（`linkRecording.ts`）: `Bars` は譜面の
+    小節線の Q と録音の秒（n 番目の小節が n 番目に・最後は両方にある最後の小節の終わり。間は直線、外はその小節の速さ＝`carry`）、
+    `File` はプレビューの録音プレーヤーが今の鳴らし方（オクターブ・パートのスイッチと音量と位置）で描いた WAV（自分の速さ・
+    `recordingRenderOf`、書き出しと同じ道）。描き直すのは `renderKey` が変わったときだけ。録音が聞こえない（オフ・silent）ときも
+    `Bars` は返す（スイッチはミュート）、`File` は null。Timing: Score・小節が合わない・録音が無いときは undefined＝譜面のテンポ。
+    ページは `practiceState.recording` に `barsQ`（`warpNow` の小節を `qOfSeconds` で Q に）と `renderKey` を足す。変わったことは
+    `onDidChangeHeard` で知らせる。歌声は Suonatore が `renderStems` を録音込みで頼めば録音の秒の上で来る。Suonatore 側は依頼 11。
   - **パートごとに準備ができ次第 VST へ（同日・オーナーの決定「① と ② の両方」・伸ばしている音は「鳴らし終えてから渡す」）**:
     Suonatore の問い 7 の答え（`Suonatore/docs/repro/lilysharp-reply-2026-12-02-per-part-switch.md`）を受けて依頼 8。Suonatore は
     `start` の早いうちに `setDawPlayer` し、読み込んでいないパートは自分のサウンドフォントで鳴らし、VST が聞こえない打音に答えた

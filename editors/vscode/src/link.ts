@@ -20,11 +20,16 @@
 // DAW share — with the tempo map the DAW is made to run by, from the language server
 // (lilysharp/link/song, Core's LinkSong). The DAW side lives in an extension of its own.
 
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { LinkHeard, heardOf } from './linkHeard';
-import type { PlaybackMix, PracticeState } from './webview/playbackCore';
+import { LinkRecording, recordingHeard, wav16 } from './linkRecording';
+import { PlaybackMix, PracticeState, mixLevels } from './webview/playbackCore';
 export type { LinkHeard, HeardLine } from './linkHeard';
+export type { LinkRecording } from './linkRecording';
 
 /** The version of what the exports' link carries: a change a caller must know of counts it on. */
 export const LINK_VERSION = 1;
@@ -81,6 +86,12 @@ export interface LinkApi {
     shownScore(lys: vscode.Uri): string | undefined;
     /** A .lys whose preview turned to another score (its Score picker), or opened. */
     onDidChangeShownScore: vscode.Event<vscode.Uri>;
+    /** The recording beside the chart, where the preview of `lys` showing that score plays on its bars (owner's decision
+     *  2026-12-03: "Suonatore plays to the recording" — a chart with a recording plays on the recording's bars, heard or
+     *  not, unless Timing: Score is chosen): the bars that time the notes, the voices (renderStems with the recording gives
+     *  them on its seconds) and the recording itself; whether it is heard, its fader, and a WAV of it as the preview sounds it.
+     *  Undefined where the music is on the score's own tempo. Changes are told as onDidChangeHeard. */
+    recording(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkRecording | undefined>;
     /** What wakes a player for a .lys that has none (owner's choice: "Play and choosing a sound wake the host"; report
      *  2026-12-02: the host not started, the preview's Play played the sound font in the VST3 sounds' place): the preview's
      *  Play asks it where `wants(lys)`, and plays in the player once it is set (setDawPlayer); undefined: none. */
@@ -204,6 +215,8 @@ export interface LinkDeps {
     starterChanged?: () => void;
     /** The score the preview of `lys` shows ('' the first), undefined with none open. */
     shownScore: (lys: vscode.Uri) => string | undefined;
+    /** The recording as the preview of `lys` sounds it, rendered whole at its own speed (recordingRenderOf). */
+    renderRecording: (lys: vscode.Uri) => Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }>;
 }
 
 /** The page's word of the player that plays the file `uri` (its name, null for none) and whether it plays as the preview's
@@ -258,6 +271,7 @@ export function linkApi(deps: LinkDeps): LinkApi {
         heard: (lys, options) => heardIn(deps, lys, options ?? {}),
         onDidChangeHeard: heardEmitter.event,
         shownScore: lys => deps.shownScore(lys),
+        recording: (lys, options) => recordingIn(deps, lys, options ?? {}),
         onDidChangeShownScore: shownEmitter.event,
         follow: (lys, at) => {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
@@ -301,4 +315,55 @@ async function heardIn(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions
         textDocument: { uri: lys.toString() }, renderName: options.score ?? null, mixName: practice.mixName ?? null,
     });
     return heardOf(song.Parts.map(p => ({ Name: p.Name, Sung: p.Sung, InScore: p.InScore })), mix, practice);
+}
+
+/** Each .lys's copy of its recording for a player (LinkApi.recording): the render key it was made for, its file, and the
+ *  copy before it (kept one turn, a player may still be reading it). A render on its way is shared. */
+const recordingCopies = new Map<string, { key: string; file: string; before?: string }>();
+const recordingRendering = new Map<string, { key: string; done: Promise<string | null> }>();
+
+/** The recording where the preview of `lys` plays on its bars (LinkApi.recording): the page's practice state over the mix it
+ *  hears, as heardIn reads it; the WAV made from the page's player when it is heard and changed since the last. */
+async function recordingIn(deps: LinkDeps, lys: vscode.Uri, options: LinkSongOptions): Promise<LinkRecording | undefined> {
+    const practice = deps.practiceFor(lys, options.score ?? '');
+    if (!practice?.recording?.barsQ) { return undefined; }
+    let mix: PlaybackMix | null = null;
+    if (!practice.mixNow) {
+        await deps.whenReady();
+        const client = deps.getClient();
+        if (client) {
+            mix = await client.sendRequest<PlaybackMix | null>('lilysharp/mixHeard', {
+                textDocument: { uri: lys.toString() }, renderName: options.score ?? null, mixName: practice.mixName ?? null,
+            });
+        }
+    }
+    const heard = recordingHeard(practice, practice.mixNow ?? mixLevels(mix));
+    if (!heard) { return undefined; }
+    const { renderKey, ...line } = heard;
+    return { ...line, File: renderKey ? await recordingCopy(deps, lys, renderKey) : null };
+}
+
+/** The WAV of the recording as the preview of `lys` sounds it for this render key: the last copy if made for it, else made
+ *  anew (its own speed — the bars are its seconds). Null where the page cannot render it. */
+function recordingCopy(deps: LinkDeps, lys: vscode.Uri, key: string): Promise<string | null> {
+    const id = lys.toString();
+    const had = recordingCopies.get(id);
+    if (had && had.key === key && fs.existsSync(had.file)) { return Promise.resolve(had.file); }
+    const going = recordingRendering.get(id);
+    if (going && going.key === key) { return going.done; }
+    const done = (async () => {
+        const out = await deps.renderRecording(lys);
+        if ('error' in out) { return null; }
+        const dir = vscode.Uri.joinPath(deps.context.globalStorageUri, 'link-recording').fsPath;
+        fs.mkdirSync(dir, { recursive: true });
+        const name = crypto.createHash('sha1').update(id).digest('hex').slice(0, 12);
+        const file = path.join(dir, `${name}-${Date.now()}.wav`);
+        fs.writeFileSync(file, wav16(out.left, out.right, out.sampleRate));
+        const last = recordingCopies.get(id);
+        if (last?.before) { try { fs.unlinkSync(last.before); } catch { /* gone already */ } }
+        recordingCopies.set(id, { key, file, before: last?.file });
+        return file;
+    })().finally(() => { if (recordingRendering.get(id)?.key === key) { recordingRendering.delete(id); } });
+    recordingRendering.set(id, { key, done });
+    return done;
 }

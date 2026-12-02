@@ -448,6 +448,18 @@ export function recordingRendered(message: { id: number; error?: string; index?:
     }
 }
 
+/** The recording as the preview `panel` sounds it, rendered whole by its own player at `tempo` (recordingPlayer.render):
+ *  for an export (recordJobs) and for a player with no mixer of its own (LinkApi.recording). */
+export function recordingRenderOf(panel: vscode.WebviewPanel, tempo: number): Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }> {
+    const id = ++recordingRenderId;
+    return new Promise(resolve => {
+        recordingRenders.set(id, { left: [], right: [], done: resolve });
+        void panel.webview.postMessage({ type: 'renderRecording', id, tempo });
+        // A page that never answers (closed while rendering): give up after a long while.
+        setTimeout(() => { if (recordingRenders.delete(id)) { resolve({ error: 'the preview did not answer' }); } }, 10 * 60 * 1000);
+    });
+}
+
 /**
  * The recording beside the chart, mixed into each job that plays with it (RecordingPlay): the
  * preview showing `uri` renders it whole with its own player, as it sounds with the score
@@ -465,13 +477,7 @@ export async function recordJobs(jobs: readonly AudioJob[], uri: string | undefi
             out.push(job);
             continue;
         }
-        const id = ++recordingRenderId;
-        const rendered = await new Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }>(resolve => {
-            recordingRenders.set(id, { left: [], right: [], done: resolve });
-            void panel.webview.postMessage({ type: 'renderRecording', id, tempo: play.tempo });
-            // A page that never answers (closed while rendering): give up after a long while.
-            setTimeout(() => { if (recordingRenders.delete(id)) { resolve({ error: 'the preview did not answer' }); } }, 10 * 60 * 1000);
-        });
+        const rendered = await recordingRenderOf(panel, play.tempo);
         if ('error' in rendered) {
             outputChannel.appendLine(`recording: export: ${path.basename(job.OutputPath)} is written without the recording: ${rendered.error}`);
             out.push(job);

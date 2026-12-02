@@ -6126,7 +6126,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 mixSwitched: !mixless(),    // (…whose lines' on and off are in the lists above already: settleSwitches)
                 mixNow: mixless() && tempMixMoved() ? JSON.parse(JSON.stringify(tempMix)) : null,   // (…and, with none heard, the strips as they stand)
                 recording: along || timesOnly ? { bars: recording.bars.map(b => ({ start: b.start, end: b.end })), sound: recSound(), level: along ? 1 : 0,   // (its fader is the mix's audio row, which the exports read)
-                    ...(timesOnly ? { silent: true } : {}) } : null } });
+                    ...(timesOnly ? { silent: true } : {}),
+                    // (for a player with no mixer of its own — Suonatore's — the music on the recording's bars, and when its
+                    // copy of the recording is to be made again: LinkApi.recording, owner's decision 2026-12-03)
+                    barsQ: recBarsQ(), renderKey: along ? JSON.stringify({ sound: recSound(), parts: recPartMix(), pans: recPartPans }) : null } : null } });
+        }
+        /** The score's bar lines in quarter notes, and the recording's second at each (warpNow's bars; the last entry the end
+         *  of the last bar both have) — null where the music is not on the recording's bars. */
+        function recBarsQ() {
+            const w = warpNow();
+            if (!w || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') return null;
+            const at = (t) => Math.round(qOfSeconds(rawBeats, t) * 1e6) / 1e6;
+            const out = w.score.map((s, i) => [at(s[0]), w.rec[i][0]]);
+            const n = w.score.length - 1;
+            out.push([at(w.score[n][1]), w.rec[n][1]]);
+            return out;
         }
         /** The recording rendered whole for an export (recordingPlayer.render), sent back in pieces
          *  of ten seconds (a song's two channels are tens of megabytes). */

@@ -835,6 +835,12 @@ export interface RecordingAlong {
     /** The recording silent (its file's "silent", docs/accompaniment-design.md): its bars time the
      *  score and the voices, its sound is not mixed in. */
     silent?: boolean;
+    /** The score's bar lines in quarter notes and the recording's second at each ([Q, T], the last the end of the last bar
+     *  both have): what a player with no mixer of its own times the music by (LinkApi.recording). */
+    barsQ?: [number, number][] | null;
+    /** What the recording's render depends on (its octave, its parts' switches, levels and places): a player's copy of it is
+     *  made again only when this changes. Null while it is not heard. */
+    renderKey?: string | null;
 }
 
 /**

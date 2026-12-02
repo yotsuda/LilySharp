@@ -65,7 +65,7 @@ import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, prev
 import { fontGainFor, useFontLevelCache } from './fontLevel';
 import { gainOfDb } from './fontLevelCore';
 import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
-import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
+import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRenderOf, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
 import { useAiEntryHost, askAiInChat, noteSelectionEnd } from './aiEntry';
 import { useMusicXmlImportHost, importMusicXml } from './musicXmlImport';
 import { NEW_SCORE_TEMPLATE, newScoreTemplateUri, uriExists, newScoreTemplate, newScoreTitleRange, applyScoreTemplate } from './newScore';
@@ -1492,6 +1492,8 @@ export function activate(context: vscode.ExtensionContext) {
             starterChanged: () => { for (const [uri, panel] of previewPanels) { tellStartable(uri, panel, true); } },
             // The score the preview shows, for a player that plays as it does (LinkApi.shownScore).
             shownScore: lys => previewPanels.has(lys.toString()) ? (selectedRenders.get(lys.toString()) || '') : undefined,
+            // The recording as the preview sounds it, for a player that plays to it (LinkApi.recording): at its own speed.
+            renderRecording: lys => { const panel = previewPanels.get(lys.toString()); return panel ? recordingRenderOf(panel, 1) : Promise.resolve({ error: 'no preview shows the file' }); },
             // What the preview hears, for Suonatore's own player (LinkApi.heard): its mixer, where it shows that score.
             practiceFor: (lys, score) => {
                 const panel = previewPanels.get(lys.toString());
