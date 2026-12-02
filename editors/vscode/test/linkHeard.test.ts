@@ -111,7 +111,15 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // The lamp on each VST3 part's line in the mixer too, in the same state (owner's request 2026-12-02).
         assert.match(ext, /vstParts = \(song\.Parts \?\? \[\]\)\.filter\(p => p\.Sound\)\.map\(p => p\.Name\);/);
         assert.match(page, /\} else if \(part && kind === 'part' && vstParts\.has\(part\)\) \{[\s\S]{0,400}lamp\.appendChild\(document\.querySelector\('#vstBadge svg'\)\.cloneNode\(true\)\);/);
-        assert.match(page, /for \(const lamp of document\.querySelectorAll\('#partsList \.vst-badge'\)\) \{\s*lamp\.hidden = !state;/);
+        assert.match(page, /for \(const lamp of document\.querySelectorAll\('#partsList \.vst-badge'\)\) \{/);
+        // Each part's own state as the player tells it (owner's decision 2026-12-02: each part goes over to its VST3 sound as
+        // it is ready; Suonatore's request 8): loading with a bar along the line, ready, failed; one not told waits unlit.
+        assert.match(link, /export interface PlayerStartProgress \{\s*done: number;\s*total: number;\s*part\?: string;\s*state\?: 'loading' \| 'ready' \| 'failed';/);
+        assert.match(ext, /type: 'dawStartProgress', done: p\.done, total: p\.total, part: p\.part \?\? null, state: p\.state \?\? null/);
+        assert.match(page, /vstPartStates\.set\(message\.part, message\.state\);/);
+        assert.match(page, /: own \|\| \(told && state === 'loading' \? 'asleep' : state\);/);
+        assert.match(page, /if \(rowBar\) rowBar\.hidden = rowState !== 'loading';/);
+        assert.match(page, /const state = dawPlayerName \? \(dawFollowsMixer \? \(partsLoading \? 'loading' : 'ready'\) : null\)/);
         // (the voices' bar under Play ends where the instruments' bar over it does: owner's request 2026-12-02)
         assert.match(page, /\.toolbar \.voice-bar \{\s*position: absolute; left: 6px; right: 6px; bottom: -5px;/);
         // …a lamp in the key, as the microphone is (owner's request 2026-12-02): inside the face at its upper right.

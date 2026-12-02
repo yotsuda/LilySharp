@@ -2753,7 +2753,7 @@ async function startPlayer(uri: string, panel: vscode.WebviewPanel, by: string):
         if (!starter) { throw new Error('no player can be started'); }
         outputChannel.appendLine(`Playback: ${by} starts ${starter.name} for ${uri}`);
         await starter.start(vscode.Uri.parse(uri), p => {
-            void panel.webview.postMessage({ type: 'dawStartProgress', done: p.done, total: p.total });
+            void panel.webview.postMessage({ type: 'dawStartProgress', done: p.done, total: p.total, part: p.part ?? null, state: p.state ?? null });
         });
         if (!dawPlayerOf(uri)) { throw new Error(`${starter.name} started but does not play this file`); }
     } catch (e) {

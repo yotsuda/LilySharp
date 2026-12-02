@@ -145,8 +145,19 @@ export interface PlayerStarter {
     /** Whether it would play this .lys (a part of it writes a `sound`, say): asked as the preview draws it — at once. */
     wants(lys: vscode.Uri): boolean;
     /** Wakes the player for this .lys: resolves once it has set it (setDawPlayer), or rejects with words for the user.
-     *  `progress`, where it can say it: how many of the sounds it loads are loaded — the bar over the preview's Play. */
-    start(lys: vscode.Uri, progress?: (p: { done: number; total: number }) => void): Promise<void>;
+     *  `progress`, where it can say it: how many of the sounds it loads are loaded — the bar over the preview's Play — and,
+     *  with `part` and `state`, that part's sound: begun loading, ready (it answers), or failed — the part's line in the mixer
+     *  (owner's decision 2026-12-02: each part goes over to its VST3 sound as it is ready; Suonatore's request 8). A part
+     *  not told yet waits. The player may set itself (setDawPlayer) before every part is ready. */
+    start(lys: vscode.Uri, progress?: (p: PlayerStartProgress) => void): Promise<void>;
+}
+
+/** How far a player's start is (PlayerStarter.start). */
+export interface PlayerStartProgress {
+    done: number;
+    total: number;
+    part?: string;
+    state?: 'loading' | 'ready' | 'failed';
 }
 
 let playerStarter: PlayerStarter | undefined;

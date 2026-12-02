@@ -688,6 +688,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* A part with a VST3 sound: the instruments' lamp on its line, as over Play (owner's request 2026-12-02). */
         .practice-panel .parts button.vst { position: relative; padding-right: 18px; }
         .practice-panel .parts .vst-badge { right: -4px; top: auto; bottom: -4px; }
+        /* (while the part's sound loads, a bar running along its line under the lamp: one sound has no how-far) */
+        .vst-row-bar {
+            position: absolute; left: 2px; right: 10px; bottom: 1px; height: 2px;
+            border-radius: 1px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
+        }
+        .vst-row-bar[hidden] { display: none; }
+        .vst-row-bar > span { display: block; height: 100%; width: 35%; background: #0078d7; animation: vst-sweep 1.4s ease-in-out infinite; }
+        :root.theme-dark .vst-row-bar > span { background: #4fa3ff; }
         /* The recording's panel (docs/recording-design.md): its file name and what it is doing. */
         .practice-panel .rec-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .practice-panel .rec-silent { font-style: italic; opacity: 0.8; }
@@ -3805,11 +3813,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // asleep: a player Play can wake (dawStartable); loading: woken, loading its sounds (shown so only after
         // VST_LOADING_SHOWN_MS — a quick start shows nothing); ready: a player plays the file; failed: it could not be woken.
         var vstState = null, vstLoaded = null, vstFailure = '', vstLoadingTimer = null, dawFollowsMixer = false;
+        /** Each part's sound as the player tells it (start's progress: 'loading', 'ready', 'failed'); a part not told waits.
+         *  The parts go over to their VST3 sounds one by one as they are ready (owner's decision 2026-12-02). */
+        var vstPartStates = new Map();
         const VST_LOADING_SHOWN_MS = 700;
         function renderVstBadge() {
             const badge = document.getElementById('vstBadge'), bar = document.getElementById('vstBar');
-            // (ready: a player that plays the parts' VST3 sounds itself — Suonatore's own, not a DAW's tracks)
-            const state = dawPlayerName ? (dawFollowsMixer ? 'ready' : null)
+            // (ready: a player that plays the parts' VST3 sounds itself — Suonatore's own, not a DAW's tracks; still loading
+            // while a part's sound loads, the player set before every part is ready)
+            const partsLoading = [...vstPartStates.values()].includes('loading') || (!!vstLoaded && vstLoaded.done < vstLoaded.total);
+            const state = dawPlayerName ? (dawFollowsMixer ? (partsLoading ? 'loading' : 'ready') : null)
                 : vstState === 'loading' && vstLoadingTimer ? 'asleep' : vstState || (dawStartable ? 'asleep' : null);
             badge.hidden = !state;
             if (state) badge.dataset.state = state;
@@ -3822,11 +3835,24 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             bar.hidden = !loading;
             bar.classList.toggle('unknown', loading && !vstLoaded);
             bar.firstElementChild.style.width = loading && vstLoaded && vstLoaded.total > 0 ? Math.round(100 * vstLoaded.done / vstLoaded.total) + '%' : '';
-            // The same lamp on each VST3 part's line in the mixer (owner's request 2026-12-02), as the voices' microphone is.
+            // The same lamp on each VST3 part's line in the mixer (owner's request 2026-12-02), as the voices' microphone is — its
+            // own part's state where the player tells it: loading (the line's bar running), ready, failed; a part not told yet
+            // waits unlit while others load. (A quick start shows nothing here either.)
+            const told = vstPartStates.size > 0;
             for (const lamp of document.querySelectorAll('#partsList .vst-badge')) {
-                lamp.hidden = !state;
-                if (state) lamp.dataset.state = state;
-                lamp.title = badge.title;
+                const btn = lamp.closest('button'), own = btn ? vstPartStates.get(btn.dataset.part) : undefined;
+                const rowState = !state ? null
+                    : state === 'asleep' ? 'asleep'
+                    : own || (told && state === 'loading' ? 'asleep' : state);
+                lamp.hidden = !rowState;
+                if (rowState) lamp.dataset.state = rowState;
+                lamp.title = !rowState ? ''
+                    : rowState === 'loading' ? who + ' is loading this part\\'s VST3 sound — the sound font plays it meanwhile'
+                    : rowState === 'ready' ? who + ' plays this part\\'s VST3 sound'
+                    : rowState === 'failed' ? 'Its VST3 sound did not load — the sound font plays it'
+                    : told ? 'Waiting for the parts before it to load' : badge.title;
+                const rowBar = btn && btn.querySelector('.vst-row-bar');
+                if (rowBar) rowBar.hidden = rowState !== 'loading';
             }
         }
         document.getElementById('vstBadge').addEventListener('click', () => document.getElementById('playBtn').click());
@@ -6337,6 +6363,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     lamp.setAttribute('aria-hidden', 'true');
                     lamp.appendChild(document.querySelector('#vstBadge svg').cloneNode(true));
                     b.appendChild(lamp);
+                    // (and while its sound loads, a bar running along the line: one sound has no how-far)
+                    const bar = document.createElement('span');
+                    bar.className = 'vst-row-bar';
+                    bar.hidden = true;
+                    bar.setAttribute('aria-hidden', 'true');
+                    bar.appendChild(document.createElement('span'));
+                    b.appendChild(bar);
                     b.classList.add('vst');
                 }
                 // (Shift+click keeps this line alone: noLineOn, then the line's own flip)
@@ -8042,17 +8075,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     // prepared), or by Play: the lamp over Play loads, after a moment (a quick start shows nothing).
                     dawStartTried = true;
                     if (dawPlayerName) break;
-                    vstState = 'loading'; vstLoaded = null; vstFailure = '';
+                    vstState = 'loading'; vstLoaded = null; vstFailure = ''; vstPartStates = new Map();
                     if (vstLoadingTimer) clearTimeout(vstLoadingTimer);
                     vstLoadingTimer = setTimeout(() => { vstLoadingTimer = null; renderVstBadge(); }, VST_LOADING_SHOWN_MS);
                     renderVstBadge();
                     break;
                 case 'dawStartProgress':
-                    // How many of the sounds the woken player has loaded (the bar over Play).
-                    if (vstState === 'loading' && typeof message.done === 'number' && typeof message.total === 'number' && message.total > 0) {
+                    // How many of the sounds the woken player has loaded (the bar over Play), and which part's sound began
+                    // loading, is ready or failed (its line in the mixer) — told also after the player has set itself.
+                    if (typeof message.done === 'number' && typeof message.total === 'number' && message.total > 0) {
                         vstLoaded = { done: Math.max(0, Math.min(message.done, message.total)), total: message.total };
-                        renderVstBadge();
                     }
+                    if (typeof message.part === 'string' && (message.state === 'loading' || message.state === 'ready' || message.state === 'failed')) {
+                        vstPartStates.set(message.part, message.state);
+                    }
+                    renderVstBadge();
                     break;
                 case 'dawStartFailed':
                     // The player could not be woken: the badge in the error colour, and this Play is the page's own, the sound
@@ -8069,7 +8106,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     paintPlayStale(playingNow());
                     // The player has come while the page plays in the sound font: the playing goes over to it, from where it is.
                     if (dawPlayerName && handOverToPlayer) { handOverToPlayer = false; handOver(); }
-                    if (!dawPlayerName) dawStartTried = false;
+                    // (gone, or another file's: what it had loaded is no longer this page's)
+                    if (!dawPlayerName) { dawStartTried = false; vstLoaded = null; vstPartStates = new Map(); }
                     // (there or gone: the badge says so — ready, or asleep again where Play can wake it)
                     if (vstState !== 'failed' || dawPlayerName) vstState = null;
                     if (vstLoadingTimer) { clearTimeout(vstLoadingTimer); vstLoadingTimer = null; }
