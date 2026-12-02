@@ -81,15 +81,19 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // A stretch the page would play by itself goes to the player too: a bar alone (Alt+M), an AI change's place.
         assert.match(page, /function auditionMeasure\(start, end\) \{\s*if \(dawPlayStretch\(n => n\.S >= start && n\.S < end\)\) \{ return; \}/);
         assert.match(page, /if \(dawPlayStretch\(n => named\.has\(n\.S\)\)\) return;/);
-        // Play wakes a player that can be woken for the file (owner's choice "Play wakes the host"; report 2026-12-02: the host
-        // not started, the VST3 sound was not heard): asked once, played in once it is set, the page's own Play if it cannot be.
+        // The player of the VST3 sounds started as the preview opens, as the voices are prepared (owner's decision 2026-12-02),
+        // once for the preview; Play starts it where it is not (closed by hand, or it did not start).
         assert.match(link, /setPlayerStarter\(starter: PlayerStarter \| undefined\): void;/);
-        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,700}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
-        assert.match(page, /if \(dawPlayerName && pendingDawStart\) \{ pendingDawStart = false;[^\n]*dawPlayFromA\(\); \}/);
-        // Play again while it starts plays nothing over it; Stop then lets the waiting Play go.
-        assert.match(page, /if \(pendingDawStart\) \{ flashInfo\('Still starting '/);
-        assert.match(page, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);\s*\/\/[^\n]*\n\s*if \(pendingDawStart\) \{ pendingDawStart = false; flashInfo\('Not played: stopped while '/);
-        assert.match(page, /case 'dawStartFailed':[\s\S]{0,800}document\.getElementById\('playBtn'\)\.click\(\);/);
+        assert.match(ext, /if \(name && !autoStarted\.has\(panel\)\) \{\s*autoStarted\.add\(panel\);\s*void startPlayer\(uri, panel, 'the preview'\);/);
+        assert.match(ext, /message\.type === 'dawStart'\) \{[\s\S]{0,300}await startPlayer\(uri, panel, 'Play'\);/);
+        assert.match(page, /case 'dawStarting':[\s\S]{0,400}vstState = 'loading';/);
+        // Play before it is ready plays at once in the sound font, and goes over to the player the moment it is there, from
+        // where it is (owner's decision 2026-12-02); Stop lets nothing go over; a player that does not come leaves the sound font.
+        assert.match(page, /if \(vstState === 'loading' \|\| \(dawStartable && !dawStartTried\)\) \{\s*handOverToPlayer = true;/);
+        assert.match(page, /if \(dawPlayerName && handOverToPlayer\) \{ handOverToPlayer = false; handOver\(\); \}/);
+        assert.match(page, /function handOver\(\) \{[\s\S]{0,500}const q = Math\.max\(0, Math\.round\(qOfSeconds\(rawBeats, t\) \* 1e6\) \/ 1e6\);\s*stopPlayback\(\);\s*vscode\.postMessage\(\{ type: 'dawPlay', q,/);
+        assert.match(page, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);\s*\/\/[^\n]*\n\s*handOverToPlayer = false;/);
+        assert.match(page, /if \(handOverToPlayer\) \{ handOverToPlayer = false; flashInfo\(\(message\.reason \|\| 'The player did not start'\) \+ ': the sound font plays on'/);
         assert.match(ext, /await starter\.start\(vscode\.Uri\.parse\(uri\), p => \{/);
         assert.match(ext, /name = starter && !dawPlayerOf\(uri\) && starter\.wants\(vscode\.Uri\.parse\(uri\)\) \? starter\.name : null;/);
         // The instruments' badge and bar over Play (owner's decision 2026-12-02): the top for the instruments, the bottom for the voices.

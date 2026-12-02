@@ -2234,21 +2234,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
                 }
             } else if (message.type === 'dawStart') {
-                // Play, with a player that can be woken for this file (tellStartable): wake it; it plays once it is set
-                // (setDawPlayer → the page's 'dawPlayer'). Not woken: the page plays the sound font, and says why.
-                const starter = playerStarterOf();
-                try {
-                    if (!starter) { throw new Error('no player can be started'); }
-                    outputChannel.appendLine(`Playback: Play wakes ${starter.name} for ${uri}`);
-                    await starter.start(vscode.Uri.parse(uri), p => {
-                        void panel.webview.postMessage({ type: 'dawStartProgress', done: p.done, total: p.total });
-                    });
-                    if (!dawPlayerOf(uri)) { throw new Error(`${starter.name} started but does not play this file`); }
-                } catch (e) {
-                    const reason = e instanceof Error ? e.message : String(e);
-                    outputChannel.appendLine(`Playback: the player did not start — ${reason}`);
-                    void panel.webview.postMessage({ type: 'dawStartFailed', reason });
-                }
+                // Play, with a player that can be woken for this file and none started (it was closed by hand, or did not
+                // start): wake it; the page plays once it is set (setDawPlayer → 'dawPlayer'), or plays the sound font.
+                await startPlayer(uri, panel, 'Play');
             } else if (message.type === 'aiChangesUndo') {
                 // The strip's Undo: the score as it was before the AI's change, while it still stands as written.
                 const shown = aiChangesShown.get(uri);
@@ -2725,6 +2713,38 @@ function tellStartable(uri: string, panel: vscode.WebviewPanel, force = false): 
     if (!force && toldStartable.has(panel) && toldStartable.get(panel) === name) { return; }
     toldStartable.set(panel, name);
     void panel.webview.postMessage({ type: 'dawStartable', name });
+    // A score whose parts use VST3 sounds has their player started as the preview opens, as the voices are prepared (owner's
+    // decision 2026-12-02: "the microphone prepares as soon as the preview opens — the VST3 sounds too"): once for the
+    // preview. A player closed by hand is not started again by itself — Play, or the preview opened anew, starts it.
+    if (name && !autoStarted.has(panel)) {
+        autoStarted.add(panel);
+        void startPlayer(uri, panel, 'the preview');
+    }
+}
+
+/** The previews whose player was started as they opened (tellStartable): once each. */
+const autoStarted = new WeakSet<vscode.WebviewPanel>();
+
+/**
+ * Wakes the player for the file `uri` (LinkApi.setPlayerStarter), the page told: it starts ('dawStarting'), how many of its
+ * sounds are loaded ('dawStartProgress'), and — if it could not be — why ('dawStartFailed'). Once it has set itself
+ * (setDawPlayer), the page hears 'dawPlayer'. A start asked again while one runs is the starter's to join.
+ */
+async function startPlayer(uri: string, panel: vscode.WebviewPanel, by: string): Promise<void> {
+    const starter = playerStarterOf();
+    void panel.webview.postMessage({ type: 'dawStarting', name: starter?.name ?? null });
+    try {
+        if (!starter) { throw new Error('no player can be started'); }
+        outputChannel.appendLine(`Playback: ${by} starts ${starter.name} for ${uri}`);
+        await starter.start(vscode.Uri.parse(uri), p => {
+            void panel.webview.postMessage({ type: 'dawStartProgress', done: p.done, total: p.total });
+        });
+        if (!dawPlayerOf(uri)) { throw new Error(`${starter.name} started but does not play this file`); }
+    } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        outputChannel.appendLine(`Playback: the player did not start — ${reason}`);
+        void panel.webview.postMessage({ type: 'dawStartFailed', reason });
+    }
 }
 
 /** The files told this session that the sound font stands in for their VST3 sounds (requestPlayback). */

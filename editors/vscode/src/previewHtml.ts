@@ -3782,7 +3782,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var dawPlayerName = null;
         // A player Play can wake for this file (its name, as the host says: 'dawStartable'), or null; whether this page has asked
         // it once since (a player that did not come is not asked at every Play: the page plays itself), and a Play waiting for it.
-        var dawStartable = null, dawStartTried = false, pendingDawStart = false;
+        var dawStartable = null, dawStartTried = false, handOverToPlayer = false;
+        /** The page's own Play going over to the player that has just come (owner's decision 2026-12-02): from the place it
+         *  plays now — to where the page's Play would stop or turn (dawRange) — the page's sound stopped, the DAW followed as
+         *  ever. Not while paused or stopped: the next Play is the player's. */
+        function handOver() {
+            if (!dawPlayerName || !playClock || paused || !rawNotes || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') return;
+            const t = playbackScoreSeconds();
+            if (typeof t !== 'number') return;
+            const r = dawRange();
+            const q = Math.max(0, Math.round(qOfSeconds(rawBeats, t) * 1e6) / 1e6);
+            stopPlayback();
+            vscode.postMessage({ type: 'dawPlay', q, to: r.to !== null && r.to > q ? r.to : null, repeat: r.repeat && r.to !== null && r.to > q });
+            flashInfo(dawPlayerName + ' plays on, in the VST3 sounds', 2500);
+        }
         // The VST3 instruments' badge over Play (owner's decision 2026-12-02: the top for the instruments, the bottom for the
         // voices): its state, the sounds loaded of how many while it loads (null: not told), and why it failed.
         // asleep: a player Play can wake (dawStartable); loading: woken, loading its sounds (shown so only after
@@ -4632,21 +4645,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
 
         document.getElementById('playBtn').addEventListener('click', () => {
             if (dawPlayerName) { paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); return; }   // (the DAW plays it: dawPlayFromA)
-            // A player that can be woken for this file (Suonatore, for a part's VST3 sound: dawStartable) — Play wakes it and it
-            // plays (owner's choice: "Play and choosing a sound wake the host"; report 2026-12-02: with the host not started, the
-            // VST3 sound was not heard). Once it is there ('dawPlayer'), it plays from A; if it cannot be, the page plays itself.
-            // (still starting — it loads the sounds first, a kit some seconds: Play again does not start the sound font over it)
-            if (pendingDawStart) { flashInfo('Still starting ' + (dawStartable || 'the player') + ' — it plays once its sounds are loaded', 3000); return; }
-            if (dawStartable && !dawStartTried) {
-                dawStartTried = true;
-                pendingDawStart = true;
-                // (the badge over Play says it, and its bar how far — after a moment: a quick start shows nothing)
-                vstState = 'loading'; vstLoaded = null; vstFailure = '';
-                if (vstLoadingTimer) clearTimeout(vstLoadingTimer);
-                vstLoadingTimer = setTimeout(() => { vstLoadingTimer = null; renderVstBadge(); }, VST_LOADING_SHOWN_MS);
-                renderVstBadge();
-                vscode.postMessage({ type: 'dawStart' });
-                return;
+            // The player of the VST3 sounds not ready yet (Suonatore loading them, or not started): the sound font plays at
+            // once, and the moment the player is there the playing goes over to it, from where it is (owner's decision
+            // 2026-12-02: "start at once in the sound font, switch to the VST the moment it is ready" — as a voice comes in
+            // while its part plays on the instrument). Not started (closed by hand, or it did not start): Play starts it.
+            if (vstState === 'loading' || (dawStartable && !dawStartTried)) {
+                handOverToPlayer = true;
+                if (!dawStartTried) { dawStartTried = true; vscode.postMessage({ type: 'dawStart' }); }
             }
             // The recording on but not loaded: the score plays alone this time (and says why).
             if (recOn && recording && !recording.ready) {
@@ -4669,8 +4674,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         });
         document.getElementById('stopBtn').addEventListener('click', () => {
             clearShownBar();
-            // A Play waiting for the player it woke: it does not play when the player comes (the player still starts).
-            if (pendingDawStart) { pendingDawStart = false; flashInfo('Not played: stopped while ' + (dawStartable || 'the player') + ' started', 3000); }
+            // (stopped: nothing goes over to the player when it comes — the next Play is its)
+            handOverToPlayer = false;
             // Stopped where a Stop left it: back to the A flag — the header's place and the view
             // (owner's decision 2026-11-30, as a DAW's Stop pressed again).
             if (!playUiOn && !paused && !(recPlayer && recPlayer.playing)) {
@@ -8012,6 +8017,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     dawStartable = typeof message.name === 'string' && message.name ? message.name : null;
                     renderVstBadge();
                     break;
+                case 'dawStarting':
+                    // The player is being started — as the preview opened (owner's decision 2026-12-02: as the voices are
+                    // prepared), or by Play: the lamp over Play loads, after a moment (a quick start shows nothing).
+                    dawStartTried = true;
+                    if (dawPlayerName) break;
+                    vstState = 'loading'; vstLoaded = null; vstFailure = '';
+                    if (vstLoadingTimer) clearTimeout(vstLoadingTimer);
+                    vstLoadingTimer = setTimeout(() => { vstLoadingTimer = null; renderVstBadge(); }, VST_LOADING_SHOWN_MS);
+                    renderVstBadge();
+                    break;
                 case 'dawStartProgress':
                     // How many of the sounds the woken player has loaded (the bar over Play).
                     if (vstState === 'loading' && typeof message.done === 'number' && typeof message.total === 'number' && message.total > 0) {
@@ -8025,14 +8040,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     vstState = 'failed'; vstFailure = message.reason || 'it did not start';
                     if (vstLoadingTimer) { clearTimeout(vstLoadingTimer); vstLoadingTimer = null; }
                     renderVstBadge();
-                    if (pendingDawStart) { pendingDawStart = false; flashInfo((message.reason || 'The player did not start') + ': the sound font plays', 5000); document.getElementById('playBtn').click(); }
+                    // (a Play waiting to go over to it plays on in the sound font, and says why)
+                    if (handOverToPlayer) { handOverToPlayer = false; flashInfo((message.reason || 'The player did not start') + ': the sound font plays on', 5000); }
                     break;
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
                     dawFollowsMixer = !!dawPlayerName && message.followsMixer === true;
                     paintPlayStale(playingNow());
-                    // The player Play woke is there: it plays the Play that woke it.
-                    if (dawPlayerName && pendingDawStart) { pendingDawStart = false; paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); }
+                    // The player has come while the page plays in the sound font: the playing goes over to it, from where it is.
+                    if (dawPlayerName && handOverToPlayer) { handOverToPlayer = false; handOver(); }
                     if (!dawPlayerName) dawStartTried = false;
                     // (there or gone: the badge says so — ready, or asleep again where Play can wake it)
                     if (vstState !== 'failed' || dawPlayerName) vstState = null;
