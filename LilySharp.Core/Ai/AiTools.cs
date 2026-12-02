@@ -71,31 +71,33 @@ public sealed record AiAnswer(string Text, AiShow? Show = null)
     public IReadOnlyList<string> Log { get; init; } = [];
 }
 
-/// <summary>How a proposal let through is shown: written straight into the file, or put to the musician to decide.</summary>
-public enum AiShowKind { Write, Propose }
-
 /// <summary>
-/// A proposal Lily# let through (docs/ai-tools-design.md §1, "show"): the file and the text it gets. A host
-/// with an editor writes a new piece in, and puts a change on its panel beside <see cref="Before"/>; a host
-/// with none writes the file. What the model is told after is written here, for each outcome.
+/// A proposal Lily# let through (docs/ai-tools-design.md §1 and §6, "show"): the file and the text it gets, written in
+/// at once — into the editor, unsaved, where the host has one (the difference against <see cref="Before"/> shown on its
+/// preview, undone with Ctrl+Z), else into the file. What the model is told after is <see cref="Written"/>.
 /// </summary>
-public sealed record AiShow(AiShowKind Kind, string File, string Text, string Before)
+public sealed record AiShow(string File, string Text, string Before)
 {
     /// <summary>The model's sentence or two to the musician.</summary>
     public string? Note { get; init; }
-    /// <summary>The panel's heading.</summary>
-    public string Caption { get; init; } = "";
+    /// <summary>A new piece (written whole into its file), not a change to a score that is there.</summary>
+    public bool NewPiece { get; init; }
     /// <summary>A new piece written again while its composing goes on, in place of the one written before.</summary>
     public bool GoesOn { get; init; }
     /// <summary>What the checks still find in a new piece written as it is, for the host to tell the musician.</summary>
     public IReadOnlyList<string> StillFound { get; init; } = [];
+    /// <summary>What a change to a score changed, a place at a time, for the host to show and play (empty for a new piece).</summary>
+    public IReadOnlyList<AiChange> Changes { get; init; } = [];
     /// <summary>What the model is told once the text is written in.</summary>
     public string Written { get; init; } = "";
-    /// <summary>…once the musician accepted it on the panel; rejected it; went on in the chat before deciding.</summary>
-    public string Accepted { get; init; } = "";
-    public string Rejected { get; init; } = "";
-    public string NotDecided { get; init; } = "";
 }
+
+/// <summary>
+/// One place a change to a score changed (docs/ai-tools-design.md §6): what it is called (<c>B bars 3–5</c>, <c>words
+/// english in B</c>), the notes that sound there — where they are written in the new text, every part's, for the host to
+/// play that stretch — and, for a score the change added, its name.
+/// </summary>
+public sealed record AiChange(string Label, IReadOnlyList<int> Notes, string? Score = null);
 
 /// <summary>
 /// Lily#'s tools for a language model, one definition for every host (docs/ai-tools-design.md): the

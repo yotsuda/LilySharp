@@ -49,9 +49,9 @@ describe('from a song to a dance', () => {
         assert.match(danceNextMessage('Road.lys', false), /Shosa, a free extension/);
     });
 
-    it('is called on a proposal the musician accepts', () => {
+    it('is called on a change the chat writes in', () => {
         const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
-        assert.match(source, /deps\.log\('AI proposal \(chat\): accepted\.'\);[\s\S]{0,300}if \(gaveASong\(current, text\)\) \{\s+void offerDanceNext\(currentUri\(uri\)\);/);
+        assert.match(source, /deps\.log\(`AI change \(chat\): written in[\s\S]{0,500}if \(gaveASong\(current, text\)\) \{\s+void offerDanceNext\(currentUri\(uri\)\);/);
         assert.match(extensionSource(), /registerSongToDance\(context\);/);
     });
 

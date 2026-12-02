@@ -28,9 +28,9 @@ namespace LilySharp.Core.Ai;
 public static partial class AiTools
 {
     /// <summary>What a proposal is: the file, its whole new text — or its draft, or edits to the score as it
-    /// stands, kept to one part — the note to the musician, and whether new warnings go back once (a write by place).</summary>
+    /// stands, kept to one part — and the note to the musician.</summary>
     private sealed record Proposal(string File, string? Text, string? Note, bool Draft = false,
-        IReadOnlyList<ScoreEdit>? Edits = null, string? Part = null, bool SendBackWarnings = false);
+        IReadOnlyList<ScoreEdit>? Edits = null, string? Part = null);
 
     /// <summary>A change to a score, proposed as an edit: <see cref="Old"/>, as the reading tool shows it, becomes
     /// <see cref="New"/> — found once, or with <see cref="All"/> wherever it stands.</summary>
@@ -90,7 +90,8 @@ public static partial class AiTools
         // From the draft, mended in the draft: not the whole piece written again in one reply. From edits, mended as edits.
         if (draft && !answer.Text.StartsWith("Nothing shown", StringComparison.Ordinal))
             return answer with { Text = answer.Text + FromDraftNote };
-        if (!draft && text is null && edits.Count > 0 && answer.Text.StartsWith("Not shown", StringComparison.Ordinal))
+        if (!draft && text is null && edits.Count > 0
+            && (answer.Text.StartsWith("Not shown", StringComparison.Ordinal) || answer.Text.StartsWith("Not written", StringComparison.Ordinal)))
             return answer with { Text = answer.Text + FromEditsNote };
         return answer;
     }
@@ -98,8 +99,7 @@ public static partial class AiTools
     /// <summary>
     /// Music written into a score by place (owner's proposal 2026-11-11; <see cref="PartWriter"/>): a part's section,
     /// some of its bars, its words, a new part — nothing of the old text copied. All of it is placed or every problem
-    /// is said; the text then goes through the gate as a proposal's whole text does, and a warning it brings goes back
-    /// once, unseen, before the musician is shown the change with it.
+    /// is said; the text then goes through the gate as a proposal's whole text does.
     /// </summary>
     private static AiAnswer WritePart(AiCall call, JsonElement input)
     {
@@ -120,7 +120,7 @@ public static partial class AiTools
                 + "\nMend these and call lilysharp_writePart again with all of it.")
             { Log = [$"AI write by place: turned down — {placed.Problems.Count} problem(s)."] };
         }
-        var answer = Propose(call, new Proposal(file, placed.Text, Str(input, "note"), SendBackWarnings: true));
+        var answer = Propose(call, new Proposal(file, placed.Text, Str(input, "note")));
         var log = answer.Log.Prepend($"AI write by place: {string.Join(" / ", placed.Done)}").ToList();
         if (answer.Show is not { } show)
             return answer with { Text = answer.Text + FromWriteNote, Log = log };
@@ -128,7 +128,7 @@ public static partial class AiTools
         return answer with
         {
             Log = log,
-            Show = show with { Written = show.Written + where, Accepted = show.Accepted + where, Rejected = show.Rejected + where, NotDecided = show.NotDecided + where },
+            Show = show with { Written = show.Written + where },
         };
     }
 
@@ -218,37 +218,19 @@ public static partial class AiTools
         int before = hadWarnings.Count;
         var ownWarnings = warnings.Where(x => !IsMachineWarning(x)).ToList();
         var added = ownWarnings.Count > before ? ownWarnings : [];
-        // Words alone — no note, chord, part or section changed — are written in without the panel and without the checks of
-        // the music, which they do not touch (owner's decision 2026-12-02: English words added to a song were sent back for
-        // notes out of range the score had always had, and twenty of its notes were moved for them; "what is not liked is
-        // undone with Ctrl+Z"). A syllable left with no note still goes back: the words would be lost from the page.
-        if (WordsOnly(current, text))
-        {
-            // In every score: words a second score sings (`score english { … sings english }`) are not the first score's.
-            var lost = LostSyllables(text);
-            if (lost.Count > LostSyllables(current).Count)
-            {
-                log.Add($"AI words: turned down — {lost.Count} syllable(s) with no note to sing.");
-                return Back($"Not written: words would be lost — a syllable with no note to sing it on.\n{DiagnosticLines(lost, text)}\n"
-                    + "In each bar named, give the words as many syllables as the bar has notes (lilysharp_readScore with `part` and "
-                    + "`syllables: true` lists them), and call lilysharp_proposeScore again. Change no note to fit the words.");
-            }
-            var newWarnings = ownWarnings.Where(w => !hadWarnings.Any(h => h.Code == w.Code && h.Message == w.Message)).ToList();
-            log.Add($"AI words: written in{(call.HasEditor ? " the editor" : " the file")} — no note changed.");
-            return new AiAnswer("", new AiShow(AiShowKind.Write, target, text, current)
-            {
-                Note = given.Note,
-                Written = (call.HasEditor
-                    ? $"Written: only words changed, so the words are in the editor straight away, not saved — {name}; the musician "
-                        + "undoes them with Ctrl+Z if they do not want them."
-                    : $"Written: only words changed, so the words are in {name}, saved.")
-                    + " Read it with lilysharp_readScore, not from your own copy."
-                    + (newWarnings.Count > 0 ? $" Lily# warns of this in the words:\n{DiagnosticLines(newWarnings, text)}" : ""),
-            }) { Log = log };
-        }
+        var piece = call.Session.Piece(target);
+        bool composing;
+        lock (piece)
+            composing = IsEmptyScore(current) || GoesOn(call, piece, current);
+        // A change to a score that is there is written in at once, the difference shown on the preview, and undone with
+        // Ctrl+Z if it is not wanted (owner's decision 2026-12-02, docs/ai-tools-design.md §6: English words added to a song
+        // were sent back for notes out of range the score had always had, and twenty of its notes were moved for them).
+        // Only what would break the score goes back: it does not compile (above), a bar does not add up, a syllable has
+        // no note — each counted against the score as it was, so a score's own slips stop nothing.
+        if (!composing)
+            return ChangeWritten(call, given, target, name, current, text, warnings, hadWarnings, log);
         // A bar that does not add up goes back every time, as an error does (owner's report 2026-10-29: a revision's 7/8
-        // bar was written in, the hands out of step from there on) — the score's own as well as the proposal's (owner's
-        // decision 2026-10-30: a drum line asked to end with the song was cut by 2 of its 18 bars too many, and shown).
+        // bar was written in, the hands out of step from there on).
         var misfit = warnings.Where(x => BarLengthCodes.Contains(x.Code ?? "")).ToList();
         if (misfit.Count > 0)
         {
@@ -275,66 +257,64 @@ public static partial class AiTools
                 + "In each bar named, give the words as many notes as they have syllables (or as many syllables as the notes), "
                 + "and call lilysharp_proposeScore again with the whole corrected text.");
         }
-        var piece = call.Session.Piece(target);
         lock (piece)
         {
             string? said = NewPiece(call, piece, target, current, ref text, diags, added, log, out var show);
             if (said is not null)
                 return Back(said);
-            if (show is not null)
-                return new AiAnswer("", show) { Log = log };
+            return new AiAnswer("", show!) { Log = log };
         }
-        // Written by place, a warning the score did not have goes back once, unseen: mended, or sent again as it is and
-        // shown with it — no flag to set, so none to set from the start (the tool's own user's wish, 2026-11-11: a tool
-        // that refuses every warning is mended by changing the music to please it).
-        if (given.SendBackWarnings && added.Count > 0 && call.Session.FirstWarnedWrite(target, added.Select(x => FindingKey(x.Message))))
-        {
-            log.Add($"AI write by place: sent back once — {added.Count} new warning(s).");
-            return Back("Not shown to the musician yet. The Lily# compiler warns of this in what you wrote, not in the score before it:\n"
-                + $"{DiagnosticLines(added, text)}\n"
-                + "Mend what is not meant. Sent again as it is, the change is shown to the musician with these warnings: "
-                + "say then in `note` why they stand.");
-        }
-        string warned = added.Count > 0 ? $" It has these warnings, which the musician may want fixed:\n{DiagnosticLines(added, text)}" : "";
-        string ranges = RangesSaid(PartRanges.Lines(text));
-        // A host with no editor has no panel: the change is written into the file, as a model with no tool writes it.
-        if (!call.HasEditor)
-        {
-            log.Add("AI proposal: written into the file.");
-            return new AiAnswer("", new AiShow(AiShowKind.Write, target, text, current)
-            {
-                Note = given.Note,
-                Written = $"Written: the change is in {name}, saved. Read it with lilysharp_readScore, which shows it to you in absolute "
-                    + "octaves, not from your own copy." + warned + ranges,
-            }) { Log = log };
-        }
-        return new AiAnswer("", new AiShow(AiShowKind.Propose, target, text, current)
-        {
-            Note = given.Note,
-            Caption = $"Proposed in {call.Host} — {Path.GetFileName(file)}"
-                + (added.Count > 0 ? $" — ⚠ {added.Count} new warning(s): {string.Join(" / ", added.Select(x => x.Message))}" : ""),
-            Accepted = "Accepted: the musician accepted the proposal, and it is in the editor, not saved yet — "
-                + $"{name} (call the file by that name). Read it with lilysharp_readScore, not from the disk." + warned + ranges,
-            // Rejected, the panel closes, as Ask AI's Reject closes it (owner's request 2026-10-30): the chat says what was turned down.
-            Rejected = "Rejected: the musician rejected the proposal, and its panel is closed; the file is unchanged. "
-                + "Tell them in a line or two what the rejected proposal changed (and anything it left undone), then "
-                + "ask what they want instead. Propose again with lilysharp_proposeScore when they say.",
-            NotDecided = "Not decided: the musician went on in the chat before deciding, and the file is unchanged. "
-                + "Read their message; propose again with lilysharp_proposeScore if it asks for changes.",
-        }) { Log = log };
     }
 
     /// <summary>
-    /// Whether a change to a score is words alone: the two texts are the same once their lyrics tracks, their scores, their
-    /// <c>singer</c> lines, the <c>lyrics NAME</c> a part's block names, comments and spacing are set aside — so no note,
-    /// chord, part, section or form changed. False for a new piece and for no change at all.
+    /// A change to a score that is there, written in (docs/ai-tools-design.md §6): sent back only for what would break the
+    /// score — more bars that do not add up, or more syllables with no note (in any score), than it had — and else written,
+    /// with what changed (<see cref="ScoreChanges"/>) for the host to show, and the warnings it brought told to the model.
     /// </summary>
-    public static bool WordsOnly(string before, string after)
+    private static AiAnswer ChangeWritten(AiCall call, Proposal given, string target, string name, string current, string text,
+        IReadOnlyList<AiDiagnostic> warnings, IReadOnlyList<AiDiagnostic> hadWarnings, List<string> log)
     {
-        if (IsEmptyScore(before) || before == after)
-            return false;
-        return MusicAlone(before) == MusicAlone(after);
+        AiAnswer Back(string said) => new(said) { Log = log };
+        var misfit = warnings.Where(x => BarLengthCodes.Contains(x.Code ?? "")).ToList();
+        if (misfit.Count > hadWarnings.Count(x => BarLengthCodes.Contains(x.Code ?? "")))
+        {
+            log.Add($"AI change: turned down — {misfit.Count} bar(s) that do not add up.");
+            return Back($"Not written: its bars do not add up — the parts would not stay together.\n{DiagnosticLines(misfit, text)}\n"
+                + "Count the beats of each bar named (the bars of each voice named), mend it, and call again with all of it.");
+        }
+        // In every score: words a second score sings (`score english { … sings english }`) are not the first score's.
+        var lost = LostSyllables(text);
+        if (lost.Count > LostSyllables(current).Count)
+        {
+            log.Add($"AI change: turned down — {lost.Count} syllable(s) with no note to sing.");
+            return Back($"Not written: words would be lost — a syllable with no note to sing it on.\n{DiagnosticLines(lost, text)}\n"
+                + "In each bar named, give the words as many syllables as the bar has notes (lilysharp_readScore with `part` and "
+                + "`syllables: true` lists them), and call again with all of it. Change no note to fit the words.");
+        }
+        var brought = warnings.Where(w => !IsMachineWarning(w) && !hadWarnings.Any(h => h.Code == w.Code && h.Message == w.Message)).ToList();
+        var changes = ScoreChanges(current, text);
+        log.Add($"AI change: written in{(call.HasEditor ? " the editor" : " the file")} — {(changes.Count > 0 ? string.Join(" / ", changes.Select(c => c.Label)) : "no bar changed")}.");
+        return new AiAnswer("", new AiShow(target, text, current)
+        {
+            Note = given.Note,
+            Changes = changes,
+            Written = (call.HasEditor
+                ? $"Written: the change is in the editor, not saved — {name}. The preview shows what changed, notes added in green and "
+                    + "taken away in red; the musician undoes it with Ctrl+Z if they do not want it."
+                : $"Written: the change is in {name}, saved.")
+                + " Read it with lilysharp_readScore, which shows it to you in absolute octaves, not from your own copy."
+                + (changes.Count > 0 ? $" What changed: {string.Join("; ", changes.Select(c => c.Label))}." : "")
+                + (changes.Any(c => c.Score is not null) ? " Tell the musician of each new score by name: the preview shows one score at a time." : "")
+                + (brought.Count > 0 ? $" Lily# warns of this in what you wrote, not in the score before it — mend what is not meant:\n{DiagnosticLines(brought, text)}" : "")
+                + RangesSaid(PartRanges.Lines(text)),
+        }) { Log = log };
     }
+
+    /// <summary>Whether a proposal for a file is the new piece written there proposed again while its composing goes on —
+    /// the chat revising its own piece, unasked, before the musician has said a word (owner's request 2026-11-01).</summary>
+    private static bool GoesOn(AiCall call, AiPiece piece, string current) =>
+        call.Score is not null && !IsEmptyScore(current) && piece.Written is { } written
+            && SameText(written, current) && (call.SpokenAt is not { } spoken || spoken <= piece.WrittenAt);
 
     /// <summary>The syllables left with no note to sing them on, in any of the text's scores (LYS4001 is said of the first
     /// score alone): one diagnostic for each place, as the validator words it.</summary>
@@ -357,43 +337,6 @@ public static partial class AiTools
             }
         }
         return [.. lost.Values.OrderBy(d => d.Offset)];
-    }
-
-    /// <summary>A score's text with all that words may change taken out (<see cref="WordsOnly"/>), its spacing collapsed.</summary>
-    private static string MusicAlone(string text)
-    {
-        // Each piece of the text set aside, and what stands in its place.
-        var cut = new List<(int From, int To, string With)>();
-        int HeaderStart(ScoreBlock b)
-        {
-            int at = b.Header.Length == 0 ? -1 : text.LastIndexOf(b.Header, b.Open, StringComparison.Ordinal);
-            return at < 0 ? b.Open : at;
-        }
-        foreach (var b in ScoreBlocks(text))
-        {
-            int close = Math.Min(b.Close + 1, text.Length);
-            if (Regex.IsMatch(b.Header, @"^(lyrics|score)\b", Js))
-                cut.Add((HeaderStart(b), close, ""));
-            // The tracks a part's block names: `lyrics words`, `lyrics en language english`.
-            else if (Regex.IsMatch(b.Header, @"^part\b", Js))
-                cut.Add((b.Open, close, Regex.Replace(text[b.Open..close], @"\blyrics\s+[A-Za-z_][\w-]*(\s+language\s+[A-Za-z_]\w*)?", "")));
-            else
-                foreach (var i in b.Inner.Where(i => Regex.IsMatch(i.Header, @"^lyrics\b", Js)))
-                    cut.Add((HeaderStart(i), Math.Min(i.Close + 1, text.Length), ""));
-        }
-        var kept = new System.Text.StringBuilder();
-        int from = 0;
-        foreach (var (a, z, with) in cut.OrderBy(c => c.From))
-        {
-            if (a < from)
-                continue;
-            kept.Append(text, from, a - from).Append(with);
-            from = z;
-        }
-        kept.Append(text, from, text.Length - from);
-        string rest = Regex.Replace(kept.ToString(), @"//[^\n]*", "");
-        rest = Regex.Replace(rest, @"^[ \t]*singer\b[^\n]*", "", RegexOptions.Multiline);
-        return Regex.Replace(rest, @"\s+", " ").Trim();
     }
 
     /// <summary>
@@ -441,9 +384,8 @@ public static partial class AiTools
         }
         // A new piece goes straight into the file, not to the panel (owner's request 2026-10-29). So does the piece
         // proposed again while the composing goes on — the chat revising its own piece, unasked, before the musician
-        // has said a word (owner's request 2026-11-01: only the final piece is to open). A change asked for is a proposal.
-        bool goesOn = call.Score is not null && !empty && piece.Written is { } written
-            && SameText(written, current) && (call.SpokenAt is not { } spoken || spoken <= piece.WrittenAt);
+        // has said a word (owner's request 2026-11-01: only the final piece is to open). A change asked for is a change.
+        bool goesOn = GoesOn(call, piece, current);
         if (!empty && !goesOn)
             return null;
         List<string> kept = [];
@@ -566,8 +508,9 @@ public static partial class AiTools
         foreach (string point in stillFound)
             log.Add($"  still found: {point}");
         string name = Path.GetFileName(file);
-        show = new AiShow(AiShowKind.Write, file, musicians, current)
+        show = new AiShow(file, musicians, current)
         {
+            NewPiece = true,
             GoesOn = goesOn,
             StillFound = stillFound,
             // The piece is done: what is to change, the musician says — not proposed again unasked (owner's report

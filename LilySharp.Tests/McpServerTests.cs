@@ -101,7 +101,7 @@ public class McpServerTests
                 jsonrpc = "2.0", id = 7, method = "tools/call",
                 @params = new { name = "lilysharp_proposeScore", arguments = new { file, edits = new[] { new { old, @new = neu } } } },
             })).GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
-            Assert.StartsWith("Not shown to the musician: its bars do not add up", Propose("g''1", "g''2"));
+            Assert.StartsWith("Not written: its bars do not add up", Propose("g''1", "g''2"));
             Assert.Equal(tune, System.IO.File.ReadAllText(file));
             Assert.StartsWith("Written: the change is in Tune.lys, saved.", Propose("g''1", "a''1"));
             Assert.Equal(tune.Replace("g''1", "a''1"), System.IO.File.ReadAllText(file));

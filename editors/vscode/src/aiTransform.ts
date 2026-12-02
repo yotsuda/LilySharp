@@ -96,6 +96,8 @@ export interface AiTransformDeps {
     renderNameOf?: (uri: vscode.Uri) => string | undefined;
     /** Shows the extension's log (the Output panel's Lily# Extension). */
     showLog?: () => void;
+    /** Shows on the preview of `uri` what an AI change written into it changed (docs/ai-tools-design.md §6). */
+    showAiChanges?: (uri: vscode.Uri, view: AiChangesView) => void;
     /** The lysc beside the bundled server, if the extension carries one. */
     lysc?: () => string | undefined;
 }
@@ -326,12 +328,19 @@ function registerLilyTool(context: vscode.ExtensionContext, deps: AiTransformDep
     }));
 }
 
-/** A proposal Lily# let through (LilySharp.Core.Ai.AiShow): written into the file, or put on the panel,
- *  with what the chat is told after each outcome. */
+/** A proposal Lily# let through (LilySharp.Core.Ai.AiShow), written in at once, with what the chat is told after:
+ *  a new piece (`NewPiece`), or a change to a score and what it changed, a place at a time (docs/ai-tools-design.md §6). */
 interface AiToolShow {
-    Kind: 'write' | 'propose'; File: string; Text: string; Before: string; Note?: string | null; Caption: string;
-    GoesOn: boolean; StillFound: string[]; Written: string; Accepted: string; Rejected: string; NotDecided: string;
+    File: string; Text: string; Before: string; Note?: string | null; NewPiece: boolean;
+    GoesOn: boolean; StillFound: string[]; Changes: AiChangeShown[]; Written: string;
 }
+
+/** One place a change changed: its name, the notes sounding there (offsets in the new text), a score it added. */
+export interface AiChangeShown { Label: string; Notes: number[]; Score?: string | null }
+
+/** What an AI change to a score changed, for its preview to show (docs/ai-tools-design.md §6): the places, the text before
+ *  and after, and the stretches of each that changed (the words they share left out: changedWords). */
+export interface AiChangesView { changes: AiChangeShown[]; before: string; after: string; changed: ChangedSpan[] }
 
 async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyToolInput, token: vscode.CancellationToken): Promise<string> {
     await deps.ensureReady?.();
@@ -362,19 +371,20 @@ async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyTool
         return `Nothing done: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
     }
     for (const line of answer.Log ?? []) { deps.log(`${line} (chat)`); }
-    return answer.Show ? showProposal(deps, client, answer.Show, token) : answer.Text;
+    return answer.Show ? showProposal(deps, answer.Show) : answer.Text;
 }
 
 /**
- * A proposal Lily# let through, shown: a new piece written straight into the editor, not saved (owner's
- * requests 2026-10-29), the points the check still finds said to the musician too (owner's request
- * 2026-11-01: the chat may leave them out); a change put on the AI candidate panel beside the score as
- * it stands, to play and to Accept or Reject. What the chat is told after is Lily#'s.
+ * A proposal Lily# let through, written in at once (owner's decision 2026-12-02, docs/ai-tools-design.md §6): a new
+ * piece straight into the editor, not saved (owner's requests 2026-10-29), the points the check still finds said to the
+ * musician too (owner's request 2026-11-01: the chat may leave them out); a change to a score into the editor as one
+ * edit, not saved — Ctrl+Z undoes it — and what it changed shown on the score's preview. What the chat is told after is
+ * Lily#'s.
  */
-async function showProposal(deps: AiTransformDeps, client: LanguageClient, show: AiToolShow, token: vscode.CancellationToken): Promise<string> {
+async function showProposal(deps: AiTransformDeps, show: AiToolShow): Promise<string> {
     const doc = await scoreDocument(show.File);
     const uri = doc?.uri ?? vscode.Uri.file(show.File);
-    if (show.Kind === 'write') {
+    if (show.NewPiece) {
         const written = await writeWhole(uri, doc !== undefined, doc, show.Text);
         if (typeof written === 'string') {
             return `Not written: ${written}`;
@@ -388,71 +398,32 @@ async function showProposal(deps: AiTransformDeps, client: LanguageClient, show:
     }
     const current = show.Before;
     const text = show.Text;
-    // The score as the server read it: a document changed since is anchored again on Accept.
+    // The score as the server read it: a document changed since is anchored again (applyCandidate). Only the stretch
+    // from the first change to the last is replaced, so the rest of the text — and the caret in it — stays.
     const snapshot: Snapshot = {
         version: doc && doc.getText() === current ? doc.version : -1, startOffset: 0, endOffset: current.length,
         origFullText: current, origSelectedText: current, uri,
     };
     const edit = wholeFileEdit(snapshot, text);
-    const changed = changedWords(current, text, edit.spans);
-    const [renderBefore, renderAfter] = await Promise.all([
-        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: current }),
-        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: text }),
-    ]);
-    // The musician went on in the chat while the panel waited (a new message stops the tool): the
-    // proposal stays on the panel, undecided, and the chat's next one replaces it there.
-    let wentOn = false;
-    const stop = token.onCancellationRequested(() => {
-        wentOn = true;
-        const resolve = pendingDecision;
-        pendingDecision = undefined;
-        resolve?.('reject');
-    });
-    try {
-        let again: string | undefined;
-        for (;;) {
-            // Ask Again is not offered: what to change is said in the chat (owner's request 2026-10-29).
-            const decision = again !== undefined ? await decideAgain(again)
-                : await reviewOnScore(deps, renderBefore, renderAfter, show.Caption, wholeTextMarkup(current, text, changed), changed,
-                    { uri, before: current, after: text }, show.Note ?? null, true);
-            again = undefined;
-            if (wentOn) {
-                panelStatus('Not decided — the chat went on; its next proposal opens here.');
-                deps.log('AI proposal (chat): not decided — the chat went on.');
-                return show.NotDecided;
-            }
-            if (decision === 'accept') {
-                again = await applyCandidate(snapshot, text);
-                if (again !== undefined) {
-                    continue;
-                }
-                // Not saved: Accept puts it in the editor, the musician saving when they want to
-                // (owner's request 2026-10-29); the chat reads it there with lilysharp_readScore.
-                deps.log('AI proposal (chat): accepted.');
-                // The score got its song (Write a Song over These Chords…, or a new piece with
-                // words): the next step of the way to a dance is said (docs/song-to-dance-design.md).
-                if (gaveASong(current, text)) {
-                    void offerDanceNext(currentUri(uri));
-                }
-                // An accompaniment arranged for this score (Arrange an Accompaniment…) and accepted:
-                // the recording under it goes silent, its bars still the clock (docs/accompaniment-design.md).
-                const arrangedFor = arrangingKey(currentUri(uri));
-                if (arranging.has(arrangedFor) && addedParts(current, text).length > 0) {
-                    arranging.delete(arrangedFor);
-                    void silenceRecordingUnder(currentUri(uri));
-                }
-                return show.Accepted;
-            }
-            // Rejected: the panel closes, as Ask AI's Reject closes it (owner's request 2026-10-30: kept
-            // open, its buttons greyed, it could only be closed); the chat's next proposal opens a new one.
-            deps.log('AI proposal (chat): rejected.');
-            candidatePanel?.dispose();
-            vscode.window.setStatusBarMessage('Lily#: the chat\'s proposal rejected — the file is unchanged.', 4000);
-            return show.Rejected;
-        }
-    } finally {
-        stop.dispose();
+    const notWritten = await applyCandidate(edit.snap, edit.text);
+    if (notWritten !== undefined) {
+        return notWritten;
     }
+    deps.log(`AI change (chat): written in — ${show.Changes.map(c => c.Label).join(' / ') || 'no bar changed'}.`);
+    deps.showAiChanges?.(currentUri(uri), { changes: show.Changes, before: current, after: text, changed: changedWords(current, text, edit.spans) });
+    // The score got its song (Write a Song over These Chords…, or words added): the next step of the way to a dance
+    // is said (docs/song-to-dance-design.md).
+    if (gaveASong(current, text)) {
+        void offerDanceNext(currentUri(uri));
+    }
+    // An accompaniment arranged for this score (Arrange an Accompaniment…): the recording under it goes silent, its
+    // bars still the clock (docs/accompaniment-design.md).
+    const arrangedFor = arrangingKey(currentUri(uri));
+    if (arranging.has(arrangedFor) && addedParts(current, text).length > 0) {
+        arranging.delete(arrangedFor);
+        void silenceRecordingUnder(currentUri(uri));
+    }
+    return show.Written;
 }
 
 /** A score's state, as Lily#'s tools say it (LilySharp.Core.Ai.AiScore). */
@@ -1795,8 +1766,6 @@ async function reviewOnScore(
     changed: ChangedSpan[],
     play: Audible,
     note: string | null = null,
-    /** Proposed by Copilot's chat (getCandidateHtml). */
-    fromChat = false,
 ): Promise<Decision> {
     const panel = ensureCandidatePanel(deps, play.uri);
     audible = play;
@@ -1808,7 +1777,7 @@ async function reviewOnScore(
     panel.webview.html = getCandidateHtml(
         fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, getNonce(),
         renderBefore.Svg, renderAfter.Svg, renderAfter.Error, caption, candidateHtml, changed,
-        textFontFaceCss(panel.webview, deps.extensionUri), note, fromChat, deps.synthFor?.(panel.webview));
+        textFontFaceCss(panel.webview, deps.extensionUri), note, deps.synthFor?.(panel.webview));
     // Where it stands: Beside would be beside the panel itself once Ask Again is clicked in it,
     // a new column for every round (owner, 2026-10-25). Only a new panel goes Beside.
     panel.reveal(panel.viewColumn ?? vscode.ViewColumn.Beside, true);
@@ -2012,9 +1981,6 @@ function getCandidateHtml(
     fontUri: string, braceFontUri: string, cspSource: string, nonce: string,
     svgBefore: string | null, svgAfter: string | null, error: string | null,
     caption: string, candidateHtml: string, changed: ChangedSpan[], textFontCss: string, note: string | null = null,
-    /** Proposed by Copilot's chat: no Ask Again — what to change is said in the chat (owner's
-     *  request 2026-10-29). */
-    fromChat = false,
     /** The synth the panel plays with (hasSynth); a MIDI output chosen, Play sends the notes there. */
     synth?: CandidateSynth,
 ): string {
@@ -2152,7 +2118,7 @@ button:disabled { opacity:0.45; cursor:default; }
 <div class="snippet"><details><summary title="The whole file as Accept leaves it; what the AI changed is green, what it dropped struck red">Text after Accept</summary><pre>${candidateHtml}</pre></details></div>
 <div class="footer">
   <button class="primary" id="accept" title="Write this candidate into the file (Ctrl+Z in the editor undoes it)">Accept (Enter)</button>
-  <button id="iterate" title="Tell the AI what to change about this candidate — it answers with a new one, shown here"${fromChat ? ' hidden' : ''}>Ask Again…</button>
+  <button id="iterate" title="Tell the AI what to change about this candidate — it answers with a new one, shown here">Ask Again…</button>
   <button id="play" title="Play the pane shown — After or Before — from the selected bar if one is (Space). Click a bar to select it; click a note to play from it.">▶ Play</button>
   <button id="stop">■ Stop</button>
   <span id="playState" class="playstate"></span>
@@ -2355,8 +2321,6 @@ button:disabled { opacity:0.45; cursor:default; }
     iterate: 'Type what to change in the box at the top of the window (Esc comes back here)…',
     reject: 'Rejected — the file stays as it is.',
   };
-  // From the chat, what to change is said there (owner's request 2026-10-29): the footer says so.
-  if (${fromChat}) say('To change it, write in the chat — its next proposal opens here.');
   const decide = (action) => {
     if (decided) return;
     decided = true;

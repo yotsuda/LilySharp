@@ -23,7 +23,7 @@ import {
     ServerOptions,
     TransportKind
 } from 'vscode-languageclient/node';
-import { registerAiTransform, showCandidateSounding, tellCandidateAudioBlocked } from './aiTransform';
+import { registerAiTransform, showCandidateSounding, tellCandidateAudioBlocked, type AiChangesView } from './aiTransform';
 import { registerAiComplete } from './aiComplete';
 import { registerSongToDance } from './songToDance';
 import { findCopilotLogFrom, pickAiModel, rememberRefusalsIn } from './modelClient';
@@ -1118,6 +1118,9 @@ export function activate(context: vscode.ExtensionContext) {
         },
         renderNameOf: (uri: vscode.Uri) => selectedRenders.get(uri.toString()) || undefined,
         showLog: () => outputChannel.show(true),
+        // What an AI change written into a score changed, on its preview (owner's decision 2026-12-02,
+        // docs/ai-tools-design.md §6): kept until the score is edited again, or undone.
+        showAiChanges: (uri: vscode.Uri, view: AiChangesView) => { void showAiChanges(uri, view); },
         // The lysc beside the bundled server, for Compose with AI in Chat to tell the agent of.
         lysc: bundledLysc,
     };
@@ -1282,6 +1285,13 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.workspace.onDidChangeTextDocument(event => {
             if (event.document.languageId === 'lilysharp') {
                 const uri = event.document.uri.toString();
+                // An AI change shown on the preview goes when the score is edited again (its marks would stand
+                // on other notes): undone, or anything else typed.
+                const shown = aiChangesShown.get(uri);
+                if (shown && event.contentChanges.length > 0 && event.document.getText() !== shown.after) {
+                    aiChangesShown.delete(uri);
+                    void previewPanels.get(uri)?.webview.postMessage({ type: 'aiChangesClear' });
+                }
                 const panel = previewPanels.get(uri);
                 if (panel) {
                     lastEditAt.set(uri, Date.now());
@@ -2203,6 +2213,24 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     editor.selection = new vscode.Selection(range.start, range.end);
                     editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
                 }
+            } else if (message.type === 'aiChangesUndo') {
+                // The strip's Undo: the score as it was before the AI's change, while it still stands as written.
+                const shown = aiChangesShown.get(uri);
+                const doc = await previewDocument(uri);
+                if (shown && doc) {
+                    if (doc.getText() === shown.after) {
+                        const now = shown.after, was = shown.before;
+                        let p = 0;
+                        while (p < now.length && p < was.length && now[p] === was[p]) { p++; }
+                        let q = 0;
+                        while (q < now.length - p && q < was.length - p && now[now.length - 1 - q] === was[was.length - 1 - q]) { q++; }
+                        const undo = new vscode.WorkspaceEdit();
+                        undo.replace(doc.uri, new vscode.Range(doc.positionAt(p), doc.positionAt(now.length - q)), was.slice(p, was.length - q));
+                        await vscode.workspace.applyEdit(undo);
+                    } else {
+                        void vscode.window.showInformationMessage('Lily#: the score has changed since the AI\'s change — undo it with Ctrl+Z in the editor.');
+                    }
+                }
             } else if (message.type === 'selectRender') {
                 selectedRenders.set(uri, message.renderName);
                 // ...through previewDocument, so a preview whose editor tab was closed
@@ -2637,6 +2665,38 @@ interface RenderInfo {
     Name: string;
     Type: string;
     Filename: string;
+}
+
+/** The AI changes the previews show, by score (URI): the text before and after (docs/ai-tools-design.md §6). */
+const aiChangesShown = new Map<string, { before: string; after: string }>();
+
+/**
+ * Shows on the preview of `uri` what an AI change written into it changed (owner's decision 2026-12-02,
+ * docs/ai-tools-design.md §6): the strip with each place to play, the notes added painted green, and the score before,
+ * its notes taken away in red, a press away. No preview of it open: nothing is shown.
+ */
+async function showAiChanges(uri: vscode.Uri, view: AiChangesView): Promise<void> {
+    const key = uri.toString();
+    const panel = previewPanels.get(key);
+    if (!panel) { return; }
+    aiChangesShown.set(key, { before: view.before, after: view.after });
+    const add = view.changed.filter(s => s.afterHi > s.afterLo).map(s => [s.afterLo, s.afterHi]);
+    const del = view.changed.filter(s => s.beforeHi > s.beforeLo).map(s => [s.beforeLo, s.beforeHi]);
+    let beforeSvg: string | null = null;
+    if (client && clientReady && del.length > 0) {
+        try {
+            beforeSvg = (await client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: view.before })).Svg ?? null;
+        } catch {
+            beforeSvg = null;
+        }
+    }
+    // (edited again while the picture before was drawn: nothing to show)
+    if (aiChangesShown.get(key)?.after !== view.after) { return; }
+    void panel.webview.postMessage({
+        type: 'aiChanges',
+        changes: view.changes.map(c => ({ label: c.Label, notes: c.Notes, score: c.Score ?? null })),
+        add, del, beforeSvg,
+    });
 }
 
 interface SvgResponse {

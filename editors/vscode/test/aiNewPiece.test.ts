@@ -222,7 +222,7 @@ describe('the composing guide', () => {
     });
     // Owner's request 2026-10-29: Copilot's chat proposes a score through Lily#'s tool, the musician
     // deciding on the score — compiled first, an error sent back unseen.
-    it('gives Copilot\'s chat a tool to propose a score with, decided on in the candidate panel', () => {
+    it('gives Copilot\'s chat a tool to propose a score with, written in at once and shown on the preview', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"name": "lilysharp_proposeScore",\s*"toolReferenceName": "proposeScore"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_proposeScore"/);
@@ -232,24 +232,22 @@ describe('the composing guide', () => {
         assert.match(pkg, /"onLanguageModelTool:lilysharp_draftScore"/);
         assert.match(transform, /registerLilyTool\(context, deps, 'draftScore',/);
         // The tool is Lily#'s own — the draft, the check, what the chat is told (AiToolsTests, AiProposeTests);
-        // the extension shows what it lets through.
+        // the extension writes in what it lets through.
         assert.match(transform, /registerLilyTool\(context, deps, 'proposeScore',/);
-        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** Writes `text` as the whole file'));
-        assert.match(fn, /await reviewOnScore\(deps, renderBefore, renderAfter, show\.Caption, wholeTextMarkup\(current, text, changed\)/);
-        assert.match(fn, /return show\.Accepted;/);
-        // Owner's request 2026-10-29: Accept puts it in the editor and saves nothing.
+        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** A score\'s state, as Lily#\'s tools say it'));
+        // Owner's decision 2026-12-02 (docs/ai-tools-design.md §6): no panel — a change is written into the editor as one
+        // edit, the stretch from its first change to its last, anchored on the score as the server read it; Ctrl+Z
+        // undoes it, and its preview shows what changed.
+        assert.doesNotMatch(fn, /reviewOnScore|candidatePanel/);
+        assert.match(fn, /const edit = wholeFileEdit\(snapshot, text\);\s*const notWritten = await applyCandidate\(edit\.snap, edit\.text\);/);
+        assert.match(fn, /deps\.showAiChanges\?\.\(currentUri\(uri\), \{ changes: show\.Changes, before: current, after: text, changed: changedWords\(current, text, edit\.spans\) \}\);/);
+        assert.match(fn, /return show\.Written;\s*\}\s*$/);
+        // Written, not saved (owner's request 2026-10-29).
         assert.ok(!/\.save\(\)/.test(fn));
-        // Owner's requests 2026-10-29: what to change is said in the chat — no Ask Again; the panel stays
-        // for the next proposal, and a message sent in the chat before deciding is told as such.
-        assert.ok(!/showInputBox/.test(fn));
-        assert.match(fn, /show\.Note \?\? null, true\);/);
-        // Owner's request 2026-10-30: Reject closes the panel, as Ask AI's does.
-        assert.match(fn, /deps\.log\('AI proposal \(chat\): rejected\.'\);\s*candidatePanel\?\.dispose\(\);/);
-        assert.match(fn, /return show\.Rejected;/);
-        // Owner's request 2026-10-29: a new piece goes straight into the file, open in the editor — no
-        // panel; so does the piece while its composing goes on (owner's request 2026-11-01), told by the
-        // Copilot session log: the model, and when the musician last spoke.
-        assert.match(fn, /if \(show\.Kind === 'write'\) \{\s*const written = await writeWhole\(uri, doc !== undefined, doc, show\.Text\);/);
+        // Owner's request 2026-10-29: a new piece goes straight into the file, open in the editor; so does the piece while
+        // its composing goes on (owner's request 2026-11-01), told by the Copilot session log: the model, and when the
+        // musician last spoke.
+        assert.match(fn, /if \(show\.NewPiece\) \{\s*const written = await writeWhole\(uri, doc !== undefined, doc, show\.Text\);/);
         assert.match(transform, /Model: log === undefined \? undefined : copilotModelOf\(log\),\s*SpokenAt: log === undefined \? undefined : lastUserMessageAt\(log\),/);
         // Written, not saved; an unsaved score is found by the path it is named by.
         const write = transform.slice(transform.indexOf('async function writeWhole'), transform.indexOf('function unsavedNamed'));
@@ -268,11 +266,35 @@ describe('the composing guide', () => {
         assert.match(find, /const moved = currentUri\(vscode\.Uri\.file\(path\.resolve\(file\)\)\);/);
         assert.match(transform, /vscode\.workspace\.onDidRenameFiles\(e => \{\s*for \(const f of e\.files\) \{ movedUris\.set\(f\.oldUri\.toString\(\), f\.newUri\); \}/);
         assert.match(transform, /d\.uri\.scheme === 'untitled'\s*&& d\.uri\.fsPath\.toLowerCase\(\) === path\.resolve\(file\)\.toLowerCase\(\)/);
-        assert.match(fn, /return show\.NotDecided;/);
-        assert.match(transform, /<button id="iterate"[^>]*\$\{fromChat \? ' hidden' : ''\}>Ask Again…<\/button>/);
-        assert.match(fn, /token\.onCancellationRequested/);
-        const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
+        // Ask AI's own panel keeps its Ask Again.
+        assert.match(transform, /<button id="iterate"[^>]*>Ask Again…<\/button>/);
         assert.match(tools, /^\*\*Changing or writing a \.lys file\*\*: do it through the `lilysharp_proposeScore` tool \(#proposeScore\) —\r?$/m);
+    });
+    // Owner's decision 2026-12-02 (docs/ai-tools-design.md §6): the preview shows what an AI change changed — the strip
+    // with each place to play, the notes added green, the score before with the notes taken away red, Undo.
+    it('shows on the preview what an AI change changed, until the score is edited again', () => {
+        const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
+        const page = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
+        assert.match(ext, /showAiChanges: \(uri: vscode\.Uri, view: AiChangesView\) => \{ void showAiChanges\(uri, view\); \},/);
+        const show = ext.slice(ext.indexOf('async function showAiChanges('), ext.indexOf('interface SvgResponse {'));
+        assert.match(show, /const add = view\.changed\.filter\(s => s\.afterHi > s\.afterLo\)\.map\(s => \[s\.afterLo, s\.afterHi\]\);/);
+        assert.match(show, /'lilysharp\/renderText', \{ Text: view\.before \}/);
+        assert.match(show, /type: 'aiChanges',/);
+        // Edited again — undone, or anything typed — the marks go.
+        assert.match(ext, /if \(shown && event\.contentChanges\.length > 0 && event\.document\.getText\(\) !== shown\.after\) \{\s*aiChangesShown\.delete\(uri\);\s*void previewPanels\.get\(uri\)\?\.webview\.postMessage\(\{ type: 'aiChangesClear' \}\);/);
+        // Undo puts the text before back while the score stands as the AI wrote it.
+        assert.match(ext, /message\.type === 'aiChangesUndo'[\s\S]{0,300}if \(doc\.getText\(\) === shown\.after\)/);
+        // The page: painted on each new picture, green; red on the score before; the colours the OMR bar fixes use.
+        assert.match(page, /applyBarFlags\(\);\s*paintAiChanges\(\);/);
+        assert.match(page, /#svgContainer \.ai-add \*:not\(\[fill="none"\]\)[^{]*\{ fill: #2e9e43 !important; \}/);
+        assert.match(page, /#aiBefore \.ai-del \*:not\(\[fill="none"\]\)[^{]*\{ fill: #e53935 !important; \}/);
+        const omr = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'omrAiFix.ts'), 'utf8');
+        assert.match(omr, /const RED = '#e53935', GREEN = '#2e9e43';/);
+        // Each place a button that plays it, every part, from the bar line before its first note; a new score shown.
+        assert.match(page, /aiButton\('▶ ' \+ c\.label, 'Play what changed here, every part', \(\) => playChange\(c\.notes\)\);/);
+        assert.match(page, /aiButton\(c\.label, 'Show this score in the preview', \(\) => showScoreNamed\(c\.score\)\);/);
+        assert.match(page, /else if \(a\.mode === 'change'\) \{ playChangeNow\(a\.positions\); \}/);
+        assert.match(page, /case 'aiChangesClear':\s*aiChanges = null;/);
     });
     // Owner's request 2026-10-29: the chat's agent reads the disk, where an unsaved score is not —
     // a tool reads the score as it stands in the editor.
@@ -293,7 +315,7 @@ describe('the composing guide', () => {
         const fn = transform.slice(transform.indexOf('async function callLilyTool('), transform.indexOf('async function showProposal('));
         assert.match(fn, /: active\?\.languageId === 'lilysharp' \? active : undefined;/);
         assert.match(fn, /'lilysharp\/aiTool', \{\s*Tool: tool, Input: input \?\? \{\},\s*Score: doc \? \{ File: doc\.uri\.fsPath, Text: doc\.getText\(\), State: scoreState\(doc\) \} : null,\s*Open: open,/);
-        assert.match(fn, /return answer\.Show \? showProposal\(deps, client, answer\.Show, token\) : answer\.Text;/);
+        assert.match(fn, /return answer\.Show \? showProposal\(deps, answer\.Show\) : answer\.Text;/);
         assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile/);
     });
     // Owner's proposal 2026-10-30: the composing checks, for a person who asks for a review.
@@ -315,7 +337,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /"name": "lilysharp_writePart",\s*"toolReferenceName": "writePart"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_writePart"/);
         assert.match(pkg, /"required": \["part", "section", "music"\]/);
-        assert.match(pkg, /A warning the compiler did not give before comes back to you once, unseen; sent again as it is, the change is shown to the musician with the warning\./);
+        assert.match(pkg, /The rest is written in at once, as lilysharp_proposeScore writes a change/);
         // No switch to keep a warning: one would be set from the start.
         const tool = pkg.slice(pkg.indexOf('"name": "lilysharp_writePart"'), pkg.indexOf('"name": "lilysharp_readChords"'));
         assert.doesNotMatch(tool, /keepWarnings|acceptWarnings|force/);

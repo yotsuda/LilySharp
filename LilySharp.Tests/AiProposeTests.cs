@@ -64,46 +64,45 @@ public class AiProposeTests
 
     // Owner's report 2026-10-29: a revision's 7/8 bar was written in, the hands out of step after it.
     [Fact]
-    public void A_bar_that_does_not_add_up_goes_back_every_time_and_edits_are_mended_as_edits()
+    public void A_bar_that_does_not_add_up_goes_back_and_edits_are_mended_as_edits()
     {
         var said = Call("proposeScore", new { file = File, edits = new[] { new { old = "g''1", @new = "g''2" } } }, new AiScore(File, Tune));
         Assert.Null(said.Show);
-        Assert.StartsWith("Not shown to the musician: its bars do not add up — the parts would not stay together.", said.Text);
+        Assert.StartsWith("Not written: its bars do not add up — the parts would not stay together.", said.Text);
         Assert.EndsWith("they apply to the score as it stands, which the refused proposal did not change.", said.Text);
         // Edits that leave nothing changed, or are not there, change nothing either.
         Assert.StartsWith("Nothing shown: edit 1's `old` is not in the score",
             Call("proposeScore", new { file = File, edits = new[] { new { old = "b''1", @new = "a''1" } } }, new AiScore(File, Tune)).Text);
         Assert.StartsWith($"Nothing shown: no score {Gone} is open in the editor or on the disk for `edits` to change.",
             Call("proposeScore", new { file = Gone, edits = new[] { new { old = "a", @new = "b" } } }).Text);
+        // A bar the score had short already stops nothing: only one the change adds does.
+        string shortBar = Tune.Replace("g''1 |", "g''2 |");
+        Assert.NotNull(Call("proposeScore", new { file = File, edits = new[] { new { old = "c''4", @new = "b'4" } } }, new AiScore(File, shortBar)).Show);
     }
 
-    // Owner's decision 2026-10-30: a rock trio's last guitar chord kept an E♭2 below the guitar's E2.
+    // Owner's decision 2026-12-02 (docs/ai-tools-design.md §6): every change is written in and shown on the score; only what
+    // would break it goes back. A note out of range is told, not refused.
     [Fact]
-    public void A_note_its_instrument_cannot_sound_goes_back_with_the_note_to_write()
-    {
-        var said = Call("proposeScore", new { file = File, text = Tune.Replace("g''1", "g1") }, new AiScore(File, Tune));
-        Assert.StartsWith("Not shown to the musician: its players cannot play it — a note out of its instrument's range.", said.Text);
-        Assert.Contains("write it an octave higher", said.Text);
-    }
-
-    [Fact]
-    public void A_change_is_put_on_the_panel_with_what_the_chat_is_told_after_or_written_where_there_is_no_editor()
+    public void A_change_is_written_in_at_once_with_what_it_changed_and_what_lily_sharp_warns_of()
     {
         var said = Call("proposeScore", new { file = File, edits = new[] { new { old = "g''1", @new = "a''1" } }, note = "Higher." }, new AiScore(File, Tune));
         var show = Assert.IsType<AiShow>(said.Show);
-        Assert.Equal(AiShowKind.Propose, show.Kind);
         Assert.Equal(File, show.File);
         Assert.Equal(Tune, show.Before);
         Assert.Equal(Tune.Replace("g''1", "a''1"), show.Text);
         Assert.Equal("Higher.", show.Note);
-        Assert.Equal("Proposed in Copilot's chat — Tune.lys", show.Caption);
-        Assert.StartsWith("Accepted: the musician accepted the proposal, and it is in the editor, not saved yet — Tune.lys", show.Accepted);
-        Assert.Contains("\nThe parts' ranges, as written", show.Accepted);
-        Assert.StartsWith("Rejected: the musician rejected the proposal", show.Rejected);
-        Assert.StartsWith("Not decided: the musician went on in the chat before deciding", show.NotDecided);
+        var change = Assert.Single(show.Changes);
+        Assert.Equal("A bar 2", change.Label);
+        Assert.Equal([show.Text.IndexOf("a''1", StringComparison.Ordinal)], change.Notes);
+        Assert.StartsWith("Written: the change is in the editor, not saved — Tune.lys. The preview shows what changed, notes added in green "
+            + "and taken away in red; the musician undoes it with Ctrl+Z if they do not want it.", show.Written);
+        Assert.Contains(" What changed: A bar 2.", show.Written);
+        Assert.Contains("\nThe parts' ranges, as written", show.Written);
+        var low = Assert.IsType<AiShow>(Call("proposeScore", new { file = File, text = Tune.Replace("g''1", "g1") }, new AiScore(File, Tune)).Show);
+        Assert.Contains("Lily# warns of this in what you wrote, not in the score before it", low.Written);
+        Assert.Contains("write it an octave higher", low.Written);
         var written = Assert.IsType<AiShow>(Call("proposeScore", new { file = File, edits = new[] { new { old = "g''1", @new = "a''1" } } },
             new AiScore(File, Tune), hasEditor: false).Show);
-        Assert.Equal(AiShowKind.Write, written.Kind);
         Assert.StartsWith("Written: the change is in Tune.lys, saved. Read it with lilysharp_readScore", written.Written);
     }
 
@@ -112,24 +111,21 @@ public class AiProposeTests
         + "section A {\n  voc { bes4 c'4 d'4 ees'4 | f'1 | }\n}\nform { A }\nscore { staff voc }\n";
 
     // Owner's decision 2026-12-02: English words added to a song were sent back for the B-flats below the soprano the score
-    // had always had, and twenty notes were moved for them — words alone are written in, no panel, no check of the music.
+    // had always had, and twenty notes were moved for them.
     [Fact]
-    public void Words_alone_are_written_in_straight_away_whatever_the_music_had()
+    public void Words_are_written_in_whatever_the_music_had_and_a_syllable_with_no_note_goes_back()
     {
         Assert.Contains(AiTools.Check(Song), d => d.Code == "LYS1052");
         string words = Song.Replace("part voc {\n  instrument soprano\n}", "part voc {\n  instrument soprano\n  lyrics en\n}")
             .Replace("form { A }", "lyrics en language english { section A { Here we go a- | gain | } }\nform { A }")
             .Replace("score { staff voc }", "score { staff voc }\nscore sung { staff voc  lyrics en  singer female on voc sings en }");
-        Assert.True(AiTools.WordsOnly(Song, words));
         var said = Call("proposeScore", new { file = File, text = words }, new AiScore(File, Song));
         Assert.True(said.Show is not null, said.Text);
-        var show = said.Show!;
-        Assert.Equal(AiShowKind.Write, show.Kind);
-        Assert.Equal(words, show.Text);
-        Assert.StartsWith("Written: only words changed, so the words are in the editor straight away, not saved — Tune.lys; "
-            + "the musician undoes them with Ctrl+Z if they do not want them.", show.Written);
-        Assert.Contains("AI words: written in the editor — no note changed.", said.Log);
-        // A syllable with no note still goes back: the words would be lost.
+        Assert.Equal(words, said.Show!.Text);
+        Assert.Equal(["a new score `sung`"], said.Show.Changes.Select(c => c.Label));
+        Assert.Equal("sung", said.Show.Changes[0].Score);
+        Assert.Contains("Tell the musician of each new score by name", said.Show.Written);
+        // A syllable with no note goes back, looked for in the score that sings it.
         var lost = Call("proposeScore", new { file = File, text = words.Replace("| gain |", "| gain and a- gain |") }, new AiScore(File, Song));
         Assert.Null(lost.Show);
         Assert.StartsWith("Not written: words would be lost — a syllable with no note to sing it on.", lost.Text);
@@ -137,15 +133,18 @@ public class AiProposeTests
     }
 
     [Fact]
-    public void A_change_is_words_alone_only_when_no_note_chord_part_or_section_changed()
+    public void What_a_change_changed_is_named_by_section_and_bar_and_words_are_told_apart()
     {
-        string words = Song.Replace("form { A }", "lyrics w { section A { la la la la | la | } } // the words\nform { A }");
-        Assert.True(AiTools.WordsOnly(Song, words));
-        Assert.True(AiTools.WordsOnly(Song, words.Replace("instrument soprano", "instrument soprano  lyrics w")));
-        Assert.False(AiTools.WordsOnly(Song, words.Replace("f'1", "g'1")));
-        Assert.False(AiTools.WordsOnly(Song, words.Replace("instrument soprano", "instrument alto")));
-        Assert.False(AiTools.WordsOnly(Song, Song));
-        Assert.False(AiTools.WordsOnly("", words));
+        const string two = "octave absolute\ntime 4/4\npart voc { instrument alto  lyrics w }\nsection A {\n  voc { c'1 | d'1 | e'1 | f'1 | }\n"
+            + "  lyrics w { la | la | la | la | }\n}\nsection B {\n  voc { g'1 | a'1 | }\n}\nform { A B A }\nscore { staff voc  lyrics w }\n";
+        // Two places in A (bars 1 and 4: more than a bar apart), and A played twice named once.
+        Assert.Equal(["A bar 1", "A bar 4"], AiTools.ScoreChanges(two, two.Replace("c'1", "b1").Replace("f'1", "g'1")).Select(c => c.Label));
+        // Bars a bar apart are one place; words alone are said so.
+        Assert.Equal(["A bars 1–3"], AiTools.ScoreChanges(two, two.Replace("c'1", "b1").Replace("e'1", "f'1")).Select(c => c.Label));
+        Assert.Equal(["words in A bar 2"], AiTools.ScoreChanges(two, two.Replace("la | la | la | la", "la | lo | la | la")).Select(c => c.Label));
+        // A bar added: one place from it on, through the bars that now differ.
+        Assert.Equal(["B bar 3"], AiTools.ScoreChanges(two, two.Replace("g'1 | a'1 |", "g'1 | a'1 | b'1 |")).Select(c => c.Label));
+        Assert.Empty(AiTools.ScoreChanges(two, two.Replace("instrument alto", "instrument alto ")));
     }
 
     // Owner's request 2026-10-29: the chat edits in absolute octaves, and the musician gets the file's relative octaves.
@@ -189,7 +188,6 @@ public class AiProposeTests
         Assert.StartsWith("Not shown to the musician yet. Lily#'s check of a new piece found this. It counts notes", first.Text);
         Assert.Contains("\nThe parts' ranges, as written", first.Text);
         var show = Compose(session, Piece(), model: "GPT-6 Luna");
-        Assert.Equal(AiShowKind.Write, show.Kind);
         Assert.Equal(New, show.File);
         Assert.DoesNotContain("octave absolute", show.Text);
         Assert.DoesNotContain("pitch concert", show.Text);
@@ -204,20 +202,21 @@ public class AiProposeTests
     // Owner's request 2026-11-01: a composed piece opened, and a panel over it at once — the chat had proposed
     // its piece again, unasked. While nothing is said in the chat since, the piece is written in again.
     [Fact]
-    public void A_new_piece_proposed_again_while_its_composing_goes_on_is_written_in_again_and_after_the_musician_spoke_proposed()
+    public void A_new_piece_proposed_again_while_its_composing_goes_on_is_written_in_again_and_after_the_musician_spoke_changed()
     {
         var session = new AiSession();
         var show = Compose(session, Piece());
         var written = new AiScore(New, show.Text.Replace("\n", "\r\n"), AiScore.Untitled);
         string revised = Piece(body: "c''4 d'' e'' g'' | e''1 |");
         var again = Assert.IsType<AiShow>(Call("proposeScore", new { file = New, text = revised }, written, session: session).Show);
-        Assert.Equal(AiShowKind.Write, again.Kind);
         Assert.True(again.GoesOn);
         Assert.StartsWith("Written again, in place of the piece written before: the new piece is New.lys", again.Written);
         var spokeSince = new AiScore(New, again.Text, AiScore.Untitled);
         var asked = Call("proposeScore", new { file = New, text = Piece(body: "e''4 d'' c'' d'' | c''1 |") }, spokeSince,
             session: session, spoken: DateTimeOffset.Now.AddMinutes(1));
-        Assert.Equal(AiShowKind.Propose, Assert.IsType<AiShow>(asked.Show).Kind);
+        // A change asked for after the musician spoke is a change to their score: written, with what it changed.
+        Assert.NotEmpty(Assert.IsType<AiShow>(asked.Show).Changes);
+        Assert.False(asked.Show!.GoesOn);
     }
 
     // Owner's request 2026-11-07: asked to compose with a score open, the chat proposed the new piece over it.
@@ -264,8 +263,7 @@ public class AiProposeTests
             new AiScore(File, Tune));
         var show = Assert.IsType<AiShow>(good.Show);
         Assert.Contains("e''4 d'' c'' d''", show.Text);
-        Assert.Contains("\nWhat was written, by place:\n- ", show.Accepted);
-        Assert.Contains("\nWhat was written, by place:\n- ", show.Rejected);
+        Assert.Contains("\nWhat was written, by place:\n- ", show.Written);
         Assert.StartsWith("AI write by place: ", good.Log[0]);
         // A new part, first, its music in `write` (Write a Song over These Chords: the voice above the band).
         var fresh = Assert.IsType<AiShow>(Call("writePart", new
@@ -275,7 +273,7 @@ public class AiProposeTests
             newParts = new[] { new { part = "alto", title = "Alto Flute", first = true } },
         }, new AiScore(File, Tune)).Show);
         Assert.True(fresh.Text.IndexOf("part alto", StringComparison.Ordinal) < fresh.Text.IndexOf("part melody", StringComparison.Ordinal));
-        Assert.Contains("- alto: a new part, first", fresh.Accepted);
+        Assert.Contains("- alto: a new part, first", fresh.Written);
         Assert.StartsWith($"Nothing shown: no score {Gone} is on the disk to write into.",
             Call("writePart", new { file = Gone, write = new[] { new { part = "melody", section = "A", music = "c''1 |" } } }, hasEditor: false).Text);
         Assert.StartsWith("Nothing shown: give `file`", Call("writePart", new { file = File }, new AiScore(File, Tune)).Text);

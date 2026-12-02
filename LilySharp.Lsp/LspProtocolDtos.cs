@@ -1131,22 +1131,28 @@ public class AiToolResponse
     public string[] Log { get; set; } = System.Array.Empty<string>();
 }
 
-/// <summary>A proposal let through (<see cref="LilySharp.Core.Ai.AiShow"/>): <c>write</c> it into the file, or
-/// <c>propose</c> it on the panel; and what the model is told after each outcome.</summary>
+/// <summary>A proposal let through (<see cref="LilySharp.Core.Ai.AiShow"/>): written into the editor at once, what it
+/// changed shown on the preview, and what the model is told after.</summary>
 public class AiToolShow
 {
-    public string Kind { get; set; } = "propose";
     public string File { get; set; } = "";
     public string Text { get; set; } = "";
     public string Before { get; set; } = "";
     public string? Note { get; set; }
-    public string Caption { get; set; } = "";
+    public bool NewPiece { get; set; }
     public bool GoesOn { get; set; }
     public string[] StillFound { get; set; } = System.Array.Empty<string>();
+    public AiToolChange[] Changes { get; set; } = System.Array.Empty<AiToolChange>();
     public string Written { get; set; } = "";
-    public string Accepted { get; set; } = "";
-    public string Rejected { get; set; } = "";
-    public string NotDecided { get; set; } = "";
+}
+
+/// <summary>One place a change changed (<see cref="LilySharp.Core.Ai.AiChange"/>): its name, the notes sounding there
+/// (where they are written in the new text) and, for a score the change added, its name.</summary>
+public class AiToolChange
+{
+    public string Label { get; set; } = "";
+    public int[] Notes { get; set; } = System.Array.Empty<int>();
+    public string? Score { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/renderText: render an arbitrary candidate

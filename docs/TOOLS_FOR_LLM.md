@@ -5,10 +5,10 @@ never the whole file written again to change part of it (owner's report 2026-11-
 its WHOLE new text only to rewrite most of it —
 or, for a NEW piece, write it first a part at a time with `lilysharp_draftScore` (#draftScore) and propose it with
 `draft: true`: one reply that runs long is cut off and lost.
-Lily# compiles it; a new piece (the file empty)
-goes straight into the file, and a change to a score is shown to the musician beside the score as
-it stands, to accept or reject — the result says which (in an app with no Lily# editor, it is written
-into the file). Do not edit a .lys file yourself while the tool is there.
+Lily# checks it and writes it straight in — a new piece into its file, a change into the editor, unsaved, its preview
+showing what changed (in an app with no Lily# editor, into the file); the musician undoes what they do not want.
+The result says what changed and what Lily# warns of in it: mend what is not meant. Name to the musician any `score`
+you added: the preview shows one score at a time. Do not edit a .lys file yourself while the tool is there.
 **Reading a .lys file**: read it through the `lilysharp_readScore` tool (#readScore), not from the disk —
 it gives the text as it stands in the editor; a score not saved yet is not on the disk at all.
 To work on one part, give `part` (its name): that part alone comes back, a fraction of the score;
@@ -18,8 +18,7 @@ change it with `edits` and the same `part`, which keeps them to that part — th
 Give each bar as many syllables as it has notes, a stressed syllable on a long note or the beat, the title and the hook on the notes the
 original gives them, the original's meaning (its tense, an "if"); spell each word as it is and split it where a dictionary does
 (`a- live`), never squeezing two syllables onto one note (`horse's` is two). Change no note to fit the words (owner's report 2026-12-02:
-words added to a song came with twenty of its notes moved an octave). Words alone, no note changed, go into the score at once —
-no panel, the musician undoes them if they do not want them; a new `score` added to sing them is named to the musician in your reply.
+words added to a song came with twenty of its notes moved an octave).
 **A guitar's or a string player's chords**: ask `lilysharp_chordVoicings` (#chordVoicings) once for the whole progression (`chords`),
 with `strings` and `fromFret` as the request has it (a band's guitar: `strings: "1-3"`, the root in an upper voice; asked "without the root", `omitRoot: true` for the whole progression — its triads keep the root in an upper voice), and write the shapes it answers.
 **Changing a part's music**: use `lilysharp_writePart` (#writePart) — the part, the section (and `bars`) and the new music;

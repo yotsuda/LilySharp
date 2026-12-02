@@ -681,6 +681,27 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .range-panel .tess-bar { fill: var(--vscode-charts-blue, #1a73c8); opacity: 0.35; }
         .range-panel .tess-bar.in { opacity: 1; }
         .range-panel .tess-line { fill: var(--vscode-charts-blue, #1a73c8); }
+        /* What an AI change changed (owner's decision 2026-12-02, docs/ai-tools-design.md §6): a strip over the score, each
+           place a button that plays it; the notes added in green, the notes taken away in red on the score before — the
+           green and red the OMR bar fixes paint theirs in (omrAiFix.ts). White and unfilled ink stays as it is. */
+        .ai-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px;
+            background: var(--vscode-editorWidget-background, #f3f3f3); color: var(--vscode-editorWidget-foreground, inherit);
+            border-bottom: 1px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35)); }
+        .ai-strip[hidden] { display: none; }
+        .ai-strip .ai-cap { font-weight: 600; margin-right: 2px; }
+        .ai-strip button { font: inherit; padding: 1px 8px; border-radius: 3px; cursor: pointer;
+            border: 1px solid var(--vscode-button-border, rgba(128, 128, 128, 0.45));
+            background: var(--vscode-button-secondaryBackground, #e5e5e5); color: var(--vscode-button-secondaryForeground, inherit); }
+        .ai-strip button:disabled { opacity: 0.5; cursor: default; }
+        .ai-strip button.ai-before-key[aria-pressed="true"] { background: #e53935; color: #fff; border-color: #e53935; }
+        .ai-strip .ai-close { margin-left: auto; border: none; background: transparent; padding: 0 4px; }
+        #svgContainer .ai-add:not([fill="none"]):not([fill="#FFFFFF"]):not([fill="#ffffff"]):not([fill="white"]),
+        #svgContainer .ai-add *:not([fill="none"]):not([fill="#FFFFFF"]):not([fill="#ffffff"]):not([fill="white"]) { fill: #2e9e43 !important; }
+        #svgContainer .ai-add[stroke]:not([stroke="none"]), #svgContainer .ai-add [stroke]:not([stroke="none"]) { stroke: #2e9e43 !important; }
+        #aiBefore .ai-del:not([fill="none"]):not([fill="#FFFFFF"]):not([fill="#ffffff"]):not([fill="white"]),
+        #aiBefore .ai-del *:not([fill="none"]):not([fill="#FFFFFF"]):not([fill="#ffffff"]):not([fill="white"]) { fill: #e53935 !important; }
+        #aiBefore .ai-del[stroke]:not([stroke="none"]), #aiBefore .ai-del [stroke]:not([stroke="none"]) { stroke: #e53935 !important; }
+        #aiBefore svg { display: block; background: #fff; max-width: 100%; height: auto; margin: 0 auto 12px; }
         ${DECK_CSS}
     </style>
 </head>
@@ -805,11 +826,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             <div id="recStatus" class="rec-status" role="status"></div>
         </div>
     </div>
+    <div id="aiStrip" class="ai-strip" role="status" hidden></div>
     <div class="main-content">
         <div class="container">
             <div id="svgContainer">
                 <div class="loading">Loading preview...</div>
             </div>
+            <div id="aiBefore" hidden></div>
         </div>
     </div>
     <div class="zoom-info" id="zoomInfo">100%</div>
@@ -4363,7 +4386,130 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
 
         function runAudition(a) {
             if (a.mode === 'measure') { auditionMeasure(a.rangeStart, a.rangeEnd); }
+            else if (a.mode === 'change') { playChangeNow(a.positions); }
             else { auditionNote(a.position, a.gapMs); }
+        }
+
+        // ---- What an AI change changed (owner's decision 2026-12-02, docs/ai-tools-design.md §6) ----
+        // The change is in the editor already, unsaved; this shows it: the strip names each place it changed, a button
+        // that plays it; the notes added are painted green; Before shows the score as it was, its notes taken away red;
+        // Undo puts it back. All of it goes at the next edit of the score (the extension says so: aiChangesClear).
+        let aiChanges = null;   // { changes: [{ label, notes, score }], add: [[lo, hi]], del: [[lo, hi]], beforeSvg }
+        const aiStrip = document.getElementById('aiStrip');
+        const aiBefore = document.getElementById('aiBefore');
+        function inAiRanges(p, ranges) {
+            for (const r of ranges) { if (p >= r[0] && p < r[1]) return true; }
+            return false;
+        }
+        /** The notes the change added, green: painted again on each new picture while the change is shown. */
+        function paintAiChanges() {
+            for (const e of svgContainer.querySelectorAll('.ai-add')) e.classList.remove('ai-add');
+            if (!aiChanges || aiChanges.add.length === 0) return;
+            for (const e of svgContainer.querySelectorAll('[data-pos]')) {
+                if (inAiRanges(parseInt(e.getAttribute('data-pos'), 10), aiChanges.add)) e.classList.add('ai-add');
+            }
+        }
+        /** The score before the change in the score's place, the notes taken away red — or the score again. */
+        function showAiBefore(on) {
+            const key = aiStrip.querySelector('.ai-before-key');
+            if (key) key.setAttribute('aria-pressed', on ? 'true' : 'false');
+            if (on && aiChanges && aiChanges.beforeSvg) {
+                aiBefore.innerHTML = aiChanges.beforeSvg;
+                for (const e of aiBefore.querySelectorAll('[data-pos]')) {
+                    if (inAiRanges(parseInt(e.getAttribute('data-pos'), 10), aiChanges.del)) e.classList.add('ai-del');
+                }
+                aiBefore.hidden = false;
+                svgContainer.hidden = true;
+            } else {
+                aiBefore.hidden = true;
+                aiBefore.textContent = '';
+                svgContainer.hidden = false;
+            }
+        }
+        /** The preview turned to a score by its name, as the Score picker turns it. */
+        function showScoreNamed(name) {
+            if (!Array.from(renderSelect.options).some(o => o.value === name)) return;
+            renderSelect.value = name;
+            renderSelect.dispatchEvent(new Event('change'));
+        }
+        function aiButton(text, title, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            b.title = title;
+            b.addEventListener('click', onClick);
+            aiStrip.appendChild(b);
+            return b;
+        }
+        function renderAiStrip() {
+            showAiBefore(false);
+            aiStrip.textContent = '';
+            if (!aiChanges) { aiStrip.hidden = true; return; }
+            const cap = document.createElement('span');
+            cap.className = 'ai-cap';
+            cap.textContent = 'AI changed:';
+            aiStrip.appendChild(cap);
+            for (const c of aiChanges.changes) {
+                if (c.score) {
+                    aiButton(c.label, 'Show this score in the preview', () => showScoreNamed(c.score));
+                } else {
+                    const b = aiButton('▶ ' + c.label, 'Play what changed here, every part', () => playChange(c.notes));
+                    b.disabled = !c.notes || c.notes.length === 0;
+                }
+            }
+            if (aiChanges.changes.length === 0) {
+                const none = document.createElement('span');
+                none.textContent = 'no bar of the notes or words';
+                aiStrip.appendChild(none);
+            }
+            if (aiChanges.beforeSvg) {
+                const key = aiButton('Before', 'The score as it was, the notes taken away in red — press again for the score as it is', () => {
+                    showAiBefore(key.getAttribute('aria-pressed') !== 'true');
+                });
+                key.classList.add('ai-before-key');
+                key.setAttribute('aria-pressed', 'false');
+            }
+            aiButton('Undo', 'Put the score back as it was before the AI changed it (Ctrl+Z in the editor does the same)',
+                () => vscode.postMessage({ type: 'aiChangesUndo' }));
+            const close = aiButton('×', 'Close — the change stays in the score', () => {
+                aiChanges = null;
+                renderAiStrip();
+                paintAiChanges();
+            });
+            close.classList.add('ai-close');
+            aiStrip.hidden = false;
+        }
+        /** Plays the stretch of a place the change changed: from the bar line before its first note to where its last ends,
+         *  every part (the notes named are where the change's notes are written). The note list is fetched first if there
+         *  is none for the text as it stands. */
+        function playChange(positions) {
+            if (!positions || positions.length === 0) return;
+            if (playbackNotes) { playChangeNow(positions); return; }
+            const inFlight = !!pendingAudition;
+            pendingAudition = { mode: 'change', positions };
+            if (!inFlight) { requestPlay(); auditionSeq = playSeq; }
+        }
+        function playChangeNow(positions) {
+            if (!playbackNotes) return;
+            const named = new Set(positions);
+            let minT = Infinity, maxEnd = 0;
+            for (const n of playbackNotes) {
+                if (!named.has(n.S)) continue;
+                if (n.T < minT) minT = n.T;
+                if (n.T + n.D > maxEnd) maxEnd = n.T + n.D;
+            }
+            if (!isFinite(minT)) return;
+            let from = minT;
+            const sp = playedSpeed();
+            for (const b of playedBeats() || []) {
+                if (!b.A) continue;
+                const t = b.T / sp;
+                if (t <= minT + 1e-6) from = t;
+                else break;
+            }
+            const sub = playbackNotes.filter(n => n.T >= from - 1e-6 && n.T < maxEnd - 1e-6);
+            voicePlan = { pieces: [[from, maxEnd]], rounds: 1 };
+            startPlayback(sub.map(n => Object.assign({}, n, { T: n.T - from })), 0);
         }
 
         // Arbitrary pitches for a fixed time: the step keys and the automatic
@@ -7191,6 +7337,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     flaggedMarks = Array.isArray(message.marks) ? message.marks : [];
                     applyBarFlags();
                     break;
+                case 'aiChanges':
+                    aiChanges = {
+                        changes: Array.isArray(message.changes) ? message.changes : [],
+                        add: Array.isArray(message.add) ? message.add : [],
+                        del: Array.isArray(message.del) ? message.del : [],
+                        beforeSvg: typeof message.beforeSvg === 'string' ? message.beforeSvg : null,
+                    };
+                    renderAiStrip();
+                    paintAiChanges();
+                    break;
+                case 'aiChangesClear':
+                    aiChanges = null;
+                    renderAiStrip();
+                    paintAiChanges();
+                    break;
                 case 'peerBars':
                     lightPeerBars(message.from, message.to);
                     break;
@@ -7316,6 +7477,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                         collectPages();
                         lap('pages');
                         applyBarFlags();
+                        paintAiChanges();
                         lightCaretBar();
                         lap('bars');
                         drawAbFlags();      // (the A-B flags are the page's: drawn into each new picture)

@@ -97,7 +97,9 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
 - Step 4: done (`fbcbe9541` the gate, `writePart` and edits; `b2bcfaf46` `listVoices`).
 - Step 5: done (the commit after `b2bcfaf46`). The plan is carried out.
 - §5 (`readScore` with `syllables`; words alone written in): done in session 1429. Not yet tried in Copilot's chat or
-  Claude Code (the owner's rebuild). §6: a proposal, for the owner.
+  Claude Code (the owner's rebuild).
+- §6 (every change written in, shown on the preview; the proposal panel gone for the chat): done in session 1429, not yet
+  tried in the real VS Code.
 
 ## 4. After the plan: Copilot's feedback of 2026-12-02
 
@@ -172,46 +174,54 @@ lost an "if". `docs/TOOLS_FOR_LLM.md` says it in words, with the reading: as man
 and the beat, the hook where the original puts it, the meaning kept, words spelt and split as they are, and no note changed
 for the words.
 
-**Words alone are written in** (the owner's decision of 2026-12-02: "adding words needs no proposal; what is not liked is
-undone with Ctrl+Z"). `proposeScore` (and so `writePart`) tells a change of words alone from the rest: the two texts are
-the same once their lyrics tracks, their scores, their `singer` lines, the `lyrics NAME` of a part's block, comments and
-spacing are set aside (`AiTools.WordsOnly`) — no note, chord, part, section or form changed. Such a change goes into the
-editor at once, unsaved, as one edit (the extension's `write`; `lysc mcp` writes the file): no panel, and none of the checks
-of the music — bars, ranges, chords — which it does not touch. It still compiles, and a syllable left with no note goes back,
-looked for in **every** score (`AiTools.LostSyllables`: LYS4001 is said of the first score alone, and words that only a
-second score sings, as `score english { … sings english }`, were not checked). A warning the words bring is told to the
-model with the answer. On the owner's trial song, the English words and `score english` alone were words alone; the change
-Copilot had proposed, its twenty notes moved, was not.
+**Words are written in** (the owner's decision of 2026-12-02: "adding words needs no proposal; what is not liked is undone
+with Ctrl+Z"). First built for words alone (a change that touched no note, told apart by comparing the texts with their
+words set aside); the same day §6 wrote every change in, and words are one case of it. What it brought stays: a syllable
+left with no note is looked for in **every** score (`AiTools.LostSyllables`: LYS4001 is said of the first score alone, and
+words that only a second score sings, as `score english { … sings english }`, were not checked), and a score's own notes
+out of range no longer send words back.
 
 **Orecchiante** was asked (its `docs/repro/REQUESTS.md`, 33) to choose the voice the heard melody fits: all of it if one
 voice holds it, else the voice that holds all but a few stray notes (they are often misreads, and Lily#'s warning points at
 them), else no `instrument` (then Lily# checks no range).
 
 **Left for the owner** (seen in the same log): for a run of notes below a voice's range, the range finding's fix ("write it
-an octave higher") could put the instrument first. Step 2 (§6) would make the question smaller: nothing goes back for a range.
+an octave higher") could put the instrument first. Since §6 a range sends no change to a score back, so the question is
+smaller: the fix is told, not forced.
 
-## 6. Step 2, to be decided: every change written in, the difference shown on the score
+## 6. Step 2: every change written in, the difference shown on the score
 
 The owner, 2026-12-02: "it may be better to show the difference visually and always accept it by itself — but I cannot
-think of a good screen for it." Not built; this is the proposal.
+think of a good screen for it." Proposed here the same day; the owner decided: the proposal panel goes once the difference
+is shown, each place a button that plays it, the notes added green and the notes taken away red — the colours the OMR bar
+fixes use, kept one for both. Built in session 1429.
 
-- **Written in at once.** Every proposal goes into the editor as one edit, unsaved; Ctrl+Z takes all of it back. No Accept
-  button: what is not wanted is undone. (Copilot's own edits in an editor work so too: written, then kept or undone.)
-- **The difference on the score, not in the text.** The preview draws the notes added in **green** and the notes taken away
-  in **red** where they stood (the owner's decision of 2026-12-02); a note changed is both, the old one red, the new one green.
-  They stay until the next edit by hand. A wrong turn in the music (the seventh the octave moves
-  made) is seen at a glance where a text diff hides it.
-- **One thin strip over the preview**: "AI changed: B bars 3–5, words `english`, a new score `english`" with two buttons,
-  **▶ Play what changed** and **Undo**. It goes at the next edit, or when closed.
-- **A new score is shown, not hidden** (the owner, the same day: Copilot added `score english` and it was not noticed). The
-  strip names a score the change added, with a button that switches the preview to it; and a tool lets the model switch the
-  preview itself (`lilysharp_showScore`: a file and a score's name — "here is the English version"), as a musician picks
-  one from the preview's list. A model that adds a score to sing words says so and shows it.
-- **What still goes back**: what would break the score — it does not compile, a bar does not add up, a syllable has no
-  note. The rest (a range, chords no hand holds, the music check of a new piece) is told to the model after the writing, and
-  shown in the strip as warnings, not used to refuse.
-- **To decide**: whether the proposal panel (the AI candidate panel: the score before and after, Accept / Ask Again /
-  Reject) goes. A new piece never used it — it is written into its empty file already — so the question is only the changes
-  to a score that is there. And whether the strip offers *Play what changed*: each change a button of its own (bars near each
-  other, a bar or less apart, one span), played as the preview's Range plays a span; a change with no bar (a part's
-  instrument, a score) plays from the start.
+**Written in at once.** A change to a score that is there goes into the editor as one edit, unsaved — the stretch from its
+first change to its last, anchored on the score as the server read it (`applyCandidate`) — and Ctrl+Z takes it back. There
+is no Accept: what is not wanted is undone. A new piece goes into its file as before. The chat's proposals no longer use the
+AI candidate panel; Ask AI (Ctrl+I, the extension's own edit) keeps it.
+
+**What goes back** (`AiTools.ChangeWritten`): what would break the score — it does not compile, or it has more bars that do
+not add up, or more syllables with no note (in any score: `LostSyllables`), than the score had. A score's own slips stop
+nothing. The rest — a note out of range, a new warning — is written and told to the model with the answer, to mend what
+is not meant. A new piece, while its composing goes on, keeps the checks it had (ranges, the music check, chords no hand
+holds). The once-only sending back of a write by place's warnings is gone with the panel.
+
+**What changed** (`AiTools.ScoreChanges`, `AiShow.Changes`): each score of the new text is collected and compared bar by
+bar with the same score before — each bar's notes, rests and chord names, and its words. Bars that differ, a bar or less
+apart, are one place; where bars were added or taken away, one place runs from the first bar that differs to the last.
+A place is named by section and bar as written (`B bars 3–5`, `words in B bar 2`, a section played twice named once), and
+carries the notes that sound there — where they are written, every part's. A score the change added is a place of its own
+("a new score `english`"). The model is told the places, and to name a new score to the musician.
+
+**On the preview** (`showAiChanges` in extension.ts; the page's `renderAiStrip`, `paintAiChanges`, `playChange`): a strip
+over the score — *AI changed:* and a button for each place: **▶ B bars 3–5** plays it, every part, from the bar line before
+its first note to where its last ends (the notes named are found in the note list by where they are written); a new score's
+button turns the preview to it. **Before** shows the score as it was (rendered by `lilysharp/renderText`), the notes taken
+away in red, in the score's place until pressed again. **Undo** puts the text before back while the score stands as the AI
+wrote it (else it says to use Ctrl+Z). **×** closes the strip. The notes added are painted green on each new picture
+(`changedWords`: the words both texts share are not lit). The strip and the marks go at the next edit of the score.
+
+**Not built**: a tool for the model to turn the preview to a score (`lilysharp_showScore`) — the strip's button and the
+model's naming the score were thought enough for now. The marks are by where words are written: a change that moves a note
+without rewriting its word (none does now) would not be lit.

@@ -121,10 +121,10 @@ public sealed partial class LilySharpLanguageServer
                 Log = [.. answer.Log],
                 Show = answer.Show is { } show ? new AiToolShow
                 {
-                    Kind = show.Kind == LilySharp.Core.Ai.AiShowKind.Write ? "write" : "propose",
-                    File = show.File, Text = show.Text, Before = show.Before, Note = show.Note, Caption = show.Caption,
-                    GoesOn = show.GoesOn, StillFound = [.. show.StillFound],
-                    Written = show.Written, Accepted = show.Accepted, Rejected = show.Rejected, NotDecided = show.NotDecided,
+                    File = show.File, Text = show.Text, Before = show.Before, Note = show.Note,
+                    NewPiece = show.NewPiece, GoesOn = show.GoesOn, StillFound = [.. show.StillFound],
+                    Changes = [.. show.Changes.Select(c => new AiToolChange { Label = c.Label, Notes = [.. c.Notes], Score = c.Score })],
+                    Written = show.Written,
                 } : null,
             };
         }, token);
