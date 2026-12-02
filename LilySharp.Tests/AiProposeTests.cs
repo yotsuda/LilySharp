@@ -107,6 +107,47 @@ public class AiProposeTests
         Assert.StartsWith("Written: the change is in Tune.lys, saved. Read it with lilysharp_readScore", written.Written);
     }
 
+    /// <summary>A song of the musician's whose melody goes below its instrument (as one read from a recording may).</summary>
+    private const string Song = "octave absolute\ntime 4/4\npart voc {\n  instrument soprano\n}\nsinger female on voc\n"
+        + "section A {\n  voc { bes4 c'4 d'4 ees'4 | f'1 | }\n}\nform { A }\nscore { staff voc }\n";
+
+    // Owner's decision 2026-12-02: English words added to a song were sent back for the B-flats below the soprano the score
+    // had always had, and twenty notes were moved for them — words alone are written in, no panel, no check of the music.
+    [Fact]
+    public void Words_alone_are_written_in_straight_away_whatever_the_music_had()
+    {
+        Assert.Contains(AiTools.Check(Song), d => d.Code == "LYS1052");
+        string words = Song.Replace("part voc {\n  instrument soprano\n}", "part voc {\n  instrument soprano\n  lyrics en\n}")
+            .Replace("form { A }", "lyrics en language english { section A { Here we go a- | gain | } }\nform { A }")
+            .Replace("score { staff voc }", "score { staff voc }\nscore sung { staff voc  lyrics en  singer female on voc sings en }");
+        Assert.True(AiTools.WordsOnly(Song, words));
+        var said = Call("proposeScore", new { file = File, text = words }, new AiScore(File, Song));
+        Assert.True(said.Show is not null, said.Text);
+        var show = said.Show!;
+        Assert.Equal(AiShowKind.Write, show.Kind);
+        Assert.Equal(words, show.Text);
+        Assert.StartsWith("Written: only words changed, so the words are in the editor straight away, not saved — Tune.lys; "
+            + "the musician undoes them with Ctrl+Z if they do not want them.", show.Written);
+        Assert.Contains("AI words: written in the editor — no note changed.", said.Log);
+        // A syllable with no note still goes back: the words would be lost.
+        var lost = Call("proposeScore", new { file = File, text = words.Replace("| gain |", "| gain and a- gain |") }, new AiScore(File, Song));
+        Assert.Null(lost.Show);
+        Assert.StartsWith("Not written: words would be lost — a syllable with no note to sing it on.", lost.Text);
+        Assert.Contains("Change no note to fit the words.", lost.Text);
+    }
+
+    [Fact]
+    public void A_change_is_words_alone_only_when_no_note_chord_part_or_section_changed()
+    {
+        string words = Song.Replace("form { A }", "lyrics w { section A { la la la la | la | } } // the words\nform { A }");
+        Assert.True(AiTools.WordsOnly(Song, words));
+        Assert.True(AiTools.WordsOnly(Song, words.Replace("instrument soprano", "instrument soprano  lyrics w")));
+        Assert.False(AiTools.WordsOnly(Song, words.Replace("f'1", "g'1")));
+        Assert.False(AiTools.WordsOnly(Song, words.Replace("instrument soprano", "instrument alto")));
+        Assert.False(AiTools.WordsOnly(Song, Song));
+        Assert.False(AiTools.WordsOnly("", words));
+    }
+
     // Owner's request 2026-10-29: the chat edits in absolute octaves, and the musician gets the file's relative octaves.
     [Fact]
     public void A_proposal_in_absolute_octaves_is_brought_back_to_the_files_relative_octaves()

@@ -96,7 +96,8 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
   `draftScore` answer in Claude Code.
 - Step 4: done (`fbcbe9541` the gate, `writePart` and edits; `b2bcfaf46` `listVoices`).
 - Step 5: done (the commit after `b2bcfaf46`). The plan is carried out.
-- §5 (`readScore` with `syllables`): done in session 1429. Not yet tried in Copilot's chat or Claude Code (the owner's rebuild).
+- §5 (`readScore` with `syllables`; words alone written in): done in session 1429. Not yet tried in Copilot's chat or
+  Claude Code (the owner's rebuild). §6: a proposal, for the owner.
 
 ## 4. After the plan: Copilot's feedback of 2026-12-02
 
@@ -171,10 +172,42 @@ lost an "if". `docs/TOOLS_FOR_LLM.md` says it in words, with the reading: as man
 and the beat, the hook where the original puts it, the meaning kept, words spelt and split as they are, and no note changed
 for the words.
 
-**Left for the owner to decide** (seen in the same log, not done):
-- `proposeScore` sends back a change for notes out of range the score had before it (owner's decision 2026-10-30, for a
-  piece's own new notes). A change that touches no note — words alone — could be let through, or told that the notes are
-  the score's own and to change the part's instrument instead of the notes.
-- For a run of notes below a voice's range, the range finding's fix ("write it an octave higher") could put the
-  instrument first.
-- Orecchiante chooses `soprano` whatever the voice's range: a request to Orecchiante.
+**Words alone are written in** (the owner's decision of 2026-12-02: "adding words needs no proposal; what is not liked is
+undone with Ctrl+Z"). `proposeScore` (and so `writePart`) tells a change of words alone from the rest: the two texts are
+the same once their lyrics tracks, their scores, their `singer` lines, the `lyrics NAME` of a part's block, comments and
+spacing are set aside (`AiTools.WordsOnly`) — no note, chord, part, section or form changed. Such a change goes into the
+editor at once, unsaved, as one edit (the extension's `write`; `lysc mcp` writes the file): no panel, and none of the checks
+of the music — bars, ranges, chords — which it does not touch. It still compiles, and a syllable left with no note goes back,
+looked for in **every** score (`AiTools.LostSyllables`: LYS4001 is said of the first score alone, and words that only a
+second score sings, as `score english { … sings english }`, were not checked). A warning the words bring is told to the
+model with the answer. On the owner's trial song, the English words and `score english` alone were words alone; the change
+Copilot had proposed, its twenty notes moved, was not.
+
+**Orecchiante** was asked (its `docs/repro/REQUESTS.md`, 33) to choose the voice the heard melody fits: all of it if one
+voice holds it, else the voice that holds all but a few stray notes (they are often misreads, and Lily#'s warning points at
+them), else no `instrument` (then Lily# checks no range).
+
+**Left for the owner** (seen in the same log): for a run of notes below a voice's range, the range finding's fix ("write it
+an octave higher") could put the instrument first. Step 2 (§6) would make the question smaller: nothing goes back for a range.
+
+## 6. Step 2, to be decided: every change written in, the difference shown on the score
+
+The owner, 2026-12-02: "it may be better to show the difference visually and always accept it by itself — but I cannot
+think of a good screen for it." Not built; this is the proposal.
+
+- **Written in at once.** Every proposal goes into the editor as one edit, unsaved; Ctrl+Z takes all of it back. No Accept
+  button: what is not wanted is undone. (Copilot's own edits in an editor work so too: written, then kept or undone.)
+- **The difference on the score, not in the text.** The preview draws the notes that changed in a colour and the notes that
+  went in light grey where they stood, until the next edit by hand. A wrong turn in the music (the seventh the octave moves
+  made) is seen at a glance where a text diff hides it.
+- **One thin strip over the preview**: "AI changed: B bars 3–5, words `english`, a new score `english`" with two buttons,
+  **▶ Play what changed** and **Undo**. It goes at the next edit, or when closed.
+- **A new score is shown, not hidden** (the owner, the same day: Copilot added `score english` and it was not noticed). The
+  strip names a score the change added, with a button that switches the preview to it; and a tool lets the model switch the
+  preview itself (`lilysharp_showScore`: a file and a score's name — "here is the English version"), as a musician picks
+  one from the preview's list. A model that adds a score to sing words says so and shows it.
+- **What still goes back**: what would break the score — it does not compile, a bar does not add up, a syllable has no
+  note. The rest (a range, chords no hand holds, the music check of a new piece) is told to the model after the writing, and
+  shown in the strip as warnings, not used to refuse.
+- **To decide**: whether the panel goes, or stays for a new piece only; whether the strip offers *Play what changed*
+  (a span the preview already plays: the changed bars); the colours.

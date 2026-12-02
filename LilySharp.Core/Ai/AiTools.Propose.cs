@@ -214,9 +214,38 @@ public static partial class AiTools
         }
         var warnings = diags.Where(x => x.Severity == "warning").ToList();
         // The warnings it adds, a machine's not counted: all of them, when it has more than the score had.
-        int before = current.Length > 0 ? Check(current).Count(x => x.Severity == "warning" && !IsMachineWarning(x)) : 0;
+        var hadWarnings = current.Length > 0 ? Check(current).Where(x => x.Severity == "warning" && !IsMachineWarning(x)).ToList() : [];
+        int before = hadWarnings.Count;
         var ownWarnings = warnings.Where(x => !IsMachineWarning(x)).ToList();
         var added = ownWarnings.Count > before ? ownWarnings : [];
+        // Words alone — no note, chord, part or section changed — are written in without the panel and without the checks of
+        // the music, which they do not touch (owner's decision 2026-12-02: English words added to a song were sent back for
+        // notes out of range the score had always had, and twenty of its notes were moved for them; "what is not liked is
+        // undone with Ctrl+Z"). A syllable left with no note still goes back: the words would be lost from the page.
+        if (WordsOnly(current, text))
+        {
+            // In every score: words a second score sings (`score english { … sings english }`) are not the first score's.
+            var lost = LostSyllables(text);
+            if (lost.Count > LostSyllables(current).Count)
+            {
+                log.Add($"AI words: turned down — {lost.Count} syllable(s) with no note to sing.");
+                return Back($"Not written: words would be lost — a syllable with no note to sing it on.\n{DiagnosticLines(lost, text)}\n"
+                    + "In each bar named, give the words as many syllables as the bar has notes (lilysharp_readScore with `part` and "
+                    + "`syllables: true` lists them), and call lilysharp_proposeScore again. Change no note to fit the words.");
+            }
+            var newWarnings = ownWarnings.Where(w => !hadWarnings.Any(h => h.Code == w.Code && h.Message == w.Message)).ToList();
+            log.Add($"AI words: written in{(call.HasEditor ? " the editor" : " the file")} — no note changed.");
+            return new AiAnswer("", new AiShow(AiShowKind.Write, target, text, current)
+            {
+                Note = given.Note,
+                Written = (call.HasEditor
+                    ? $"Written: only words changed, so the words are in the editor straight away, not saved — {name}; the musician "
+                        + "undoes them with Ctrl+Z if they do not want them."
+                    : $"Written: only words changed, so the words are in {name}, saved.")
+                    + " Read it with lilysharp_readScore, not from your own copy."
+                    + (newWarnings.Count > 0 ? $" Lily# warns of this in the words:\n{DiagnosticLines(newWarnings, text)}" : ""),
+            }) { Log = log };
+        }
         // A bar that does not add up goes back every time, as an error does (owner's report 2026-10-29: a revision's 7/8
         // bar was written in, the hands out of step from there on) — the score's own as well as the proposal's (owner's
         // decision 2026-10-30: a drum line asked to end with the song was cut by 2 of its 18 bars too many, and shown).
@@ -293,6 +322,78 @@ public static partial class AiTools
             NotDecided = "Not decided: the musician went on in the chat before deciding, and the file is unchanged. "
                 + "Read their message; propose again with lilysharp_proposeScore if it asks for changes.",
         }) { Log = log };
+    }
+
+    /// <summary>
+    /// Whether a change to a score is words alone: the two texts are the same once their lyrics tracks, their scores, their
+    /// <c>singer</c> lines, the <c>lyrics NAME</c> a part's block names, comments and spacing are set aside — so no note,
+    /// chord, part, section or form changed. False for a new piece and for no change at all.
+    /// </summary>
+    public static bool WordsOnly(string before, string after)
+    {
+        if (IsEmptyScore(before) || before == after)
+            return false;
+        return MusicAlone(before) == MusicAlone(after);
+    }
+
+    /// <summary>The syllables left with no note to sing them on, in any of the text's scores (LYS4001 is said of the first
+    /// score alone): one diagnostic for each place, as the validator words it.</summary>
+    public static IReadOnlyList<AiDiagnostic> LostSyllables(string text)
+    {
+        var tree = Syntax.SyntaxTree.Parse(text);
+        var specs = Svg.Collector.RenderSpecParser.FindAll(tree).Select(s => (Svg.Collector.RenderSpec?)s).DefaultIfEmpty(null);
+        var lost = new Dictionary<int, AiDiagnostic>();
+        foreach (var spec in specs)
+        {
+            foreach (var w in Semantics.SemanticValidation.TryCollect(tree, spec)?.LyricWarnings ?? [])
+            {
+                if (lost.ContainsKey(w.Span.Start))
+                    continue;
+                int start = Math.Clamp(w.Span.Start, 0, text.Length);
+                int lineStart = start == 0 ? 0 : text.LastIndexOf('\n', start - 1) + 1;
+                int line = text.AsSpan(0, lineStart).Count('\n');
+                lost[w.Span.Start] = new AiDiagnostic(start, w.Span.Length, line, start - lineStart, "warning",
+                    $"lyric syllable '{w.FirstSyllable}' (bar {w.FirstBar} of its lyrics line) has no note to align with", LostSyllableCode);
+            }
+        }
+        return [.. lost.Values.OrderBy(d => d.Offset)];
+    }
+
+    /// <summary>A score's text with all that words may change taken out (<see cref="WordsOnly"/>), its spacing collapsed.</summary>
+    private static string MusicAlone(string text)
+    {
+        // Each piece of the text set aside, and what stands in its place.
+        var cut = new List<(int From, int To, string With)>();
+        int HeaderStart(ScoreBlock b)
+        {
+            int at = b.Header.Length == 0 ? -1 : text.LastIndexOf(b.Header, b.Open, StringComparison.Ordinal);
+            return at < 0 ? b.Open : at;
+        }
+        foreach (var b in ScoreBlocks(text))
+        {
+            int close = Math.Min(b.Close + 1, text.Length);
+            if (Regex.IsMatch(b.Header, @"^(lyrics|score)\b", Js))
+                cut.Add((HeaderStart(b), close, ""));
+            // The tracks a part's block names: `lyrics words`, `lyrics en language english`.
+            else if (Regex.IsMatch(b.Header, @"^part\b", Js))
+                cut.Add((b.Open, close, Regex.Replace(text[b.Open..close], @"\blyrics\s+[A-Za-z_][\w-]*(\s+language\s+[A-Za-z_]\w*)?", "")));
+            else
+                foreach (var i in b.Inner.Where(i => Regex.IsMatch(i.Header, @"^lyrics\b", Js)))
+                    cut.Add((HeaderStart(i), Math.Min(i.Close + 1, text.Length), ""));
+        }
+        var kept = new System.Text.StringBuilder();
+        int from = 0;
+        foreach (var (a, z, with) in cut.OrderBy(c => c.From))
+        {
+            if (a < from)
+                continue;
+            kept.Append(text, from, a - from).Append(with);
+            from = z;
+        }
+        kept.Append(text, from, text.Length - from);
+        string rest = Regex.Replace(kept.ToString(), @"//[^\n]*", "");
+        rest = Regex.Replace(rest, @"^[ \t]*singer\b[^\n]*", "", RegexOptions.Multiline);
+        return Regex.Replace(rest, @"\s+", " ").Trim();
     }
 
     /// <summary>
