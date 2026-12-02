@@ -1094,48 +1094,6 @@ public class ReviewScoreResponse
     public string Report { get; set; } = "";
 }
 
-/// <summary>Parameters for lilysharp/writePart: a score's text, the music to write into it by
-/// place and the parts to add (<see cref="LilySharp.Core.Editing.PartWriter"/>).</summary>
-public class WritePartParams
-{
-    public string? Text { get; set; }
-    public WritePartItem[]? Write { get; set; }
-    public WritePartNew[]? NewParts { get; set; }
-}
-
-/// <summary>Music for a part in a section: all of it, or the bars named.</summary>
-public class WritePartItem
-{
-    public string? Part { get; set; }
-    public string? Section { get; set; }
-    public string? Bars { get; set; }
-    public string? Music { get; set; }
-    public string? Lyrics { get; set; }
-}
-
-/// <summary>A part the score does not have yet.</summary>
-public class WritePartNew
-{
-    public string? Part { get; set; }
-    public string? Title { get; set; }
-    public string? Short { get; set; }
-    public string? Body { get; set; }
-    public string? After { get; set; }
-    /// <summary>True: it stands before every other part.</summary>
-    public bool First { get; set; }
-    /// <summary>The head of the line that sings its words; null for none.</summary>
-    public string? Singer { get; set; }
-}
-
-/// <summary>Response for lilysharp/writePart: the score with all of it placed, or what kept it.</summary>
-public class WritePartResponse
-{
-    /// <summary>Null when a problem kept the text from being made.</summary>
-    public string? Text { get; set; }
-    public string[] Problems { get; set; } = System.Array.Empty<string>();
-    public string[] Done { get; set; } = System.Array.Empty<string>();
-}
-
 /// <summary>Parameters for lilysharp/aiTool: the tool, the model's input as it gave it, and the score
 /// the call names (its <c>file</c>, else the one in front) as the editor holds it — none when there is none.</summary>
 public class AiToolParams
@@ -1145,6 +1103,10 @@ public class AiToolParams
     public AiToolScore? Score { get; set; }
     /// <summary>The scores open in the editor, saved or not, by their paths (an unsaved one's, the path it is named by).</summary>
     public string[]? Open { get; set; }
+    /// <summary>The model that calls, where the chat's log names it.</summary>
+    public string? Model { get; set; }
+    /// <summary>When the musician last spoke in the chat, in ms since 1970, where the chat's log says.</summary>
+    public long? SpokenAt { get; set; }
 }
 
 /// <summary>A score as the editor holds it: its file, its text, and its state (saved, or open and not saved).</summary>
@@ -1155,28 +1117,31 @@ public class AiToolScore
     public string? State { get; set; }
 }
 
-/// <summary>Parameters for lilysharp/aiDraft: a new piece's file.</summary>
-public class AiDraftParams
-{
-    public string? File { get; set; }
-}
-
-/// <summary>Response for lilysharp/aiDraft: the piece's draft, if one is written.</summary>
-public class AiDraftResponse
-{
-    public string? Text { get; set; }
-}
-
-/// <summary>Response for lilysharp/aiTool: the answer, as the model reads it.</summary>
+/// <summary>Response for lilysharp/aiTool: the answer, as the model reads it, what to show where a proposal is let
+/// through (<see cref="LilySharp.Core.Ai.AiShow"/>), and lines for the extension's log.</summary>
 public class AiToolResponse
 {
     public string Text { get; set; } = "";
+    public AiToolShow? Show { get; set; }
+    public string[] Log { get; set; } = System.Array.Empty<string>();
 }
 
-/// <summary>Response for lilysharp/aiDrawnTonic: the tonic drawn for the piece now proposed, if one was.</summary>
-public class AiDrawnTonicResponse
+/// <summary>A proposal let through (<see cref="LilySharp.Core.Ai.AiShow"/>): <c>write</c> it into the file, or
+/// <c>propose</c> it on the panel; and what the model is told after each outcome.</summary>
+public class AiToolShow
 {
-    public string? Tonic { get; set; }
+    public string Kind { get; set; } = "propose";
+    public string File { get; set; } = "";
+    public string Text { get; set; } = "";
+    public string Before { get; set; } = "";
+    public string? Note { get; set; }
+    public string Caption { get; set; } = "";
+    public bool GoesOn { get; set; }
+    public string[] StillFound { get; set; } = System.Array.Empty<string>();
+    public string Written { get; set; } = "";
+    public string Accepted { get; set; } = "";
+    public string Rejected { get; set; } = "";
+    public string NotDecided { get; set; } = "";
 }
 
 /// <summary>Parameters for lilysharp/renderText: render an arbitrary candidate

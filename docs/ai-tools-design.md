@@ -62,16 +62,19 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    `proposeScore` to propose, until step 4. What the compiler says of a text (`AiTools.Check`) is one
    function, the language server's `checkCandidate` its caller too.
 4. **The gate of `proposeScore`, and the tools that go through it.** `writePart` and edits by old and
-   new text (`applyScoreEdits`) move with it: each makes a text that the gate then checks, so neither is
+   new text (`ApplyScoreEdits`) move with it: each makes a text that the gate then checks, so neither is
    offered to another LLM before the gate is. Everything the gate checks moves to C#, with the session's
    once-only memory:
    - errors, bars that do not add up, notes out of range, lost syllables;
    - the music check, and the findings a revision brings;
    - chords no hand can hold, held clashes, singers on one line.
 
-   The checks that now read a finding's sentence (`heldClashesOf`, `noTuneOf`, …) read the
-   finding's id instead. The extension keeps the panel. `listVoices` asks Cantoria's own command
-   instead of its extension. `lilysharp/aiDrawnTonic` and `lilysharp/aiDraft` go.
+   The checks that read a finding's sentence read the finding's id instead, and what it counted
+   (`CompositionFinding.Count`, `Of`, `Melody`). A proposal let through comes back as a **show**
+   (`AiShow`): written into the file, or put on the panel, with what the model is told after each
+   outcome. The extension keeps the panel and passes on what only it can read, the model and when
+   the musician last spoke (Copilot CLI's log). `lilysharp/aiDrawnTonic`, `lilysharp/aiDraft` and
+   `lilysharp/writePart` go. Then `listVoices` asks Cantoria's own command instead of its extension.
 5. **What is left over.** The TypeScript no tool uses any more is removed.
 
 ## 3. Where it stands
@@ -80,5 +83,7 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
 - Step 2: done (`7f1b2c788` the guides, `1a45d593d` `lysc mcp` and the setup command). Tried on
   2026-12-02 after the owner's rebuild: a new Claude Code session lists the tools, and `readChords` and
   `readGuide` answer as Copilot's chat is answered.
-- Step 3: done (the commit after `1a45d593d`).
-- Next: step 4.
+- Step 3: done (`eec85d147`). Tried on 2026-12-02 after the owner's rebuild: `readScore`, `checkName` and
+  `draftScore` answer in Claude Code.
+- Step 4: the gate, `writePart` and edits done (the commit after `eec85d147`); `listVoices` is left.
+- Next: `listVoices`, then step 5.

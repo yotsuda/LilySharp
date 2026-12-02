@@ -24,74 +24,9 @@ import * as path from 'node:path';
 import {
     SEL_CLOSE, SEL_OPEN, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, isUnchanged, marksContext, octaveOutliers,
     pickModel, isAutoModel, pitchToMidi, splitNote, planOf, withoutPlan, startTimeAt, toCandidateEdit, changedWords, diffMarkup, wholeTextMarkup, rangeFixOf,
-    aiFailure, isConnectionError, spokenDuration, servedModelsIn, cleanCandidate, warningTodoLines, withLyricsRows, promptFits, drawnKeyNote, withoutLengthAskedShort, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, headerLanguageNote, diagLines,
-    lastUserMessageAt, heldClashesOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
-    noTuneOf, chatPieceRequest, newPieceOverScore,
+    aiFailure, isConnectionError, spokenDuration, servedModelsIn, cleanCandidate, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, diagLines,
+    lastUserMessageAt,
 } from '../src/aiTransformCore';
-
-// Owner's request 2026-11-07: asked to compose with a score open, the chat proposed the new piece
-// over it. A new piece (its header names the request) goes to a new file; the piece's own file, a
-// revision of it, and an empty file take it.
-describe('a new piece is not proposed over another score', () => {
-    const piece = (asked: string) => `// Composed in Copilot's chat (GPT-6 Luna), 2026-11-07\n// Asked: ${asked}\n`
-        + `// The AI: a blues.\n\noctave absolute\npitch concert\ntitle "Blue"\npart p { clef treble }\n`;
-    const score = 'title "Harbour Lights"\npart singer { clef treble }\nsection A { singer { c\'4 d e f | } }\n';
-
-    it('reads the request a chat piece was composed for, and nothing from another score', () => {
-        assert.equal(chatPieceRequest(piece('a swinging blues')), 'a swinging blues');
-        assert.equal(chatPieceRequest(score), undefined);
-        assert.equal(chatPieceRequest('// a note of my own\n// Asked: nothing\n' + score), undefined, 'the header, not any comment');
-    });
-
-    it('turns down a new piece sent over a score of the musician\'s', () => {
-        assert.equal(newPieceOverScore(score, piece('a swinging blues')), true);
-    });
-
-    it('turns down a new piece sent over an earlier chat piece composed for another request', () => {
-        assert.equal(newPieceOverScore(piece('a waltz'), piece('a swinging blues')), true);
-    });
-
-    it('lets a revision of the piece into its own file', () => {
-        assert.equal(newPieceOverScore(piece('a swinging blues'), piece('a swinging blues') + 'section B { }\n'), false);
-    });
-
-    it('lets a new piece into an empty file, and a change that is no new piece anywhere', () => {
-        assert.equal(newPieceOverScore('', piece('a swinging blues')), false);
-        assert.equal(newPieceOverScore('octave absolute\n', piece('a swinging blues')), false);
-        assert.equal(newPieceOverScore(score, score.replace('d e f', 'e f g')), false);
-    });
-});
-
-// Owner's decision 2026-11-01: a solo guitar's 14 chords no hand can hold were written in.
-describe('chords no hand can hold', () => {
-    it('are the fretted warnings of the code, eight or more turned down; a bowed chord is not one', () => {
-        const held = { Code: 'LYS1055', Message: 'this chord (C#3 E3 Ab3 B3 E4 B4) cannot be fingered: no string for each note' };
-        const bowed = { Code: 'LYS1055', Message: 'this chord (C4 E4 G4) cannot be bowed at once: a bowed string sounds two strings' };
-        const other = { Code: 'LYS1052', Message: 'out of range' };
-        assert.deepEqual(unfingerableOf([held, bowed, other]), [held]);
-        assert.equal(UNFINGERABLE_TURNED_DOWN, 8);
-    });
-});
-
-// Owner's decision 2026-11-01: told of 30 octaves in 131 moves, a chorus kept them.
-describe('singers on one line', () => {
-    const said = (n: number, m: number) => `sop and alt move in octaves or unison ${n} times of the ${m} they move together — two parts`;
-    it('are a fifth of what the pair sings, and short of a piece in unison', () => {
-        assert.deepEqual(singersInOneLineOf([said(30, 131), 'alt: only 3 of its 30 moves']), [said(30, 131)]);
-        assert.deepEqual(singersInOneLineOf([said(14, 130)]), []);
-        assert.deepEqual(singersInOneLineOf([said(120, 130)]), []);
-    });
-});
-
-// Owner's decision 2026-11-01: twelve held clashes kept "as colour" are wrong notes.
-describe('a tune held against its harmony', () => {
-    it('is read from the music check\'s finding with how many times, eight or more turned down', () => {
-        const finding = 'singer, the melody: 12 times a note held on the beat stands a semitone from the harmony sounding with it (bars 3, 4; B4 against C4 first) — a wrong note?';
-        assert.deepEqual(heldClashesOf(['singer, the melody: 85% of its notes are quarter notes', finding]), { finding, count: 12 });
-        assert.equal(heldClashesOf(['singer: sings 48 bars in a row without a rest']), undefined);
-        assert.equal(CLASHES_TURNED_DOWN, 8);
-    });
-});
 
 // Owner's request 2026-11-01: a composed piece opened in the editor, and a panel over it at once —
 // the chat had proposed its piece again, unasked. The same request's going on is told by the log:
@@ -126,13 +61,6 @@ describe('the model a chat\'s piece names in its header', () => {
         assert.equal(copilotModelOf('{"type":"tool.execution_start","data":{"toolName":"lilysharp_proposeScore","model":"m-1"}}'), 'm-1');
         assert.equal(copilotModelOf('{"type":"session.start","data":{}}'), undefined);
     });
-    it('goes into the "Composed in Copilot\'s chat" line, once', () => {
-        const text = '// Composed in Copilot\'s chat, 2026-10-30\n// Asked: rock\n';
-        const named = withModelNamed(text, 'GPT-6 Luna');
-        assert.equal(named, '// Composed in Copilot\'s chat (GPT-6 Luna), 2026-10-30\n// Asked: rock\n');
-        assert.equal(withModelNamed(named, 'Claude Opus 5.5'), '// Composed in Copilot\'s chat (Claude Opus 5.5), 2026-10-30\n// Asked: rock\n');
-        assert.equal(withModelNamed('title "x"\n', 'M'), 'title "x"\n');
-    });
 });
 
 // Owner's report 2026-10-29: one range warning came back 28 times, a line a note.
@@ -142,126 +70,6 @@ describe('compiler diagnostics for the AI', () => {
         const d = (Line: number, Message: string, fix = '') => ({ Line, Message, fix });
         const lines = diagLines([d(16, low), d(16, low), d(16, low, ' — write `d8`'), d(22, low), d(30, 'another')], x => x.fix);
         assert.equal(lines, `  - line 17 (3 times): ${low} — write \`d8\`\n  - line 23: ${low}\n  - line 31: another`);
-    });
-});
-
-// Owner's request 2026-10-29: asked in Japanese, the chat described its piece in English.
-describe('a new piece\'s header in the request\'s language', () => {
-    const header = (asked: string, said: string) => `// Composed in Copilot's chat, 2026-10-29\n// Asked: ${asked}\n// The AI: ${said}\n\ntitle "x"\n`;
-    it('is said when the AI line is in another script than the request', () => {
-        assert.match(headerLanguageNote(header('結婚式で流す、優しいピアノ曲を書いて', 'A gentle piano piece in F major.')) ?? '',
-            /not in the language of the request/);
-        assert.ok(headerLanguageNote(header('Write a gentle piano piece', '結婚式のための優しい曲です。')));
-    });
-    // Grammar evaluation 5's D5 (2026-11-23): asked for a short song, told to make it longer.
-    it('drops the length finding when the request asks for a short piece', () => {
-        const length = 'The piece is 40 bars long, about 74 seconds played: unless a short piece was asked for, give it more';
-        assert.deepEqual(withoutLengthAskedShort([length, 'other'], header('短いJ-POPを書いて', 'x')), ['other']);
-        assert.deepEqual(withoutLengthAskedShort([length, 'other'], header('a short nocturne for horn', 'x')), ['other']);
-        assert.deepEqual(withoutLengthAskedShort([length, 'other'], header('a nocturne for horn', 'x')), [length, 'other']);
-        assert.deepEqual(withoutLengthAskedShort([length], 'title "x"\n'), [length]);
-    });
-    it('is not said when they agree, or a line is missing', () => {
-        assert.equal(headerLanguageNote(header('結婚式で流す曲', 'F majorの穏やかなピアノ曲です。')), undefined);
-        assert.equal(headerLanguageNote(header('Write a waltz', 'A waltz in D — "Valse à deux".')), undefined);
-        assert.equal(headerLanguageNote('title "x"\n'), undefined);
-    });
-    it('goes back with the new piece\'s check, once', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
-        assert.match(src, /const language = headerLanguageNote\(text\);\s*\/\/[^\n]*\n\s*const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, await drawnTonicOf\(client\)\)\]/);
-    });
-});
-
-// Owner's request 2026-10-29: a piece proposed in Copilot's chat dropped the file's opening
-// comments; a new piece is checked as music once before it is shown.
-describe('a proposal from Copilot\'s chat', () => {
-    const start = '// Composed in Copilot\'s chat, 2026-10-29\r\n// Asked: a quartet\r\n\r\noctave absolute\r\npitch concert\r\n';
-    it('keeps the opening comments the proposal left out', () => {
-        assert.equal(withLeadingComments(start, 'octave absolute\npitch concert\ntitle "A"\n'),
-            '// Composed in Copilot\'s chat, 2026-10-29\n// Asked: a quartet\n\noctave absolute\npitch concert\ntitle "A"\n');
-        const kept = '// Composed in Copilot\'s chat, 2026-10-29\n// Asked: a quartet\noctave absolute\n';
-        assert.equal(withLeadingComments(start, kept), kept);
-        assert.equal(withLeadingComments('title "A"\n', 'title "B"\n'), 'title "B"\n');
-    });
-    it('knows a file with no music yet', () => {
-        assert.ok(isEmptyScore(start));
-        assert.ok(isEmptyScore(''));
-        assert.ok(!isEmptyScore(start + 'title "A"\n'));
-    });
-    it('checks a new piece as music once, its findings sent back unseen', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
-        assert.match(src, /let text = withLeadingComments\(current, input\.text\);/);
-        assert.match(src, /if \(isEmptyScore\(current\) && !musicCheckedFor\.has\(uri\.toString\(\)\)\) \{\s*const report = await compositionReport\(client, text\);[\s\S]*?const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, await drawnTonicOf\(client\)\)\]\.filter\(\(m\): m is string => m !== undefined\);\s*ranges = report\.ranges;\s*musicCheckedFor\.add\(uri\.toString\(\)\);/);
-        // Each part's range goes with it, a fact to check against what was meant (owner's request
-        // 2026-10-29: a beginner's piece slipped an octave), on the bounce, the write and an Accept.
-        // Its octaves said as written (owner's report 2026-10-30: left absolute, told relative).
-        assert.match(src, /const octaves = \(ABSOLUTE_LINE\.test\(musicians\)\s*\? 'It is written in absolute octaves, as you proposed it/);
-        // …and where `pitch concert` was taken out, that the parts are respelled and the next
-        // edits are copied from the score as read, not from the draft (evaluation 5's D1, 2026-11-23).
-        assert.match(src, /CONCERT_LINE\.test\(text\) && !CONCERT_LINE\.test\(musicians\)\s*\? '`pitch concert` is taken out: each transposing part is now written as its player reads it/);
-        assert.match(src, /copy every `old` '\s*\+ 'of an `edits` change from what lilysharp_readScore shows, never from your draft; '/);
-        assert.match(src, /'is checked again only for what it brings in, and what the check still finds in it is told to the musician\.'\s*\+ rangesSaid\(ranges\);/);
-        // What the revision brought in goes back once more, the proposal after it written (owner's
-        // decision 2026-10-30: a revision's bass slipped two octaves and was written in untold).
-        assert.match(src, /firstFindings\.set\(uri\.toString\(\), new Set\(report\.findings\.map\(findingKey\)\)\);/);
-        assert.match(src, /const brought = kept\.filter\(m => !first\.has\(findingKey\(m\)\)\);\s*if \(brought\.length > 0 && !recheckedFor\.has\(uri\.toString\(\)\)\) \{\s*recheckedFor\.add\(uri\.toString\(\)\);/);
-        assert.match(src, /'The proposal after this one is written, unless it makes a mistake the piece did not have, and what the check still finds in it is told to the musician\.'\s*\+ rangesSaid\(ranges\);/);
-        // A melody still no tune goes back once more, before what the revision brought in (owner's decision 2026-11-02).
-        assert.match(src, /const noTune = noTuneOf\(kept\);\s*if \(noTune\.length > 0 && !noTuneRecheckedFor\.has\(uri\.toString\(\)\)\) \{\s*noTuneRecheckedFor\.add\(uri\.toString\(\)\);/);
-        assert.ok(src.indexOf('const noTune = noTuneOf(kept);') < src.indexOf('const brought = kept.filter('));
-        assert.deepStrictEqual(noTuneOf(['rh, the melody: only 17% of its moves are steps', 'rh, the melody: no tune — 75% of its notes are quarter notes']), ['rh, the melody: no tune — 75% of its notes are quarter notes']);
-        // A compiler warning a revision brought goes back once, before its findings (owner's decision 2026-11-02).
-        assert.match(src, /const newWarnings = added\.filter\(w => !warned\.has\(findingKey\(w\.Message\)\)\);\s*if \(newWarnings\.length > 0 && !warningRecheckedFor\.has\(uri\.toString\(\)\)\) \{\s*warningRecheckedFor\.add\(uri\.toString\(\)\);/);
-        assert.match(src, /firstWarnings\.set\(uri\.toString\(\), new Set\(added\.map\(w => findingKey\(w\.Message\)\)\)\);/);
-        assert.ok(src.indexOf('const noTune = noTuneOf(kept);') < src.indexOf('const newWarnings = added.filter('));
-        assert.ok(src.indexOf('const newWarnings = added.filter(') < src.indexOf('const brought = kept.filter('));
-        // A mistake that revision made goes back once too, against everything found so far (owner's
-        // decision 2026-11-02: a carol's theme came back across its beats, too late to be sent back).
-        assert.match(src, /recheckedFor\.add\(uri\.toString\(\)\);\s*firstFindings\.set\(uri\.toString\(\), new Set\(\[\.\.\.first, \.\.\.kept\.map\(findingKey\)\]\)\);/);
-        assert.match(src, /const mistakes = report\.mistakes\.filter\(m => !first\.has\(findingKey\(m\)\)\);\s*if \(mistakes\.length > 0 && !mistakeRecheckedFor\.has\(uri\.toString\(\)\)\) \{\s*mistakeRecheckedFor\.add\(uri\.toString\(\)\);/);
-        assert.ok(src.indexOf('const brought = kept.filter(') < src.indexOf('const mistakes = report.mistakes.filter('));
-        assert.ok(src.indexOf('const mistakes = report.mistakes.filter(') < src.indexOf('const model = await chatModelName();'));
-        // The revision checked again, written, and what still holds told to the musician (owner's
-        // decision 2026-10-30: a rock piece sent back as too short came again as short, unmentioned).
-        assert.match(src, /if \(ranges === undefined\) \{\s*const report = await compositionReport\(client, text\);\s*ranges = report\.ranges;\s*kept = report\.findings;/);
-        assert.match(src, /\+ \(kept\.length > 0\s*\? '\\nLily#\\'s check of the new piece still finds this in it, as written — tell the musician each point/);
-        assert.match(src, /keep it, and say why in the proposal\\'s note/);
-        assert.match(src, /an octave mark slips easily/);
-        // …saying first that it counts notes and leaves what does not fit the music (owner's decision 2026-10-29).
-        assert.match(src, /'Lily#\\'s check of a new piece found this\. It counts notes and does not know '\s*\+ 'the kind of music you mean: take what helps the piece, and leave what does not fit it —\\n'/);
-        // Its compiler warnings go back with it, the same once, before it is written (owner's report
-        // 2026-10-29: a piece written with a warning was proposed again at once, over a panel).
-        assert.match(src, /if \(music\.length > 0 \|\| added\.length > 0\) \{/);
-        assert.match(src, /\(added\.length > 0 \? `The Lily# compiler warns:\\n\$\{formatDiags\(added, text\)\}\\nFix what is not meant\. ` : ''\)/);
-        assert.ok(src.indexOf('const added = addedWarnings(') < src.indexOf('const report = await compositionReport(client, text);'));
-        // Written, it is done: not proposed again unasked.
-        assert.match(src, /'do not propose it again unless the musician asks for a change in the chat\.'/);
-    });
-});
-
-// Owner's decision 2026-10-30: the key held to the tonic drawn for the piece (the draw: AiGuidesTests).
-describe('a starting point drawn at random', () => {
-    // Owner's decision 2026-10-30: gentle piano pieces left the drawn A and B for G and F — the key is
-    // checked once against the draw, unless the request named one; enharmonic keys are the same.
-    it('holds a new piece to the tonic drawn, said to the AI alone', () => {
-        const piece = (key: string, asked = '優しいピアノ曲を書いて') => `// Asked: ${asked}\noctave absolute\nkey ${key}\n`;
-        assert.equal(drawnKeyNote(piece('g major'), 'A'),
-            'The key: write the piece on A (A major or A minor, as the music asks), the starting point drawn for it — the request names no key.');
-        assert.equal(drawnKeyNote(piece('a minor'), 'A'), undefined);
-        assert.equal(drawnKeyNote(piece('fis major'), 'F♯'), undefined);
-        assert.equal(drawnKeyNote(piece('ges major'), 'F♯'), undefined);
-        assert.equal(drawnKeyNote(piece('bes major'), 'B♭'), undefined);
-        assert.equal(drawnKeyNote(piece('es major'), 'E♭'), undefined);
-        assert.ok(drawnKeyNote(piece('e minor'), 'E♭'));
-        assert.equal(drawnKeyNote(piece('g major', 'ト長調でピアノ曲を'), 'A'), undefined);
-        assert.equal(drawnKeyNote(piece('g major', 'a waltz in G major'), 'A'), undefined);
-        assert.equal(drawnKeyNote(piece('g major'), undefined), undefined);
-        // D♭'s and A♭'s minors are written C♯ and G♯ (owner's review 2026-10-30: D♭ minor, every A a B𝄫).
-        assert.equal(drawnKeyNote(piece('e minor'), 'D♭'),
-            'The key: write the piece on D♭ (D♭ major or C♯ minor, as the music asks), the starting point drawn for it — the request names no key.');
-        assert.equal(drawnKeyNote(piece('cis minor'), 'D♭'), undefined);
-        assert.equal(drawnKeyNote(piece('gis minor'), 'A♭'), undefined);
-        assert.equal(drawnKeyNote('// Asked: x\ntitle "A"\n', 'A'), undefined);
     });
 });
 
@@ -807,64 +615,5 @@ describe('startTimeAt — playing an AI candidate from a clicked note', () => {
 
     it('starts at the top before any note', () => {
         assert.equal(startTimeAt(notes, 3), 0);
-    });
-});
-
-// Owner's report 2026-11-08: a piece goes into a draft a part at a time (AiToolsTests), proposed whole at
-// the end — and mended in the draft when it is sent back.
-import { FROM_DRAFT_NOTE } from '../src/aiTransformCore';
-describe('FROM_DRAFT_NOTE', () => {
-    it('says to mend the draft, not to write the piece again', () => {
-        assert.match(FROM_DRAFT_NOTE, /mend the draft instead with lilysharp_draftScore's `edits`/);
-    });
-});
-
-// Owner's report 2026-11-11: to revoice a guitar part's chords the chat read a 12.8 KB score from a
-// temp file thirteen times and wrote all 435 lines of it again — the reading by part and in pages
-// (AiToolsTests), and the change as edits.
-import { applyScoreEdits } from '../src/aiTransformCore';
-describe('applyScoreEdits', () => {
-    const score = "phrase gBb { r8 <bes, f bes d' f'>8 r8 q | }\nsection A {\n  gtr { gBb gBb }\n  keys { <bes, f bes d' f'>1 | }\n}\n";
-    it('changes a text found once, and every place with `all`', () => {
-        assert.deepEqual(applyScoreEdits(score, [{ old: 'gtr { gBb gBb }', new: 'gtr { gBb }' }]),
-            { text: score.replace('gtr { gBb gBb }', 'gtr { gBb }'), changed: 1 });
-        const all = applyScoreEdits(score, [{ old: "<bes, f bes d' f'>", new: "<f d' f'>", all: true }]);
-        assert.ok('text' in all && all.changed === 2 && !all.text.includes('bes,'));
-    });
-    it('refuses, changing nothing, a text that is not there or is there more than once', () => {
-        const missing = applyScoreEdits(score, [{ old: 'gBb gBb', new: 'gBb' }, { old: 'nothing', new: 'y' }]);
-        assert.ok('error' in missing && /edit 2's `old` is not in the score/.test(missing.error));
-        const twice = applyScoreEdits(score, [{ old: "<bes, f bes d' f'>", new: 'x' }]);
-        assert.ok('error' in twice && /2 times/.test(twice.error) && /all: true/.test(twice.error));
-        const same = applyScoreEdits(score, [{ old: 'gBb gBb', new: 'gBb gBb' }]);
-        assert.ok('error' in same && /leave the score as it is/.test(same.error));
-        assert.ok('error' in applyScoreEdits(score, [{ old: '', new: 'x' }]));
-    });
-    it('takes a later edit against what the one before left, and a line break as the file writes it', () => {
-        const crlf = score.replace(/\n/g, '\r\n');
-        const done = applyScoreEdits(crlf, [{ old: 'section A {\n  gtr { gBb gBb }', new: 'section A {\n  gtr { gBb }' }, { old: 'gtr { gBb }', new: 'gtr { r1 | }' }]);
-        assert.ok('text' in done && done.text.includes('section A {\r\n  gtr { r1 | }\r\n') && !/[^\r]\n/.test(done.text));
-    });
-    // Owner's report 2026-11-11: with `all`, the same chord in another part would change too, so the
-    // chat read the whole score to see; `part` keeps the edits to the part it read.
-    it('keeps the edits to one part with `part`: its music, its phrases, nothing of another part', () => {
-        const scoped = applyScoreEdits(score, [{ old: "<bes, f bes d' f'>", new: "<d' f' bes'>", all: true }], 'gtr');
-        assert.ok('text' in scoped);
-        assert.equal(scoped.changed, 1);
-        assert.match(scoped.text, /phrase gBb \{ r8 <d' f' bes'>8 r8 q \| \}/);
-        assert.match(scoped.text, /keys \{ <bes, f bes d' f'>1 \| \}/);
-        // Once in the part is once, whatever the other parts hold: no `all` needed.
-        const once = applyScoreEdits(score, [{ old: "<bes, f bes d' f'>", new: "<d' f' bes'>" }], 'gtr');
-        assert.ok('text' in once && once.text === scoped.text);
-        const keys = applyScoreEdits(score, [{ old: "<bes, f bes d' f'>", new: 'r' }], 'keys');
-        assert.ok('text' in keys && /phrase gBb \{ r8 <bes, f bes d' f'>8/.test(keys.text) && /keys \{ r1 \| \}/.test(keys.text));
-        // What is not the part's is not found, and a part the score has not is said.
-        const outside = applyScoreEdits(score, [{ old: 'keys {', new: 'x {' }], 'gtr');
-        assert.ok('error' in outside && /is not in part `gtr`/.test(outside.error));
-        const none = applyScoreEdits(score, [{ old: 'gBb', new: 'x' }], 'drums');
-        assert.ok('error' in none && /no part `drums`/.test(none.error));
-        // A later edit is taken against what the one before left, the part's place found again.
-        const two = applyScoreEdits(score, [{ old: 'gtr { gBb gBb }', new: "gtr { gBb <bes, f bes d' f'>1 | }" }, { old: "<bes, f bes d' f'>", new: 'r', all: true }], 'gtr');
-        assert.ok('text' in two && two.changed === 3 && /gtr \{ gBb r1 \| \}/.test(two.text) && /keys \{ <bes, f bes d' f'>1/.test(two.text));
     });
 });

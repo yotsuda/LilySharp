@@ -69,6 +69,52 @@ public sealed class AiSession
         lock (_gate)
             _drafts[DraftKey(file)] = draft;
     }
+
+    /// <summary>What the proposing tool remembers of each file's new piece (the tool <c>proposeScore</c>).</summary>
+    private readonly Dictionary<string, AiPiece> _pieces = [];
+
+    /// <summary>What is remembered of a file's new piece; lock it while it is read and changed.</summary>
+    public AiPiece Piece(string file)
+    {
+        lock (_gate)
+        {
+            string key = DraftKey(file);
+            if (!_pieces.TryGetValue(key, out var piece))
+                _pieces[key] = piece = new AiPiece();
+            return piece;
+        }
+    }
+
+    /// <summary>The warnings a write by place was sent back for, by file: the same ones again are shown.</summary>
+    private readonly HashSet<string> _writeWarned = [];
+
+    /// <summary>Whether a write by place into <paramref name="file"/> brings these warnings for the first time,
+    /// and now remembered.</summary>
+    public bool FirstWarnedWrite(string file, IEnumerable<string> warnings)
+    {
+        lock (_gate)
+            return _writeWarned.Add($"{DraftKey(file)}|{string.Join("|", warnings.Order(StringComparer.Ordinal))}");
+    }
+}
+
+/// <summary>
+/// What the proposing tool remembers of a file's new piece: the checks that speak once have spoken (the music
+/// check, a revision's findings, its mistake, a tune still missing, a warning it brought), what they found the
+/// first time, and the piece as it was written in, with when — a proposal for it while it still stands so is
+/// the composing going on.
+/// </summary>
+public sealed class AiPiece
+{
+    public bool MusicChecked { get; set; }
+    public HashSet<string> FirstFindings { get; set; } = [];
+    public HashSet<string> FirstWarnings { get; set; } = [];
+    public bool Rechecked { get; set; }
+    public bool MistakeRechecked { get; set; }
+    public bool NoTuneRechecked { get; set; }
+    public bool WarningRechecked { get; set; }
+    /// <summary>The piece as it was written into the file, and when; null before.</summary>
+    public string? Written { get; set; }
+    public DateTimeOffset WrittenAt { get; set; }
 }
 
 /// <summary>

@@ -27,62 +27,62 @@ calls with `compose = true` now; to be folded out with the tests that read them.
 
    It is the AI's alone; the musician does not see it. Anything the request says comes first. The
    draw is made once per piece, however often the guide is read (`AiSession`, cleared at the
-   piece's first check). The key is checked once (`drawnKeyNote`). The form and the opening are
+   piece's first check). The key is checked once (`AiTools.DrawnKeyNote`). The form and the opening are
    not checked.
 3. **The header.** The chat writes the header, `// Composed in Copilot's chat …`, `// Asked: …` and
-   `// The AI: …`, in the request's language (`headerLanguageNote`). `proposeScore` writes the
-   model's name into the first line, read from the Copilot CLI session log (`copilotModelOf`,
-   `chatModelName`). In a chat that keeps no such log, the line stays as it is.
-4. **`lilysharp_proposeScore`** (`aiTransform.ts`, `proposeScore`) decides what happens to each
+   `// The AI: …`, in the request's language (`AiTools.HeaderLanguageNote`). `proposeScore` writes the
+   model's name into the first line, read from the Copilot CLI session log (the extension's
+   `copilotModelOf`, handed on as the call's `Model`). In a chat that keeps no such log, the line stays as it is.
+4. **`lilysharp_proposeScore`** (`LilySharp.Core/Ai/AiTools.Propose.cs`, the same for Copilot's chat and `lysc mcp`) decides what happens to each
    proposal, in this order:
    - **A new piece sent over another score** goes back, every time, before anything is compiled
      (owner's request 2026-11-07: asked with a score open, the chat proposed the new piece over it).
-     A new piece is a proposal whose header names a request (`chatPieceRequest`); it may go into an
+     A new piece is a proposal whose header names a request (`AiTools.PieceRequest`); it may go into an
      empty file, or into its own file when revised — the file's header names the same request
-     (`newPieceOverScore`). The guide's start, the always-on instructions and the tool's own
+     (`AiTools.NewPieceOverScore`). The guide's start, the always-on instructions and the tool's own
      description say the same: a new piece is a new file.
    - **A compile error** goes back, every time.
    - **A bar that does not add up** goes back, every time. This covers LYS2001, 2002, 2004 and
      2006; **LYS2007**, a section longer in one part than in another; and **LYS2019**, a later voice
      of a `voice { } { }` span or `drums { }` chart running past the first. That voice lengthens
-     the section, and the other parts are drawn silent there (`BAR_LENGTH_CODES`).
-   - **A note its instrument cannot play** (LYS1052, `OUT_OF_RANGE_CODE`) also goes back every time.
+     the section, and the other parts are drawn silent there (`BarLengthCodes`).
+   - **A note its instrument cannot play** (LYS1052, `OutOfRangeCode`) also goes back every time.
      Told once, the AI kept a guitar's E♭2 "for its open sound". It goes back even when the score had it before the
      proposal: a revision that leaves it (fewer warnings in all) is not shown either.
-   - **A syllable with no note** (LYS4001, `LOST_SYLLABLE_CODE`) goes back every time (2026-11-01:
+   - **A syllable with no note** (LYS4001, `LostSyllableCode`) goes back every time (2026-11-01:
      a chorus's last word was left off the page, the warning told once and the piece written).
-   - **A tune held against its chords 8 times or more** (the music check's clash finding, read by
-     `heldClashesOf`, `CLASHES_TURNED_DOWN`) goes back every time once the piece is past its first
+   - **A tune held against its chords 8 times or more** (the music check's `harmony.clash` of the melody,
+     its `Count`; `ClashesTurnedDown`) goes back every time once the piece is past its first
      check (2026-11-01: 12 held semitone clashes in a dawn ballad were written in "as colour"). Fewer
      keep the blue-note escape.
-   - **Chords no hand can hold, 8 or more** (LYS1055 "cannot be fingered", `unfingerableOf`,
-     `UNFINGERABLE_TURNED_DOWN`) go back every time once a new piece is past its first check (2026-11-01:
+   - **Chords no hand can hold, 8 or more** (LYS1055 "cannot be fingered",
+     `UnfingerableTurnedDown`) go back every time once a new piece is past its first check (2026-11-01:
      a solo guitar's 14, written in as "hard to hold"). A change the musician asks for in the chat is
      not held to it, and a bowed string's "cannot be bowed" is not counted.
-   - **The first proposal of a new piece** is checked as music once (`musicCheckedFor`). The
-     compiler's warnings, `CompositionChecks.Of`'s findings (through LSP `lilysharp/compositionCheck`),
+   - **The first proposal of a new piece** is checked as music once (`AiPiece.MusicChecked`). The
+     compiler's warnings, `CompositionChecks.Of`'s findings (`AiTools.MusicReport`),
      the header-language note and the drawn-key note go back together, unseen by the musician.
-   - **A compiler warning the revision brought** goes back once more (`firstWarnings`, `warningRecheckedFor`; compared with their digits stripped; owner's decision 2026-11-02: a `@cresc` leading to `@p` was only told).
-   - **A revision that is still no tune** (`melody.no-tune`, `noTuneOf`) goes back once more, and only once: the AI may send it as it is and say why (owner's decision 2026-11-02).
+   - **A compiler warning the revision brought** goes back once more (`AiPiece.FirstWarnings`, `WarningRechecked`; compared with their digits stripped; owner's decision 2026-11-02: a `@cresc` leading to `@p` was only told).
+   - **A revision that is still no tune** (`melody.no-tune`, `AiPiece.NoTuneRechecked`) goes back once more, and only once: the AI may send it as it is and say why (owner's decision 2026-11-02).
    - **The revision** is checked again. Findings the first check did not make go back ONCE more
-     (`firstFindings`, `recheckedFor`; compared with their digits stripped).
+     (`AiPiece.FirstFindings`, `Rechecked`; compared with their digits stripped).
    - **The proposal after that** goes back once, and only, for a finding the review calls a `mistake`
-     (`ReviewNotes`, `Mistakes` in the response) that no earlier check made (`mistakeRecheckedFor`; owner's
+     (`ReviewNotes`) that no earlier check made (`AiPiece.MistakeRechecked`; owner's
      decision 2026-11-02: a carol's theme kept to its 12/8 beats, was told "70% eighths", and came back
      across them in 17 of 35 bars, too late). The AI is told to mend that and leave the rest.
    - **Otherwise, and the proposal after that,** is written into the file. Whatever the check still finds is listed
      in the reply, and the AI is told to tell the musician each point and why it was left.
    - **A proposal while the composing goes on** — the chat revising its own piece, unasked, after it
      was written — is written into the file again in its place, never put on the panel
-     (`newPieces`, `composingGoesOn`; owner's request 2026-11-01). The composing goes on while the
+     (`AiPiece.Written`, `WrittenAt`; owner's request 2026-11-01). The composing goes on while the
      document's text is still what `proposeScore` wrote and the musician has said nothing in the
-     chat since: the newest `user.message` in the Copilot CLI session log (`lastUserMessageAt`) is
+     chat since: the newest `user.message` in the Copilot CLI session log (the extension's `lastUserMessageAt`, handed on as the call's `SpokenAt`) is
      older than the write. A chat that keeps no log goes by the text alone. A change the musician
      asks for in the chat (a new `user.message`), or a piece they edited, is a proposal on the panel.
    What the check still finds at the write is also put in the extension's log, and a notification
    gives its count (2026-11-01: a chat left the points out of its last message).
 5. **Writing.** The piece is converted to relative octaves, as a musician writes
-   (`asMusicianWrites` → `OctaveModeConverter`). Unplayed phrases and sections convert too. If the
+   (`AiTools.AsMusicianWrites` → `OctaveModeConverter`). Unplayed phrases and sections convert too. If the
    conversion fails, the reply says the piece was left in absolute octaves.
 
 ## 2. The checks (`LilySharp.Core/Editing/CompositionChecks.cs`)

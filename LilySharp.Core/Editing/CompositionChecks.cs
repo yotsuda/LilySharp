@@ -354,7 +354,7 @@ public static class CompositionChecks
                     + "on its chord's notes: then keep it.") { Parts = [part] });
             // Both at once: no tune at all, the accompaniment's figure in another part (owner's review
             // 2026-11-02: 雨の窓辺, told of each, kept both "for the rain", steps down from 22% to 17%; 3 of 1364
-            // books have both). The flow sends it back once more (noTuneOf); a bass's line is its own.
+            // books have both). The proposing tool sends it back once more (AiTools.NewPiece); a bass's line is its own.
             if (moves.Count >= LeapsFewestMoves && steps < moves.Count * MelodyStepShare && oneValueShare.TryGetValue(part, out var even)
                 && !parts.Any(p => p.Name.Text == part && RoleOf(p).Bass))
                 findings.Add(new("melody.no-tune", $"{part}, the melody: no tune — {even.Share}% of its notes are {even.Value}s and only {steps * 100 / moves.Count}% of its moves are steps: "
@@ -951,7 +951,8 @@ public static class CompositionChecks
                 + $"with it (bars {BarsOf(bars)}, as the form plays them; "
                 + $"{PartRanges.SpelledFromPitch(clashes[0].Note, fifths)} against {PartRanges.SpelledFromPitch(clashes[0].Against, fifths)} first) — "
                 + "a wrong note? Take the chord's own tone there, or change the chord under it; a note against the chord is a "
-                + "passing one, short and moving on by step — unless it is a blue note meant, a minor third over a major chord.") { Parts = who, Bars = [.. bars] };
+                + "passing one, short and moving on by step — unless it is a blue note meant, a minor third over a major chord.")
+                { Parts = who, Bars = [.. bars], Count = clashes.Count, Melody = role.Length > 0 };
         }
     }
 
@@ -1243,7 +1244,7 @@ public static class CompositionChecks
                 if (octaves >= ParallelOctavesFewest && octaves >= moves * ParallelOctavesShare)
                     yield return new("singers.octaves", $"{singers[i]} and {singers[j]} move in octaves or unison {octaves} times of the {moves} they move together — two parts singing one line: "
                         + "give each its own, one holding or moving by step while the other moves — unless a passage in octaves is meant, "
-                        + "a line the voices sing as one for its strength: then keep it.") { Parts = [singers[i], singers[j]] };
+                        + "a line the voices sing as one for its strength: then keep it.") { Parts = [singers[i], singers[j]], Count = octaves, Of = moves };
             }
         // A lower part standing over the one above it (owner's review 2026-11-01: 夢の先へ, the men in
         // a tenor's range above the alto, 33 crossings).

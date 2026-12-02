@@ -33,7 +33,7 @@ public class AiToolsTests
         """;
 
     private static string Call(string tool, string input, AiScore? score = null, bool hasEditor = true, AiSession? session = null, string[]? open = null) =>
-        AiTools.Invoke(new AiCall { Tool = tool, Input = input, Score = score, HasEditor = hasEditor, Session = session ?? new(), OpenScores = open ?? [] });
+        AiTools.Invoke(new AiCall { Tool = tool, Input = input, Score = score, HasEditor = hasEditor, Session = session ?? new(), OpenScores = open ?? [] }).Text;
 
     [Fact]
     public void ReadChords_names_the_score_and_where_it_stands_and_reads_it_in_absolute_octaves()
@@ -241,9 +241,12 @@ public class AiToolsTests
         Draft($$"""{"file":"{{File}}","restart":true,"text":"new"}""");
         Assert.Equal("new\n", session.Draft(@"C:\x\Piece.lys"));
         Assert.Equal("Nothing drafted: give `file`, the new .lys file's absolute path.", Draft("""{"file":"Piece.lys","text":"a"}"""));
-        // Edits alone mend a proposal sent back: propose it again.
+        // Edits alone to a whole draft mend a proposal sent back: propose it again. A draft not whole yet goes
+        // on to its next section, whatever was mended (2026-12-02: told to propose a draft of four lines).
+        Assert.DoesNotContain("propose it again", Draft($$"""{"file":"{{File}}","edits":[{"old":"new","new":"old"}]}"""));
+        Draft($$"""{"file":"{{File}}","restart":true,"text":"section A {\n}\nform { A }\nscore {\n}"}""");
         Assert.Contains("Next: propose it again with lilysharp_proposeScore, this file and `draft: true`.",
-            Draft($$"""{"file":"{{File}}","edits":[{"old":"new","new":"old"}]}"""));
+            Draft($$"""{"file":"{{File}}","edits":[{"old":"form { A }","new":"form { A A }"}]}"""));
     }
 
     // Owner's trials 2026-11-08: told the whole way at the start, a model composed the whole piece in thought

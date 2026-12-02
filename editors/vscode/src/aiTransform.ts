@@ -41,11 +41,9 @@ import {
     CandidateEdit as CoreCandidateEdit, ChangedSpan, MarkInSelection, MarkReadings, SEL_CLOSE, SEL_OPEN, cleanCandidate,
     TextChange, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, marksContext, octaveOutliers, splitNote,
     startTimeAt, toCandidateEdit, wholeFileEdit, carrySelection, changedWords, wholeTextMarkup, titleOf, isPlaceholderTitle,
-    cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, drawnKeyNote, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, newPieceOverScore, CandidateSynth, playsItself, hasSynth, headerLanguageNote, diagLines,
+    cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, CandidateSynth, playsItself, hasSynth, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
-    lastUserMessageAt, heldClashesOf, noTuneOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
-    FROM_DRAFT_NOTE,
-    applyScoreEdits, ScoreEdit, withoutLengthAskedShort,
+    lastUserMessageAt,
 } from './aiTransformCore';
 import { CANTORIA_EXTENSION_ID, cantoriaApiOf, cantoriaTooOld, leftToTheInstrument, voiceListText } from './singerCore';
 import { withTodoMark } from './omrAiFixCore';
@@ -271,139 +269,28 @@ function currentUri(uri: vscode.Uri): vscode.Uri {
     return uri;
 }
 
-/** What Copilot's chat hands the proposal tool. */
-interface ProposeScoreInput {
-    /** The .lys file, its absolute path. */
-    file: string;
-    /** The whole new text of the file — or none, with `draft`. */
-    text?: string;
-    /** A sentence or two to the musician about the change. */
-    note?: string;
-    /** Propose the piece written into the file's draft (lilysharp_draftScore), not a text given here. */
-    draft?: boolean;
-    /** Changes to the score as it stands, in place of its whole text: each `old`, as
-     *  lilysharp_readScore shows it, becomes `new` (owner's request 2026-11-11). */
-    edits?: ScoreEdit[];
-    /** With `edits`: the part they keep to — its own block, its music in each section, the phrases it calls. */
-    part?: string;
-    /** Not the chat's to give: set by lilysharp_writePart, whose new warnings go back once, unseen. */
-    sendBackWarnings?: boolean;
-}
-
-/** What Copilot's chat hands the tool that writes music by place. */
-interface WritePartInput {
-    /** The .lys file, its absolute path. */
-    file: string;
-    /** Music for a part in a section: all of it, or `bars` of it; `lyrics` its words there. */
-    write?: { part?: string; section?: string; bars?: string; music?: string; lyrics?: string }[];
-    /** Parts the score does not have yet; their music stands in `write`. */
-    newParts?: { part?: string; title?: string; short?: string; body?: string; after?: string; first?: boolean; singer?: string }[];
-    /** A sentence or two to the musician about the change. */
-    note?: string;
-}
-
-/** Added to what a write by place says, where it asks for the whole text again. */
-const FROM_WRITE_NOTE = '\n\nThis was written by place. Where this says to call lilysharp_proposeScore again with the whole '
-    + 'text, call lilysharp_writePart again instead — all of it, corrected: the one turned down changed nothing.';
-
-/** The warnings a write by place has been sent back for, by file: the same ones again are shown. */
-const writeWarnedFor = new Set<string>();
-
 /**
- * Music written into a score by place (owner's proposal 2026-11-11; lilysharp/writePart): a
- * part's section, some of its bars, its words, a new part — nothing of the old text copied. All
- * of it is placed or every problem is said; the text then goes on as a proposal's whole text
- * does (it compiles, its bars add up, its notes can be played), and a warning it brings goes
- * back once, unseen, before the musician is shown the change with it.
- */
-async function writePart(deps: AiTransformDeps, input: WritePartInput | undefined, token: vscode.CancellationToken): Promise<string> {
-    const writes = Array.isArray(input?.write) ? input.write : [];
-    const fresh = Array.isArray(input?.newParts) ? input.newParts : [];
-    if (!input || typeof input.file !== 'string' || writes.length + fresh.length === 0) {
-        return 'Nothing shown: give `file` (the .lys file\'s absolute path) and `write` (a part\'s music in a section), or `newParts`.';
-    }
-    await deps.ensureReady?.();
-    const client = deps.getClient();
-    if (!client || !deps.isReady()) {
-        return 'Nothing shown: the Lily# language server is not running.';
-    }
-    const doc = await scoreDocument(input.file);
-    if (!doc) {
-        return `Nothing shown: no score ${input.file} is open in the editor or on the disk to write into. A new piece is given whole (lilysharp_proposeScore).`;
-    }
-    const standing = doc.getText();
-    let placed: { Text?: string | null; Problems?: string[]; Done?: string[] };
-    try {
-        placed = await client.sendRequest('lilysharp/writePart', {
-            Text: await chatAbsolute(deps, standing) ?? standing,
-            Write: writes.map(w => ({ Part: w?.part, Section: w?.section, Bars: w?.bars, Music: w?.music, Lyrics: w?.lyrics })),
-            NewParts: fresh.map(p => ({ Part: p?.part, Title: p?.title, Short: p?.short, Body: p?.body, After: p?.after,
-                First: p?.first === true, Singer: typeof p?.singer === 'string' ? p.singer : undefined })),
-        });
-    } catch (e) {
-        return `Nothing shown: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
-    }
-    if (typeof placed.Text !== 'string') {
-        deps.log(`AI write by place (chat): turned down — ${(placed.Problems ?? []).length} problem(s).`);
-        return 'Nothing shown, and nothing changed:\n' + (placed.Problems ?? ['the music could not be placed']).map(p => `- ${p}`).join('\n')
-            + '\nMend these and call lilysharp_writePart again with all of it.';
-    }
-    deps.log(`AI write by place (chat): ${(placed.Done ?? []).join(' / ')}`);
-    const said = await proposeScore(deps, { file: input.file, text: placed.Text, note: input.note, sendBackWarnings: true }, token);
-    const where = (placed.Done ?? []).map(d => `- ${d}`).join('\n');
-    return /^(Not shown|Nothing shown|Not written)/.test(said)
-        ? said + FROM_WRITE_NOTE
-        : `${said}\nWhat was written, by place:\n${where}`;
-}
-
-/** Added to what proposing by edits says, where it asks for the whole text again. */
-const FROM_EDITS_NOTE = '\n\nThis was proposed as edits. Where this says to call lilysharp_proposeScore again with the whole '
-    + 'text, send `edits` again instead — all of them, corrected: they apply to the score as it stands, which the '
-    + 'refused proposal did not change.';
-
-/**
- * The tool Copilot's chat proposes a score with (owner's request 2026-10-29: the chat's thinking in
- * view, and the decision on the score as Ask AI makes it): Lily# compiles the proposal — one that
- * does not compile goes back with its errors, never shown — then shows it beside the file as it
- * stands in the AI candidate panel, to play and to Accept, Ask Again or Reject, and tells the chat
- * what the musician decided; Accept writes the file (one Ctrl+Z). The chat is asked to propose this
- * way, not to edit a .lys itself (the instructions file, Compose with AI in Chat); it cannot be
- * made to.
+ * Lily#'s tools in Copilot's chat. The proposing tool (owner's request 2026-10-29: the chat's thinking
+ * in view, and the decision on the score as Ask AI makes it) is checked by Lily# — a proposal that does
+ * not compile goes back with its errors, never shown — and what it lets through is shown here: a new
+ * piece written into the editor, a change beside the file as it stands in the AI candidate panel, to
+ * play and to Accept or Reject; Accept writes the file (one Ctrl+Z). The chat is asked to propose this
+ * way, not to edit a .lys itself (the instructions file, Compose with AI in Chat); it cannot be made to.
  */
 function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTransformDeps): void {
     const lm = vscode.lm as unknown as { registerTool?: typeof vscode.lm.registerTool };
     if (typeof lm.registerTool !== 'function') {
         return;   // a VS Code before the tools API
     }
-    context.subscriptions.push(lm.registerTool<ProposeScoreInput>('lilysharp_proposeScore', {
-        prepareInvocation: options => ({
-            invocationMessage: `Showing the proposed score of ${path.basename(options.input?.file ?? 'the file')}…`,
-        }),
-        invoke: async (options, token) => {
-            const said = await proposeScore(deps, options.input, token);
-            // From the draft, mended in the draft: not the whole piece written again in one reply.
-            const fromDraft = options.input?.draft === true && !said.startsWith('Nothing shown');
-            // …and from edits, mended as edits.
-            const fromEdits = !fromDraft && typeof options.input?.text !== 'string' && Array.isArray(options.input?.edits)
-                && said.startsWith('Not shown');
-            return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(
-                fromDraft ? said + FROM_DRAFT_NOTE : fromEdits ? said + FROM_EDITS_NOTE : said)]);
-        },
-    }));
+    registerLilyTool(context, deps, 'proposeScore', input => `Showing the proposed score of ${typeof input?.file === 'string' ? path.basename(input.file) : 'the file'}…`);
     // A new piece written a part at a time (owner's report 2026-11-08: a choir piece written in one
     // reply ran past ten minutes and was cut off, three times over, nothing kept).
     registerLilyTool(context, deps, 'draftScore', input => `Writing ${typeof input?.file === 'string' ? path.basename(input.file) : 'the piece'}'s draft…`);
     registerLilyTool(context, deps, 'readScore', input => `Reading ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'} as it stands in the editor…`);
     registerLilyTool(context, deps, 'reviewScore', input => `Reviewing ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
     // Music written by place (owner's proposal 2026-11-11): a part's section, some bars, a new part.
-    context.subscriptions.push(lm.registerTool<WritePartInput>('lilysharp_writePart', {
-        prepareInvocation: options => ({
-            invocationMessage: `Writing ${[...new Set((options.input?.write ?? []).map(w => w?.part).filter(Boolean))].join(', ') || 'a part'} into ${path.basename(options.input?.file ?? 'the score')}…`,
-        }),
-        invoke: async (options, token) => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await writePart(deps, options.input, token)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'writePart', input => `Writing ${[...new Set((Array.isArray(input?.write) ? input.write as { part?: unknown }[] : [])
+        .map(w => w?.part).filter((p): p is string => typeof p === 'string' && p.length > 0))].join(', ') || 'a part'} into ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
     // The harmony of a score, read once (owner's request 2026-11-11: asked to revoice a guitar, the chat
     // named every chord from the notes by itself).
     registerLilyTool(context, deps, 'readChords', input => `Reading the chords of ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
@@ -431,18 +318,25 @@ type LilyToolInput = Record<string, unknown> | undefined;
 /**
  * A tool whose answer is Lily#'s own, the same for every LLM (LilySharp.Core.Ai.AiTools,
  * docs/ai-tools-design.md): the extension finds the score the call names as the editor holds it —
- * its `file`, else the score in front — and hands the server's answer on.
+ * its `file`, else the score in front — hands the server's answer on, and shows what it lets through.
  */
 function registerLilyTool(context: vscode.ExtensionContext, deps: AiTransformDeps, tool: string, saying: (input: LilyToolInput) => string): void {
     context.subscriptions.push(vscode.lm.registerTool<LilyToolInput>(`lilysharp_${tool}`, {
         prepareInvocation: options => ({ invocationMessage: saying(options.input) }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await callLilyTool(deps, tool, options.input)),
+        invoke: async (options, token) => new vscode.LanguageModelToolResult([
+            new vscode.LanguageModelTextPart(await callLilyTool(deps, tool, options.input, token)),
         ]),
     }));
 }
 
-async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyToolInput): Promise<string> {
+/** A proposal Lily# let through (LilySharp.Core.Ai.AiShow): written into the file, or put on the panel,
+ *  with what the chat is told after each outcome. */
+interface AiToolShow {
+    Kind: 'write' | 'propose'; File: string; Text: string; Before: string; Note?: string | null; Caption: string;
+    GoesOn: boolean; StillFound: string[]; Written: string; Accepted: string; Rejected: string; NotDecided: string;
+}
+
+async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyToolInput, token: vscode.CancellationToken): Promise<string> {
     await deps.ensureReady?.();
     const client = deps.getClient();
     if (!client || !deps.isReady()) {
@@ -454,40 +348,119 @@ async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyTool
     // The scores open, saved or not: a new piece's name is none of them (checkName).
     const open = vscode.workspace.textDocuments.filter(d => (d.uri.scheme === 'file' || d.uri.scheme === 'untitled') && path.isAbsolute(d.uri.fsPath))
         .map(d => d.uri.fsPath);
+    // A proposal's header names the model, and a proposal after a new piece is its composing going on
+    // while the musician has said nothing since — both by the Copilot CLI session's log, where there is one.
+    const proposing = tool === 'proposeScore' || tool === 'writePart';
+    const log = proposing ? await chatSessionLog() : undefined;
+    let answer: { Text: string; Show?: AiToolShow | null; Log?: string[] };
     try {
-        const answer = await client.sendRequest<{ Text: string }>('lilysharp/aiTool', {
+        answer = await client.sendRequest('lilysharp/aiTool', {
             Tool: tool, Input: input ?? {},
             Score: doc ? { File: doc.uri.fsPath, Text: doc.getText(), State: scoreState(doc) } : null,
             Open: open,
+            Model: log === undefined ? undefined : copilotModelOf(log),
+            SpokenAt: log === undefined ? undefined : lastUserMessageAt(log),
         });
-        return answer.Text;
     } catch (e) {
         return `Nothing done: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
+    }
+    for (const line of answer.Log ?? []) { deps.log(`${line} (chat)`); }
+    return answer.Show ? showProposal(deps, client, answer.Show, token) : answer.Text;
+}
+
+/**
+ * A proposal Lily# let through, shown: a new piece written straight into the editor, not saved (owner's
+ * requests 2026-10-29), the points the check still finds said to the musician too (owner's request
+ * 2026-11-01: the chat may leave them out); a change put on the AI candidate panel beside the score as
+ * it stands, to play and to Accept or Reject. What the chat is told after is Lily#'s.
+ */
+async function showProposal(deps: AiTransformDeps, client: LanguageClient, show: AiToolShow, token: vscode.CancellationToken): Promise<string> {
+    const doc = await scoreDocument(show.File);
+    const uri = doc?.uri ?? vscode.Uri.file(show.File);
+    if (show.Kind === 'write') {
+        const written = await writeWhole(uri, doc !== undefined, doc, show.Text);
+        if (typeof written === 'string') {
+            return `Not written: ${written}`;
+        }
+        if (show.StillFound.length > 0) {
+            void vscode.window.showInformationMessage(
+                `Lily#: ${path.basename(currentUri(uri).fsPath)} was written with ${show.StillFound.length} point(s) from the check left in it.`,
+                'Show Log').then(pick => { if (pick === 'Show Log') { deps.showLog?.(); } });
+        }
+        return show.Written;
+    }
+    const current = show.Before;
+    const text = show.Text;
+    // The score as the server read it: a document changed since is anchored again on Accept.
+    const snapshot: Snapshot = {
+        version: doc && doc.getText() === current ? doc.version : -1, startOffset: 0, endOffset: current.length,
+        origFullText: current, origSelectedText: current, uri,
+    };
+    const edit = wholeFileEdit(snapshot, text);
+    const changed = changedWords(current, text, edit.spans);
+    const [renderBefore, renderAfter] = await Promise.all([
+        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: current }),
+        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: text }),
+    ]);
+    // The musician went on in the chat while the panel waited (a new message stops the tool): the
+    // proposal stays on the panel, undecided, and the chat's next one replaces it there.
+    let wentOn = false;
+    const stop = token.onCancellationRequested(() => {
+        wentOn = true;
+        const resolve = pendingDecision;
+        pendingDecision = undefined;
+        resolve?.('reject');
+    });
+    try {
+        let again: string | undefined;
+        for (;;) {
+            // Ask Again is not offered: what to change is said in the chat (owner's request 2026-10-29).
+            const decision = again !== undefined ? await decideAgain(again)
+                : await reviewOnScore(deps, renderBefore, renderAfter, show.Caption, wholeTextMarkup(current, text, changed), changed,
+                    { uri, before: current, after: text }, show.Note ?? null, true);
+            again = undefined;
+            if (wentOn) {
+                panelStatus('Not decided — the chat went on; its next proposal opens here.');
+                deps.log('AI proposal (chat): not decided — the chat went on.');
+                return show.NotDecided;
+            }
+            if (decision === 'accept') {
+                again = await applyCandidate(deps, snapshot, text);
+                if (again !== undefined) {
+                    continue;
+                }
+                // Not saved: Accept puts it in the editor, the musician saving when they want to
+                // (owner's request 2026-10-29); the chat reads it there with lilysharp_readScore.
+                deps.log('AI proposal (chat): accepted.');
+                // The score got its song (Write a Song over These Chords…, or a new piece with
+                // words): the next step of the way to a dance is said (docs/song-to-dance-design.md).
+                if (gaveASong(current, text)) {
+                    void offerDanceNext(currentUri(uri));
+                }
+                // An accompaniment arranged for this score (Arrange an Accompaniment…) and accepted:
+                // the recording under it goes silent, its bars still the clock (docs/accompaniment-design.md).
+                const arrangedFor = arrangingKey(currentUri(uri));
+                if (arranging.has(arrangedFor) && addedParts(current, text).length > 0) {
+                    arranging.delete(arrangedFor);
+                    void silenceRecordingUnder(currentUri(uri));
+                }
+                return show.Accepted;
+            }
+            // Rejected: the panel closes, as Ask AI's Reject closes it (owner's request 2026-10-30: kept
+            // open, its buttons greyed, it could only be closed); the chat's next proposal opens a new one.
+            deps.log('AI proposal (chat): rejected.');
+            candidatePanel?.dispose();
+            vscode.window.setStatusBarMessage('Lily#: the chat\'s proposal rejected — the file is unchanged.', 4000);
+            return show.Rejected;
+        }
+    } finally {
+        stop.dispose();
     }
 }
 
 /** A score's state, as Lily#'s tools say it (LilySharp.Core.Ai.AiScore). */
 function scoreState(doc: vscode.TextDocument): string {
     return doc.isUntitled ? 'open in the editor, not saved' : doc.isDirty ? 'open in the editor, with changes not saved' : 'saved';
-}
-
-/** A new piece's draft, written with lilysharp_draftScore (lilysharp/aiDraft); undefined with none, or no answer. */
-async function draftOf(client: LanguageClient, file: string): Promise<string | undefined> {
-    try {
-        return (await client.sendRequest<{ Text?: string | null }>('lilysharp/aiDraft', { File: file })).Text ?? undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-/** The tonic the guide drew for the piece the chat proposes now (lilysharp/aiDrawnTonic), the draw then
- *  forgotten: one draw, one piece — the next draws its own. Undefined with none drawn, or no answer. */
-async function drawnTonicOf(client: LanguageClient): Promise<string | undefined> {
-    try {
-        return (await client.sendRequest<{ Tonic?: string | null }>('lilysharp/aiDrawnTonic', {})).Tonic ?? undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 /** What Copilot's chat hands the voice list. */
@@ -526,35 +499,6 @@ async function writeWhole(uri: vscode.Uri, exists: boolean, doc: vscode.TextDocu
     return target;
 }
 
-/** Each document's new piece as the chat's proposal wrote it, and when (proposeScore): a proposal
- *  for it while the text is still that and the musician has not spoken since is the composing going
- *  on — written whole again, not put on a panel over the piece (owner's request 2026-11-01). */
-const newPieces = new Map<string, { text: string; at: number }>();
-
-/** The new piece written into `doc`, by its URI now or the one it was written as (an untitled score
- *  saved since). */
-function newPieceOf(doc: vscode.TextDocument): { text: string; at: number } | undefined {
-    const now = doc.uri.toString();
-    const direct = newPieces.get(now);
-    if (direct) { return direct; }
-    for (const [key, piece] of newPieces) {
-        if (currentUri(vscode.Uri.parse(key)).toString() === now) { return piece; }
-    }
-    return undefined;
-}
-
-/** Whether a proposal for the new piece written at `at` is the same request's going on: the musician
- *  has not touched its text, and has said nothing in the chat since — by the Copilot CLI session's
- *  log (lastUserMessageAt); in a chat that keeps no log, by the text alone. */
-async function composingGoesOn(doc: vscode.TextDocument, current: string): Promise<boolean> {
-    const piece = newPieceOf(doc);
-    if (!piece || piece.text !== current) {
-        return false;
-    }
-    const spoken = await chatSpokenAt();
-    return spoken === undefined || spoken <= piece.at;
-}
-
 /** The unsaved document named by the path it will be saved to (Compose with AI in Chat): the one a
  *  chat's tool call means, not the disk. */
 function unsavedNamed(file: string): vscode.TextDocument | undefined {
@@ -582,36 +526,6 @@ async function scoreDocument(file: string): Promise<vscode.TextDocument | undefi
             ?? (moved.scheme === 'file' && fs.existsSync(moved.fsPath) ? await vscode.workspace.openTextDocument(moved) : undefined);
 }
 
-/** The score in absolute octaves for the chat, or undefined when it goes as it is: a file
- *  already absolute, one the server cannot convert exactly, or no server. */
-async function chatAbsolute(deps: AiTransformDeps, text: string): Promise<string | undefined> {
-    const client = deps.getClient();
-    if (!client || !deps.isReady() || isEmptyScore(text)) {
-        return undefined;
-    }
-    try {
-        const resp = await client.sendRequest<AiOctavesResponse>('lilysharp/aiOctaves', { Text: text, ToAbsolute: true });
-        return resp.NewText != null && resp.NewText !== text ? resp.NewText : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-
-/** The model calling proposeScore, read from the newest Copilot CLI session's log (copilotModelOf);
- *  undefined in a chat that keeps none, as VS Code's own. */
-async function chatModelName(): Promise<string | undefined> {
-    const log = await chatSessionLog();
-    return log === undefined ? undefined : copilotModelOf(log);
-}
-
-/** When the musician last spoke in the chat calling proposeScore, by the newest Copilot CLI session's
- *  log (lastUserMessageAt); undefined in a chat that keeps none. */
-async function chatSpokenAt(): Promise<number | undefined> {
-    const log = await chatSessionLog();
-    return log === undefined ? undefined : lastUserMessageAt(log);
-}
-
 /** The newest Copilot CLI session's events log, when it is this chat's: one written to just now —
  *  this call was logged as it began. Undefined where there is none, as in VS Code's own chat. */
 async function chatSessionLog(): Promise<string | undefined> {
@@ -626,413 +540,6 @@ async function chatSessionLog(): Promise<string | undefined> {
         return newest && Date.now() - newest.time < 60_000 ? await fs.promises.readFile(newest.file, 'utf8') : undefined;
     } catch {
         return undefined;
-    }
-}
-
-/** The files whose new piece the music check has spoken on, this session: it speaks once a file. */
-const musicCheckedFor = new Set<string>();
-
-/** What the first music check found in each file's new piece, its counts left out (findingKey), and
- *  the files whose revision has been sent back for what it brought in: the second time, the last. */
-const firstFindings = new Map<string, Set<string>>();
-const recheckedFor = new Set<string>();
-/** The files whose last revision has been sent back for a mistake it made: once, after the two above. */
-const mistakeRecheckedFor = new Set<string>();
-const noTuneRecheckedFor = new Set<string>();
-/** The compiler's warnings each new piece has been told of, and the files sent back for a warning a revision brought. */
-const firstWarnings = new Map<string, Set<string>>();
-const warningRecheckedFor = new Set<string>();
-const findingKey = (finding: string) => finding.replace(/\d+/g, '#');
-
-/** The proposal shown and decided on; what is told to the chat. */
-async function proposeScore(deps: AiTransformDeps, given: ProposeScoreInput, token: vscode.CancellationToken): Promise<string> {
-    if (!given || typeof given.file !== 'string') {
-        return 'Nothing shown: give `file` (the .lys file\'s absolute path) and `text` (its whole new text), or `draft: true`.';
-    }
-    // The piece written into its draft, a part at a time (lilysharp_draftScore).
-    if (given.draft === true) {
-        await deps.ensureReady?.();
-        const draftClient = deps.getClient();
-        const draft = draftClient && deps.isReady() && path.isAbsolute(given.file) ? await draftOf(draftClient, given.file) : undefined;
-        if (draft === undefined) {
-            return `Nothing shown: ${path.basename(given.file)} has no draft. Write the piece into it with lilysharp_draftScore first, `
-                + 'a part at a time, then propose it with `draft: true`.';
-        }
-        given = { ...given, text: draft };
-    }
-    const edits = typeof given.text !== 'string' && Array.isArray(given.edits) && given.edits.length > 0 ? given.edits : undefined;
-    if (typeof given.text !== 'string' && edits === undefined) {
-        return 'Nothing shown: give `file` (the .lys file\'s absolute path) and `edits` (the changes to the score as it stands), '
-            + 'or `text` (its whole new text), or `draft: true`.';
-    }
-    await deps.ensureReady?.();
-    const client = deps.getClient();
-    if (!client || !deps.isReady()) {
-        return 'Nothing shown: the Lily# language server is not running. Write the file directly instead.';
-    }
-    // Edits change the score as the reading tool shows it — in absolute octaves where it showed
-    // them — and the text they make goes on as a whole text would.
-    if (edits !== undefined) {
-        const standingDoc = await scoreDocument(given.file);
-        if (!standingDoc) {
-            return `Nothing shown: no score ${given.file} is open in the editor or on the disk for \`edits\` to change. A new piece is given whole (\`text\`, or its draft).`;
-        }
-        const standing = standingDoc.getText();
-        const applied = applyScoreEdits(await chatAbsolute(deps, standing) ?? standing, edits,
-            typeof given.part === 'string' ? given.part : undefined);
-        if ('error' in applied) {
-            return applied.error + ' Read the score again with lilysharp_readScore if it may have changed.';
-        }
-        deps.log(`AI proposal (chat): ${edits.length} edit(s), ${applied.changed} place(s) changed.`);
-        given = { ...given, text: applied.text };
-    }
-    const input = { ...given, text: given.text as string };
-    const doc = await scoreDocument(input.file);
-    const uri = doc?.uri ?? vscode.Uri.file(input.file);
-    const exists = doc !== undefined;
-    const current = doc?.getText() ?? '';
-    // A new piece goes to a new file, never over the musician's score (owner's request 2026-11-07:
-    // asked with a score open, the chat proposed the new piece over it). The guide says so; this
-    // holds when a model does not listen.
-    if (newPieceOverScore(current, input.text)) {
-        deps.log(`AI proposal (chat): turned down — a new piece sent over another score (${input.file}).`);
-        return `Not shown to the musician: this is a new piece, and ${input.file} holds another score of theirs, which it `
-            + 'would replace. Propose it to a NEW file in the same folder instead: name it after the piece\'s title, check '
-            + 'the name with lilysharp_checkName, and call lilysharp_proposeScore again with that path and the same text.';
-    }
-    // The file's opening comments kept, where the proposal left them out (owner's request 2026-10-29).
-    let text = withLeadingComments(current, input.text);
-    // Errors go back unseen: the musician is shown only a score that compiles.
-    let diags = await checkText(client, text);
-    const errors = diags.filter(d => d.Severity === 'error');
-    if (errors.length > 0) {
-        deps.log(`AI proposal (chat): turned down — ${errors.length} error(s).`);
-        return `Not shown to the musician: it does not compile.\n${formatDiags(errors, text)}\n`
-            + 'Fix these and call lilysharp_proposeScore again with the whole corrected text.';
-    }
-    // Written in the absolute octaves readScore showed: back to the file's relative octaves before
-    // the musician sees it (owner's request 2026-10-29).
-    if (ABSOLUTE_LINE.test(text) && !ABSOLUTE_LINE.test(current) && await chatAbsolute(deps, current) !== undefined) {
-        const resp = await client.sendRequest<AiOctavesResponse>('lilysharp/aiOctaves', { Text: text, ToAbsolute: false, Original: current });
-        if (resp.NewText == null) {
-            deps.log(`AI proposal (chat): could not be brought back to relative octaves — ${resp.Error}`);
-            return `Not shown to the musician: written in absolute octaves, it could not be brought back to the file's `
-                + `relative octaves (${resp.Error}). Mend that, or propose the whole text in the file's own relative octaves.`;
-        }
-        deps.log('AI proposal (chat): brought back to relative octaves.');
-        text = resp.NewText;
-        diags = await checkText(client, text);
-    }
-    // A new piece is checked as music once, as Compose with AI checks it (owner's request
-    // 2026-10-29: a chat's quartet had one rhythm in 20 of its first violin's 24 bars, and half notes
-    // below it throughout): the findings go back unseen, and the next proposal is shown whatever
-    // it does with them — the AI may keep what it meant.
-    const before = current ? await checkText(client, current) : [];
-    const added = addedWarnings({ HasErrors: false, Diagnostics: diags }, [{ beforeLo: 0, beforeHi: current.length, afterLo: 0, afterHi: text.length }],
-        before.filter(d => d.Severity === 'warning' && !MACHINE_WARNING.test(d.Message)).length);
-    // A bar that does not add up goes back every time, as an error does (owner's report 2026-10-29: a
-    // revision's 7/8 bar was written in, the hands out of step from there on; warnings go back once) —
-    // the score's own as well as the proposal's (owner's decision 2026-10-30: a drum line asked to end
-    // with the song was cut by 2 of its 18 bars too many, and shown, its warning fewer than before).
-    const misfit = diags.filter(d => d.Severity === 'warning' && BAR_LENGTH_CODES.has(d.Code ?? ''));
-    if (misfit.length > 0) {
-        deps.log(`AI proposal (chat): turned down — ${misfit.length} bar(s) that do not add up.`);
-        return `Not shown to the musician: its bars do not add up — the parts would not stay together.\n${formatDiags(misfit, text)}\n`
-            + 'Count the beats of each bar named (the bars of each voice named), mend it, and call lilysharp_proposeScore again with the whole corrected text.';
-    }
-    // A note its instrument cannot sound goes back every time too, the score's own as well (owner's
-    // decision 2026-10-30: a rock trio's last guitar chord kept an E♭2 below the guitar's E2, "for its
-    // open sound", the warning told once and left).
-    const unplayable = diags.filter(d => d.Severity === 'warning' && d.Code === OUT_OF_RANGE_CODE);
-    if (unplayable.length > 0) {
-        deps.log(`AI proposal (chat): turned down — ${unplayable.length} note(s) out of their instrument's range.`);
-        return `Not shown to the musician: its players cannot play it — a note out of its instrument's range.\n${formatDiags(unplayable, text)}\n`
-            + 'Move each note named into the range (an octave up or down, or another note of its chord), or give the part an '
-            + 'instrument that has it, and call lilysharp_proposeScore again with the whole corrected text.';
-    }
-    // A syllable with no note goes back every time too (owner's decision 2026-11-01): the words would
-    // be lost from the page.
-    const unsung = diags.filter(d => d.Severity === 'warning' && d.Code === LOST_SYLLABLE_CODE);
-    if (unsung.length > 0) {
-        deps.log(`AI proposal (chat): turned down — ${unsung.length} syllable(s) with no note to sing.`);
-        return `Not shown to the musician: words would be lost — a syllable with no note to sing it on.\n${formatDiags(unsung, text)}\n`
-            + 'In each bar named, give the words as many notes as they have syllables (or as many syllables as the notes), '
-            + 'and call lilysharp_proposeScore again with the whole corrected text.';
-    }
-    // Its compiler warnings go back with it, unseen, the same once (owner's report 2026-10-29: a
-    // piece written with a warning was proposed again at once to mend it, and the musician saw the
-    // half-done piece in the editor and then a panel to accept its mending).
-    let ranges: string[] | undefined;
-    if (isEmptyScore(current) && !musicCheckedFor.has(uri.toString())) {
-        const report = await compositionReport(client, text);
-        // …and its header said in the request's language, sent back with them (owner's request 2026-10-29).
-        const language = headerLanguageNote(text);
-        // …and its key held to the one drawn for it, the draw said to the AI alone (owner's decision 2026-10-30).
-        const music = [...report.findings, language, drawnKeyNote(text, await drawnTonicOf(client))].filter((m): m is string => m !== undefined);
-        ranges = report.ranges;
-        musicCheckedFor.add(uri.toString());
-        firstFindings.set(uri.toString(), new Set(report.findings.map(findingKey)));
-        firstWarnings.set(uri.toString(), new Set(added.map(w => findingKey(w.Message))));
-        if (music.length > 0 || added.length > 0) {
-            deps.log(`AI proposal (chat): sent back once — ${added.length} warning(s); as music: ${music.join(' / ') || 'nothing'}`);
-            // The check counts notes and does not know the music meant (owner's decision 2026-10-29: a
-            // hymn's even quarters, sent back, came again stumbling): said before what it found.
-            return 'Not shown to the musician yet. '
-                + (added.length > 0 ? `The Lily# compiler warns:\n${formatDiags(added, text)}\nFix what is not meant. ` : '')
-                + (music.length > 0
-                    ? 'Lily#\'s check of a new piece found this. It counts notes and does not know '
-                      + 'the kind of music you mean: take what helps the piece, and leave what does not fit it —\n'
-                      + `${music.map(m => `- ${m}`).join('\n')}\n`
-                    : '')
-                + 'Revise the piece with these in mind and call lilysharp_proposeScore again with the whole text. '
-                + 'Where something is as you meant it, keep it, and say why in the proposal\'s note: the next proposal '
-                + 'is checked again only for what it brings in, and what the check still finds in it is told to the musician.'
-                + rangesSaid(ranges);
-        }
-    }
-    // A new piece goes straight into the file, not to the panel (owner's request 2026-10-29: a
-    // composed piece decided on beside an empty score was the less clear way — what is to change is
-    // said in the chat afterwards, a bar named there if need be). So does the piece proposed again
-    // while the composing goes on — the chat revising its own piece, unasked, before the musician has
-    // said a word (owner's request 2026-11-01: a composed piece opened, and a panel over it at once;
-    // only the final piece is to open). A change the musician asks for in the chat is a proposal.
-    const goesOn = doc !== undefined && !isEmptyScore(current) && await composingGoesOn(doc, current);
-    if (isEmptyScore(current) || goesOn) {
-        // Opened as a musician writes it, as Compose with AI's piece is (owner's report 2026-10-29).
-        // The ranges are of the piece as the AI wrote it: they are the same notes.
-        // The revision is written as it is, and what the check still finds in it said to the musician
-        // (owner's decision 2026-10-30: sent back, a rock piece of 44 seconds came again at 42, the
-        // length unmentioned, its missing tune made eighth-note arpeggios the check did not see).
-        let kept: string[] = [];
-        if (ranges === undefined) {
-            const report = await compositionReport(client, text);
-            ranges = report.ranges;
-            kept = report.findings;
-            // Chords no hand can hold, this many, are a piece its player cannot play: turned down every
-            // time (owner's decision 2026-11-01: a solo guitar's 14, a tune and a thumb over chords of
-            // four and five notes, written in as "hard to hold").
-            const unheld = unfingerableOf(diags.filter(d => d.Severity === 'warning'));
-            if (unheld.length >= UNFINGERABLE_TURNED_DOWN) {
-                deps.log(`AI proposal (chat): turned down — ${unheld.length} chords no hand can hold.`);
-                return `Not shown to the musician: its player cannot play it — ${unheld.length} chords no hand can hold, each counted with the notes of the other voices sounding with it.\n${formatDiags(unheld, text)}\n`
-                    + 'One hand plays the tune, the chord and the bass together: strike four notes at once at most, the chord on three neighbouring strings, '
-                    + 'two of them where the tune strikes with it, the hand within a few frets from chord to chord; and call lilysharp_proposeScore again with the whole text.'
-                    + rangesSaid(ranges);
-            }
-            // A tune held against its chords this often is wrong notes, not colour: turned down every
-            // time, as a bar that does not add up is (owner's decision 2026-11-01: 12 held clashes in a
-            // dawn ballad were written in "as colour").
-            const clashing = heldClashesOf(kept);
-            if (clashing && clashing.count >= CLASHES_TURNED_DOWN) {
-                deps.log(`AI proposal (chat): turned down — ${clashing.count} notes held against the harmony.`);
-                return `Not shown to the musician: its tune stands against its chords — ${clashing.count} notes held on the beat a semitone `
-                    + `from the harmony, which is not colour but wrong notes.\n- ${clashing.finding}\n`
-                    + 'At each, take the chord\'s own tone or change the chord under it, and call lilysharp_proposeScore again with the whole text.'
-                    + rangesSaid(ranges);
-            }
-            // Singers on one line this often are fewer parts than the page says: the same (owner's
-            // decision 2026-11-01).
-            const oneLine = singersInOneLineOf(kept);
-            if (oneLine.length > 0) {
-                deps.log(`AI proposal (chat): turned down — ${oneLine.length} pair(s) of singers on one line.`);
-                return 'Not shown to the musician: its parts are not parts — singers doubling each other for a fifth or more of what they sing.\n'
-                    + oneLine.map(f => `- ${f}`).join('\n') + '\n'
-                    + 'Give each part a line of its own — a third or a sixth apart, one holding while the other moves — and call lilysharp_proposeScore again with the whole text.'
-                    + rangesSaid(ranges);
-            }
-            // A melody that is still no tune goes back once more, and only that once: the AI may mean it.
-            const noTune = noTuneOf(kept);
-            if (noTune.length > 0 && !noTuneRecheckedFor.has(uri.toString())) {
-                noTuneRecheckedFor.add(uri.toString());
-                deps.log(`AI proposal (chat): revision sent back — still no tune: ${noTune.join(' / ')}`);
-                return 'Not shown to the musician yet. The revision still has no tune:\n'
-                    + `${noTune.map(m => `- ${m}`).join('\n')}\n`
-                    + 'Write the tune: change the notes and the rhythm of the melody itself, and keep the chords and the form. If broken chords in one value are what the piece is, '
-                    + 'send it as it is and say why in the proposal\'s note. Call lilysharp_proposeScore again with the whole text.'
-                    + rangesSaid(ranges);
-            }
-            // A compiler warning the revision brought goes back once too (owner's decision 2026-11-02: a hymn's
-            // alto and tenor were written with a @cresc leading to @p, LYS4035, the warning only told).
-            const warned = firstWarnings.get(uri.toString()) ?? new Set<string>();
-            const newWarnings = added.filter(w => !warned.has(findingKey(w.Message)));
-            if (newWarnings.length > 0 && !warningRecheckedFor.has(uri.toString())) {
-                warningRecheckedFor.add(uri.toString());
-                firstWarnings.set(uri.toString(), new Set([...warned, ...added.map(w => findingKey(w.Message))]));
-                deps.log(`AI proposal (chat): revision sent back — ${newWarnings.length} warning(s) it brought.`);
-                return 'Not shown to the musician yet. The Lily# compiler warns of this in the revision, not in the piece before it:\n'
-                    + `${formatDiags(newWarnings, text)}\n`
-                    + 'Mend each and leave the rest as it is, and call lilysharp_proposeScore again with the whole text; if one is as you meant it, say why in the proposal\'s note.'
-                    + rangesSaid(ranges);
-            }
-            // What the revision brought in goes back once more (owner's decision 2026-10-30: a revision's
-            // bass slipped two octaves, `cis''`, and was written in, the AI never told of it); the
-            // proposal after that is written.
-            const first = firstFindings.get(uri.toString()) ?? new Set<string>();
-            const brought = kept.filter(m => !first.has(findingKey(m)));
-            if (brought.length > 0 && !recheckedFor.has(uri.toString())) {
-                recheckedFor.add(uri.toString());
-                firstFindings.set(uri.toString(), new Set([...first, ...kept.map(findingKey)]));
-                deps.log(`AI proposal (chat): revision sent back — as music: ${brought.join(' / ')}`);
-                return 'Not shown to the musician yet. Lily#\'s check finds this in the revision, not in the piece before '
-                    + 'it — it counts notes and does not know the kind of music you mean: take what helps the piece, and '
-                    + `leave what does not fit it —\n${brought.map(m => `- ${m}`).join('\n')}\n`
-                    + 'Revise the piece with these in mind and call lilysharp_proposeScore again with the whole text. '
-                    + 'The proposal after this one is written, unless it makes a mistake the piece did not have, and what the check still finds in it is told to the musician.'
-                    + rangesSaid(ranges);
-            }
-            // A mistake the last revision made goes back too, once (owner's decision 2026-11-02: a carol's
-            // theme kept to its 12/8 beats, was told "70% eighths", and came back across them in 17 of 35
-            // bars, too late to be sent back). The rest of the last revision's findings are told.
-            const mistakes = report.mistakes.filter(m => !first.has(findingKey(m)));
-            if (mistakes.length > 0 && !mistakeRecheckedFor.has(uri.toString())) {
-                mistakeRecheckedFor.add(uri.toString());
-                deps.log(`AI proposal (chat): revision sent back for a mistake it made: ${mistakes.join(' / ')}`);
-                return 'Not shown to the musician yet. Your last revision made this mistake, which the piece before it did not have '
-                    + `— almost surely not what you meant:\n${mistakes.map(m => `- ${m}`).join('\n')}\n`
-                    + 'Mend it and leave the rest as it is, and call lilysharp_proposeScore again with the whole text; if it is as you meant it, '
-                    + 'send the piece as it is and say why in the proposal\'s note. The proposal after this one is written as it is, and what the check still finds in it is told to the musician.'
-                    + rangesSaid(ranges);
-            }
-        }
-        // Its header names the model that composed it (owner's request 2026-10-30).
-        const model = await chatModelName();
-        if (model !== undefined) { text = withModelNamed(text, model); }
-        const musicians = await asMusicianWrites(deps, client, text);
-        // Said as it is written (owner's report 2026-10-30: a piece left in absolute octaves was told
-        // to the chat as relative).
-        const octaves = (ABSOLUTE_LINE.test(musicians)
-            ? 'It is written in absolute octaves, as you proposed it (Lily# could not bring it into relative octaves); '
-            : 'It is written in relative octaves, as a musician writes it; ')
-            // …and each part as its player reads it, where `pitch concert` was taken out (grammar
-            // evaluation 5's D1, 2026-11-23: the chat's next `edits` copied their `old` from its own
-            // concert-pitch draft and did not match the respelled parts).
-            + (CONCERT_LINE.test(text) && !CONCERT_LINE.test(musicians)
-                ? '`pitch concert` is taken out: each transposing part is now written as its player reads it (a bass an octave '
-                  + 'up, a B-flat clarinet a tone up, in its player\'s key) — so your draft is no longer the text: copy every `old` '
-                  + 'of an `edits` change from what lilysharp_readScore shows, never from your draft; '
-                : '');
-        const written = await writeWhole(uri, exists, doc, musicians);
-        if (typeof written === 'string') {
-            return `Not written: ${written}`;
-        }
-        newPieces.set(written.uri.toString(), { text: written.getText(), at: Date.now() });
-        deps.log(goesOn ? 'AI proposal (chat): the composing goes on — the new piece written into the file again, no panel.'
-            : 'AI proposal (chat): a new piece — written into the file.');
-        // What the check still finds, said by Lily# itself: the chat is asked to tell the musician
-        // and may not (owner's request 2026-11-01: ひかりの道's last message left both points out).
-        const stillFound = [...kept, ...added.map(w => w.Message)];
-        if (stillFound.length > 0) {
-            for (const point of stillFound) { deps.log(`  still found: ${point}`); }
-            void vscode.window.showInformationMessage(
-                `Lily#: ${path.basename(currentUri(uri).fsPath)} was written with ${stillFound.length} point(s) from the check left in it.`,
-                'Show Log').then(pick => { if (pick === 'Show Log') { deps.showLog?.(); } });
-        }
-        // The piece is done: what is to change, the musician says — not proposed again unasked, which
-        // would put a panel over the piece just written (owner's report 2026-10-29).
-        // The file by its own name, for the chat to tell the musician (owner's report 2026-10-29: the
-        // chat called Meifu-no-Ou-to-no-Kessen.lys "冥府の王との決戦.lys", the piece's title).
-        return `Written${goesOn ? ' again, in place of the piece written before' : ''}: the new piece is `
-            + `${path.basename(currentUri(uri).fsPath)} — call the file by that name, `
-            + 'not by the piece\'s title. It is open in the editor, not saved: the musician '
-            + 'saves it when they want to keep it. ' + octaves
-            + 'read it with lilysharp_readScore (not from the disk), which shows it to you in absolute octaves. The piece is done: '
-            + 'do not propose it again unless the musician asks for a change in the chat.'
-            + (added.length ? ` It keeps these warnings, as you proposed it:\n${formatDiags(added, text)}` : '')
-            + (kept.length > 0
-                ? '\nLily#\'s check of the new piece still finds this in it, as written — tell the musician each point, in '
-                  + 'a line in your own words, and why you left it (or that you can change it if they wish):\n'
-                  + kept.map(m => `- ${m}`).join('\n')
-                : '')
-            + rangesSaid(ranges);
-    }
-    // Written by place, a warning the score did not have goes back once, unseen: mended, or sent
-    // again as it is and shown with it — no flag to set, so none to set from the start (the tool's
-    // own user's wish, 2026-11-11: a tool that refuses every warning is mended by changing the music
-    // to please it, and one with a switch is used with the switch on).
-    if (given.sendBackWarnings === true && added.length > 0) {
-        const key = `${uri.toString()}|${added.map(w => findingKey(w.Message)).sort().join('|')}`;
-        if (!writeWarnedFor.has(key)) {
-            writeWarnedFor.add(key);
-            deps.log(`AI write by place (chat): sent back once — ${added.length} new warning(s).`);
-            return 'Not shown to the musician yet. The Lily# compiler warns of this in what you wrote, not in the score before it:\n'
-                + `${formatDiags(added, text)}\n`
-                + 'Mend what is not meant. Sent again as it is, the change is shown to the musician with these warnings: '
-                + 'say then in `note` why they stand.';
-        }
-    }
-    const snapshot: Snapshot = {
-        version: doc?.version ?? 0, startOffset: 0, endOffset: current.length,
-        origFullText: current, origSelectedText: current, uri,
-    };
-    const edit = wholeFileEdit(snapshot, text);
-    const changed = changedWords(current, text, edit.spans);
-    const [renderBefore, renderAfter] = await Promise.all([
-        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: current }),
-        client.sendRequest<SvgResponse>('lilysharp/renderText', { Text: text }),
-    ]);
-    const caption = `Proposed in Copilot's chat — ${path.basename(input.file)}`
-        + (added.length ? ` — ⚠ ${added.length} new warning(s): ${added.map(w => w.Message).join(' / ')}` : '');
-    // The musician went on in the chat while the panel waited (a new message stops the tool): the
-    // proposal stays on the panel, undecided, and the chat's next one replaces it there.
-    let wentOn = false;
-    const stop = token.onCancellationRequested(() => {
-        wentOn = true;
-        const resolve = pendingDecision;
-        pendingDecision = undefined;
-        resolve?.('reject');
-    });
-    try {
-        let again: string | undefined;
-        for (;;) {
-            // Ask Again is not offered: what to change is said in the chat (owner's request 2026-10-29).
-            const decision = again !== undefined ? await decideAgain(again)
-                : await reviewOnScore(deps, renderBefore, renderAfter, caption, wholeTextMarkup(current, text, changed), changed,
-                    { uri, before: current, after: text }, input.note ?? null, true);
-            again = undefined;
-            if (wentOn) {
-                panelStatus('Not decided — the chat went on; its next proposal opens here.');
-                deps.log('AI proposal (chat): not decided — the chat went on.');
-                return 'Not decided: the musician went on in the chat before deciding, and the file is unchanged. '
-                    + 'Read their message; propose again with lilysharp_proposeScore if it asks for changes.';
-            }
-            if (decision === 'accept') {
-                again = await applyCandidate(deps, snapshot, text);
-                if (again !== undefined) {
-                    continue;
-                }
-                // Not saved: Accept puts it in the editor, the musician saving when they want to
-                // (owner's request 2026-10-29); the chat reads it there with lilysharp_readScore.
-                deps.log('AI proposal (chat): accepted.');
-                // The score got its song (Write a Song over These Chords…, or a new piece with
-                // words): the next step of the way to a dance is said (docs/song-to-dance-design.md).
-                if (gaveASong(current, text)) {
-                    void offerDanceNext(currentUri(uri));
-                }
-                // An accompaniment arranged for this score (Arrange an Accompaniment…) and accepted:
-                // the recording under it goes silent, its bars still the clock (docs/accompaniment-design.md).
-                const arrangedFor = arrangingKey(currentUri(uri));
-                if (arranging.has(arrangedFor) && addedParts(current, text).length > 0) {
-                    arranging.delete(arrangedFor);
-                    void silenceRecordingUnder(currentUri(uri));
-                }
-                return 'Accepted: the musician accepted the proposal, and it is in the editor, not saved yet — '
-                    + `${path.basename(currentUri(uri).fsPath)} (call the file by that name; it may have been renamed). Read it `
-                    + 'with lilysharp_readScore, not from the disk.'
-                    + (added.length ? ` It has these warnings, which they may want fixed:\n${formatDiags(added, text)}` : '')
-                    + rangesSaid((await compositionReport(client, text)).ranges);
-            }
-            // Rejected: the panel closes, as Ask AI's Reject closes it (owner's request 2026-10-30: kept
-            // open, its buttons greyed, it could only be closed, and the chat said only "tell me what to
-            // change"); the chat's next proposal opens a new one. The chat says what was turned down.
-            deps.log('AI proposal (chat): rejected.');
-            candidatePanel?.dispose();
-            vscode.window.setStatusBarMessage('Lily#: the chat\'s proposal rejected — the file is unchanged.', 4000);
-            return 'Rejected: the musician rejected the proposal, and its panel is closed; the file is unchanged. '
-                + 'Tell them in a line or two what the rejected proposal changed (and anything it left undone), then '
-                + 'ask what they want instead. Propose again with lilysharp_proposeScore when they say.';
-        }
-    } finally {
-        stop.dispose();
     }
 }
 
@@ -1257,12 +764,6 @@ async function asMusicianWrites(deps: AiTransformDeps, client: LanguageClient, t
     }
     return text;
 }
-
-/** A top-level `octave absolute` line. */
-const ABSOLUTE_LINE = /^[ \t]*octave[ \t]+absolute\b/m;
-
-/** A top-level `pitch concert` line. */
-const CONCERT_LINE = /^[ \t]*pitch[ \t]+concert\b/m;
 
 /** How many `octave …` lines a text holds (the server checks where they stand). */
 function octaveLines(text: string): number {
@@ -2145,28 +1646,14 @@ async function titleFor(chat: ChatClient, piece: string, asked: string): Promise
     }
 }
 
-/** What a new piece's notation leaves flat (lilysharp/compositionCheck), one sentence each;
- *  none from a server that does not know the request. */
+/** What a new piece's notation leaves flat (lilysharp/compositionCheck, AiTools.MusicReport), one
+ *  sentence each; none from a server that does not answer. */
 async function compositionFindings(client: LanguageClient, text: string): Promise<string[]> {
-    return (await compositionReport(client, text)).findings;
-}
-
-/** The music check's findings, and each part's range as one line ("melody: C4–B4, most of its
- *  time E4–G4") — what the piece is, for a chat to read back what it wrote (owner's request
- *  2026-10-29: a beginner's piece meant for C4–G4 reached B4 by an octave slip). */
-async function compositionReport(client: LanguageClient, text: string): Promise<{ findings: string[]; mistakes: string[]; ranges: string[] }> {
     try {
-        const resp = await client.sendRequest<{ Findings: string[]; Mistakes?: string[]; Ranges?: string[] }>('lilysharp/compositionCheck', { Text: text });
-        return { findings: withoutLengthAskedShort(resp?.Findings ?? [], text), mistakes: resp?.Mistakes ?? [], ranges: resp?.Ranges ?? [] };
+        return (await client.sendRequest<{ Findings?: string[] }>('lilysharp/compositionCheck', { Text: text }))?.Findings ?? [];
     } catch {
-        return { findings: [], mistakes: [], ranges: [] };
+        return [];
     }
-}
-
-/** The ranges as a chat is told them: a fact to check against what was meant, not a finding. */
-function rangesSaid(ranges: string[]): string {
-    return ranges.length === 0 ? ''
-        : `\nThe parts' ranges, as written (check them against what you meant — an octave mark slips easily): ${ranges.join('; ')}.`;
 }
 
 /**
@@ -2214,22 +1701,6 @@ function count(diags: CandidateDiagnostic[], severity: string): number {
 /** A warning about the machine (a font the host lacks), not about the source. */
 const MACHINE_WARNING = /is not installed on this system/;
 
-/** A bar short or over its meter (LYS2001, LYS2002), the parts' bars of different lengths (LYS2004),
- *  a first bar short with no `partial` (LYS2006), a section of more bars in one part than another
- *  (LYS2007 — owner's decision 2026-10-30: a chorus's guitar played 9 bars to the bass and drums'
- *  8, and the band stopped for a bar), a span's later voice running past its first (LYS2019 — the
- *  same day: a drum part's feet line ran 18 bars past the song): turned down from the chat as an
- *  error is. */
-const BAR_LENGTH_CODES = new Set(['LYS2001', 'LYS2002', 'LYS2004', 'LYS2006', 'LYS2007', 'LYS2019']);
-
-/** A note its part's instrument cannot sound (LYS1052): turned down from the chat as a bar that
- *  does not add up is (owner's decision 2026-10-30). */
-const OUT_OF_RANGE_CODE = 'LYS1052';
-
-/** A syllable with no note to sing it on (LYS4001), left off the page: turned down from the chat
- *  every time too (owner's decision 2026-11-01: a chorus's last word, the よ of またあるくよ, was
- *  lost, the warning told once and the piece written). A word lost is never meant. */
-const LOST_SYLLABLE_CODE = 'LYS4001';
 
 /**
  * The warnings a candidate ADDS, judged the way errors are: the file with the candidate has

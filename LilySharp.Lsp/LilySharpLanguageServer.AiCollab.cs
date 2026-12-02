@@ -74,12 +74,12 @@ public sealed partial class LilySharpLanguageServer
     public Task<CompositionCheckResponse> CompositionCheckAsync(CheckCandidateParams @params, CancellationToken token)
         => OffDispatch(() =>
         {
-            var findings = LilySharp.Core.Editing.CompositionChecks.Findings(@params.Text ?? "");
+            var report = LilySharp.Core.Ai.AiTools.MusicReport(@params.Text ?? "");
             return new CompositionCheckResponse
             {
-                Findings = [.. findings.Select(f => f.Message)],
-                Mistakes = [.. findings.Where(f => LilySharp.Core.Editing.ReviewNotes.All[f.Id].Kind == LilySharp.Core.Editing.ReviewKind.Mistake).Select(f => f.Message)],
-                Ranges = [.. LilySharp.Core.Midi.PartRanges.Lines(@params.Text ?? "")],
+                Findings = [.. report.Findings.Select(f => f.Message)],
+                Mistakes = [.. report.Mistakes],
+                Ranges = [.. report.Ranges],
             };
         }, token);
 
@@ -101,9 +101,9 @@ public sealed partial class LilySharpLanguageServer
     /// </summary>
     [JsonRpcMethod("lilysharp/aiTool", UseSingleObjectParameterDeserialization = true)]
     public Task<AiToolResponse> AiToolAsync(AiToolParams @params, CancellationToken token)
-        => OffDispatch(() => new AiToolResponse
+        => OffDispatch(() =>
         {
-            Text = LilySharp.Core.Ai.AiTools.Invoke(new LilySharp.Core.Ai.AiCall
+            var answer = LilySharp.Core.Ai.AiTools.Invoke(new LilySharp.Core.Ai.AiCall
             {
                 Tool = @params.Tool ?? "",
                 Input = @params.Input?.ToString(Newtonsoft.Json.Formatting.None) ?? "{}",
@@ -112,50 +112,30 @@ public sealed partial class LilySharpLanguageServer
                 Session = _aiSession,
                 Lysc = BundledLysc,
                 OpenScores = @params.Open ?? [],
-            }),
+                Model = @params.Model,
+                SpokenAt = @params.SpokenAt is long ms ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null,
+            });
+            return new AiToolResponse
+            {
+                Text = answer.Text,
+                Log = [.. answer.Log],
+                Show = answer.Show is { } show ? new AiToolShow
+                {
+                    Kind = show.Kind == LilySharp.Core.Ai.AiShowKind.Write ? "write" : "propose",
+                    File = show.File, Text = show.Text, Before = show.Before, Note = show.Note, Caption = show.Caption,
+                    GoesOn = show.GoesOn, StillFound = [.. show.StillFound],
+                    Written = show.Written, Accepted = show.Accepted, Rejected = show.Rejected, NotDecided = show.NotDecided,
+                } : null,
+            };
         }, token);
 
-    /// <summary>What the server remembers between the chat's calls: the starting point drawn for the next piece.</summary>
+    /// <summary>What the server remembers between the chat's calls: the starting point drawn for the next piece, drafts,
+    /// and what the proposing tool has said of each new piece.</summary>
     private readonly LilySharp.Core.Ai.AiSession _aiSession = new();
 
     /// <summary>The compiler shipped beside the server (the extension's <c>server/</c>), if it is there.</summary>
     private static string? BundledLysc =>
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "lysc.exe" : "lysc") is var p && File.Exists(p) ? p : null;
-
-    /// <summary>
-    /// The tonic drawn for the piece the chat proposes now, and the draw forgotten: the next piece draws
-    /// its own. For <c>lilysharp_proposeScore</c>'s key check while that check is the extension's
-    /// (docs/ai-tools-design.md §2, step 4 moves it here).
-    /// </summary>
-    [JsonRpcMethod("lilysharp/aiDrawnTonic", UseSingleObjectParameterDeserialization = true)]
-    public Task<AiDrawnTonicResponse> AiDrawnTonicAsync(object? @params, CancellationToken token)
-        => Task.FromResult(new AiDrawnTonicResponse { Tonic = _aiSession.TakeDrawnTonic() });
-
-    /// <summary>
-    /// A new piece's draft, written with <c>lilysharp_draftScore</c>, for <c>lilysharp_proposeScore</c> to
-    /// propose while that tool is the extension's (docs/ai-tools-design.md §2, step 4 moves it here).
-    /// </summary>
-    [JsonRpcMethod("lilysharp/aiDraft", UseSingleObjectParameterDeserialization = true)]
-    public Task<AiDraftResponse> AiDraftAsync(AiDraftParams @params, CancellationToken token)
-        => Task.FromResult(new AiDraftResponse
-        {
-            Text = string.IsNullOrWhiteSpace(@params.File) || !Path.IsPathFullyQualified(@params.File) ? null : _aiSession.Draft(@params.File),
-        });
-
-    /// <summary>
-    /// Music written into a score by place — a part's section, some of its bars, a new part
-    /// (<see cref="LilySharp.Core.Editing.PartWriter"/>; owner's proposal 2026-11-11) — for the
-    /// arranging chat's tool. The text alone is made: the document is not touched.
-    /// </summary>
-    [JsonRpcMethod("lilysharp/writePart", UseSingleObjectParameterDeserialization = true)]
-    public Task<WritePartResponse> WritePartAsync(WritePartParams @params, CancellationToken token)
-        => OffDispatch(() =>
-        {
-            var result = LilySharp.Core.Editing.PartWriter.Apply(@params.Text ?? "",
-                [.. (@params.Write ?? []).Select(w => new LilySharp.Core.Editing.PartWriter.Write(w.Part ?? "", w.Section ?? "", w.Music ?? "", w.Bars, w.Lyrics))],
-                [.. (@params.NewParts ?? []).Select(p => new LilySharp.Core.Editing.PartWriter.NewPart(p.Part ?? "", p.Title, p.Short, p.Body, p.After, p.First, p.Singer))]);
-            return new WritePartResponse { Text = result.Text, Problems = [.. result.Problems], Done = [.. result.Done] };
-        }, token);
 
     public CheckCandidateResponse CheckCandidate(CheckCandidateParams @params)
     {

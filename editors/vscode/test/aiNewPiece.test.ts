@@ -86,37 +86,13 @@ describe('the composing guide', () => {
         assert.match(guide, /A chord\s+sounds its third — the accompaniment has it, or the melody does on the beat/);
         assert.match(guide, /\(the B of A–B–A, a bridge\) ends on the home key's V/);
     });
-    // Owner's report 2026-10-29: a revision's 7/8 bar was written in, the hands out of step after it.
-    it('turns down a proposal whose bars do not add up, every time', () => {
-        assert.match(transform, /const BAR_LENGTH_CODES = new Set\(\['LYS2001', 'LYS2002', 'LYS2004', 'LYS2006', 'LYS2007', 'LYS2019'\]\);/);
-        const fn = transform.slice(transform.indexOf('async function proposeScore('));
-        // …the score's own as well as the proposal's (owner's decision 2026-10-30).
-        const misfit = fn.indexOf('const misfit = diags.filter(d => d.Severity === \'warning\' && BAR_LENGTH_CODES.has(d.Code ?? \'\'));');
-        assert.ok(misfit > 0 && misfit < fn.indexOf('musicCheckedFor.has(uri.toString())'));
-        assert.match(fn, /return `Not shown to the musician: its bars do not add up/);
-        // A note out of its instrument's range, the same (owner's decision 2026-10-30).
-        assert.match(transform, /const OUT_OF_RANGE_CODE = 'LYS1052';/);
-        const unplayable = fn.indexOf('const unplayable = diags.filter(d => d.Severity === \'warning\' && d.Code === OUT_OF_RANGE_CODE);');
-        assert.ok(unplayable > misfit && unplayable < fn.indexOf('musicCheckedFor.has(uri.toString())'));
-        // A syllable with no note, the same (owner's decision 2026-11-01: a chorus's last word was lost).
-        assert.match(transform, /const LOST_SYLLABLE_CODE = 'LYS4001';/);
-        const unsung = fn.indexOf('const unsung = diags.filter(d => d.Severity === \'warning\' && d.Code === LOST_SYLLABLE_CODE);');
-        assert.ok(unsung > unplayable && unsung < fn.indexOf('musicCheckedFor.has(uri.toString())'));
-        assert.match(fn, /return `Not shown to the musician: words would be lost — a syllable with no note to sing it on\./);
-        // A tune held against its chords eight times or more, the same (owner's decision 2026-11-01:
-        // twelve held clashes were written in "as colour").
-        assert.match(fn, /const clashing = heldClashesOf\(kept\);\s*if \(clashing && clashing\.count >= CLASHES_TURNED_DOWN\) \{[\s\S]*?return `Not shown to the musician: its tune stands against its chords/);
-        assert.ok(fn.indexOf('const clashing = heldClashesOf(kept);') < fn.indexOf('const brought = kept.filter('));
-        // Chords no hand can hold, eight or more, the same (owner's decision 2026-11-01: a solo guitar's 14).
-        assert.match(fn, /const unheld = unfingerableOf\(diags\.filter\(d => d\.Severity === 'warning'\)\);\s*if \(unheld\.length >= UNFINGERABLE_TURNED_DOWN\) \{[\s\S]*?return `Not shown to the musician: its player cannot play it/);
-        assert.ok(fn.indexOf('const unheld = unfingerableOf(') < fn.indexOf('const brought = kept.filter('));
-        // What the check still finds is said by Lily# itself, the chat not always telling it
-        // (owner's request 2026-11-01).
-        assert.match(fn, /const stillFound = \[\.\.\.kept, \.\.\.added\.map\(w => w\.Message\)\];[\s\S]*?point\(s\) from the check left in it\.`,\s*'Show Log'\)/);
-        // Singers on one line, the same (owner's decision 2026-11-01).
-        assert.match(fn, /const oneLine = singersInOneLineOf\(kept\);\s*if \(oneLine\.length > 0\) \{[\s\S]*?return 'Not shown to the musician: its parts are not parts/);
-        assert.ok(fn.indexOf('const oneLine = singersInOneLineOf(kept);') < fn.indexOf('const brought = kept.filter('));
-        assert.match(fn, /return `Not shown to the musician: its players cannot play it/);
+    // What the proposing tool turns down and sends back — bars that do not add up, notes out of range,
+    // lost syllables, chords no hand can hold, the music check once — is Lily#'s own (AiProposeTests).
+    // What the check still finds in a new piece is said to the musician by Lily# itself, the chat not
+    // always telling it (owner's request 2026-11-01).
+    it('tells the musician what the check still finds in a new piece written in', () => {
+        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+        assert.match(fn, /if \(show\.StillFound\.length > 0\) \{[\s\S]*?point\(s\) from the check left in it\.`,\s*'Show Log'\)/);
     });
     // Owner's request 2026-10-29: the chat listed the folder in a terminal to see that a name was free.
     it('gives the chat a tool to check a new file name, and asks for nothing in a terminal', () => {
@@ -146,17 +122,12 @@ describe('the composing guide', () => {
         const guide = fs.readFileSync(path.join(docs, 'COMPOSE_FOR_LLM.md'), 'utf8');
         assert.match(guide, /\*\*Start in absolute octaves\*\*: a new piece begins with `octave absolute` \(and `pitch concert`\)/);
     });
-    // Owner's request 2026-10-29: the chat edits in absolute octaves, as Ask AI does, and the
-    // musician sees and gets the file's relative octaves.
-    it('lets the chat read a relative score in absolute octaves, and brings its proposal back', () => {
-        // Read in absolute octaves: AiToolsTests. Written by place on the same text, and brought back.
-        assert.match(transform, /'lilysharp\/aiOctaves', \{ Text: text, ToAbsolute: true \}/);
-        assert.match(transform, /ABSOLUTE_LINE\.test\(text\) && !ABSOLUTE_LINE\.test\(current\) && await chatAbsolute\(deps, current\) !== undefined/);
-        assert.match(transform, /'lilysharp\/aiOctaves', \{ Text: text, ToAbsolute: false, Original: current \}/);
-    });
-    // Owner's report 2026-10-29: a piece composed in the chat opened in absolute octaves.
-    it('opens the chat\'s new piece in relative octaves, as Compose with AI\'s', () => {
-        assert.match(transform, /const musicians = await asMusicianWrites\(deps, client, text\);[\s\S]*?const written = await writeWhole\(uri, exists, doc, musicians\);/);
+    // Owner's request 2026-10-29: the chat edits in absolute octaves, as Ask AI does, and the musician
+    // sees and gets the file's relative octaves — read, written by place and brought back by Lily#
+    // (AiToolsTests, AiProposeTests). Owner's report 2026-10-29: a piece composed in the chat opened in
+    // absolute octaves — the chat's new piece is written as a musician writes it (AiProposeTests), and
+    // Compose with AI's alike.
+    it('opens Compose with AI\'s new piece in relative octaves', () => {
         assert.match(transform, /text = await asMusicianWrites\(deps, client, text\);\s*const eol/);
         assert.match(transform, /'lilysharp\/convertOctaves', \{ Text: text, Absolute: false, DropPartOctaves: true, DropConcertPitch: true \}/);
     });
@@ -260,40 +231,26 @@ describe('the composing guide', () => {
         assert.match(pkg, /"name": "lilysharp_draftScore",\s*"toolReferenceName": "draftScore"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_draftScore"/);
         assert.match(transform, /registerLilyTool\(context, deps, 'draftScore',/);
-        // The draft is the server's (AiToolsTests), asked for when it is proposed.
-        assert.match(transform, /const draft = draftClient && deps\.isReady\(\) && path\.isAbsolute\(given\.file\) \? await draftOf\(draftClient, given\.file\) : undefined;/);
-        assert.match(transform, /lm\.registerTool<ProposeScoreInput>\('lilysharp_proposeScore'/);
-        const fn = transform.slice(transform.indexOf('async function proposeScore'), transform.indexOf('async function runComposeInChat'));
-        assert.match(fn, /if \(errors\.length > 0\) \{[\s\S]*?return `Not shown to the musician: it does not compile\./);
-        assert.match(fn, /await reviewOnScore\(deps, renderBefore, renderAfter, caption, wholeTextMarkup\(current, text, changed\)/);
-        assert.match(fn, /return 'Accepted: the musician accepted the proposal, and it is in the editor, not saved yet/);
-        // The file named by its own name, where it is now, for the chat to tell (owner's report
-        // 2026-10-29: the chat called the file by the piece's title).
-        assert.match(fn, /return `Written\$\{goesOn \? ' again, in place of the piece written before' : ''\}: the new piece is `\s*\+ `\$\{path\.basename\(currentUri\(uri\)\.fsPath\)\} — call the file by that name, `/);
-        assert.match(fn, /`\$\{path\.basename\(currentUri\(uri\)\.fsPath\)\} \(call the file by that name; it may have been renamed\)\. Read it `/);
+        // The tool is Lily#'s own — the draft, the check, what the chat is told (AiToolsTests, AiProposeTests);
+        // the extension shows what it lets through.
+        assert.match(transform, /registerLilyTool\(context, deps, 'proposeScore',/);
+        const fn = transform.slice(transform.indexOf('async function showProposal('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+        assert.match(fn, /await reviewOnScore\(deps, renderBefore, renderAfter, show\.Caption, wholeTextMarkup\(current, text, changed\)/);
+        assert.match(fn, /return show\.Accepted;/);
         // Owner's request 2026-10-29: Accept puts it in the editor and saves nothing.
         assert.ok(!/\.save\(\)/.test(fn));
-        // Owner's requests 2026-10-29: what to change is said in the chat — no Ask Again — and a new
-        // piece has no Reject (rejected, it would leave an empty file); the panel stays for the next
-        // proposal, and a message sent in the chat before deciding is told as such.
+        // Owner's requests 2026-10-29: what to change is said in the chat — no Ask Again; the panel stays
+        // for the next proposal, and a message sent in the chat before deciding is told as such.
         assert.ok(!/showInputBox/.test(fn));
-        assert.match(fn, /input\.note \?\? null, true\);/);
-        // Owner's request 2026-10-30: Reject closes the panel, as Ask AI's does, and the chat says what
-        // the rejected proposal changed before asking what to change.
+        assert.match(fn, /show\.Note \?\? null, true\);/);
+        // Owner's request 2026-10-30: Reject closes the panel, as Ask AI's does.
         assert.match(fn, /deps\.log\('AI proposal \(chat\): rejected\.'\);\s*candidatePanel\?\.dispose\(\);/);
-        assert.match(fn, /'Tell them in a line or two what the rejected proposal changed \(and anything it left undone\), then '/);
-        // Owner's request 2026-10-29: a new piece goes straight into the file, open in the editor —
-        // no panel; the music check still speaks once first.
-        assert.match(fn, /if \(isEmptyScore\(current\) \|\| goesOn\) \{[\s\S]*?const musicians = await asMusicianWrites\(deps, client, text\);[\s\S]*?const written = await writeWhole\(uri, exists, doc, musicians\);/);
-        // Owner's request 2026-11-01: a composed piece opened, and a panel over it at once — the chat
-        // had proposed its piece again, unasked. While the composing goes on (the text as the chat wrote
-        // it, nothing said in the chat since, by the Copilot session log), the piece is written again.
-        assert.match(fn, /const goesOn = doc !== undefined && !isEmptyScore\(current\) && await composingGoesOn\(doc, current\);/);
-        assert.match(fn, /newPieces\.set\(written\.uri\.toString\(\), \{ text: written\.getText\(\), at: Date\.now\(\) \}\);/);
-        const goesOn = transform.slice(transform.indexOf('async function composingGoesOn('), transform.indexOf('/** The unsaved document named by the path'));
-        assert.match(goesOn, /if \(!piece \|\| piece\.text !== current\) \{\s*return false;/);
-        assert.match(goesOn, /const spoken = await chatSpokenAt\(\);\s*return spoken === undefined \|\| spoken <= piece\.at;/);
-        assert.ok(fn.indexOf('const music = await compositionFindings') < fn.indexOf('const written = await writeWhole'));
+        assert.match(fn, /return show\.Rejected;/);
+        // Owner's request 2026-10-29: a new piece goes straight into the file, open in the editor — no
+        // panel; so does the piece while its composing goes on (owner's request 2026-11-01), told by the
+        // Copilot session log: the model, and when the musician last spoke.
+        assert.match(fn, /if \(show\.Kind === 'write'\) \{\s*const written = await writeWhole\(uri, doc !== undefined, doc, show\.Text\);/);
+        assert.match(transform, /Model: log === undefined \? undefined : copilotModelOf\(log\),\s*SpokenAt: log === undefined \? undefined : lastUserMessageAt\(log\),/);
         // Written, not saved; an unsaved score is found by the path it is named by.
         const write = transform.slice(transform.indexOf('async function writeWhole'), transform.indexOf('function unsavedNamed'));
         assert.ok(!/\.save\(\)/.test(write));
@@ -303,15 +260,15 @@ describe('the composing guide', () => {
         assert.ok(!/createFile/.test(write));
         // The score found as the reading tool finds it — unsaved, else open, else on the disk (owner's
         // report 2026-10-29: renamed on the disk while the chat worked, the open score was written over as new).
-        assert.match(fn, /const doc = await scoreDocument\(input\.file\);\s*const uri = doc\?\.uri \?\? vscode\.Uri\.file\(input\.file\);\s*const exists = doc !== undefined;/);
-        const find = transform.slice(transform.indexOf('async function scoreDocument('), transform.indexOf('/** The score in absolute octaves for the chat'));
+        assert.match(fn, /const doc = await scoreDocument\(show\.File\);\s*const uri = doc\?\.uri \?\? vscode\.Uri\.file\(show\.File\);/);
+        const find = transform.slice(transform.indexOf('async function scoreDocument('), transform.indexOf('/** The newest Copilot CLI session'));
         assert.match(find, /const found = unsavedNamed\(file\) \?\? open\(file\)/);
         // …and, renamed or moved in VS Code since, where it is now: the editor it was asked about
         // (owner's request 2026-10-29: renamed while the chat worked, the change was written as new).
         assert.match(find, /const moved = currentUri\(vscode\.Uri\.file\(path\.resolve\(file\)\)\);/);
         assert.match(transform, /vscode\.workspace\.onDidRenameFiles\(e => \{\s*for \(const f of e\.files\) \{ movedUris\.set\(f\.oldUri\.toString\(\), f\.newUri\); \}/);
         assert.match(transform, /d\.uri\.scheme === 'untitled'\s*&& d\.uri\.fsPath\.toLowerCase\(\) === path\.resolve\(file\)\.toLowerCase\(\)/);
-        assert.match(fn, /return 'Not decided: the musician went on in the chat before deciding, and the file is unchanged\. '/);
+        assert.match(fn, /return show\.NotDecided;/);
         assert.match(transform, /<button id="iterate"[^>]*\$\{fromChat \? ' hidden' : ''\}>Ask Again…<\/button>/);
         assert.match(fn, /token\.onCancellationRequested/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
@@ -332,11 +289,12 @@ describe('the composing guide', () => {
         const ext = extensionSource();
         assert.match(ext, /`\$\{doc\.uri\.fsPath\} \(not saved — read it with #readScore\)`/);
     });
-    it('hands Lily#\'s own tools the score a call names, as the editor holds it, and writes nothing', () => {
-        const fn = transform.slice(transform.indexOf('async function callLilyTool('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+    it('hands Lily#\'s own tools the score a call names, as the editor holds it, and shows only what they let through', () => {
+        const fn = transform.slice(transform.indexOf('async function callLilyTool('), transform.indexOf('async function showProposal('));
         assert.match(fn, /: active\?\.languageId === 'lilysharp' \? active : undefined;/);
         assert.match(fn, /'lilysharp\/aiTool', \{\s*Tool: tool, Input: input \?\? \{\},\s*Score: doc \? \{ File: doc\.uri\.fsPath, Text: doc\.getText\(\), State: scoreState\(doc\) \} : null,\s*Open: open,/);
-        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile|proposeScore\(/);
+        assert.match(fn, /return answer\.Show \? showProposal\(deps, client, answer\.Show, token\) : answer\.Text;/);
+        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile/);
     });
     // Owner's proposal 2026-10-30: the composing checks, for a person who asks for a review.
     it('gives Copilot\'s chat a tool to review a score, which writes nothing and says how to read its report', () => {
@@ -361,18 +319,8 @@ describe('the composing guide', () => {
         // No switch to keep a warning: one would be set from the start.
         const tool = pkg.slice(pkg.indexOf('"name": "lilysharp_writePart"'), pkg.indexOf('"name": "lilysharp_readChords"'));
         assert.doesNotMatch(tool, /keepWarnings|acceptWarnings|force/);
-        assert.match(transform, /lm\.registerTool<WritePartInput>\('lilysharp_writePart'/);
-        const fn = transform.slice(transform.indexOf('async function writePart('), transform.indexOf('const FROM_EDITS_NOTE'));
-        // Placed on the text the reading tool shows (absolute octaves), by the server.
-        assert.match(fn, /Text: await chatAbsolute\(deps, standing\) \?\? standing,/);
-        assert.match(fn, /'lilysharp\/writePart'/);
-        // Problems go back with nothing changed, and the text goes on as a proposal's whole text.
-        assert.match(fn, /if \(typeof placed\.Text !== 'string'\) \{[\s\S]*?'Nothing shown, and nothing changed:\\n'/);
-        assert.match(fn, /await proposeScore\(deps, \{ file: input\.file, text: placed\.Text, note: input\.note, sendBackWarnings: true \}, token\)/);
-        assert.match(fn, /\? said \+ FROM_WRITE_NOTE/);
-        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile/);
-        // The once: by the file and the warnings themselves, so the same ones again are shown.
-        assert.match(transform, /if \(given\.sendBackWarnings === true && added\.length > 0\) \{\s*const key = `\$\{uri\.toString\(\)\}\|\$\{added\.map\(w => findingKey\(w\.Message\)\)\.sort\(\)\.join\('\|'\)\}`;\s*if \(!writeWarnedFor\.has\(key\)\) \{\s*writeWarnedFor\.add\(key\);/);
+        // Placed and checked by Lily# (AiProposeTests), shown as a proposal is.
+        assert.match(transform, /registerLilyTool\(context, deps, 'writePart',/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
         assert.match(tools, /^\*\*Changing a part's music\*\*: use `lilysharp_writePart` \(#writePart\)/m);
     });
@@ -392,8 +340,7 @@ describe('the composing guide', () => {
         // …a view of the reading, not another one: a part that leaves the root to the bass is named by the bass.
         assert.match(pkg, /its chords still named from every part's notes \(the bass says the root of a chord the guitar plays without it\)/);
         assert.match(pkg, /"part": \{ "type": "string", "description": "With `edits`: a part's name\. The edits then change that part's text alone/);
-        assert.match(transform, /applyScoreEdits\(await chatAbsolute\(deps, standing\) \?\? standing, edits,\s*typeof given\.part === 'string' \? given\.part : undefined\)/);
-        // …as the reading of one part says (AiToolsTests).
+        // …as the reading of one part says (AiToolsTests), and the edits keep to it (AiProposeTests).
         assert.match(tools, /change it with `edits` and the same `part`, which keeps them to that part/);
     });
     // Owner's request 2026-10-29: the instructions files go only with a request about a .lys, so a
@@ -562,7 +509,7 @@ describe('a new piece in place of the score', () => {
     it('a new piece is checked as music once, and what is found goes back for a revision', () => {
         assert.match(transform, /const newPiece = compose \|\| \/<file>\/\.test\(raw\);/);
         assert.match(transform, /if \(newPiece && !musicAsked && attempt < maxRepairs\) \{\s*const music = await compositionFindings\(client, reconstructed\);/);
-        assert.match(transform, /sendRequest<\{ Findings: string\[\]; Mistakes\?: string\[\]; Ranges\?: string\[\] \}>\('lilysharp\/compositionCheck', \{ Text: text \}\)/);
+        assert.match(transform, /sendRequest<\{ Findings\?: string\[\] \}>\('lilysharp\/compositionCheck', \{ Text: text \}\)/);
         // The octave check measures against the old notes: not for a new piece.
         assert.match(transform, /if \(edit\.text !== octaveAsked && !newPiece\) \{/);
         // A revision that does not come leaves the piece as first written, with what was found.

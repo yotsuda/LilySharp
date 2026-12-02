@@ -227,7 +227,7 @@ public static partial class AiTools
         if (draft is null)
             return error!;
         call.Session.SetDraft(file, draft);
-        // Edits alone are the mending of a proposal sent back: its next step is proposing it again.
+        // Edits alone to a whole draft are the mending of a proposal sent back: its next step is proposing it again.
         return DraftSummary(Path.GetFileName(file), draft, mended: edits.Count > 0 && append.Length == 0);
     }
 
@@ -263,8 +263,8 @@ public static partial class AiTools
     /// <summary>
     /// What a draft holds so far, and its next step alone (owner's trials 2026-11-08: told the whole way at the
     /// start, a model composed the whole piece in thought before its plan and was cut off — each answer now says
-    /// only what comes next): mended after a proposal, propose it again; no section yet, the first; form and score
-    /// in, propose it; else the next section of the plan, its section notes first.
+    /// only what comes next): whole and mended after a proposal, propose it again; whole, propose it; no section
+    /// yet, the first; else the next section of the plan, its section notes first.
     /// </summary>
     public static string DraftSummary(string name, string draft, bool mended = false)
     {
@@ -281,10 +281,11 @@ public static partial class AiTools
         string formLine = Regex.Match(draft, @"^\s*form\s*\{([^}]*)\}", Lines) is { Success: true } f ? f.Groups[1].Value : "";
         var missing = Regex.Split(formLine, @"\s+").Select(s => s.TrimStart('~')).Where(s => Regex.IsMatch(s, @"^[A-Za-z_][\w-]*$", RegexOptions.ECMAScript))
             .Distinct().Where(s => !sections.Contains(s)).ToList();
+        bool whole = form && score && missing.Count == 0 && sections.Count > 0;
         string next;
-        if (mended)
+        if (mended && whole)
             next = "Next: propose it again with lilysharp_proposeScore, this file and `draft: true`.";
-        else if (form && score && missing.Count == 0 && sections.Count > 0)
+        else if (whole)
             next = "The piece looks whole. Next: propose it with lilysharp_proposeScore, giving this file and `draft: true` — no text.";
         else if (missing.Count > 0)
             next = $"Next: section {missing[0]} alone — its section notes in your reply (its chords bar by bar, its phrases' notes"

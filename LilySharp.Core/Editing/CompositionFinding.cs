@@ -42,4 +42,14 @@ public sealed record CompositionFinding(string Id, string Message)
 
     /// <summary>The question to put to the person, where only their intent can decide; null when there is none.</summary>
     public string? Ask { get; init; }
+
+    /// <summary>How many times, for a check that counts: <c>harmony.clash</c> the notes held against the harmony,
+    /// <c>singers.octaves</c> the moves in octaves or unison; 0 for any other.</summary>
+    public int Count { get; init; }
+
+    /// <summary>Out of how many: <c>singers.octaves</c> the moves the two make together; 0 for any other.</summary>
+    public int Of { get; init; }
+
+    /// <summary>Whether it is about the piece's melody (<c>harmony.clash</c>: the tune, not a part under it).</summary>
+    public bool Melody { get; init; }
 }

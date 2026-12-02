@@ -22,8 +22,8 @@ using LilySharp.Core.Ai;
 /// <summary>
 /// <c>lysc mcp</c>: Lily#'s tools for a language model (<see cref="AiTools"/>, docs/ai-tools-design.md) as
 /// an MCP server on stdio — Claude Code, Codex, Gemini CLI, the desktop chats. JSON-RPC 2.0, one message a
-/// line. A score is read from the disk; the session (the starting point drawn for a piece) lives as long
-/// as the process.
+/// line. A score is read from the disk, and a proposal let through is written there; the session (the
+/// starting point drawn for a piece, drafts, what was said of each new piece) lives as long as the process.
 /// </summary>
 internal static class McpServer
 {
@@ -36,7 +36,8 @@ internal static class McpServer
         + "When music is to be composed or written out as a score and no other format is named, write it in Lily#. "
         + "Before writing or changing a .lys file, read the guide with lilysharp_readGuide: topic \"composing\" for a new piece, "
         + "\"grammar\" for how Lily# is written (its first part says which parts a change needs), \"learn\" to teach it. "
-        + "Read a .lys file with lilysharp_readScore, which says what Lily# finds in it. "
+        + "Read a .lys file with lilysharp_readScore, which says what Lily# finds in it, and write one with lilysharp_proposeScore "
+        + "(a part's music with lilysharp_writePart), which checks it and writes it only when its players can play it. "
         + "Ask lilysharp_readChords for a score's harmony and lilysharp_chordVoicings before writing a guitar's or a string player's chords, "
         + "and use lilysharp_reviewScore when asked to review a piece.";
 
@@ -46,8 +47,9 @@ internal static class McpServer
             Usage: lysc mcp
 
             Serves Lily#'s tools for a language model — its guides, reading a score and its chords, the
-            voicings a player can hold, the review, a new piece's name and draft — as an MCP server on
-            standard input and output. Register it with an AI app as a stdio server, for example:
+            voicings a player can hold, the review, a new piece's name and draft, and writing a score,
+            checked first — as an MCP server on standard input and output. Register it with an AI app
+            as a stdio server, for example:
 
               claude mcp add --scope user lilysharp -- <path of lysc> mcp
             """);
@@ -142,22 +144,41 @@ internal static class McpServer
             JsonObject arguments = @params["arguments"] as JsonObject ?? [];
             bool known = AiTools.Names.Contains(tool);
             string text = known
-                ? AiTools.Invoke(new AiCall
+                ? Carried(AiTools.Invoke(new AiCall
                 {
                     Tool = tool,
                     Input = arguments.ToJsonString(),
-                    Score = FromDisk(arguments["file"]?.GetValue<string>()),
+                    Score = FromDisk(arguments["file"] is JsonValue f && f.TryGetValue<string>(out var path) ? path : null),
                     HasEditor = false,
                     Session = _ai,
                     Host = _host,
                     Lysc = Environment.ProcessPath,
-                })
+                }))
                 : $"No such tool: {name}.";
             return new JsonObject
             {
                 ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }),
                 ["isError"] = !known,
             };
+        }
+
+        /// <summary>An answer carried out: a proposal let through is written into its file, as a model with no panel
+        /// writes one (docs/ai-tools-design.md §1), and the model told so.</summary>
+        private static string Carried(AiAnswer answer)
+        {
+            foreach (string line in answer.Log)
+                Console.Error.WriteLine(line);
+            if (answer.Show is not { } show)
+                return answer.Text;
+            try
+            {
+                File.WriteAllText(show.File, show.Text, new UTF8Encoding(false));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                return $"Not written: {show.File} could not be written ({e.Message}).";
+            }
+            return show.Written;
         }
 
         /// <summary>The score a call names, as saved; null when there is none.</summary>

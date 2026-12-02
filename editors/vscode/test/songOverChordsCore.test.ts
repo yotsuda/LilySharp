@@ -74,6 +74,7 @@ describe('Write a Song over These Chords', () => {
         assert.match(pkg, /"singer": \{ "type": "string"/);
         const transform = read('src', 'aiTransform.ts');
         assert.match(transform, /registerCommand\('lilysharp\.writeSongOverChords'/);
-        assert.match(transform, /First: p\?\.first === true, Singer: typeof p\?\.singer === 'string' \? p\.singer : undefined/);
+        // A new part's `first` and `singer` are read by Lily# itself (AiProposeTests).
+        assert.match(transform, /registerLilyTool\(context, deps, 'writePart',/);
     });
 });

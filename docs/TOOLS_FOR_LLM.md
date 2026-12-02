@@ -7,8 +7,8 @@ or, for a NEW piece, write it first a part at a time with `lilysharp_draftScore`
 `draft: true`: one reply that runs long is cut off and lost.
 Lily# compiles it; a new piece (the file empty)
 goes straight into the file, and a change to a score is shown to the musician beside the score as
-it stands, to accept or reject — the result says which. Do not edit a .lys file yourself while the
-tool is there.
+it stands, to accept or reject — the result says which (in an app with no Lily# editor, it is written
+into the file). Do not edit a .lys file yourself while the tool is there.
 **Reading a .lys file**: read it through the `lilysharp_readScore` tool (#readScore), not from the disk —
 it gives the text as it stands in the editor; a score not saved yet is not on the disk at all.
 To work on one part, give `part` (its name): that part alone comes back, a fraction of the score;

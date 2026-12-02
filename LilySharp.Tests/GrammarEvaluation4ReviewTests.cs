@@ -53,6 +53,9 @@ public class GrammarEvaluation4ReviewTests
         var found = Clashes(FluteOver("f''1"));
         Assert.Equal("harmony.clash", Assert.Single(found).Id);
         Assert.StartsWith("fl, the melody: 4 times", found[0].Message);
+        // …counted and said of the melody for the proposing tool to read (AiProposeTests), not its sentence.
+        Assert.Equal(4, found[0].Count);
+        Assert.True(found[0].Melody);
     }
 
     /// <summary>The major seventh of the chord the row names is the chord's own tone.</summary>
@@ -175,7 +178,10 @@ public class GrammarEvaluation4ReviewTests
             + $"section A {{\n  sop {{ {Line.Replace("MARK", mark)} }}\n  alt {{ {Line.Replace("MARK", "")} }}\n  ten {{ c'1@mf | b1 | c'1 | b1 | c'1 | }}\n}}\n"
             + "form { A }\nscore { choirStaff { staff sop  staff alt  staff ten } }\n";
         var plain = CompositionChecks.Findings(Choir(""));
-        Assert.Contains(plain, f => f.Id == "singers.octaves" && f.Parts.SequenceEqual(["sop", "alt"]));
+        var octaves = Assert.Single(plain, f => f.Id == "singers.octaves" && f.Parts.SequenceEqual(["sop", "alt"]));
+        // How many of the moves the two make together, counted for the proposing tool (AiProposeTests).
+        Assert.Matches($"move in octaves or unison {octaves.Count} times of the {octaves.Of} they move together", octaves.Message);
+        Assert.True(octaves.Count > 0 && octaves.Count <= octaves.Of);
         Assert.Contains(plain, f => f.Id == "singers.parallels" && f.Message.Contains("sop and alt in unisons"));
         var marked = CompositionChecks.Findings(Choir("@text(\"unis.\").up"));
         Assert.DoesNotContain(marked, f => f.Id == "singers.octaves");

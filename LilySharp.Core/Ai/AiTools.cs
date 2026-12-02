@@ -53,8 +53,48 @@ public sealed class AiCall
     /// <summary>The scores open in the host, saved or not, by their paths: a new piece's name is not one of them.</summary>
     public IReadOnlyList<string> OpenScores { get; init; } = [];
 
+    /// <summary>The model that calls, where the host can tell (Copilot CLI's log names it): a new piece's header names it.</summary>
+    public string? Model { get; init; }
+    /// <summary>When the musician last spoke in the chat, where the host can tell; null where it cannot.</summary>
+    public DateTimeOffset? SpokenAt { get; init; }
+
     /// <summary>Where a score's text stands, as a tool says it.</summary>
     public string Standing => HasEditor ? "as it stands in the editor" : "as saved";
+}
+
+/// <summary>
+/// A tool's answer: the words the model reads, and — when a proposal is let through — what the host is to show
+/// (<see cref="AiShow"/>), whose outcome then says what the model reads. <see cref="Log"/> is for the host's log.
+/// </summary>
+public sealed record AiAnswer(string Text, AiShow? Show = null)
+{
+    public IReadOnlyList<string> Log { get; init; } = [];
+}
+
+/// <summary>How a proposal let through is shown: written straight into the file, or put to the musician to decide.</summary>
+public enum AiShowKind { Write, Propose }
+
+/// <summary>
+/// A proposal Lily# let through (docs/ai-tools-design.md §1, "show"): the file and the text it gets. A host
+/// with an editor writes a new piece in, and puts a change on its panel beside <see cref="Before"/>; a host
+/// with none writes the file. What the model is told after is written here, for each outcome.
+/// </summary>
+public sealed record AiShow(AiShowKind Kind, string File, string Text, string Before)
+{
+    /// <summary>The model's sentence or two to the musician.</summary>
+    public string? Note { get; init; }
+    /// <summary>The panel's heading.</summary>
+    public string Caption { get; init; } = "";
+    /// <summary>A new piece written again while its composing goes on, in place of the one written before.</summary>
+    public bool GoesOn { get; init; }
+    /// <summary>What the checks still find in a new piece written as it is, for the host to tell the musician.</summary>
+    public IReadOnlyList<string> StillFound { get; init; } = [];
+    /// <summary>What the model is told once the text is written in.</summary>
+    public string Written { get; init; } = "";
+    /// <summary>…once the musician accepted it on the panel; rejected it; went on in the chat before deciding.</summary>
+    public string Accepted { get; init; } = "";
+    public string Rejected { get; init; } = "";
+    public string NotDecided { get; init; } = "";
 }
 
 /// <summary>
@@ -66,7 +106,7 @@ public static partial class AiTools
 {
     /// <summary>The tools answered here, by their short names (the extension's are <c>lilysharp_NAME</c>).</summary>
     public static readonly IReadOnlyList<string> Names =
-        ["readGuide", "readScore", "readChords", "chordVoicings", "reviewScore", "checkName", "draftScore"];
+        ["readGuide", "readScore", "readChords", "chordVoicings", "reviewScore", "checkName", "draftScore", "proposeScore", "writePart"];
 
     /// <summary>A tool as a model is shown it: its name, what it is for and its input's JSON schema.</summary>
     public sealed record Definition(string Name, string Description, string InputSchema);
@@ -87,7 +127,7 @@ public static partial class AiTools
     }
 
     /// <summary>The answer of one call.</summary>
-    public static string Invoke(AiCall call)
+    public static AiAnswer Invoke(AiCall call)
     {
         JsonElement input;
         try
@@ -100,17 +140,22 @@ public static partial class AiTools
             input = default;
         }
         if (input.ValueKind != JsonValueKind.Object)
-            return "Nothing done: the input is not a JSON object.";
+            return new("Nothing done: the input is not a JSON object.");
         return call.Tool switch
         {
-            "readChords" => ReadChords(call, input),
-            "reviewScore" => ReviewScore(call, input),
-            "chordVoicings" => ChordVoicings(input),
-            "readGuide" => AiGuides.Read(Str(input, "topic"), PartNumber(input, "part"), call.Session, call.Host, call.Lysc),
-            "readScore" => ReadScore(call, input),
-            "checkName" => CheckName(call, input),
-            "draftScore" => DraftScore(call, input),
-            _ => $"No such tool: {call.Tool}.",
+            "proposeScore" => ProposeScore(call, input),
+            "writePart" => WritePart(call, input),
+            _ => new(call.Tool switch
+            {
+                "readChords" => ReadChords(call, input),
+                "reviewScore" => ReviewScore(call, input),
+                "chordVoicings" => ChordVoicings(input),
+                "readGuide" => AiGuides.Read(Str(input, "topic"), PartNumber(input, "part"), call.Session, call.Host, call.Lysc),
+                "readScore" => ReadScore(call, input),
+                "checkName" => CheckName(call, input),
+                "draftScore" => DraftScore(call, input),
+                _ => $"No such tool: {call.Tool}.",
+            }),
         };
     }
 

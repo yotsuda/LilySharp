@@ -74,12 +74,41 @@ public class McpServerTests
     public void A_tool_it_does_not_have_a_notification_and_a_broken_message_are_answered_as_MCP_says()
     {
         var session = new McpServer.Session();
-        var proposal = Ask(session, """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"lilysharp_proposeScore","arguments":{}}}""").GetProperty("result");
-        Assert.True(proposal.GetProperty("isError").GetBoolean());
-        Assert.Equal("No such tool: lilysharp_proposeScore.", proposal.GetProperty("content")[0].GetProperty("text").GetString());
+        var voices = Ask(session, """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"lilysharp_readScan","arguments":{}}}""").GetProperty("result");
+        Assert.True(voices.GetProperty("isError").GetBoolean());
+        Assert.Equal("No such tool: lilysharp_readScan.", voices.GetProperty("content")[0].GetProperty("text").GetString());
         Assert.Null(session.Answer("""{"jsonrpc":"2.0","method":"notifications/initialized"}"""));
         Assert.Equal(-32601, Ask(session, """{"jsonrpc":"2.0","id":5,"method":"resources/list"}""").GetProperty("error").GetProperty("code").GetInt32());
         Assert.Equal(-32700, Ask(session, "{not json").GetProperty("error").GetProperty("code").GetInt32());
         Assert.Equal(JsonValueKind.Object, Ask(session, """{"jsonrpc":"2.0","id":6,"method":"ping"}""").GetProperty("result").ValueKind);
+    }
+
+    // docs/ai-tools-design.md §1: with no panel, what the proposing tool lets through is written into the file.
+    [Fact]
+    public void A_proposal_let_through_is_written_into_the_file_and_one_turned_down_changes_nothing()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "lys-mcp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string file = Path.Combine(folder, "Tune.lys");
+            const string tune = "octave absolute\ntitle \"Tune\"\ntime 4/4\npart melody { instrument flute }\n"
+                + "section A {\n  melody { c''4 d'' e'' f'' | g''1 | }\n}\nform { A }\nscore { staff melody }\n";
+            System.IO.File.WriteAllText(file, tune);
+            var session = new McpServer.Session();
+            string Propose(string old, string neu) => Ask(session, JsonSerializer.Serialize(new
+            {
+                jsonrpc = "2.0", id = 7, method = "tools/call",
+                @params = new { name = "lilysharp_proposeScore", arguments = new { file, edits = new[] { new { old, @new = neu } } } },
+            })).GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+            Assert.StartsWith("Not shown to the musician: its bars do not add up", Propose("g''1", "g''2"));
+            Assert.Equal(tune, System.IO.File.ReadAllText(file));
+            Assert.StartsWith("Written: the change is in Tune.lys, saved.", Propose("g''1", "a''1"));
+            Assert.Equal(tune.Replace("g''1", "a''1"), System.IO.File.ReadAllText(file));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 }

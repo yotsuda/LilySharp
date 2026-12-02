@@ -91,7 +91,7 @@ public class AiGuidesTests
         Assert.Equal($"The Lily# grammar has {count} part(s); there is no part {count + 1}.", Read("grammar", count + 1));
         // No topic is the grammar; a part written as text is read as its number.
         Assert.Equal(first, Read(null, 1));
-        Assert.Equal(Read("grammar", 2), AiTools.Invoke(new AiCall { Tool = "readGuide", Input = """{"topic":"grammar","part":"2"}""" }));
+        Assert.Equal(Read("grammar", 2), AiTools.Invoke(new AiCall { Tool = "readGuide", Input = """{"topic":"grammar","part":"2"}""" }).Text);
     }
 
     // Owner's request 2026-11-07: asked to compose with a score open, the chat took that score for
