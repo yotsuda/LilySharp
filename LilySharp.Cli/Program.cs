@@ -92,6 +92,7 @@ static int Dispatch(string command, string[] args) => command switch
     "shape" => RunShape(args),
     "timeline" => RunSong("timeline", args),
     "notes" => RunSong("notes", args),
+    "mcp" => WantsHelp(args) ? McpServer.ShowHelp() : McpServer.Run(Console.OpenStandardInput(), Console.OpenStandardOutput()),
     _ => UnknownCommand(command)
 };
 
@@ -128,6 +129,7 @@ static void ShowHelp()
           shape      Print the default chord diagram of chord names (lysc shape D Am7 --tuning guitar)
           timeline   Print the tempo, time and sections as played, as JSON (for a program keeping time)
           notes      Print every note as played, as JSON (for a program keeping time)
+          mcp        Serve Lily#'s tools for a language model, as an MCP server on stdio
 
         Global Options:
           -h, --help          Show this help

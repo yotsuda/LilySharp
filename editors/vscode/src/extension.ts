@@ -45,6 +45,7 @@ import { findOmr, registerOmrContexts } from './omrReader';
 import { OmrScanDeps, hasScan, previewHoversBar, previewReady, previewShowsBar, registerScanFollow, scanBarAt, scanColumnOf, scanSideOf, scanThresholdOf, showScan } from './omrScan';
 import { registerOmrAiFix } from './omrAiFix';
 import { registerVerifyOnSave } from './omrVerify';
+import { registerAiSetup } from './aiSetup';
 import { markdownItExtensionApi } from './markdownFence';
 import { PreviewSession } from './previewSession';
 import { svgPostKey, pagesSummary, SvgPages, previewOnEditorShown, sourceGroupToReveal, newPreviewColumn, scoreGroupFor, sourceGroupToOpen, SourceTab, jumpOffsetFor, chordSpans, caretHighlight, soundingLight, SoundingSession, auditionBarRange, messageChanged } from './previewCore';
@@ -805,6 +806,8 @@ export function activate(context: vscode.ExtensionContext) {
     };
     // Check on save against the scan (B5, lilysharp.scans.verifyOnSave).
     registerVerifyOnSave(context, { output: outputChannel, lysc: bundledLysc });
+    // Lily#'s tools for Claude Code and other LLMs, served by the bundled lysc (docs/ai-tools-design.md).
+    registerAiSetup(context, { output: outputChannel, lysc: bundledLysc });
     const omrImportDeps: OmrImportDeps = {
         output: outputChannel,
         openPreview: column => openPreview(context, column),

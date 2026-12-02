@@ -748,6 +748,23 @@ lysc --version --json                           # {"version":"0.16.0","protocol"
 The VS Code extension gives another extension the lysc it bundles:
 `vscode.extensions.getExtension('yotsuda.lilysharp').exports.lyscPath` (undefined when there is none).
 
+### mcp - Lily#'s tools for a language model, over MCP
+
+```bash
+lysc mcp
+```
+
+Serves Lily#'s tools for a language model as an MCP server on standard input and output (JSON-RPC 2.0,
+one message a line), for Claude Code, Codex, Gemini CLI or a desktop chat: the guides
+(`lilysharp_readGuide`), a score's chords (`lilysharp_readChords`), the voicings a player can hold
+(`lilysharp_chordVoicings`) and the review (`lilysharp_reviewScore`). Their descriptions and answers are
+the ones Copilot's chat is given in the editor (docs/ai-tools-design.md). A score is read from the disk,
+as saved. The extension's *Set Up AI Tools for Claude Code* registers it; by hand:
+
+```bash
+claude mcp add --scope user lilysharp -- <path of lysc> mcp
+```
+
 ### check - Syntax Check
 
 ```bash

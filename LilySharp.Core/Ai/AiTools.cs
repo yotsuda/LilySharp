@@ -54,6 +54,27 @@ public sealed class AiCall
 /// </summary>
 public static class AiTools
 {
+    /// <summary>The tools answered here, by their short names (the extension's are <c>lilysharp_NAME</c>).</summary>
+    public static readonly IReadOnlyList<string> Names = ["readGuide", "readChords", "chordVoicings", "reviewScore"];
+
+    /// <summary>A tool as a model is shown it: its name, what it is for and its input's JSON schema.</summary>
+    public sealed record Definition(string Name, string Description, string InputSchema);
+
+    /// <summary>
+    /// The tools answered here, as the extension's <c>contributes.languageModelTools</c> writes them
+    /// (embedded from package.json): their names, descriptions and schemas are written there once.
+    /// </summary>
+    public static IReadOnlyList<Definition> Definitions()
+    {
+        using var stream = typeof(AiTools).Assembly.GetManifestResourceStream("LilySharp.Guides.package.json")
+            ?? throw new InvalidOperationException("The tools' list is not in this build.");
+        using var doc = JsonDocument.Parse(stream);
+        return [.. doc.RootElement.GetProperty("contributes").GetProperty("languageModelTools").EnumerateArray()
+            .Select(t => (Full: t.GetProperty("name").GetString() ?? "", Tool: t))
+            .Where(t => t.Full.StartsWith("lilysharp_", StringComparison.Ordinal) && Names.Contains(t.Full["lilysharp_".Length..]))
+            .Select(t => new Definition(t.Full, t.Tool.GetProperty("modelDescription").GetString() ?? "", t.Tool.GetProperty("inputSchema").GetRawText()))];
+    }
+
     /// <summary>The answer of one call.</summary>
     public static string Invoke(AiCall call)
     {

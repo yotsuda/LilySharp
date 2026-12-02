@@ -992,6 +992,11 @@
         "title": "Compose with AI…"
       },
       {
+        "command": "lilysharp.setUpAiTools",
+        "category": "Lily#",
+        "title": "Set Up AI Tools for Claude Code"
+      },
+      {
         "command": "lilysharp.writeSongOverChords",
         "category": "Lily#",
         "icon": "$(comment-discussion)",

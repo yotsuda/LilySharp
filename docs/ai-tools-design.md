@@ -8,12 +8,10 @@ safely and in steps, with no work that a later step throws away.
 
 ## 1. The end state
 
-**One definition per tool, in C#.** `LilySharp.Core.Ai` holds every tool:
-- its name, its description and its input schema;
-- what it does;
-- every word it says back to the model.
-
-The model gets the same answer from it whoever calls it.
+**One definition per tool.** `LilySharp.Core.Ai` holds what every tool does and every word it says
+back to the model, so the model gets the same answer whoever calls it. Its name, its description
+and its input schema are written once, in the extension's `contributes.languageModelTools`: Core
+embeds package.json, and `lysc mcp` lists the tools from it (`AiTools.Definitions`).
 
 **Two ways in, both thin.**
 - **The language server**, through the request `lilysharp/aiTool { Name, Input }`. Copilot's
@@ -33,17 +31,12 @@ already sent back once. The session lives as long as their process does.
 A tool's answer can carry a **show** action. The extension carries it out in the panel. `lysc mcp`
 carries it out by writing the file, as an LLM with no panel writes a file anyway.
 
-**The tools' list in package.json** (`languageModelTools`) is written from the C# definitions, and a
-test fails when the two differ. It is not written by hand.
-
-**Setting up another LLM.** The command *Lily#: Set Up AI Tools for Claude Code* does two things:
-- it registers `lysc mcp` with Claude Code at the user's level;
-- it writes a skill, `~/.claude/skills/lilysharp/SKILL.md`, that says when to use the tools and
-  which to call first.
-
-Both name the `lysc` of the installed extension. That path changes with each version, so the
-extension writes them again when it starts in a new version, if they were set up. Other LLMs get the
-same MCP server, and the command shows the line to register it in theirs.
+**Setting up another LLM.** The command *Lily#: Set Up AI Tools for Claude Code* registers
+`lysc mcp` with Claude Code at the user's level (`claude mcp add --scope user lilysharp`). No skill is
+written: the server's `instructions` say what Lily# is and which tool to call first, and an MCP client
+puts them before the model. The registration names the `lysc` of the installed extension. That path
+changes with each version, so the extension registers it again when it starts with another one, if it
+was set up. Other LLMs get the same MCP server: the command offers the line to register in theirs.
 
 **Why MCP and not commands.** The owner asked on 2026-12-02 whether plain commands would do. For the
 agents they would. But two things decided it:
@@ -76,10 +69,11 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    The checks that now read a finding's sentence (`heldClashesOf`, `noTuneOf`, …) read the
    finding's id instead. The extension keeps the panel. `listVoices` asks Cantoria's own command
    instead of its extension.
-5. **The list written from C#.** package.json's `languageModelTools` is written from the
-   registry, and the TypeScript left over is removed.
+5. **What is left over.** The TypeScript no tool uses any more is removed.
 
 ## 3. Where it stands
 
 - Step 1: done (`6e0ab2071`).
-- Step 2: `readGuide` is done. Next: `lysc mcp` and the setup command.
+- Step 2: done (`7f1b2c788` the guides, then `lysc mcp` and the setup command). Not yet tried in a
+  real Claude Code session: the extension has to be rebuilt first (Deploy-Lsp, the owner's).
+- Next: step 3.

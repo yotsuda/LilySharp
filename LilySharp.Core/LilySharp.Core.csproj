@@ -88,6 +88,9 @@
     <EmbeddedResource Include="..\docs\COMPOSE_FOR_LLM.md" LogicalName="LilySharp.Guides.COMPOSE_FOR_LLM.md" />
     <EmbeddedResource Include="..\docs\LEARN_FOR_LLM.md" LogicalName="LilySharp.Guides.LEARN_FOR_LLM.md" />
     <EmbeddedResource Include="..\docs\TOOLS_FOR_LLM.md" LogicalName="LilySharp.Guides.TOOLS_FOR_LLM.md" />
+    <!-- The tools' names, descriptions and input schemas are written once, in the extension's
+         contributes.languageModelTools; lysc mcp lists them from here (AiTools.Definitions). -->
+    <EmbeddedResource Include="..\editors\vscode\package.json" LogicalName="LilySharp.Guides.package.json" />
   </ItemGroup>
 
   <!-- Include font files as content so they are copied to output -->
