@@ -56,6 +56,25 @@ public static partial class AiTools
             var parts = Regex.Matches(shown, @"^\s*part\s+([A-Za-z_][\w-]*)", RegexOptions.Multiline | RegexOptions.ECMAScript).Select(m => m.Groups[1].Value);
             return $"Nothing read: {name} has no part `{wanted}`. Its parts: {(parts.Any() ? string.Join(", ", parts) : "none")}. Leave `part` out to read the whole score.";
         }
+        // The notes that take a syllable, bar by bar, with the words the part sings under them: what words written to
+        // the melody must fit (owner's request 2026-12-02, after Copilot's chat translated a song counting syllables in a
+        // script of its own).
+        if (Bool(input, "syllables"))
+        {
+            if (wanted is null)
+                return "Nothing read: `syllables` reads one part's notes — give `part`, the sung part's name.";
+            if (SyllableSlots(text, wanted) is not { } slots)
+                return $"Nothing read: Lily# cannot read part `{wanted}` of {name} note by note — its music has no section, or the score does not compile (read it without `syllables` to see why).";
+            var slotPages = ScorePages(slots, ScorePageBytes);
+            int slotPage = PartNumber(input, "page");
+            if (slotPage > slotPages.Count)
+                return $"Nothing read: this reading of {name} has {slotPages.Count} page(s); there is no page {slotPage}.";
+            string slotPaging = slotPages.Count == 1 ? ""
+                : $"\n\n[Page {slotPage} of {slotPages.Count}. " + (slotPage == slotPages.Count ? "The end.]"
+                    : $"Read the next with lilysharp_readScore, the same file, part and `syllables`, `page: {slotPage + 1}`.]");
+            return $"{name} ({score.State}), part `{wanted}`: the notes that take a syllable, bar by bar, in each section as written "
+                + $"(its first time in the form). {SyllablesReading}\n\n{slotPages[slotPage - 1]}{slotPaging}";
+        }
         string how = (absolute
             ? " — shown in absolute octaves (the file itself is in relative octaves; every pitch here says its own octave). "
                 + "To change it, call lilysharp_proposeScore with `edits`, each `old` copied from this text and its `new` in "

@@ -262,6 +262,10 @@ public static partial class AiTools
         return double.IsFinite(n) && n >= 1 ? (int)Math.Min(Math.Floor(n), int.MaxValue) : 1;
     }
 
+    private static bool Bool(JsonElement input, string name) =>
+        input.TryGetProperty(name, out var v) && (v.ValueKind == JsonValueKind.True
+            || v.ValueKind == JsonValueKind.String && string.Equals(v.GetString()?.Trim(), "true", StringComparison.OrdinalIgnoreCase));
+
     private static int? Int(JsonElement input, string name) =>
         input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? (int)Math.Floor(v.GetDouble()) : null;
 

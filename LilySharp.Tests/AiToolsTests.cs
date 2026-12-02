@@ -164,6 +164,55 @@ public class AiToolsTests
             Call("readScore", J(new { file = P("b.lys"), part = "drums" }), new AiScore(P("b.lys"), band)));
     }
 
+    // Owner's request 2026-12-02: Copilot's chat translated a song's words counting the Japanese syllables of each bar in
+    // a script of its own, blind to which notes are long or on the beat — the notes that take a syllable, bar by bar.
+    private const string Sung = """
+        octave absolute
+        time 4/4
+        part voc { instrument alto  lyrics jp  lyrics en }
+        part pno { instrument piano }
+        section V {
+          voc { c'4 d'4~ d'8 e'8( f'4) | g'2 r4 a8 b8 | }
+          pno { c1 | c1 | }
+          lyrics jp { か な し | い う た | }
+        }
+        section C {
+          voc { r1 | r1 | c''1 | }
+          pno { c1 | c1 | c1 | }
+        }
+        lyrics en { section V { sad- ness falls | down | } }
+        form { V C V }
+        score { staff voc  lyrics jp  staff pno }
+        score en { staff voc  lyrics en }
+        """;
+
+    [Fact]
+    public void Syllables_lists_the_notes_that_take_one_bar_by_bar_with_the_words_the_part_sings()
+    {
+        string slots = AiTools.SyllableSlots(Sung.ReplaceLineEndings("\n"), "voc")!;
+        // The tie and the slur hold their first note's syllable: d'4~ d'8 is one note of 1.5, e'8( f'4) one of 1.5.
+        Assert.Equal("""
+            section V
+              bar 1 — 3 notes: C4@1:1  D4@2:1.5  E4@3.5:1.5
+                jp: か な し
+                en: sad- ness falls
+              bar 2 — 3 notes: G4@1:2  A3@4:0.5  B3@4.5:0.5
+                jp: い う た
+                en: down · ·
+
+            section C
+              bars 1-2: no note to sing
+              bar 3 — 1 note: C5@1:4
+            """.ReplaceLineEndings("\n"), slots);
+        Assert.Null(AiTools.SyllableSlots(Sung, "drums"));
+        // As the tool says it: how to read it in front, and `part` asked for.
+        string said = Call("readScore", J(new { file = P("s.lys"), part = "voc", syllables = true }), new AiScore(P("s.lys"), Sung));
+        Assert.StartsWith("s.lys (saved), part `voc`: the notes that take a syllable, bar by bar, in each section as written (its first time in the form). "
+            + AiTools.SyllablesReading + "\n\nsection V\n", said);
+        Assert.Equal("Nothing read: `syllables` reads one part's notes — give `part`, the sung part's name.",
+            Call("readScore", J(new { file = P("s.lys"), syllables = true }), new AiScore(P("s.lys"), Sung)));
+    }
+
     [Fact]
     public void A_long_reading_comes_in_pages_cut_at_line_ends_measured_in_bytes()
     {

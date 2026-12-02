@@ -96,6 +96,7 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
   `draftScore` answer in Claude Code.
 - Step 4: done (`fbcbe9541` the gate, `writePart` and edits; `b2bcfaf46` `listVoices`).
 - Step 5: done (the commit after `b2bcfaf46`). The plan is carried out.
+- §5 (`readScore` with `syllables`): done in session 1429. Not yet tried in Copilot's chat or Claude Code (the owner's rebuild).
 
 ## 4. After the plan: Copilot's feedback of 2026-12-02
 
@@ -117,3 +118,63 @@ owner asked for these three:
 
 Two points were left: the tools lost in the middle (the owner's Reload Window while the chat ran — not
 Lily#'s), and one section a call, which keeps a reply from running long and being cut off.
+
+## 5. Words for a melody that is there: `readScore` with `syllables`
+
+The owner's request of 2026-12-02. Copilot's chat (Copilot CLI, claude-sonnet-5) was asked to translate the Japanese
+words of a song read from a recording (Orecchiante) into English and add them as a lyrics track. Its log showed:
+
+- It counted the syllables of each bar in a Python script of its own, rewritten three times (the bar line `|` was
+  miscounted twice). It counted the **Japanese tokens**, not the notes: right only where the Japanese is right, and blind
+  to which notes are long and which fall on the beat.
+- The counts all matched, and the words still went wrong where the notes are: a weak word (`my`) on a dotted quarter, and
+  the title's place at the phrase's peak (C6) given to `holding`.
+- `proposeScore` sent the proposal back for notes out of the soprano's range that the score had had all along (Orecchiante
+  chose `soprano` for a voice that goes down to B♭3). Told "write it an octave higher", the chat moved twenty melody notes
+  up an octave: the run `aes bes c' d'…` that opens each verse's last bar now leaps up a seventh and falls back.
+
+**What it answers.** `lilysharp_readScore` with `part` and `syllables: true` gives, bar by bar, the notes of the part that
+take a syllable, in each section as written — its first time in the form, as the lyrics are written by section:
+
+```
+section V
+  bar 1 — 3 notes: C4@1:1  D4@2:1.5  E4@3.5:1.5
+    jp: か な し
+    en: sad- ness falls
+  bar 2 — 3 notes: G4@1:2  A3@4:0.5  B3@4.5:0.5
+    jp: い う た
+    en: down · ·
+```
+
+(`c'4 d'4~ d'8 e'8( f'4) | g'2 r4 a8 b8 |`: the tie and the slur hold their first note's syllable. The song in the
+owner's report is not quoted: its words are licensed for personal use only.)
+
+Each note: its pitch as written, `@` where it starts in quarter-note beats from 1, `:` how long its syllable lasts in
+quarter notes (the tied and slurred notes it holds over included, up to a rest). Under them, each lyrics track the part
+sings (the part header's `lyrics`, else every track), a syllable to each note, `·` where a note takes none. Bars with no
+note to sing, one after another, are one line. A bar a section boundary splits goes on under its own number
+(`bar N, continued`). Long readings come in pages, as the text does.
+
+**Read off what Lily# does, not counted again.** The notes are the collected score's, and which take a syllable is
+`LyricsCollector.BuildNoteIndices` — the rule the engraving and the voices use (a tie's or a slur's later notes are busy,
+a grace note none). The syllables are the ones the collector placed (`MultiStaffScore.Lyrics`), matched to a note by its
+bar and moment and to a track by where they are written. Each score that shows the part is collected, so a track that
+only one score sings (here `english`, in `score english`) is read too; a note sung twice keeps its first syllable.
+`AiTools.SyllableSlots`.
+
+**Why in `readScore` and not a tool of its own.** Copilot's agent holds over a hundred tools and finds Lily#'s by search;
+a new name is one more to be missed. A model reads the score before it changes it anyway, and the part's reading is where
+it already looks. The same reading serves new words to a new melody.
+
+**What it does not do.** It cannot tell that `horse's` is two syllables, that `memry` is misspelt, or that a translation
+lost an "if". `docs/TOOLS_FOR_LLM.md` says it in words, with the reading: as many syllables as notes, stresses on long notes
+and the beat, the hook where the original puts it, the meaning kept, words spelt and split as they are, and no note changed
+for the words.
+
+**Left for the owner to decide** (seen in the same log, not done):
+- `proposeScore` sends back a change for notes out of range the score had before it (owner's decision 2026-10-30, for a
+  piece's own new notes). A change that touches no note — words alone — could be let through, or told that the notes are
+  the score's own and to change the part's instrument instead of the notes.
+- For a run of notes below a voice's range, the range finding's fix ("write it an octave higher") could put the
+  instrument first.
+- Orecchiante chooses `soprano` whatever the voice's range: a request to Orecchiante.
