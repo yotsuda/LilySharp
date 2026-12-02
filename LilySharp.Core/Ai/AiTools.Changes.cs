@@ -152,10 +152,23 @@ public static partial class AiTools
         ?? score.StaffGroups.SelectMany(g => g.Staves).FirstOrDefault(s => s.Voices.Length > 0)?.Voices[0].Measures
         ?? (IReadOnlyList<Measure>)[];
 
-    /// <summary>The sections of a text, by name and where each is written.</summary>
-    private static List<(string Name, int Open, int Close)> SectionBlocks(string text) =>
-        [.. ScoreBlocks(text).Select(b => (Block: b, M: Regex.Match(b.Header, @"^section\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)))
-            .Where(x => x.M.Success).Select(x => (x.M.Groups[1].Value, x.Block.Open, x.Block.Close))];
+    /// <summary>The sections of a text, by name and where each is written: a top-level <c>section A { … }</c>, and a part's own
+    /// <c>part vn { section A { … } }</c> (owner's report 2026-12-02: a score written by part had no sections to name).</summary>
+    private static List<(string Name, int Open, int Close)> SectionBlocks(string text)
+    {
+        static Match Section(string header) => Regex.Match(header, @"^section\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript);
+        var found = new List<(string Name, int Open, int Close)>();
+        foreach (var b in ScoreBlocks(text))
+        {
+            if (Section(b.Header) is { Success: true } top)
+                found.Add((top.Groups[1].Value, b.Open, b.Close));
+            else if (Regex.IsMatch(b.Header, @"^part\b", RegexOptions.ECMAScript))
+                foreach (var i in b.Inner)
+                    if (Section(i.Header) is { Success: true } own)
+                        found.Add((own.Groups[1].Value, i.Open, i.Close));
+        }
+        return found;
+    }
 
     /// <summary>A bar's section, and its number in it — counted from where that section's run of bars begins.</summary>
     private static (string? Section, int Bar) SectionBar(IReadOnlyList<Measure> measures, List<(string Name, int Open, int Close)> sections, int m)

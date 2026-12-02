@@ -213,6 +213,23 @@ public class AiToolsTests
             Call("readScore", J(new { file = P("s.lys"), syllables = true }), new AiScore(P("s.lys"), Sung)));
     }
 
+    // Owner's report 2026-12-02: a score written by part (`part vn { section A { … } }`) was "not read note by note", and a
+    // change to it was named without its section.
+    [Fact]
+    public void A_score_written_by_part_is_read_note_by_note_and_its_changes_named_by_section()
+    {
+        const string byPart = "octave relative\npart vn {\n  clef treble\n  lyrics words\n  section A {\n    c' d e f | e d c r\n  }\n}\n"
+            + "lyrics words {\n  section A {\n    か え る の | う た が\n  }\n}\nform { A }\nscore {\n  staff vn\n  lyrics words\n}\n";
+        Assert.Equal("""
+            section A
+              bar 1 — 4 notes: C4@1:1  D4@2:1  E4@3:1  F4@4:1
+                words: か え る の
+              bar 2 — 3 notes: E4@1:1  D4@2:1  C4@3:1
+                words: う た が
+            """.ReplaceLineEndings("\n"), AiTools.SyllableSlots(byPart, "vn"));
+        Assert.Equal(["words in A bar 2"], AiTools.ScoreChanges(byPart, byPart.Replace("う た が", "う た を")).Select(c => c.Label));
+    }
+
     [Fact]
     public void A_long_reading_comes_in_pages_cut_at_line_ends_measured_in_bytes()
     {

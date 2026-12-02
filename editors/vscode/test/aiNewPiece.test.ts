@@ -280,6 +280,12 @@ describe('the composing guide', () => {
         assert.match(show, /const add = view\.changed\.filter\(s => s\.afterHi > s\.afterLo\)\.map\(s => \[s\.afterLo, s\.afterHi\]\);/);
         assert.match(show, /'lilysharp\/renderText', \{ Text: view\.before \}/);
         assert.match(show, /type: 'aiChanges',/);
+        // Sent with the picture of the text after, never before it (owner's report 2026-12-02: sent at once, the marks were
+        // painted on the picture before — the notes after the words went green, not the words).
+        assert.doesNotMatch(show, /panel\.webview\.postMessage/);
+        assert.match(ext, /const drawnText = document\.getText\(\);\s*const rendering = client\.sendRequest<SvgResponse>\('lilysharp\/svg'/);
+        assert.match(ext, /if \(response\.Pages \|\| response\.Svg\) \{\s*postAiChangesFor\(uri, drawnText\);\s*\}/);
+        assert.match(ext, /if \(shown\?\.message && shown\.after === drawn\) \{/);
         // Edited again — undone, or anything typed — the marks go.
         assert.match(ext, /if \(shown && event\.contentChanges\.length > 0 && event\.document\.getText\(\) !== shown\.after\) \{\s*aiChangesShown\.delete\(uri\);\s*void previewPanels\.get\(uri\)\?\.webview\.postMessage\(\{ type: 'aiChangesClear' \}\);/);
         // Undo puts the text before back while the score stands as the AI wrote it.

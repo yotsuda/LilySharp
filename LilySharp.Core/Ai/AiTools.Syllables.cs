@@ -55,11 +55,15 @@ public static partial class AiTools
     public static string? SyllableSlots(string text, string part)
     {
         var blocks = ScoreBlocks(text);
-        var music = blocks.SelectMany(b => b.Inner.Where(i => i.Header == part)).Select(i => (i.Open, i.Close)).ToList();
+        var header = blocks.FirstOrDefault(b => Regex.IsMatch(b.Header, $@"^part\s+{Regex.Escape(part)}\b", RegexOptions.ECMAScript));
+        // The part's music: its block in each section, or its own sections (`part vn { section A { … } }` — owner's report
+        // 2026-12-02: a score written by part was "not read note by note").
+        var music = blocks.SelectMany(b => b.Inner.Where(i => i.Header == part)).Select(i => (i.Open, i.Close))
+            .Concat(header?.Inner.Where(i => Regex.IsMatch(i.Header, @"^section\b", RegexOptions.ECMAScript)).Select(i => (i.Open, i.Close)) ?? [])
+            .ToList();
         if (music.Count == 0)
             return null;
-        var sections = blocks.Select(b => (Block: b, M: Regex.Match(b.Header, @"^section\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)))
-            .Where(x => x.M.Success).Select(x => (Name: x.M.Groups[1].Value, x.Block.Open, x.Block.Close)).ToList();
+        var sections = SectionBlocks(text);
         // The lyrics tracks by where they are written: a top-level block, or one in a section.
         var tracks = new List<(string Name, int Open, int Close)>();
         foreach (var b in blocks)
@@ -71,7 +75,6 @@ public static partial class AiTools
                     tracks.Add((inner, i.Open, i.Close));
         }
         // The tracks the part sings: those its header names, else every one.
-        var header = blocks.FirstOrDefault(b => Regex.IsMatch(b.Header, $@"^part\s+{Regex.Escape(part)}\b", RegexOptions.ECMAScript));
         var named = header is null ? [] : Regex.Matches(text[header.Open..header.Close], @"\blyrics\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)
             .Select(m => m.Groups[1].Value).ToList();
         var sung = (named.Count > 0 ? named : tracks.Select(t => t.Name)).Distinct().ToList();

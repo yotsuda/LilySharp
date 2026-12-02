@@ -2450,6 +2450,8 @@ async function updatePreviewContent(
         // The version the webview holds when the request leaves; the answer is checked
         // against what it holds when the answer arrives (a reload in between blanks it).
         const shownVersion = session.shownPagesVersion ?? null;
+        // The text this picture is of: an AI change's marks are painted only on the picture of the text it made.
+        const drawnText = document.getText();
         const rendering = client.sendRequest<SvgResponse>('lilysharp/svg', {
             textDocument: { uri: uri },
             renderName: selectedRender || null,
@@ -2631,6 +2633,9 @@ async function updatePreviewContent(
         } else {
             outputChannel.appendLine('Response has neither error nor SVG');
         }
+        if (response.Pages || response.Svg) {
+            postAiChangesFor(uri, drawnText);
+        }
         // The sung voice follows the text (owner's request 2026-11-08, session 1148): after each
         // render the host learns which parts' voices are of an earlier text, drops them from the
         // page (the microphone turns grey), and sends them to the engine once the text has rested
@@ -2667,8 +2672,24 @@ interface RenderInfo {
     Filename: string;
 }
 
-/** The AI changes the previews show, by score (URI): the text before and after (docs/ai-tools-design.md §6). */
-const aiChangesShown = new Map<string, { before: string; after: string }>();
+/** The AI changes the previews show, by score (URI): the text before and after (docs/ai-tools-design.md §6), and the
+ *  message for the page until it is sent — once the page has the picture of the text after. */
+const aiChangesShown = new Map<string, { before: string; after: string; message?: object }>();
+
+/** The text of the last picture sent to each preview (URI). */
+const aiDrawnText = new Map<string, string>();
+
+/** After a picture of `drawn` was sent to the preview of `uri`: the AI change waiting for that picture is sent to it. Sent
+ *  before it, its marks were painted on the picture of the text before — on the notes after the place it changed (owner's
+ *  report 2026-12-02: English words added, and the notes went green, not the words). */
+function postAiChangesFor(uri: string, drawn: string): void {
+    aiDrawnText.set(uri, drawn);
+    const shown = aiChangesShown.get(uri);
+    if (shown?.message && shown.after === drawn) {
+        void previewPanels.get(uri)?.webview.postMessage(shown.message);
+        shown.message = undefined;
+    }
+}
 
 /**
  * Shows on the preview of `uri` what an AI change written into it changed (owner's decision 2026-12-02,
@@ -2691,12 +2712,15 @@ async function showAiChanges(uri: vscode.Uri, view: AiChangesView): Promise<void
         }
     }
     // (edited again while the picture before was drawn: nothing to show)
-    if (aiChangesShown.get(key)?.after !== view.after) { return; }
-    void panel.webview.postMessage({
+    const shown = aiChangesShown.get(key);
+    if (shown?.after !== view.after) { return; }
+    shown.message = {
         type: 'aiChanges',
         changes: view.changes.map(c => ({ label: c.Label, notes: c.Notes, score: c.Score ?? null })),
         add, del, beforeSvg,
-    });
+    };
+    // Sent with the picture of the text after: now, if the preview has it already.
+    postAiChangesFor(key, aiDrawnText.get(key) ?? '');
 }
 
 interface SvgResponse {
