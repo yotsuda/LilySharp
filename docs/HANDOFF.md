@@ -102,7 +102,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ 音のエンジンを 1 つに・ミキサー・プラグイン（オーナー決定 2026-11-28・第1412）＝`docs/mix-engine-design.md`**: VST を作らない決定は覆った（同 §0・§5）。§6 の段 1・段 2 と、段 3 の 1〜5 は済み（第1413〜第1421・形は同 §4.4〜§4.7）。残りはオーナーの実機と耳（`MANUAL-CHECKS` の mix の項目）。**第1423: mix には必ず名前・Save／Duplicate（同 §4.8）＝実装済み・Duplicate の形はオーナーの返事待ち。** **次**: 同 §6 の 6（設計 §8）: 6a は済み・6b は DSP まで・訊かずに進められるのは 6d。**オーナー待ち＝同 §7 の 10〜13**（文法・既定の音＝Lab `p1422/reverb/ear/` の WAV を聴いて）＝6c と 6b の後半はその後。小さい残りは同 §4.7 の「未」。
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
-- **★ 歌詞の訳（第1429・`ai-tools-design.md` §5）**＝`syllables`・歌詞だけの変更はすぐ書く。残りは実機・Orecchiante 33（open）・**§6 の段 2（すべて即書き込み＋譜面の差分・`showScore`）はオーナー判断**。
+- **★ 歌詞の訳（第1429・`ai-tools-design.md` §5）**。残りは実機・Orecchiante 33・**§6 の段 2 はオーナー判断**。
 - **★ 次のリリース（0.19.0 案）の残り**: push と CI／CHANGELOG（互換を壊す変更を先頭に・抜け＝奏法の語・expression map・`sound`）／Suonatore の案内／版は 7 か所／実機（Copilot・VST の試聴・Timing）。`AiGuidesTests` の song guide は Windows の新しい取り出し（CRLF）で赤。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
@@ -160,7 +160,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1429セッション（2026-12-02・YT-DELL2）
 
-full 開始 19199/1/2・終了 19202/1/2（赤は第1428 の 1 本）。`389857bd1`。経緯は `ai-tools-design.md` §5・実曲の出力は Lab `p1429/slots/`（歌詞は私用のみ）。
+full 開始 19199/1/2・終了 19202/1/2（赤は第1428 の 1 本）。`389857bd1`・`6123ad73c`。経緯は `ai-tools-design.md` §5・実曲の出力は Lab `p1429/slots/`（歌詞は私用のみ）。
 
 ## 以下は第1428セッションの経緯
 
