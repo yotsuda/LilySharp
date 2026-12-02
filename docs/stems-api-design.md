@@ -24,7 +24,9 @@ interface LilySharpStemsApi {
   /** .lys の音を 1 本ずつ。開いているエディタの中身（保存前でも）があればそれ、なければディスクの中身から作る。 */
   renderStems(lys: vscode.Uri, options?: StemsOptions): Promise<Stems>;
   /** その .lys の音が変わりうるとき（文字を打ち終えて PREPARE_IDLE_MS 休んだとき、
-   *  隣のファイルが変わったとき）に知らせる。Shosa は renderStems を呼び直す。 */
+   *  隣のファイルが変わったとき、プレビューのために歌声を新しく歌い終えたとき＝200 ms 後・2026-12-02 の
+   *  Suonatore の相談: 知らせが無く数秒おきに頼み直していた）に知らせる。Shosa は renderStems を呼び直す
+   *  （歌い終えた声はエンジンの手元から返る＝歌い直さず、知らせも繰り返さない）。 */
   onDidChangeStems: vscode.Event<vscode.Uri>;
 }
 

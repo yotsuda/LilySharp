@@ -36,6 +36,7 @@ import { DecodeResult, decodedRecording, fileStamp } from './recording';
 import { RECORDING_DEFAULTS, audioReader, parseRecording, recordingPathFor, resolveAudio, timeWarp } from './recordingCore';
 import { PREPARE_IDLE_MS } from './singerCore';
 import { renderer } from './singing';
+import { onVoiceSung } from './stemsEvents';
 import { wavSoundFont } from './soundFont';
 import { STEMS_VERSION, Stem, Stems, floatWav, inScoreOrder, mixProblem, notesByPart, stemFileName } from './stemsCore';
 import { PracticeState } from './webview/playbackCore';
@@ -72,6 +73,9 @@ export interface StemsApi {
 
 const platform = process.platform;
 
+/** How long after a voice was sung its stems' change is told: the voices of one text sung one after another are one change. */
+export const VOICE_SUNG_SETTLE_MS = 200;
+
 /** The exports' stems, and what keeps onDidChangeStems told; the listeners go with the context. */
 export function stemsApi(deps: StemsDeps): StemsApi {
     const changed = new vscode.EventEmitter<vscode.Uri>();
@@ -93,6 +97,17 @@ export function stemsApi(deps: StemsDeps): StemsApi {
     const beside = (u: vscode.Uri) => soon(vscode.Uri.file(u.fsPath.replace(/\.orecchiante\.json$/i, '.lys')));
     watcher.onDidChange(beside); watcher.onDidCreate(beside); watcher.onDidDelete(beside);
     deps.context.subscriptions.push(watcher);
+    // A voice of the .lys sung for its preview: its stems have that voice now (Suonatore's request, 2026-12-02: with no word
+    // of it, its own player asked renderStems again every few seconds, until the voice came — and for ever where none can).
+    // Told a moment later, so that the voices of one text sung one after another are one change.
+    const sungTimers = new Map<string, NodeJS.Timeout>();
+    onVoiceSung(uri => {
+        const key = uri.toString();
+        const t = sungTimers.get(key);
+        if (t) { clearTimeout(t); }
+        sungTimers.set(key, setTimeout(() => { sungTimers.delete(key); changed.fire(uri); }, VOICE_SUNG_SETTLE_MS));
+    });
+    deps.context.subscriptions.push({ dispose: () => { for (const t of sungTimers.values()) { clearTimeout(t); } onVoiceSung(undefined); } });
     return {
         stemsVersion: STEMS_VERSION,
         renderStems: (lys, options) => renderStems(deps, lys, options ?? {}),

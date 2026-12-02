@@ -31,6 +31,7 @@ import { CantoriaExtensionBackend, RenderedVoice, VoiceRenderer } from './singer
 import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerGoesOnToSings, singerLineOf, singerSettingSlot, singMarkSlot, singersWritten, singParameterDetail, singProblems, SingSettingDto, SingParameter, SingProgress, CANTORIA_EXTENSION_ID, PREPARE_IDLE_MS, EngineWatch, prepareAllowanceMs, PrepareMode, PrepareQueue, StageClock, SungVoiceDto, sungKey, VOICE_RENDER_FIRST_RATE, VoiceSampleQueue, byVoiceId, cantoriaApiOf, fitsGender, learnRenderRate, prepareModeOf, afterSingerWord, voiceMenuKey, noLanguageGuide, noVoiceGuide, printedWordsNote, singerChoices, VoiceGuide, singerLanguageColumn, singerValueAt, singsLanguage, stepVoice, sungSeconds, voiceRenderEstimateMs, voiceSampleFileName, voiceSampleKey, sampleOctave, parseVoiceSampleKey, voiceSampleScore, writesSinger, unsingableGuide, unsingableReason } from './singerCore';
 import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
 import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, unsingableProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
+import { tellVoiceSung } from './stemsEvents';
 import { TimeWarp, timeWarp, warpKey } from './recordingCore';
 
 export interface SingingDeps {
@@ -1276,6 +1277,9 @@ async function renderVoice(job: PrepareJob): Promise<void> {
             forgetAskedVoice(panel, id);
             void panel.webview.postMessage({ type: 'voice', part: id, key, speed, warp: job.warp, lead: VOICE_LEAD_S, bytes: new Uint8Array(bytes), entries: voiceEntries(voice.Notes) });
             outputChannel.appendLine(`singer: ${clockNow()} ${id} ${cached ? 'from the cache' : 'sung'} (${v.duration.toFixed(1)} s at speed ${speed})`);
+            // …and a voice newly sung is in the file's stems now: the exports' onDidChangeStems says so (Suonatore's own player
+            // takes it then, instead of asking again and again).
+            if (!cached && sungUri) { tellVoiceSung(vscode.Uri.parse(sungUri)); }
         } catch (e) {
             if (wanted()) { failVoice(panel, id, speed, engineProblem(e), voice); }
             // Said first: a voice let go of is not `wanted`, and its failure would go unsaid.
