@@ -22,7 +22,7 @@ import {
     AuditionMemory, Debouncer, EDIT_SELECTION_WINDOW_MS, CHORD_MS, NOTE_MS, OCTAVE_DOWN_KEY, OCTAVE_UP_KEY,
     STEP_DOWN_KEY, STEP_UP_KEY, STRUM_MS,
     INSTRUMENT_CHANGE_MAX, auditionDurationMs, caretMoveMaySound, mayChangeATypedPitch, mayChangeAnInstrument,
-    reselectAfterStep, stepFallbackCommand, strumGapMs, auditionNotes, APART_GAP_MS,
+    reselectAfterStep, stepFallbackCommand, strumGapMs, auditionNotes, APART_GAP_MS, SILENT_ON_CARET, SOUNDS_WHEN_CHANGED,
 } from '../src/auditionCore';
 
 // Owner's decision 2026-12-02: a note in a part whose header writes `sound "PLUGIN/SOUND"` auditions in that VST3
@@ -42,11 +42,21 @@ describe('an audition in a part\'s VST3 instrument', () => {
 
     it('is asked first at each audition, and the synth plays where it says no', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stepAudition.ts'), 'utf8');
-        assert.match(src, /&& !inInstrument\(uri, answer\)\) \{\s*play\(uri, answer\.Pitches, answer\.Timbre, answer\.Program\);/);
         assert.match(src, /&& !inInstrument\(uri, answer, answer\.Strum, answer\.Apart\)\) \{\s*play\(/);
         assert.match(src, /const first = auditionerOf\(\)\?\.has\(doc\.uri\) \? await askAt\(editor\) : undefined;/);
         const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
         assert.match(link, /setAuditioner: a => \{ auditioner = a; \},/);
+    });
+
+    // Owner's request 2026-12-02: the caret on a midiInstrument or a `sound "…"` sounds what it is set to; a tuning and an
+    // instrument preset still sound when they change alone.
+    it('sounds a midiInstrument and a sound when the caret lands on them, a sound in its instrument where it can', () => {
+        assert.deepEqual([...SILENT_ON_CARET].sort(), ['instrumentpreset', 'tuning']);
+        assert.ok(SOUNDS_WHEN_CHANGED.has('instrument'), 'a midiInstrument still sounds when it changes too');
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stepAudition.ts'), 'utf8');
+        assert.match(src, /!SILENT_ON_CARET\.has\(kind\)/);
+        assert.match(src, /const heard = kind === 'sound' \? hearsSound\(uri, answer\) : inInstrument\(uri, answer\);/);
+        assert.match(src, /play\(uri, answer\.Pitches, answer\.Timbre, answer\.Program, setting \? answer\.Strum : undefined, setting \? answer\.Apart : undefined\);/);
     });
 });
 

@@ -256,9 +256,12 @@ export function mayChangeAnInstrument(changes: readonly ChangeLike[], lineText: 
 }
 
 /** The kinds the server names a `midiInstrument`, a `tuning` and an `instrument` preset target
- * (NoteStepper.TargetKind.Instrument / Tuning / InstrumentPreset). They sound when they CHANGE,
- * not when the caret lands on them. */
+ * (NoteStepper.TargetKind.Instrument / Tuning / InstrumentPreset). They sound when they CHANGE. */
 export const SOUNDS_WHEN_CHANGED: ReadonlySet<string> = new Set(['instrument', 'tuning', 'instrumentpreset']);
+
+/** The kinds the caret landing on sounds nothing: a `tuning` and an `instrument` preset sound when they change alone. A
+ * `midiInstrument` and a `sound "PLUGIN/SOUND"` sound what they are set to (owner's request 2026-12-02). */
+export const SILENT_ON_CARET: ReadonlySet<string> = new Set(['tuning', 'instrumentpreset']);
 
 /**
  * The trailing-edge debounce both automatic auditions use: each `poke` restarts the

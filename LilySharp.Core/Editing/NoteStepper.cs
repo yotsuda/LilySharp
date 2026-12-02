@@ -733,6 +733,11 @@ public static partial class NoteStepper
             var (drumPart, drumSound) = PartSound(drum, drum.SourceStart, sounding ?? tree);
             return new Audition(new Target(TargetKind.Drum, drum), hit.Pitches, hit.Timbre, hit.Program, Part: drumPart, Sound: drumSound);
         }
+        // A part's `sound "PLUGIN/SOUND"` sounds that sound where Suonatore can (owner's request 2026-12-02: the caret on it
+        // sounds what it is set to) — Part and Sound say which; the pitches are what the preview plays the part in
+        // otherwise (its midiInstrument, else its instrument preset).
+        if (found is { Kind: TargetKind.Sound } onSound)
+            return SoundAudition(onSound);
         if (found is not { } target || IsSilent(target.Kind))
             return null;
         // A chords-row entry sounds when STEPPED, not when the caret lands on it: the caret
@@ -753,6 +758,23 @@ public static partial class NoteStepper
         var (part, sound) = target.Kind is TargetKind.Note or TargetKind.Member or TargetKind.Chord or TargetKind.Voicing
             ? PartSound(target.Node, target.Key, sounding ?? tree) : (null, null);
         return new Audition(target, voice.Pitches, voice.Timbre, voice.Program, voice.Strum, voice.Apart, part, sound);
+    }
+
+    /// <summary>A part header's <c>sound</c>: its part and value, and the voice the preview plays the part in — its
+    /// <c>midiInstrument</c>, else its <c>instrument</c> preset, else a piano's middle C.</summary>
+    private static Audition? SoundAudition(Target target)
+    {
+        PartDeclarationSyntax? decl = null;
+        for (var n = target.Node.Parent; n != null && decl == null; n = n.Parent)
+            decl = n as PartDeclarationSyntax;
+        if (decl is null || Semantics.PartHeaderDefaults.SoundOf(decl) is not { } sound)
+            return null;
+        var voice = decl.Properties.FirstOrDefault(p => p.NameToken.Text == "midiInstrument") is { } midi ? InstrumentVoice(midi)
+            : decl.Properties.FirstOrDefault(p => p.NameToken.Text == "instrument") is { } preset ? PresetVoice(preset)
+            : Voice.Silent;
+        if (voice.Pitches.IsEmpty)
+            voice = new Voice([60], 0, 0);
+        return new Audition(target, voice.Pitches, voice.Timbre, voice.Program, voice.Strum, voice.Apart, decl.Name.Text, sound);
     }
 
     /// <summary>The part whose note is at <paramref name="key"/> — the export's, so a phrase a part calls is that

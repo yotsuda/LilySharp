@@ -100,6 +100,10 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     送りキー）が先に訊き、`false` ならサウンドフォント。音は `auditionCore.auditionNotes`（和音・ポロロン・1 本ずつ）。**Suonatore のホストが
     その `.lys` で起きているときだけ**（オーナーの選択: 試聴でホストは起こさない）。Suonatore 側は `host-design.md` §4.8。網
     `StepRequestTests.TheAudition_NamesThePartAndItsVst3Sound`・`auditionCore.test.ts`。
+  - **カーソルが `midiInstrument` と `sound` に乗ると、その音を鳴らす（同日・オーナーの依頼）**: 前は変えたときだけ（`SOUNDS_WHEN_CHANGED`）。
+    今はカーソルでも鳴る（`SILENT_ON_CARET` に残るのは `tuning` と `instrument` だけ）。`sound` の上は `auditionAt` が Kind `sound`・パート・
+    音色と、パートの midiInstrument（無ければ instrument、無ければピアノの C4）の音を返し（`NoteStepper.SoundAudition`）、拡張は
+    Suonatore の `hearSound` に先に訊く（音色に合う試し弾き）。網 `TheAudition_OnASound_IsThatSound_AndThePartsOwnVoiceBesideIt`。
 
 ## 5. Link 拡張とプラグインの通信
 

@@ -2986,6 +2986,41 @@ public class StepRequestTests
     }
 
     /// <summary>
+    /// The caret on a part's <c>sound "…"</c> sounds what it is set to (owner's request 2026-12-02): the part and the
+    /// sound for Suonatore, and the voice the preview plays the part in otherwise — its midiInstrument, else its
+    /// instrument preset (a violin's open strings struck), else a piano's middle C.
+    /// </summary>
+    [Fact]
+    public void TheAudition_OnASound_IsThatSound_AndThePartsOwnVoiceBesideIt()
+    {
+        var withMidi = AuditionAt("""
+            part bass { instrument bass midiInstrument "electric bass (finger)" sound "HALion Sonic/Fat ‸Bass" }
+            section A { bass { e,1 | } }
+            form { A }
+            """);
+        Assert.Equal("sound", withMidi.Kind);
+        Assert.Equal("bass", withMidi.Part);
+        Assert.Equal("HALion Sonic/Fat Bass", withMidi.Sound);
+        Assert.Equal(33, withMidi.Program);
+        Assert.True(withMidi.Strum);
+        var withPreset = AuditionAt("""
+            part vn { instrument violin sound "HALion ‸Sonic" }
+            section A { vn { a'1 | } }
+            form { A }
+            """);
+        Assert.Equal("HALion Sonic", withPreset.Sound);
+        Assert.Equal(40, withPreset.Program);
+        Assert.Equal(4, withPreset.Pitches.Length);
+        var bare = AuditionAt("""
+            part p { sound "Pi‸anoteq" }
+            section A { p { c'1 | } }
+            form { A }
+            """);
+        Assert.Equal([60], bare.Pitches);
+        Assert.Equal("Pianoteq", bare.Sound);
+    }
+
+    /// <summary>
     /// The audition and the step name the General MIDI program the preview's SoundFont synth
     /// strikes with: the part's, as the .mid plays it (the flute's 73; a part naming no sound
     /// plays LilyPond's default, 0). A voicing on a rest sounds from no part: the guitar

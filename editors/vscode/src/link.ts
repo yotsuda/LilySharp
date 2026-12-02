@@ -97,6 +97,9 @@ export interface Auditioner {
     /** Sounds `notes` — `key` a MIDI note, `atMs` after now, for `lengthMs` — in `part`'s instrument, whose `sound` the text
      *  writes as given; true when it does, false when it cannot now (that part not loaded with that sound). */
     audition(lys: vscode.Uri, part: string, sound: string, notes: readonly { key: number; atMs: number; lengthMs: number }[]): boolean;
+    /** Sounds `part`'s instrument in what suits its sound (a bass low, a guitar's chord…), as choosing the sound does — the
+     *  caret on its `sound "…"` (owner's request 2026-12-02); true when it does, false when it cannot now. */
+    hearSound?(lys: vscode.Uri, part: string, sound: string): boolean;
 }
 
 let auditioner: Auditioner | undefined;
