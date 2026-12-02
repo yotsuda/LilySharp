@@ -18,6 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as vm from 'node:vm';
 import { PLAY_RECORDING_TOO, accompanimentRequest, addedParts, declaredParts, silencedMessage } from '../src/accompanimentCore';
 import { parseRecording, serializeRecording } from '../src/recordingCore';
 import { recordedExportPlan } from '../src/recordingExportCore';
@@ -130,5 +131,34 @@ describe('a silent recording', () => {
         assert.match(page, /timing: m\.settings && m\.settings\.timing === 'score' \? 'score' : 'recording' \};/);
         const glue = read('src', 'recording.ts');
         assert.match(glue, /\.\.\.\(s\.timing === 'score' \? \{ timing: 'score' \} : \{\}\)/);
+    });
+
+    // Owner's report 2026-12-02: the Timing row showed on a chart with no recording — the last chart's, kept when
+    // the page was told there is none. Shown only with a recording, its bars placed; hidden again when it goes.
+    it('shows the Timing row only with a recording, and takes it away with the recording', () => {
+        const page = read('src', 'previewHtml.ts');
+        const at = page.indexOf('function showTiming()');
+        // (the page's script as the template string writes it: `\\'` is `\'` in the page)
+        const body = page.slice(at, page.indexOf('\n        }', at) + '\n        }'.length).replace(/\\\\/g, '\\');
+        const row = { hidden: true };
+        const keys = { timingRec: { setAttribute() { /* */ }, disabled: false, title: '' }, timingScore: { setAttribute() { /* */ }, disabled: false, title: '' } };
+        const context = vm.createContext({
+            document: { getElementById: (id: string) => id === 'timingRow' ? row : (keys as Record<string, unknown>)[id] },
+            recording: null as unknown, recSettings: { timing: 'recording' }, recordingAlong: () => false,
+        });
+        new vm.Script(body).runInContext(context);
+        const show = () => { new vm.Script('showTiming()').runInContext(context); return row.hidden; };
+        context.recording = { bars: [{ start: 0, end: 2 }], error: null };
+        assert.equal(show(), false, 'a recording, its bars placed');
+        context.recording = null;
+        assert.equal(show(), true, 'none: hidden again');
+        context.recording = { bars: [], error: null };
+        assert.equal(show(), true, 'no bars placed yet');
+        context.recording = { bars: [{ start: 0, end: 2 }], error: 'not JSON' };
+        assert.equal(show(), true, 'a file beside the chart that cannot be read');
+        // …and hidden is hidden: the mixer's rows are flex boxes, which beat the attribute's own display: none.
+        assert.match(page, /\.mixer-panel \.mhead \{ display: flex;[^}]*\}\s*\/\*[\s\S]*?\*\/\s*\.mixer-panel \.mhead\[hidden\] \{ display: none; \}/);
+        // A chart with none: the page is told so (m.none), and the row goes with the recording.
+        assert.match(page, /if \(m\.none\) \{[\s\S]{0,500}?recording = null;[\s\S]{0,400}?showTiming\(\);[\s\S]{0,200}?return;/);
     });
 });

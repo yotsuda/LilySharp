@@ -584,6 +584,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .mixer-panel .mgroup + .mgroup { border-top: 1px solid rgba(128, 128, 128, 0.35); padding-top: 8px; }
         #practicePanel { min-width: min(400px, calc(100vw - 16px)); }
         .mixer-panel .mhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        /* (the display above beats the hidden attribute's own display: none — a row hidden stays hidden:
+           the tempo panel's Timing row showed on a chart with no recording, owner's report 2026-12-02) */
+        .mixer-panel .mhead[hidden] { display: none; }
         .mixer-panel .mtitle { width: 6.5em; flex: 0 0 auto; }
         .mixer-panel .mhead > button.toggle:not(.msmall) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
         /* (the group's All, beside its on/off: as wide as its word) */
@@ -6641,6 +6644,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 recSilent = false;
                 recAllOn = false;
                 document.getElementById('mixRecGroup').hidden = true;   // (the mixer's recording group: §1 1)
+                // (…and the tempo panel's Timing row, the recording's: a chart with none showed the last chart's —
+                // owner's report 2026-12-02)
+                showTiming();
                 if (had && lastPartsMessage) renderParts(lastPartsMessage);
                 return;
             }
