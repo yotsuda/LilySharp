@@ -108,7 +108,7 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         assert.match(page, /const VST_LOADING_SHOWN_MS = 700;/);
         // …a lamp in the key, as the microphone is (owner's request 2026-12-02): inside the face at its upper right.
         const deck = src('previewDeck.ts');
-        assert.match(deck, /#deck \.vst-badge \{\s*right: 4px; top: 3px; width: 10px; height: 9px; padding: 0;\s*background: none; border-radius: 0;/);
+        assert.match(deck, /#deck \.vst-badge \{\s*right: 4px; top: 3px; width: 9px; height: 9px; padding: 0;\s*background: none; border-radius: 0;/);
         assert.match(page, /case 'dawStartProgress':/);
         assert.match(ext, /type: 'dawStartProgress', done: p\.done, total: p\.total/);        // The sound font standing in for a VST3 sound is said.
         assert.match(ext, /the preview plays its sound font here — a part\\'s VST3 sound plays when Suonatore plays the score/);

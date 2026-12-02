@@ -421,11 +421,11 @@ export const DECK_CSS = `
            the player that plays them sleeps (Play wakes it), amber blinking while it loads the sounds, blue lit while it
            plays them, red when it could not start. */
         #deck .vst-badge {
-            right: 4px; top: 3px; width: 10px; height: 9px; padding: 0;
+            right: 4px; top: 3px; width: 9px; height: 9px; padding: 0;
             background: none; border-radius: 0;
         }
-        /* (a keyboard, a little wide: 10 by 9 — two black keys clear of the frame and of each other, no lines between the white keys; owner's requests 2026-12-02) */
-        #deck .vst-badge svg { width: 10px; height: 9px; }
+        /* (a ukulele laid aslant, along the slant of Play's triangle — owner's request 2026-12-02) */
+        #deck .vst-badge svg { width: 9px; height: 9px; }
         #deck .vst-badge, #deck .vst-badge[data-state="asleep"] {
             opacity: 1;
             color: #8a9099; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.18));
