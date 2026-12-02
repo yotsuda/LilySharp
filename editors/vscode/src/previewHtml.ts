@@ -457,10 +457,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* The voices' progress (owner's requests 2026-11-09, sessions 1178 and 1179): a thin bar under
            Play while the engine sings, running in under the microphone, its goal. Counted on what
            the engine says it has to sing anew (voiceBar), an estimate where it says nothing. Its
-           right end stops a little short of the microphone's (owner's request 2026-11-11: 6px was
-           a touch long). */
+           ends where the instruments' bar over Play ends: centred on Play, as far in from either end
+           (owner's request 2026-12-02). */
         .toolbar .voice-bar {
-            position: absolute; left: 0; right: 8px; bottom: -5px; height: 3px;
+            position: absolute; left: 6px; right: 6px; bottom: -5px; height: 3px;
             border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
         }
         .toolbar .voice-bar[hidden] { display: none; }
