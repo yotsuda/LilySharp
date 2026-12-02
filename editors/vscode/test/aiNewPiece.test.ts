@@ -380,8 +380,9 @@ describe('the composing guide', () => {
         assert.match(pkg, /"name": "lilysharp_listVoices",\s*"toolReferenceName": "listVoices"/);
         assert.match(transform, /registerLilyTool\(context, deps, 'listVoices',/);
         assert.match(transform, /registerLilyTool\(context, deps, 'chordVoicings',/);
-        // What lilysharp_readScore says of a score, the spot on a long line quoted: AiToolsTests.
-        assert.match(transform, /return diagLines\(diags, d => text \? spotOf\(d, text\) \+ rangeFixOf\(d, text\) : ''\);/);
+        // What lilysharp_readScore says of a score, the spot on a long line quoted: AiToolsTests. Ask AI's repair
+        // is told the same, Lily#'s own words (checkCandidate's Fix).
+        assert.match(transform, /return diagLines\(diags, d => withFix \? d\.Fix \?\? '' : ''\);/);
         // The tools that change a score's music and read its chords are named here too (owner's run
         // 2026-11-11: asked to rewrite a bass line, the chat searched the tools by the names this file
         // gave it — readScore, readGuide, proposeScore — read the whole score in three pages and thought
@@ -585,7 +586,7 @@ describe('the instruments\' ranges, and a head that holds a long list', () => {
         assert.match(transform, /<div class="header">\s*<div class="texts">/);
         // The request, the AI's word under it, then what is left (owner's request 2026-10-27).
         assert.match(transform, /<div class="prompt">\$\{escapeHtml\(asked\)\}<\/div>\s*\$\{note \?[^\n]*\n\s*\$\{issues \? `<div class="issues">/);
-        assert.match(transform, /formatDiags\(newWarnings, reconstructed\)/);
+        assert.match(transform, /formatDiags\(newWarnings, true\)/);
     });
 });
 

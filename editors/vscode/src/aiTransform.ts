@@ -41,7 +41,7 @@ import {
     CandidateEdit as CoreCandidateEdit, ChangedSpan, MarkInSelection, MarkReadings, SEL_CLOSE, SEL_OPEN, cleanCandidate,
     TextChange, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, marksContext, octaveOutliers, splitNote,
     startTimeAt, toCandidateEdit, wholeFileEdit, carrySelection, changedWords, wholeTextMarkup, titleOf, isPlaceholderTitle,
-    cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, CandidateSynth, playsItself, hasSynth, diagLines,
+    cleanTitle, withTitle, asksForOneStaff, partCount, aiFailure, warningTodoLines, withLyricsRows, promptFits, copilotModelOf, CandidateSynth, playsItself, hasSynth, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
     lastUserMessageAt,
 } from './aiTransformCore';
@@ -157,6 +157,8 @@ function logReply(raw: string): void {
 interface CandidateDiagnostic {
     Line: number; Char: number; Offset: number; Length: number;
     Severity: string; Message: string; Code: string | null;
+    /** What a model is told after the message (AiTools.FixOf), on the text checked; Machine: a warning about the machine. */
+    Fix?: string; Machine?: boolean;
 }
 interface CheckCandidateResponse { HasErrors: boolean; Diagnostics: CandidateDiagnostic[]; }
 interface SvgResponse { Svg: string | null; Error: string | null; }
@@ -835,7 +837,7 @@ async function drive(
         return {
             facts, renderBefore,
             baselineErrors: count(baseline, 'error'),
-            baselineWarnings: baseline.filter(d => d.Severity === 'warning' && !MACHINE_WARNING.test(d.Message)).length,
+            baselineWarnings: baseline.filter(d => d.Severity === 'warning' && !d.Machine).length,
             // Conversation seed.
             messages: [
                 { role: 'system', content: compose ? composeSystemPrompt(grammar, chat.modelName) : systemPrompt(grammar) },
@@ -1096,7 +1098,7 @@ async function drive(
                             warned = { edit, warnings: newWarnings, text: reconstructed, attempt };
                         }
                         messages.push({ role: 'user', content:
-                            `That candidate compiles, but it adds warnings the file did not have:\n${formatDiags(newWarnings, reconstructed)}\n` +
+                            `That candidate compiles, but it adds warnings the file did not have:\n${formatDiags(newWarnings, true)}\n` +
                             `${sameForm} that adds no warnings — same output rules.` });
                     }
                 }
@@ -1675,10 +1677,6 @@ function count(diags: CandidateDiagnostic[], severity: string): number {
     return diags.filter(d => d.Severity === severity).length;
 }
 
-/** A warning about the machine (a font the host lacks), not about the source. */
-const MACHINE_WARNING = /is not installed on this system/;
-
-
 /**
  * The warnings a candidate ADDS, judged the way errors are: the file with the candidate has
  * more warnings in all than the untouched file had. Returned are the ones to show the model —
@@ -1689,7 +1687,7 @@ function addedWarnings(
     spans: ChangedSpan[],
     baselineWarnings: number,
 ): CandidateDiagnostic[] {
-    const warnings = check.Diagnostics.filter(d => d.Severity === 'warning' && !MACHINE_WARNING.test(d.Message));
+    const warnings = check.Diagnostics.filter(d => d.Severity === 'warning' && !d.Machine);
     if (warnings.length <= baselineWarnings) {
         return [];
     }
@@ -1728,25 +1726,10 @@ function candidateBadness(
     return relevant.length > 0 ? relevant : errors;
 }
 
-function formatDiags(diags: CandidateDiagnostic[], text?: string): string {
-    return diagLines(diags, d => text ? spotOf(d, text) + rangeFixOf(d, text) : '');
+/** Diagnostics as lines for the model; withFix, of the text they were checked on, with what Lily# says to write (AiTools.FixOf). */
+function formatDiags(diags: CandidateDiagnostic[], withFix = false): string {
+    return diagLines(diags, d => withFix ? d.Fix ?? '' : '');
 }
-
-/** Where on a long line a diagnostic stands, its text quoted (owner's report 2026-10-30: "line 159"
- *  of a drum line of 70 phrases did not say at which one bar 57 starts, and the chat's agent
- *  counted them in a terminal script). A short line is its own answer. */
-function spotOf(d: CandidateDiagnostic, text: string): string {
-    const start = d.Offset - d.Char;
-    const end = text.indexOf('\n', start);
-    const line = text.slice(start, end < 0 ? text.length : end).trimEnd();
-    if (line.length <= 100 || d.Char >= line.length) {
-        return '';
-    }
-    const at = line.slice(d.Char, d.Char + 40);
-    return ` [here is column ${d.Char + 1}: \`${at}${d.Char + 40 < line.length ? '…' : ''}\`]`;
-}
-
-
 
 // ======================================================================
 // Resolved facts

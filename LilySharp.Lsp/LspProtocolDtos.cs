@@ -998,6 +998,11 @@ public class CandidateDiagnostic
     public string Severity { get; set; } = "error";  // error | warning | info | hint
     public string Message { get; set; } = "";
     public string? Code { get; set; }
+    /// <summary>What a model is told after the message: the spot on a long line quoted, the note out of range
+    /// written an octave toward it (<see cref="LilySharp.Core.Ai.AiTools.FixOf"/>); empty for none.</summary>
+    public string Fix { get; set; } = "";
+    /// <summary>A warning about the machine (a font it lacks), not about the source.</summary>
+    public bool Machine { get; set; }
 }
 
 /// <summary>Response for lilysharp/checkCandidate: every parser + semantic

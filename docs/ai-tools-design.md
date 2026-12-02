@@ -79,7 +79,12 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    program reads the folders from `cantoria.json`, and the owner decided on 2026-12-02 that Cantoria's
    extension writes its settings there (in Cantoria's repository, the same day), so the program run by itself lists the
    voices the extension does. A VOICEVOX the extension started on its own port is not running for it.
-5. **What is left over.** The TypeScript no tool uses any more is removed.
+5. **What is left over.** The TypeScript no tool uses any more is removed. Each step removed what it
+   moved, so what was left was what Ask AI (the extension's own AI edit, which is no tool) still
+   kept beside Core: what a model is told after a diagnostic and which warning is the machine's.
+   `lilysharp/checkCandidate` now gives both with each diagnostic (`Fix`, `AiTools.FixOf`;
+   `Machine`), and the extension's copies go. Ask AI keeps its own repair loop and the few lines that
+   group diagnostics by line for its prompt.
 
 ## 3. Where it stands
 
@@ -89,5 +94,5 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
   `readGuide` answer as Copilot's chat is answered.
 - Step 3: done (`eec85d147`). Tried on 2026-12-02 after the owner's rebuild: `readScore`, `checkName` and
   `draftScore` answer in Claude Code.
-- Step 4: done (`fbcbe9541` the gate, `writePart` and edits; the commit after it `listVoices`).
-- Next: step 5.
+- Step 4: done (`fbcbe9541` the gate, `writePart` and edits; `b2bcfaf46` `listVoices`).
+- Step 5: done (the commit after `b2bcfaf46`). The plan is carried out.

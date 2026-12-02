@@ -140,12 +140,16 @@ public static partial class AiTools
         {
             int at = groups.FindIndex(g => g.Line == d.Line && g.Message == d.Message);
             if (at < 0)
-                groups.Add((d.Line, d.Message, 1, SpotOf(d, text) + RangeFixOf(d, text)));
+                groups.Add((d.Line, d.Message, 1, FixOf(d, text)));
             else
-                groups[at] = groups[at] with { Count = groups[at].Count + 1, Fix = groups[at].Fix.Length > 0 ? groups[at].Fix : SpotOf(d, text) + RangeFixOf(d, text) };
+                groups[at] = groups[at] with { Count = groups[at].Count + 1, Fix = groups[at].Fix.Length > 0 ? groups[at].Fix : FixOf(d, text) };
         }
         return string.Join("\n", groups.Select(g => $"  - line {g.Line + 1}{(g.Count > 1 ? $" ({g.Count} times)" : "")}: {g.Message}{g.Fix}"));
     }
+
+    /// <summary>What a model is told after a diagnostic's message: the spot on a long line quoted, a note out of its
+    /// instrument's range written an octave toward it; empty for neither.</summary>
+    public static string FixOf(AiDiagnostic d, string text) => SpotOf(d, text) + RangeFixOf(d, text);
 
     /// <summary>Where on a long line a diagnostic stands, its text quoted (owner's report 2026-10-30: "line 159"
     /// of a drum line of 70 phrases did not say at which one bar 57 starts). A short line is its own answer.</summary>

@@ -83,6 +83,17 @@ public class AiTransformRequestTests
         Assert.True(response.HasErrors);
     }
 
+    // Owner's report 2026-10-27: a note out of range came back through every repair. Ask AI's repair is told what to
+    // write in Lily#'s own words, the same AiTools.FixOf the tools' answers use (docs/ai-tools-design.md, step 5).
+    [Fact]
+    public void CheckCandidate_SaysWhatToWrite_ForANoteOutOfRange()
+    {
+        const string tune = "octave absolute\ntime 4/4\npart melody { instrument flute }\nsection A {\n  melody { c''4 d'' e'' f'' | g1 | }\n}\nform { A }\nscore { staff melody }\n";
+        var range = Server().CheckCandidate(new CheckCandidateParams { Text = tune }).Diagnostics.First(d => d.Code == "LYS1052");
+        Assert.Equal(" — you wrote `g1`: write it an octave higher, `g'1`", range.Fix);
+        Assert.False(range.Machine);
+    }
+
     // ---- renderText ----
 
     [Fact]

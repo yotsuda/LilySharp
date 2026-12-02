@@ -145,7 +145,11 @@ public sealed partial class LilySharpLanguageServer
         var diags = LilySharp.Core.Ai.AiTools.Check(text).Select(d =>
         {
             var (line, col) = GetLineAndColumn(text, d.Offset);
-            return new CandidateDiagnostic { Line = line, Char = col, Offset = d.Offset, Length = d.Length, Severity = d.Severity, Message = d.Message, Code = d.Code };
+            return new CandidateDiagnostic
+            {
+                Line = line, Char = col, Offset = d.Offset, Length = d.Length, Severity = d.Severity, Message = d.Message, Code = d.Code,
+                Fix = LilySharp.Core.Ai.AiTools.FixOf(d, text), Machine = LilySharp.Core.Ai.AiTools.IsMachineWarning(d),
+            };
         }).ToList();
 
         return new CheckCandidateResponse
