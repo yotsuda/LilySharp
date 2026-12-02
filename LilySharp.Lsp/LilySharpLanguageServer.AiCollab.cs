@@ -95,16 +95,21 @@ public sealed partial class LilySharpLanguageServer
         }, token);
 
     /// <summary>
-    /// The chord progression of a score, section by section as a chords block
-    /// (<see cref="LilySharp.Core.Harmony.ChordHarmonizer.DescribeProgression"/>; owner's request
-    /// 2026-11-11), for the AI that arranges it: what the score names kept as written, the rest
-    /// read from the notes. Read-only.
+    /// One call of Lily#'s tools for a language model (<see cref="LilySharp.Core.Ai.AiTools"/>,
+    /// docs/ai-tools-design.md), from Copilot's chat: the extension finds the score the call names,
+    /// as the editor holds it, and hands the answer on.
     /// </summary>
-    [JsonRpcMethod("lilysharp/readChords", UseSingleObjectParameterDeserialization = true)]
-    public Task<ReadChordsResponse> ReadChordsAsync(ReadChordsParams @params, CancellationToken token)
-        => OffDispatch(() => new ReadChordsResponse
+    [JsonRpcMethod("lilysharp/aiTool", UseSingleObjectParameterDeserialization = true)]
+    public Task<AiToolResponse> AiToolAsync(AiToolParams @params, CancellationToken token)
+        => OffDispatch(() => new AiToolResponse
         {
-            Text = LilySharp.Core.Harmony.ChordHarmonizer.DescribeProgression(@params.Text ?? "", @params.RenderName, @params.Parts),
+            Text = LilySharp.Core.Ai.AiTools.Invoke(new LilySharp.Core.Ai.AiCall
+            {
+                Tool = @params.Tool ?? "",
+                Input = @params.Input?.ToString(Newtonsoft.Json.Formatting.None) ?? "{}",
+                Score = @params.Score is { } s ? new LilySharp.Core.Ai.AiScore(s.File ?? "", s.Text ?? "", s.Standing ?? "as it stands in the editor") : null,
+                HasEditor = true,
+            }),
         }, token);
 
     /// <summary>

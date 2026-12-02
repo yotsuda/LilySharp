@@ -43,7 +43,7 @@ import {
     startTimeAt, toCandidateEdit, wholeFileEdit, carrySelection, changedWords, wholeTextMarkup, titleOf, isPlaceholderTitle,
     cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, compositionHint, hintTonic, drawnKeyNote, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, newPieceOverScore, guidePages, guideContents, CandidateSynth, playsItself, hasSynth, headerLanguageNote, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
-    lastUserMessageAt, heldClashesOf, noTuneOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN, REVIEW_READING,
+    lastUserMessageAt, heldClashesOf, noTuneOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
     applyDraft, draftSummary, DraftInput, FROM_DRAFT_NOTE,
     applyScoreEdits, ScoreEdit, scorePartView, scorePages, withoutLengthAskedShort,
 } from './aiTransformCore';
@@ -431,14 +431,7 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
             new vscode.LanguageModelTextPart(await readScore(deps, options.input)),
         ]),
     }));
-    context.subscriptions.push(lm.registerTool<ReviewScoreInput>('lilysharp_reviewScore', {
-        prepareInvocation: options => ({
-            invocationMessage: `Reviewing ${options.input?.file ? path.basename(options.input.file) : 'the score'}…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await reviewScore(deps, options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'reviewScore', input => `Reviewing ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
     // Music written by place (owner's proposal 2026-11-11): a part's section, some bars, a new part.
     context.subscriptions.push(lm.registerTool<WritePartInput>('lilysharp_writePart', {
         prepareInvocation: options => ({
@@ -450,25 +443,11 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
     }));
     // The harmony of a score, read once (owner's request 2026-11-11: asked to revoice a guitar, the chat
     // named every chord from the notes by itself).
-    context.subscriptions.push(lm.registerTool<ReadChordsInput>('lilysharp_readChords', {
-        prepareInvocation: options => ({
-            invocationMessage: `Reading the chords of ${options.input?.file ? path.basename(options.input.file) : 'the score'}…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await readChords(deps, options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'readChords', input => `Reading the chords of ${typeof input?.file === 'string' ? path.basename(input.file) : 'the score'}…`);
     // The voicings a player can hold (owner's request 2026-10-30: a composed guitar part wrote a chord
     // no hand could hold — a tool to ask before writing one, rather than a rule refusing it after).
-    context.subscriptions.push(lm.registerTool<ChordVoicingsInput>('lilysharp_chordVoicings', {
-        prepareInvocation: options => ({
-            invocationMessage: `Finding ${Array.isArray(options.input?.chords) && options.input.chords.length > 0
-                ? `${options.input.chords.length} chords'` : `${options.input?.chord ?? 'the chord'}'s`} voicings on the ${options.input?.instrument ?? 'guitar'}…`,
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await chordVoicings(deps, options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'chordVoicings', input => `Finding ${Array.isArray(input?.chords) && input.chords.length > 0
+        ? `${input.chords.length} chords'` : `${typeof input?.chord === 'string' ? input.chord : 'the chord'}'s`} voicings on the ${typeof input?.instrument === 'string' ? input.instrument : 'guitar'}…`);
     // The voices a score can name here (owner's request 2026-11-09, session 1202).
     context.subscriptions.push(lm.registerTool<ListVoicesInput>('lilysharp_listVoices', {
         prepareInvocation: () => ({ invocationMessage: 'Listing the singing voices…' }),
@@ -495,6 +474,43 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
             new vscode.LanguageModelTextPart(await readGuide(deps, options.input)),
         ]),
     }));
+}
+
+/** A tool's input as the model gave it. */
+type LilyToolInput = Record<string, unknown> | undefined;
+
+/**
+ * A tool whose answer is Lily#'s own, the same for every LLM (LilySharp.Core.Ai.AiTools,
+ * docs/ai-tools-design.md): the extension finds the score the call names as the editor holds it —
+ * its `file`, else the score in front — and hands the server's answer on.
+ */
+function registerLilyTool(context: vscode.ExtensionContext, deps: AiTransformDeps, tool: string, saying: (input: LilyToolInput) => string): void {
+    context.subscriptions.push(vscode.lm.registerTool<LilyToolInput>(`lilysharp_${tool}`, {
+        prepareInvocation: options => ({ invocationMessage: saying(options.input) }),
+        invoke: async options => new vscode.LanguageModelToolResult([
+            new vscode.LanguageModelTextPart(await callLilyTool(deps, tool, options.input)),
+        ]),
+    }));
+}
+
+async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyToolInput): Promise<string> {
+    await deps.ensureReady?.();
+    const client = deps.getClient();
+    if (!client || !deps.isReady()) {
+        return 'Nothing done: the Lily# language server is not running.';
+    }
+    const active = vscode.window.activeTextEditor?.document;
+    const doc = typeof input?.file === 'string' && input.file.length > 0 ? await scoreDocument(input.file)
+        : active?.languageId === 'lilysharp' ? active : undefined;
+    try {
+        const answer = await client.sendRequest<{ Text: string }>('lilysharp/aiTool', {
+            Tool: tool, Input: input ?? {},
+            Score: doc ? { File: doc.uri.fsPath, Text: doc.getText(), Standing: 'as it stands in the editor' } : null,
+        });
+        return answer.Text;
+    } catch (e) {
+        return `Nothing done: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
+    }
 }
 
 /** What Copilot's chat hands the voice list. */
@@ -749,51 +765,6 @@ async function scoreDocument(file: string): Promise<vscode.TextDocument | undefi
     return moved.fsPath.toLowerCase() === path.resolve(file).toLowerCase() ? undefined
         : vscode.workspace.textDocuments.find(d => d.uri.toString() === moved.toString())
             ?? (moved.scheme === 'file' && fs.existsSync(moved.fsPath) ? await vscode.workspace.openTextDocument(moved) : undefined);
-}
-
-/** What Copilot's chat hands the voicing tool. */
-interface ChordVoicingsInput {
-    chord?: string;
-    /** A progression: one voicing each, the hand moving little between them (owner's request 2026-11-11). */
-    chords?: string[];
-    /** Shapes without the root, which the band's bass plays. */
-    omitRoot?: boolean;
-    /** The lowest fret a shape may press: 5 for the shapes from the fifth position up. */
-    fromFret?: number;
-    instrument?: string;
-    low?: string;
-    high?: string;
-    count?: number;
-    /** The part's midiInstrument: a distorted sound is answered power chords first (owner's request 2026-11-01). */
-    sound?: string;
-    /** A fretted instrument's strings to play, 1 the highest ("1-4"): a band's clean guitar on the upper strings (owner's request 2026-11-10). */
-    strings?: string;
-}
-
-/** A chord's voicings a player can hold, from the server (lilysharp/chordVoicings). */
-async function chordVoicings(deps: AiTransformDeps, input: ChordVoicingsInput): Promise<string> {
-    const chords = Array.isArray(input?.chords) ? input.chords.filter(c => typeof c === 'string' && c.trim().length > 0) : [];
-    if (!input || (chords.length === 0 && (typeof input.chord !== 'string' || input.chord.trim().length === 0))) {
-        return 'Nothing found: give `chord`, a chord symbol (Cm7, G7/B …), or `chords`, the symbols of a progression.';
-    }
-    await deps.ensureReady?.();
-    const client = deps.getClient();
-    if (!client || !deps.isReady()) {
-        return 'Nothing found: the Lily# language server is not running.';
-    }
-    try {
-        const answer = await client.sendRequest<{ Text: string }>('lilysharp/chordVoicings', {
-            Chord: input.chord ?? null, Chords: chords.length > 0 ? chords : null,
-            OmitRoot: input.omitRoot === true, FromFret: typeof input.fromFret === 'number' ? Math.floor(input.fromFret) : null,
-            Instrument: input.instrument ?? 'guitar', Low: input.low ?? null, High: input.high ?? null,
-            Count: typeof input.count === 'number' ? input.count : null,
-            Sound: typeof input.sound === 'string' ? input.sound : null,
-            Strings: typeof input.strings === 'string' ? input.strings : null,
-        });
-        return answer.Text;
-    } catch (err) {
-        return `Nothing found: ${err}`;
-    }
 }
 
 /** What Copilot's chat hands the reading tool. */
@@ -2472,76 +2443,6 @@ async function titleFor(chat: ChatClient, piece: string, asked: string): Promise
         return cleanTitle(reply);
     } catch {
         return null;
-    }
-}
-
-/** What Copilot's chat hands the chords tool. */
-interface ReadChordsInput {
-    /** The .lys file's absolute path; none: the score open in the editor. */
-    file?: string;
-    /** The parts to read, by name; none: all of them, and the chords rows. */
-    parts?: string[];
-}
-
-/**
- * A score's chord progression, section by section as a chords block, from the server
- * (lilysharp/readChords): what the score names kept as written, the rest read from the notes.
- * It writes nothing.
- */
-async function readChords(deps: AiTransformDeps, input: ReadChordsInput | undefined): Promise<string> {
-    const active = vscode.window.activeTextEditor?.document;
-    const doc = input?.file ? await scoreDocument(input.file)
-        : active?.languageId === 'lilysharp' ? active : undefined;
-    if (!doc) {
-        return input?.file ? `No chords read: no score ${input.file} is open in the editor or on the disk.`
-            : 'No chords read: no score is open in the editor. Give `file` (the .lys file\'s absolute path).';
-    }
-    const client = deps.getClient();
-    if (!client) {
-        return 'No chords read: the Lily# language server is not running.';
-    }
-    try {
-        const parts = Array.isArray(input?.parts) ? input.parts.filter(p => typeof p === 'string' && p.trim().length > 0) : [];
-        // In the octaves lilysharp_readScore shows the score in: the chords it lists as written are
-        // copied into an edit's `old`, which is matched against that text.
-        const standing = doc.getText();
-        const answer = await client.sendRequest<{ Text: string }>('lilysharp/readChords', { Text: await chatAbsolute(deps, standing) ?? standing, Parts: parts });
-        return `${path.basename(doc.uri.fsPath)}, as it stands in the editor. ${answer.Text}`;
-    } catch (e) {
-        return `No chords read: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
-    }
-}
-
-/** What Copilot's chat hands the review tool. */
-interface ReviewScoreInput {
-    /** The .lys file's absolute path; none: the score open in the editor. */
-    file?: string;
-    audience?: string;
-    focus?: string;
-}
-
-/**
- * The review's report on a score, its reading instructions in front (owner's proposal 2026-10-30,
- * docs/review-tool-design.md): the checks made for composing, for a person who asks "review this
- * piece", explained by the chat in plain words. It writes nothing.
- */
-async function reviewScore(deps: AiTransformDeps, input: ReviewScoreInput | undefined): Promise<string> {
-    const active = vscode.window.activeTextEditor?.document;
-    const doc = input?.file ? await scoreDocument(input.file)
-        : active?.languageId === 'lilysharp' ? active : undefined;
-    if (!doc) {
-        return input?.file ? `Nothing reviewed: no score ${input.file} is open in the editor or on the disk.`
-            : 'Nothing reviewed: no score is open in the editor. Give `file` (the .lys file\'s absolute path).';
-    }
-    const client = deps.getClient();
-    if (!client) {
-        return 'Nothing reviewed: the Lily# language server is not running.';
-    }
-    try {
-        const resp = await client.sendRequest<{ Report: string }>('lilysharp/reviewScore', { Text: doc.getText(), Audience: input?.audience, Focus: input?.focus });
-        return `${REVIEW_READING}\n\nThe report on ${path.basename(doc.uri.fsPath)}, as it stands in the editor:\n${resp.Report}`;
-    } catch (e) {
-        return `Nothing reviewed: the Lily# language server did not answer (${e instanceof Error ? e.message : String(e)}).`;
     }
 }
 

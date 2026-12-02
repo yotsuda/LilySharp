@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { REVIEW_READING, asksForOneStaff, carrySelection, cleanTitle, isPlaceholderTitle, isProblem, partCount, titleOf, toCandidateEdit, withTitle, guidePages } from '../src/aiTransformCore';
+import { asksForOneStaff, carrySelection, cleanTitle, isPlaceholderTitle, isProblem, partCount, titleOf, toCandidateEdit, withTitle, guidePages } from '../src/aiTransformCore';
 import { extensionSource } from './extensionSource';
 
 /** The grammar and the composing guide, as the composer is sent them (owner's decision 2026-10-29:
@@ -365,6 +365,12 @@ describe('the composing guide', () => {
         const ext = extensionSource();
         assert.match(ext, /`\$\{doc\.uri\.fsPath\} \(not saved — read it with #readScore\)`/);
     });
+    it('hands Lily#\'s own tools the score a call names, as the editor holds it, and writes nothing', () => {
+        const fn = transform.slice(transform.indexOf('async function callLilyTool('), transform.indexOf('/** What Copilot\'s chat hands the voice list. */'));
+        assert.match(fn, /: active\?\.languageId === 'lilysharp' \? active : undefined;/);
+        assert.match(fn, /'lilysharp\/aiTool', \{\s*Tool: tool, Input: input \?\? \{\},\s*Score: doc \? \{ File: doc\.uri\.fsPath, Text: doc\.getText\(\), Standing: 'as it stands in the editor' \} : null,/);
+        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile|proposeScore\(/);
+    });
     // Owner's proposal 2026-10-30: the composing checks, for a person who asks for a review.
     it('gives Copilot\'s chat a tool to review a score, which writes nothing and says how to read its report', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
@@ -372,22 +378,10 @@ describe('the composing guide', () => {
         assert.match(pkg, /"onLanguageModelTool:lilysharp_reviewScore"/);
         assert.match(pkg, /"enum": \["beginner", "intermediate", "advanced"\]/);
         assert.match(pkg, /"enum": \["key", "rhythm", "form", "parts", "notation"\]/);
-        assert.match(transform, /lm\.registerTool<ReviewScoreInput>\('lilysharp_reviewScore'/);
-        const fn = transform.slice(transform.indexOf('async function reviewScore('), transform.indexOf('async function compositionFindings('));
-        assert.match(fn, /'lilysharp\/reviewScore', \{ Text: doc\.getText\(\), Audience: input\?\.audience, Focus: input\?\.focus \}/);
-        assert.match(fn, /\$\{REVIEW_READING\}/);
-        assert.match(fn, /active\?\.languageId === 'lilysharp' \? active : undefined/);
-        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile|proposeScore\(/);
+        // Its answer is Lily#'s own, the same for every LLM (docs/ai-tools-design.md): AiToolsTests.
+        assert.match(transform, /registerLilyTool\(context, deps, 'reviewScore',/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
         assert.match(build, /'\*\*Reviewing a piece\*\*: asked to review a \.lys file or give feedback on it, use the `lilysharp_reviewScore` tool \(#reviewScore\)',/);
-        assert.match(REVIEW_READING, /Start with what works \(`strengths`\)/);
-        // …spoken to the reader the report names, not to a beginner whatever it says (evaluation 5's D4).
-        assert.match(REVIEW_READING, /Speak to the reader the report names \(`audience`\)/);
-        assert.doesNotMatch(REVIEW_READING, /may be a beginner/);
-        assert.match(REVIEW_READING, /at most five points, mistakes first/);
-        assert.match(REVIEW_READING, /Check `fine_when` against the piece/);
-        assert.match(REVIEW_READING, /Do not change the score/);
-        assert.match(REVIEW_READING, /If `compiles` is false/);
     });
     // Owner's proposal 2026-11-11: music written by place — a part's section, some bars, a new part —
     // all of it or none, and a warning it brings sent back once before the musician is shown it.
@@ -422,11 +416,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /"onLanguageModelTool:lilysharp_readChords"/);
         assert.match(pkg, /"parts": \{ "type": "array", "items": \{ "type": "string" \}/);
         assert.match(pkg, /A chord the score names stands as written: a `chords` row, an `@chord\(…\)`, the chord an `@diagram\(…\)` shape sounds/);
-        assert.match(transform, /lm\.registerTool<ReadChordsInput>\('lilysharp_readChords'/);
-        const fn = transform.slice(transform.indexOf('async function readChords('), transform.indexOf('interface ReviewScoreInput'));
-        assert.match(fn, /'lilysharp\/readChords', \{ Text: await chatAbsolute\(deps, standing\) \?\? standing, Parts: parts \}/);
-        assert.match(fn, /active\?\.languageId === 'lilysharp' \? active : undefined/);
-        assert.doesNotMatch(fn, /\.edit\(|applyEdit|writeFile|proposeScore\(/);
+        assert.match(transform, /registerLilyTool\(context, deps, 'readChords',/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
         assert.match(build, /'\*\*Arranging a score\*\*: to know its harmony, ask `lilysharp_readChords` \(#readChords\) first:/);
         // Owner's report 2026-11-11: read from every part, the list held the keyboard's Gm7 and the
@@ -487,15 +477,13 @@ describe('the composing guide', () => {
         // The voicings a player can hold, asked before a chord is written (owner's request 2026-10-30).
         // …with the part's sound: a distorted one is answered power chords first (owner's request 2026-11-01).
         assert.match(here, /ask lilysharp_chordVoicings what its player can hold, its midiInstrument as sound\.',/);
-        assert.match(transform, /Sound: typeof input\.sound === 'string' \? input\.sound : null,/);
         assert.match(pkg, /"sound": \{ "type": "string", "description": "The part's midiInstrument/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_chordVoicings"/);
         assert.match(pkg, /"name": "lilysharp_chordVoicings",\s*"toolReferenceName": "chordVoicings"/);
         assert.match(pkg, /"onLanguageModelTool:lilysharp_listVoices"/);
         assert.match(pkg, /"name": "lilysharp_listVoices",\s*"toolReferenceName": "listVoices"/);
         assert.match(transform, /lm\.registerTool<ListVoicesInput>\('lilysharp_listVoices'/);
-        assert.match(transform, /lm\.registerTool<ChordVoicingsInput>\('lilysharp_chordVoicings'/);
-        assert.match(transform, /client\.sendRequest<\{ Text: string \}>\('lilysharp\/chordVoicings'/);
+        assert.match(transform, /registerLilyTool\(context, deps, 'chordVoicings',/);
         const read = transform.slice(transform.indexOf('async function readScore('), transform.indexOf('async function checkName('));
         assert.match(read, /const said = await saidOf\(deps, text\);/);
         assert.match(read, /const shown = absolute \?\? text;/);

@@ -684,34 +684,6 @@ public class ConvertOctavesResponse
     public string? Notes { get; set; }
 }
 
-/// <summary>Parameters for lilysharp/chordVoicings: a chord symbol, a string instrument (or a tuning
-/// word), a register's two ends as note names, and the part's sound (its <c>midiInstrument</c>; a
-/// distorted one is answered power chords first) — each but the chord may be left out.</summary>
-public class ChordVoicingsParams
-{
-    public string? Chord { get; set; }
-    public string? Instrument { get; set; }
-    public string? Low { get; set; }
-    public string? High { get; set; }
-    public int? Count { get; set; }
-    public string? Sound { get; set; }
-    /// <summary>A fretted instrument's strings to play, by number, 1 the highest ("1-4", "1,2,3").</summary>
-    public string? Strings { get; set; }
-    /// <summary>Several chords at once, a progression: one voicing each, the hand moving little
-    /// between them (ChordVoicingFinder.DescribeProgression). <see cref="Chord"/> is then left out.</summary>
-    public string[]? Chords { get; set; }
-    /// <summary>Shapes without the chord's root, which the bass plays.</summary>
-    public bool? OmitRoot { get; set; }
-    /// <summary>The lowest fret a shape may press (no open string then); 0 or none for any.</summary>
-    public int? FromFret { get; set; }
-}
-
-/// <summary>Response for lilysharp/chordVoicings: the voicings, as the AI reads them.</summary>
-public class ChordVoicingsResponse
-{
-    public string Text { get; set; } = "";
-}
-
 /// <summary>Parameters for lilysharp/aiOctaves: a text, and which way — into absolute octaves
 /// for the AI, or the AI's candidate back.</summary>
 public class AiOctavesParams
@@ -1164,17 +1136,25 @@ public class WritePartResponse
     public string[] Done { get; set; } = System.Array.Empty<string>();
 }
 
-/// <summary>Parameters for lilysharp/readChords: a score's text, the score of it to read (as the
-/// preview picks it), and the parts to read — none for all.</summary>
-public class ReadChordsParams
+/// <summary>Parameters for lilysharp/aiTool: the tool, the model's input as it gave it, and the score
+/// the call names (its <c>file</c>, else the one in front) as the editor holds it — none when there is none.</summary>
+public class AiToolParams
 {
-    public string? Text { get; set; }
-    public string? RenderName { get; set; }
-    public string[]? Parts { get; set; }
+    public string? Tool { get; set; }
+    public Newtonsoft.Json.Linq.JToken? Input { get; set; }
+    public AiToolScore? Score { get; set; }
 }
 
-/// <summary>Response for lilysharp/readChords: the progression, as the AI reads it.</summary>
-public class ReadChordsResponse
+/// <summary>A score as the editor holds it: its file, its text, and where that text stands.</summary>
+public class AiToolScore
+{
+    public string? File { get; set; }
+    public string? Text { get; set; }
+    public string? Standing { get; set; }
+}
+
+/// <summary>Response for lilysharp/aiTool: the answer, as the model reads it.</summary>
+public class AiToolResponse
 {
     public string Text { get; set; } = "";
 }

@@ -1,0 +1,79 @@
+# Lily#'s AI tools in one place — for Copilot's chat and for any other LLM
+
+The owner's decision of 2026-12-02. Lily# gives Copilot's chat a set of tools: the guides, reading a
+score, its chords, the voicings a player can hold, the review, writing a part, and proposing a
+score. The owner wants the same tools for other LLMs too: Claude Code, Codex, Gemini CLI, ChatGPT's
+and Claude's desktop apps. The owner also wants them **without the code written twice**, reached
+safely and in steps, with no work that a later step throws away.
+
+## 1. The end state
+
+**One definition per tool, in C#.** `LilySharp.Core.Ai` holds every tool:
+- its name, its description and its input schema;
+- what it does;
+- every word it says back to the model.
+
+The model gets the same answer from it whoever calls it.
+
+**Two ways in, both thin.**
+- **The language server**, through the request `lilysharp/aiTool { Name, Input }`. Copilot's
+  chat calls the tools this way. The server reads a score as it stands in the editor, saved or not:
+  it already holds the open documents.
+- **`lysc mcp`**, a stdio MCP server in the same `lysc` that the extension ships. Every other LLM
+  calls the tools this way. It reads scores from the disk.
+
+The two hold their own **session**: what the guide drew for the next piece, and which findings were
+already sent back once. The session lives as long as their process does.
+
+**What the extension keeps.** Only what needs VS Code's screen:
+- the AI candidate panel, where the musician plays the proposal and accepts, asks again or rejects it;
+- writing a new piece into the editor;
+- reading a scan and mending it beside the scan (`lilysharp_readScan`, `lilysharp_fixScanBars`).
+
+A tool's answer can carry a **show** action. The extension carries it out in the panel. `lysc mcp`
+carries it out by writing the file, as an LLM with no panel writes a file anyway.
+
+**The tools' list in package.json** (`languageModelTools`) is written from the C# definitions, and a
+test fails when the two differ. It is not written by hand.
+
+**Setting up another LLM.** The command *Lily#: Set Up AI Tools for Claude Code* does two things:
+- it registers `lysc mcp` with Claude Code at the user's level;
+- it writes a skill, `~/.claude/skills/lilysharp/SKILL.md`, that says when to use the tools and
+  which to call first.
+
+Both name the `lysc` of the installed extension. That path changes with each version, so the
+extension writes them again when it starts in a new version, if they were set up. Other LLMs get the
+same MCP server, and the command shows the line to register it in theirs.
+
+**Why MCP and not commands.** The owner asked on 2026-12-02 whether plain commands would do. For the
+agents they would. But two things decided it:
+- Claude's and ChatGPT's desktop chats run no commands, only MCP servers.
+- `proposeScore` sends some findings back **once** per piece. That needs memory across calls, which
+  a server process has and a command does not.
+
+## 2. The steps
+
+Each step leaves Lily# working and moves code; nothing is written to be thrown away.
+
+1. **The read-only tools.** `readChords`, `chordVoicings` and `reviewScore` move to
+   `LilySharp.Core.Ai`, with the registry and `lilysharp/aiTool`. Their TypeScript becomes one
+   generic call.
+2. **`lysc mcp` and the setup command**, with the tools of step 1 and `readGuide`. The guides are
+   embedded in Core. The draw moves with `readGuide`. The draw's tonic goes back to the extension
+   in the answer's data, for `proposeScore` to check, until step 4 moves that check too. From here,
+   other LLMs can use Lily#.
+3. **Reading and writing.**
+   - `readScore`, with its pages and one part's view (`scorePages`, `scorePartView`);
+   - `checkName`, `draftScore` and `writePart`;
+   - edits by old and new text (`applyScoreEdits`).
+4. **The gate of `proposeScore`.** Everything it checks moves to C#, with the session's
+   once-only memory:
+   - errors, bars that do not add up, notes out of range, lost syllables;
+   - the music check, and the findings a revision brings;
+   - chords no hand can hold, held clashes, singers on one line.
+
+   The checks that now read a finding's sentence (`heldClashesOf`, `noTuneOf`, …) read the
+   finding's id instead. The extension keeps the panel. `listVoices` asks Cantoria's own command
+   instead of its extension.
+5. **The list written from C#.** package.json's `languageModelTools` is written from the
+   registry, and the TypeScript left over is removed.

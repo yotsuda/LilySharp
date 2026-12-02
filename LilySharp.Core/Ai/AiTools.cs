@@ -1,0 +1,174 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System.Text.Json;
+using LilySharp.Core.Editing;
+using LilySharp.Core.Harmony;
+
+namespace LilySharp.Core.Ai;
+
+/// <summary>
+/// A score a tool call names, as its host found it: its file, its text, and where that text stands
+/// ("as it stands in the editor" — the language server's, which reads unsaved scores — or "as saved").
+/// </summary>
+public sealed record AiScore(string File, string Text, string Standing);
+
+/// <summary>
+/// One call of a tool: its name, its input as the model gave it (a JSON object), and the score it
+/// names — its <c>file</c>, else the one in front of the musician — as the host found it.
+/// </summary>
+public sealed class AiCall
+{
+    public required string Tool { get; init; }
+    /// <summary>The model's input, a JSON object; empty for none.</summary>
+    public string Input { get; init; } = "{}";
+    /// <summary>The score named by <c>file</c>, else the one in front; null when there is none.</summary>
+    public AiScore? Score { get; init; }
+    /// <summary>Whether the host has an editor, a score in front of the musician (VS Code's does; <c>lysc mcp</c> has none).</summary>
+    public bool HasEditor { get; init; }
+}
+
+/// <summary>
+/// Lily#'s tools for a language model, one definition for every host (docs/ai-tools-design.md): the
+/// language server's <c>lilysharp/aiTool</c>, which Copilot's chat calls, and <c>lysc mcp</c>. Each
+/// answers in words the model reads; the host only finds the score and hands the answer on.
+/// </summary>
+public static class AiTools
+{
+    /// <summary>The answer of one call.</summary>
+    public static string Invoke(AiCall call)
+    {
+        JsonElement input;
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.Input) ? "{}" : call.Input);
+            input = doc.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            input = default;
+        }
+        if (input.ValueKind != JsonValueKind.Object)
+            return "Nothing done: the input is not a JSON object.";
+        return call.Tool switch
+        {
+            "readChords" => ReadChords(call, input),
+            "reviewScore" => ReviewScore(call, input),
+            "chordVoicings" => ChordVoicings(input),
+            _ => $"No such tool: {call.Tool}.",
+        };
+    }
+
+    /// <summary>
+    /// A score's chord progression, section by section as a chords block
+    /// (<see cref="ChordHarmonizer.DescribeProgression"/>; owner's request 2026-11-11), in the absolute
+    /// octaves the score is read in: the chords it lists as written are copied into an edit's
+    /// <c>old</c>, matched against that text. It writes nothing.
+    /// </summary>
+    private static string ReadChords(AiCall call, JsonElement input)
+    {
+        if (call.Score is not { } score)
+            return Missing("No chords read", call, input);
+        string text = AbsoluteForAi(score.Text);
+        return $"{Path.GetFileName(score.File)}, {score.Standing}. {ChordHarmonizer.DescribeProgression(text, null, Strings(input, "parts"))}";
+    }
+
+    /// <summary>
+    /// The review's report on a score, its reading instructions in front (owner's proposal 2026-10-30,
+    /// docs/review-tool-design.md): the checks made for composing, for a person who asks "review this
+    /// piece", explained by the chat in plain words. It writes nothing.
+    /// </summary>
+    private static string ReviewScore(AiCall call, JsonElement input)
+    {
+        if (call.Score is not { } score)
+            return Missing("Nothing reviewed", call, input);
+        string report = Editing.ScoreReview.Json(score.Text, Str(input, "audience") ?? "beginner", Str(input, "focus"));
+        return $"{ReviewReading}\n\nThe report on {Path.GetFileName(score.File)}, {score.Standing}:\n{report}";
+    }
+
+    /// <summary>How the chat reads the review's report: spoken to whom, in what order, and what not to do.</summary>
+    public const string ReviewReading = """
+        How to read this report on the score:
+        - Speak to the reader the report names (`audience`): to a `beginner` in plain words, each musical term explained the first time you use it; to an `advanced` musician in the terms musicians use, explaining nothing they know.
+        - If `compiles` is false, the piece cannot be read as music yet: help with `errors` first, and say that the rest of the review waits for them.
+        - Start with what works (`strengths`). Then raise at most five points, mistakes first, grouped by theme (the key, the rhythm, the parts, the notation). Offer the rest if the person wants them. The compiler's `warnings` count among the mistakes.
+        - For each point: where it is (part and bar; `where.bars` count bars as the form plays them, so a section that returns has later numbers), what you see, why it matters (`why`, in your own words), and what to do (the advice at the end of `what`). `what` is written for a composing AI and uses Lily#'s own terms: say it for this person.
+        - Check `fine_when` against the piece and drop a point that does not apply. Where only the person's intent can decide, put it as a question. Put a finding of `low` confidence as a question too.
+        - These are counts, not judgements. The style of the piece decides: jazz uses notes outside the key, a chorale moves its voices together, a minimalist piece repeats its figure.
+        - Do not change the score. Offer to make the fix, and use lilysharp_proposeScore once the person agrees.
+        """;
+
+    /// <summary>
+    /// The voicings of a chord a player can hold on a string instrument, in a register
+    /// (<see cref="ChordVoicingFinder"/>; owner's request 2026-10-30), or one voicing each for a
+    /// progression, the hand moving little between them (owner's request 2026-11-11).
+    /// </summary>
+    private static string ChordVoicings(JsonElement input)
+    {
+        string[] chords = Strings(input, "chords");
+        string? chord = Str(input, "chord");
+        if (chords.Length == 0 && string.IsNullOrWhiteSpace(chord))
+            return "Nothing found: give `chord`, a chord symbol (Cm7, G7/B …), or `chords`, the symbols of a progression.";
+        string instrument = Str(input, "instrument") ?? "guitar";
+        int fromFret = Int(input, "fromFret") is int f and > 0 ? f : 0;
+        bool omitRoot = input.TryGetProperty("omitRoot", out var o) && o.ValueKind == JsonValueKind.True;
+        return chords.Length > 0
+            ? ChordVoicingFinder.DescribeProgression(chords, instrument, Str(input, "low"), Str(input, "high"),
+                Str(input, "sound"), Str(input, "strings"), omitRoot, fromFret)
+            : ChordVoicingFinder.Describe(chord!, instrument, Str(input, "low"), Str(input, "high"),
+                Int(input, "count") is int n and > 0 ? n : 6, Str(input, "sound"), Str(input, "strings"), omitRoot, fromFret);
+    }
+
+    /// <summary>What a tool says when its call names no score it can find.</summary>
+    private static string Missing(string what, AiCall call, JsonElement input) => Str(input, "file") is { } file
+        ? $"{what}: no score {file} is {(call.HasEditor ? "open in the editor or " : "")}on the disk."
+        : call.HasEditor
+            ? $"{what}: no score is open in the editor. Give `file` (the .lys file's absolute path)."
+            : $"{what}: give `file` (the .lys file's absolute path).";
+
+    /// <summary>
+    /// The score in the absolute octaves a chat reads it in (<see cref="OctaveModeConverter.ToAbsoluteForAi"/>),
+    /// else as it is: a score already absolute, one that cannot be converted exactly, or an empty one.
+    /// </summary>
+    public static string AbsoluteForAi(string text)
+    {
+        if (IsEmptyScore(text))
+            return text;
+        try
+        {
+            return OctaveModeConverter.ToAbsoluteForAi(text).NewText ?? text;
+        }
+        catch (Exception)
+        {
+            return text;
+        }
+    }
+
+    /// <summary>A score with nothing in it but comments and its octave and pitch lines.</summary>
+    public static bool IsEmptyScore(string text) =>
+        text.Split('\n').All(l => System.Text.RegularExpressions.Regex.IsMatch(l.TrimEnd('\r'), @"^\s*(//.*|octave\s+\w+|pitch\s+\w+)?\s*$"));
+
+    private static string? Str(JsonElement input, string name) =>
+        input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString()!.Trim().Length > 0 ? v.GetString() : null;
+
+    private static int? Int(JsonElement input, string name) =>
+        input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? (int)Math.Floor(v.GetDouble()) : null;
+
+    private static string[] Strings(JsonElement input, string name) =>
+        input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? [.. v.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String && e.GetString()!.Trim().Length > 0).Select(e => e.GetString()!)]
+            : [];
+}
