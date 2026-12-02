@@ -26,7 +26,12 @@ namespace LilySharp.Tests;
 /// </summary>
 public class AiProposeTests
 {
-    private const string File = @"C:\music\Tune.lys";
+    /// <summary>An absolute path on any machine: under C:\ on Windows, under / elsewhere (the CI runs on ubuntu).</summary>
+    private static string P(params string[] parts) => Path.Combine([OperatingSystem.IsWindows() ? @"C:\" : "/", .. parts]);
+
+    private static readonly string File = P("music", "Tune.lys");
+    private static readonly string New = P("music", "New.lys");
+    private static readonly string Gone = P("music", "Gone.lys");
 
     /// <summary>A score of the musician's, in absolute octaves.</summary>
     private const string Tune = "octave absolute\ntitle \"Tune\"\ntime 4/4\npart melody { instrument flute }\n"
@@ -68,8 +73,8 @@ public class AiProposeTests
         // Edits that leave nothing changed, or are not there, change nothing either.
         Assert.StartsWith("Nothing shown: edit 1's `old` is not in the score",
             Call("proposeScore", new { file = File, edits = new[] { new { old = "b''1", @new = "a''1" } } }, new AiScore(File, Tune)).Text);
-        Assert.StartsWith("Nothing shown: no score C:\\music\\Gone.lys is open in the editor or on the disk for `edits` to change.",
-            Call("proposeScore", new { file = @"C:\music\Gone.lys", edits = new[] { new { old = "a", @new = "b" } } }).Text);
+        Assert.StartsWith($"Nothing shown: no score {Gone} is open in the editor or on the disk for `edits` to change.",
+            Call("proposeScore", new { file = Gone, edits = new[] { new { old = "a", @new = "b" } } }).Text);
     }
 
     // Owner's decision 2026-10-30: a rock trio's last guitar chord kept an E♭2 below the guitar's E2.
@@ -124,7 +129,7 @@ public class AiProposeTests
     {
         for (int i = 0; i < 3; i++)
         {
-            var said = Call("proposeScore", new { file = @"C:\music\New.lys", text }, session: session, model: model);
+            var said = Call("proposeScore", new { file = New, text }, session: session, model: model);
             if (said.Show is { } show)
                 return show;
             Assert.StartsWith("Not shown to the musician yet. ", said.Text);
@@ -138,13 +143,13 @@ public class AiProposeTests
     public void A_new_piece_is_checked_as_music_once_then_written_in_as_a_musician_writes_it()
     {
         var session = new AiSession();
-        var first = Call("proposeScore", new { file = @"C:\music\New.lys", text = Piece() }, session: session);
+        var first = Call("proposeScore", new { file = New, text = Piece() }, session: session);
         Assert.Null(first.Show);
         Assert.StartsWith("Not shown to the musician yet. Lily#'s check of a new piece found this. It counts notes", first.Text);
         Assert.Contains("\nThe parts' ranges, as written", first.Text);
         var show = Compose(session, Piece(), model: "GPT-6 Luna");
         Assert.Equal(AiShowKind.Write, show.Kind);
-        Assert.Equal(@"C:\music\New.lys", show.File);
+        Assert.Equal(New, show.File);
         Assert.DoesNotContain("octave absolute", show.Text);
         Assert.DoesNotContain("pitch concert", show.Text);
         Assert.Contains("// Composed in Copilot's chat (GPT-6 Luna), 2026-12-02", show.Text);
@@ -162,14 +167,14 @@ public class AiProposeTests
     {
         var session = new AiSession();
         var show = Compose(session, Piece());
-        var written = new AiScore(@"C:\music\New.lys", show.Text.Replace("\n", "\r\n"), AiScore.Untitled);
+        var written = new AiScore(New, show.Text.Replace("\n", "\r\n"), AiScore.Untitled);
         string revised = Piece(body: "c''4 d'' e'' g'' | e''1 |");
-        var again = Assert.IsType<AiShow>(Call("proposeScore", new { file = @"C:\music\New.lys", text = revised }, written, session: session).Show);
+        var again = Assert.IsType<AiShow>(Call("proposeScore", new { file = New, text = revised }, written, session: session).Show);
         Assert.Equal(AiShowKind.Write, again.Kind);
         Assert.True(again.GoesOn);
         Assert.StartsWith("Written again, in place of the piece written before: the new piece is New.lys", again.Written);
-        var spokeSince = new AiScore(@"C:\music\New.lys", again.Text, AiScore.Untitled);
-        var asked = Call("proposeScore", new { file = @"C:\music\New.lys", text = Piece(body: "e''4 d'' c'' d'' | c''1 |") }, spokeSince,
+        var spokeSince = new AiScore(New, again.Text, AiScore.Untitled);
+        var asked = Call("proposeScore", new { file = New, text = Piece(body: "e''4 d'' c'' d'' | c''1 |") }, spokeSince,
             session: session, spoken: DateTimeOffset.Now.AddMinutes(1));
         Assert.Equal(AiShowKind.Propose, Assert.IsType<AiShow>(asked.Show).Kind);
     }
@@ -179,7 +184,7 @@ public class AiProposeTests
     public void A_new_piece_is_not_proposed_over_another_score()
     {
         var said = Call("proposeScore", new { file = File, text = Piece() }, new AiScore(File, Tune));
-        Assert.StartsWith("Not shown to the musician: this is a new piece, and C:\\music\\Tune.lys holds another score of theirs", said.Text);
+        Assert.StartsWith($"Not shown to the musician: this is a new piece, and {File} holds another score of theirs", said.Text);
         Assert.Equal("a swinging blues", AiTools.PieceRequest(Piece("a swinging blues")));
         Assert.Equal("a blues", AiTools.PieceRequest("// Composed in Claude Code, 2026-12-02\n// Asked: a blues\n"));
         Assert.Null(AiTools.PieceRequest(Tune));
@@ -197,11 +202,11 @@ public class AiProposeTests
     public void A_draft_is_proposed_from_the_session_and_mended_in_the_draft()
     {
         var session = new AiSession();
-        var none = Call("proposeScore", new { file = @"C:\music\New.lys", draft = true }, session: session);
+        var none = Call("proposeScore", new { file = New, draft = true }, session: session);
         Assert.Equal("Nothing shown: New.lys has no draft. Write the piece into it with lilysharp_draftScore first, "
             + "a part at a time, then propose it with `draft: true`.", none.Text);
-        session.SetDraft(@"C:\music\New.lys", Piece().Replace("g''1 |", "g''1 | }}"));
-        var broken = Call("proposeScore", new { file = @"C:\music\New.lys", draft = true }, session: session);
+        session.SetDraft(New, Piece().Replace("g''1 |", "g''1 | }}"));
+        var broken = Call("proposeScore", new { file = New, draft = true }, session: session);
         Assert.StartsWith("Not shown to the musician: it does not compile.", broken.Text);
         Assert.EndsWith("and call lilysharp_proposeScore with `draft: true`.", broken.Text);
         Assert.Contains("mend the draft instead with lilysharp_draftScore's `edits`", broken.Text);
@@ -230,8 +235,8 @@ public class AiProposeTests
         }, new AiScore(File, Tune)).Show);
         Assert.True(fresh.Text.IndexOf("part alto", StringComparison.Ordinal) < fresh.Text.IndexOf("part melody", StringComparison.Ordinal));
         Assert.Contains("- alto: a new part, first", fresh.Accepted);
-        Assert.StartsWith("Nothing shown: no score C:\\music\\Gone.lys is on the disk to write into.",
-            Call("writePart", new { file = @"C:\music\Gone.lys", write = new[] { new { part = "melody", section = "A", music = "c''1 |" } } }, hasEditor: false).Text);
+        Assert.StartsWith($"Nothing shown: no score {Gone} is on the disk to write into.",
+            Call("writePart", new { file = Gone, write = new[] { new { part = "melody", section = "A", music = "c''1 |" } } }, hasEditor: false).Text);
         Assert.StartsWith("Nothing shown: give `file`", Call("writePart", new { file = File }, new AiScore(File, Tune)).Text);
     }
 
