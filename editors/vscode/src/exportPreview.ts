@@ -372,9 +372,9 @@ export async function exportPreview(
             const revealAction = 'Reveal in Explorer';
             const practised = soundFont ? practiceSummary(practice) : '';
             const through = soundFont ? ` (played through ${path.basename(soundFont)}${practised ? ', ' + practised : ''})` : '';
-            // A silent recording (docs/accompaniment-design.md) is said: on its bars, not in the file.
+            // A recording not heard — off in the mixer, or silent (docs/accompaniment-design.md) — is said: on its bars, not in the file.
             const silent = soundFont && practice?.recording?.silent
-                ? ' The recording is silent, so it is not in the file: turn it on in the preview\'s mixer to have it in.' : '';
+                ? ' The recording is not heard, so it is not in the file (the score plays on its bars): turn it on in the preview\'s mixer to have it in.' : '';
             const choice = await vscode.window.showInformationMessage(
                 `Exported to ${response.OutputPath}${through}.${silent}`, openAction, revealAction);
             if (choice === openAction) {

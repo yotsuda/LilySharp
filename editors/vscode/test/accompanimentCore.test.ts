@@ -108,7 +108,14 @@ describe('a silent recording', () => {
         assert.match(page, /if \(recOn && recSilent\) \{\s*recSilent = false;\s*if \(recording\) vscode\.postMessage\(\{ type: 'recordingSilent', chart: recording\.chart, silent: false \}\);/);
         assert.match(page, /if \(!\(recordingAlong\(\) \|\| recTimesOnly\(\)\) \|\| !window\.LysSynth\.timeWarp\) return null;/);
         assert.match(read('src', 'extension.ts'), /message\.type === 'recordingSilent'[\s\S]{0,300}setRecordingSilent\(chart\.fsPath, message\.silent === true\)/);
-        assert.match(read('src', 'exportPreview.ts'), /The recording is silent, so it is not in the file/);
+        assert.match(read('src', 'exportPreview.ts'), /The recording is not heard, so it is not in the file \(the score plays on its bars\)/);
         assert.match(read('src', 'stems.ts'), /const heard = !!\(warp && recording && !recording\.silent\);/);
+    });
+
+    // Owner's decision 2026-12-02: turned off in the mixer while playing, the voices were sung again for the score's own
+    // seconds. A recording beside the chart times the score whether it is heard or not: off is a mute, as silent is.
+    it('times the score on its bars when it is turned off too, so that nothing is sung again', () => {
+        const page = read('src', 'previewHtml.ts');
+        assert.match(page, /function recTimesOnly\(\) \{\s*return !!\(recording && !recording\.error && recording\.bars\.length > 0 && !recordingAlong\(\)\);/);
     });
 });

@@ -6556,9 +6556,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!(recordingAlong() || recTimesOnly()) || !window.LysSynth.timeWarp) return null;
             return window.LysSynth.timeWarp(rawBeats, rawBarEnd, recording);
         }
-        /** The recording silent, its bars timing the score all the same (recSilent): not heard. */
+        /** The recording not heard — off, or silent (recSilent) — its bars timing the score all the same: a chart with a
+         *  recording beside it plays on the recording's bars, heard or not (owner's decision 2026-12-02: turned off in the
+         *  mixer while playing, the voices were sung again for the score's own seconds — the switch is a mute). */
         function recTimesOnly() {
-            return !!(recSilent && recording && !recording.error && recording.bars.length > 0 && !recordingAlong());
+            return !!(recording && !recording.error && recording.bars.length > 0 && !recordingAlong());
         }
         /** Why the recording plays alone (warpNow null while it is on), in words. */
         function recAloneReason() {

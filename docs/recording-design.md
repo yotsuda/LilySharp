@@ -148,6 +148,7 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 - **MP4 の映像の長さ**: concat の最後の 1 枚の長さを `-r` だけでは落としていた（曲で 0.47 s、録音が曲の後まで鳴ると 1.6 s 映像が先に終わる）＝`videoArgs` は `[0:v]fps=30` を通す。
 - **確かめ方**: 網は `recordingExportCore.test.ts`（時刻・Count-in・テンポ・小節なし）と `mixInStereo`／`fileSeconds`。実物の VS Code（CDP・簡易ダイアログ `files.simpleDialog.enable` を操作・Lab `p1286/e2e`）で WAV／MP3／MP4 を書き、録音のクリックが楽譜の小節頭（0.89／2.67／4.89／6.67／8.89 s＝秒 ÷1.125）に来ること・MP4 の映像と音が 12.4 s で揃うことを測った。⚠️ その計器は拡張の写し（`server` に自己完結の LSP を publish）で回す＝リポジトリの `editors/vscode/server` に自己完結版があると `lilysharp.developer.languageServer` より優先される。
 - **（2026-11-26・オーナー決定）録音を音なしに**（`"silent": true`・`docs/accompaniment-design.md`）: 伴奏を Accept した曲は、録音を鳴らさずに小節だけを時計に使う（`recSilent`・`recTimesOnly`）。書き出しは録音の秒の上で録音を混ぜず、歌声も録音の小節で歌う。ミキサーの Recording の行は `(silent)` と出て、押すと鳴り、隣のファイルが `"silent"` を忘れる。
+- **（2026-12-02・オーナー決定）録音をオフにしても小節は録音のまま**: 再生中にミキサーで録音をオフにすると、楽譜は自分のテンポに戻り、歌声をその秒で歌い直していた（オーナー「歌声を作り直してしまう」・Orecchiante の「カブトムシ」）。選択「録音のテンポのまま」＝隣に録音があり小節が置かれていれば、聞こえなくても小節は録音の秒（`recTimesOnly` から `recSilent` の条件を外した）。オン・オフはただの消音で、warp が変わらないので歌い直さない。書き出しも録音の小節の上で、録音は混ぜない（知らせの文は「not heard」）。楽譜自身のテンポで鳴らすには、今は隣のファイルを外す。
 - 残る穴: ~~歌い手の声は録音の揺れについて行かない（§5 の ⑴ と同じ）~~（2026-11-20 に埋めた・上）。プレビューを閉じた状態の Explorer の書き出しには録音は入らない（録音の状態はプレビューが持つ）。
 
 同じ報告の ⑴ は閉じた: `ScoreVideo.HeadsByNote` が `notehead` に加えて `chordName` の箱も拾う（コード行の音の `S`／`O` はコード名の位置）。網 `ScoreVideoLightTests`。
