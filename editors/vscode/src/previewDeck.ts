@@ -421,7 +421,7 @@ export const DECK_CSS = `
            the player that plays them sleeps (Play wakes it), amber blinking while it loads the sounds, blue lit while it
            plays them, red when it could not start. */
         #deck .vst-badge {
-            right: 3.5px; top: 2px; width: 10px; height: 10px; padding: 0;
+            right: 3.5px; top: 3px; width: 10px; height: 10px; padding: 0;
             background: none; border-radius: 0;
         }
         /* (an eighth note, drawn in the microphone's line: the instruments as notes, the voices as the microphone — owner's choice 2026-12-02, after a ukulele too small to read) */

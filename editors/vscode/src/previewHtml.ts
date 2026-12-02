@@ -460,7 +460,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
            ends where the instruments' bar over Play ends: centred on Play, as far in from either end
            (owner's request 2026-12-02). */
         .toolbar .voice-bar {
-            position: absolute; left: 6px; right: 6px; bottom: -5px; height: 3px;
+            position: absolute; left: 4px; right: 4px; bottom: -5px; height: 3px;
             border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
         }
         .toolbar .voice-bar[hidden] { display: none; }
@@ -501,7 +501,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         :root.theme-dark .vst-badge[data-state="ready"] { color: #4fa3ff; }
         .toolbar .vst-bar {
             /* (centred on Play: as far in from either end — owner's request 2026-12-02) */
-            position: absolute; left: 6px; right: 6px; top: -5px; height: 3px;
+            position: absolute; left: 4px; right: 4px; top: -5px; height: 3px;
             border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
         }
         .toolbar .vst-bar[hidden] { display: none; }

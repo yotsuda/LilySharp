@@ -106,7 +106,7 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // The instruments' badge and bar over Play (owner's decision 2026-12-02): the top for the instruments, the bottom for the voices.
         assert.match(page, /<span id="vstBadge" class="vst-badge" role="status" hidden aria-label="VST3 instruments">/);
         assert.match(page, /\.vst-badge \{\s*position: absolute; right: -5px; top: -5px;/);
-        assert.match(page, /\.toolbar \.vst-bar \{\s*\/\*[^*]*\*\/\s*position: absolute; left: 6px; right: 6px; top: -5px;/);
+        assert.match(page, /\.toolbar \.vst-bar \{\s*\/\*[^*]*\*\/\s*position: absolute; left: 4px; right: 4px; top: -5px;/);
         assert.match(page, /const VST_LOADING_SHOWN_MS = 700;/);
         // The lamp on each VST3 part's line in the mixer too, in the same state (owner's request 2026-12-02).
         assert.match(ext, /vstParts = \(song\.Parts \?\? \[\]\)\.filter\(p => p\.Sound\)\.map\(p => p\.Name\);/);
@@ -121,10 +121,10 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         assert.match(page, /if \(rowBar\) rowBar\.hidden = rowState !== 'loading';/);
         assert.match(page, /const state = dawPlayerName \? \(dawFollowsMixer \? \(partsLoading \? 'loading' : 'ready'\) : null\)/);
         // (the voices' bar under Play ends where the instruments' bar over it does: owner's request 2026-12-02)
-        assert.match(page, /\.toolbar \.voice-bar \{\s*position: absolute; left: 6px; right: 6px; bottom: -5px;/);
+        assert.match(page, /\.toolbar \.voice-bar \{\s*position: absolute; left: 4px; right: 4px; bottom: -5px;/);
         // …a lamp in the key, as the microphone is (owner's request 2026-12-02): inside the face at its upper right.
         const deck = src('previewDeck.ts');
-        assert.match(deck, /#deck \.vst-badge \{\s*right: 3.5px; top: 2px; width: 10px; height: 10px; padding: 0;\s*background: none; border-radius: 0;/);
+        assert.match(deck, /#deck \.vst-badge \{\s*right: 3.5px; top: 3px; width: 10px; height: 10px; padding: 0;\s*background: none; border-radius: 0;/);
         assert.match(page, /case 'dawStartProgress':/);
         assert.match(ext, /type: 'dawStartProgress', done: p\.done, total: p\.total/);        // The sound font standing in for a VST3 sound is said.
         assert.match(ext, /the preview plays its sound font here — a part\\'s VST3 sound plays when Suonatore plays the score/);
