@@ -424,7 +424,7 @@ export const DECK_CSS = `
             right: 3.5px; top: 3px; width: 10px; height: 10px; padding: 0;
             background: none; border-radius: 0;
         }
-        /* (an eighth note, drawn in the microphone's line: the instruments as notes, the voices as the microphone — owner's choice 2026-12-02, after a ukulele too small to read) */
+        /* (an eighth note, drawn in lines as the microphone is — a large head, a short stem, a touch bolder: the instruments as notes, the voices as the microphone; owner's choices 2026-12-02, after a ukulele too small to read) */
         #deck .vst-badge svg, #practicePanel .parts .vst-badge svg { width: 10px; height: 10px; }
         /* (the same lamp on a VST3 part's line in the mixer, where the microphone sits on a voice's — owner's request 2026-12-02) */
         #practicePanel .parts .vst-badge {
