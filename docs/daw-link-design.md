@@ -112,7 +112,13 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     `setPlayerStarter({ name, wants(lys), start(lys) })`: プレビューを描くたびに `wants` を訊き（`tellStartable`→ページの
     `dawStartable`）、プレーヤーが無いのに ▶ が押されたら `start` を頼み（`dawStart`）、プレーヤーが付いたら（`dawPlayer`）その ▶ を
     A から鳴らす。起こせなければ理由を出してページが自分で鳴らす（`dawStartFailed`）。起こすのは 1 回まで（来なかったプレーヤーを毎回
-    待たない・プレーヤーが去れば次の ▶ でまた起こす）。Suonatore 側は依頼 3。
+    待たない・プレーヤーが去れば次の ▶ でまた起こす）。Suonatore 側は依頼 3（`7b9a20b`: 音色を読み込んでから `setDawPlayer`）。
+    起こしている間の ▶ は何も重ねず（「まだ起動中」）、Stop は待っている ▶ を取り消す。
+  - **▶ の上に楽器の印とバー（同日・オーナーの決定「上下で分ける」）**: 歌声のマイク（右下）とバー（下の縁）の鏡＝**上は楽器、下は声**。
+    右上の印（鍵盤）: 薄い＝プレーヤーは寝ている（▶ で起こす）・灰で点滅＝音色を読み込み中・青＝自前のプレーヤーが鳴らしている・
+    赤＝起こせなかった（hover に理由）。上の縁のバー: 読み込みの「何個中何個」（`start` の `progress` → `dawStartProgress`。来なければ
+    往復する帯）。**0.7 秒で済む起動では何も出さない**（`VST_LOADING_SHOWN_MS`）。出すのは `sound` のある score だけ（starter が
+    欲しがる・自前のプレーヤーが付いている）＝DAW のトラックが鳴らすときは出さない。印のクリックは ▶。進み具合は依頼 4。
   - 網: `StepRequestTests.ASound_IsSteppedBySuonatore_TheStepSaysWhereAndWhat`・`MidiInstrumentTests.ASound_IsOneQuotedPluginAndSound`・
     `LinkSongTests.APartsSound_GoesWithIt`。
   - **試聴もパートの音源で（2026-12-02・オーナー「音符をクリックすると鳴るけど、sound 行があれば VST で鳴らせるか」）**: `lilysharp/auditionAt`

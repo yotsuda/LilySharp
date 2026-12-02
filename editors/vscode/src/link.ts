@@ -138,8 +138,9 @@ export interface PlayerStarter {
     name: string;
     /** Whether it would play this .lys (a part of it writes a `sound`, say): asked as the preview draws it — at once. */
     wants(lys: vscode.Uri): boolean;
-    /** Wakes the player for this .lys: resolves once it has set it (setDawPlayer), or rejects with words for the user. */
-    start(lys: vscode.Uri): Promise<void>;
+    /** Wakes the player for this .lys: resolves once it has set it (setDawPlayer), or rejects with words for the user.
+     *  `progress`, where it can say it: how many of the sounds it loads are loaded — the bar over the preview's Play. */
+    start(lys: vscode.Uri, progress?: (p: { done: number; total: number }) => void): Promise<void>;
 }
 
 let playerStarter: PlayerStarter | undefined;

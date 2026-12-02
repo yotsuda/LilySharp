@@ -84,15 +84,21 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // Play wakes a player that can be woken for the file (owner's choice "Play wakes the host"; report 2026-12-02: the host
         // not started, the VST3 sound was not heard): asked once, played in once it is set, the page's own Play if it cannot be.
         assert.match(link, /setPlayerStarter\(starter: PlayerStarter \| undefined\): void;/);
-        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,240}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
+        assert.match(page, /if \(dawStartable && !dawStartTried\) \{\s*dawStartTried = true;\s*pendingDawStart = true;[\s\S]{0,700}vscode\.postMessage\(\{ type: 'dawStart' \}\);\s*return;/);
         assert.match(page, /if \(dawPlayerName && pendingDawStart\) \{ pendingDawStart = false;[^\n]*dawPlayFromA\(\); \}/);
         // Play again while it starts plays nothing over it; Stop then lets the waiting Play go.
         assert.match(page, /if \(pendingDawStart\) \{ flashInfo\('Still starting '/);
         assert.match(page, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);\s*\/\/[^\n]*\n\s*if \(pendingDawStart\) \{ pendingDawStart = false; flashInfo\('Not played: stopped while '/);
-        assert.match(page, /case 'dawStartFailed':[\s\S]{0,300}document\.getElementById\('playBtn'\)\.click\(\);/);
-        assert.match(ext, /await starter\.start\(vscode\.Uri\.parse\(uri\)\);/);
+        assert.match(page, /case 'dawStartFailed':[\s\S]{0,800}document\.getElementById\('playBtn'\)\.click\(\);/);
+        assert.match(ext, /await starter\.start\(vscode\.Uri\.parse\(uri\), p => \{/);
         assert.match(ext, /name = starter && !dawPlayerOf\(uri\) && starter\.wants\(vscode\.Uri\.parse\(uri\)\) \? starter\.name : null;/);
-        // The sound font standing in for a VST3 sound is said.
+        // The instruments' badge and bar over Play (owner's decision 2026-12-02): the top for the instruments, the bottom for the voices.
+        assert.match(page, /<span id="vstBadge" class="vst-badge" role="status" hidden aria-label="VST3 instruments">/);
+        assert.match(page, /\.vst-badge \{\s*position: absolute; right: -5px; top: -5px;/);
+        assert.match(page, /\.toolbar \.vst-bar \{\s*position: absolute; left: 0; right: 8px; top: -5px;/);
+        assert.match(page, /const VST_LOADING_SHOWN_MS = 700;/);
+        assert.match(page, /case 'dawStartProgress':/);
+        assert.match(ext, /type: 'dawStartProgress', done: p\.done, total: p\.total/);        // The sound font standing in for a VST3 sound is said.
         assert.match(ext, /the preview plays its sound font here — a part\\'s VST3 sound plays when Suonatore plays the score/);
     });
 });

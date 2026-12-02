@@ -92,7 +92,7 @@ test('the header holds five groups in order: the score, playing, the tempo and m
     assert.equal(parts.length, 5);
     const ids = (part: string) => [...part.matchAll(/<(?:button|select|input|span) (?:id="(\w+)"|class="(where)")/g)]
         .map(m => m[1] ?? m[2])
-        .filter(id => !['voiceBadge', 'voiceBar', 'tempoTag', 'barNow', 'barSlash', 'barLast', 'posInfo', 'posSlash', 'lengthInfo'].includes(id));
+        .filter(id => !['voiceBadge', 'voiceBar', 'vstBadge', 'vstBar', 'tempoTag', 'barNow', 'barSlash', 'barLast', 'posInfo', 'posSlash', 'lengthInfo'].includes(id));
     assert.deepEqual(parts.map(ids), [
         ['renderSelect', 'exportBtn', 'aiTransformBtn'],
         ['rewindBtn', 'playBtn', 'pauseBtn', 'stopBtn', 'loopBtn', 'where'],

@@ -481,6 +481,33 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         :root.theme-dark .voice-badge { background: #2d2d2d; }
         :root.theme-dark .voice-badge[data-state="ready"] { color: #4fa3ff; }
         @keyframes voice-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+        /* The VST3 instruments' badge and bar (owner's decision 2026-12-02): the voices' mirror on the TOP of Play — the top for
+           the instruments, the bottom for the voices. Faint while the player that plays them sleeps (Play wakes it), grey and
+           pulsing while it loads their sounds (the bar running in under it: how many of how many), blue while it plays them, the
+           error colour when it could not be woken. Shown for a score whose parts have VST3 sounds alone. */
+        .vst-badge {
+            position: absolute; right: -5px; top: -5px; width: 15px; height: 15px; z-index: 1;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 50%; background: white; padding: 1px; box-sizing: border-box; color: #888;
+            cursor: pointer; line-height: 0;
+        }
+        .vst-badge[hidden] { display: none; }
+        .vst-badge svg { width: 12px; height: 12px; display: block; }
+        .vst-badge[data-state="asleep"] { color: #888; opacity: 0.55; }
+        .vst-badge[data-state="loading"] { color: #888; animation: voice-pulse 1.2s ease-in-out infinite; }
+        .vst-badge[data-state="ready"] { color: #0078d7; }
+        .vst-badge[data-state="failed"] { color: var(--vscode-errorForeground, #b00020); }
+        :root.theme-dark .vst-badge { background: #2d2d2d; }
+        :root.theme-dark .vst-badge[data-state="ready"] { color: #4fa3ff; }
+        .toolbar .vst-bar {
+            position: absolute; left: 0; right: 8px; top: -5px; height: 3px;
+            border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; pointer-events: none;
+        }
+        .toolbar .vst-bar[hidden] { display: none; }
+        .toolbar .vst-bar > span { display: block; height: 100%; width: 0; background: #0078d7; transition: width 0.15s linear; }
+        .toolbar .vst-bar.unknown > span { width: 35%; animation: vst-sweep 1.4s ease-in-out infinite; }
+        :root.theme-dark .toolbar .vst-bar > span { background: #4fa3ff; }
+        @keyframes vst-sweep { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
         /* How long the score plays (owner's request 2026-10-25), beside the transport. */
         .toolbar .length {
             font-family: system-ui, sans-serif; font-size: 12px; color: #555;
@@ -740,6 +767,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         <button id="playBtn" class="drawn" type="button" aria-label="Play" title="Play from the A flag (Space while stopped)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.4 2.6c0-.5.5-.8.9-.5l8.2 5.4c.4.3.4.8 0 1.1l-8.2 5.4c-.4.3-.9 0-.9-.5z"/></svg></button>
         <span id="voiceBadge" class="voice-badge" role="status" hidden aria-label="Voice"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="1.2" width="4" height="7.6" rx="2"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0"/><path d="M8 11.8v2.6M5.6 14.4h4.8"/></svg></span>
         <span id="voiceBar" class="voice-bar" hidden aria-hidden="true"><span></span></span>
+        <span id="vstBadge" class="vst-badge" role="status" hidden aria-label="VST3 instruments"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1"/><path d="M5.5 3v6.5M8 3v6.5M10.5 3v6.5" stroke-linecap="round"/><path d="M4.4 3h2.2v4.2H4.4zM9.4 3h2.2v4.2H9.4z" fill="currentColor" stroke="none"/></svg></span>
+        <span id="vstBar" class="vst-bar" hidden aria-hidden="true"><span></span></span>
         </span>
         <!-- Pause (docs/transport-mixer-design.md §1 3): where it plays, held; pressed again, on from there. -->
         <button id="pauseBtn" class="toggle icon" type="button" aria-pressed="false" title="Pause — pressed again, go on from there (Space)" aria-label="Pause" disabled><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.6" height="11" rx=".6"/><rect x="9.4" y="2.5" width="3.6" height="11" rx=".6"/></svg></button>
@@ -3754,6 +3783,30 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // A player Play can wake for this file (its name, as the host says: 'dawStartable'), or null; whether this page has asked
         // it once since (a player that did not come is not asked at every Play: the page plays itself), and a Play waiting for it.
         var dawStartable = null, dawStartTried = false, pendingDawStart = false;
+        // The VST3 instruments' badge over Play (owner's decision 2026-12-02: the top for the instruments, the bottom for the
+        // voices): its state, the sounds loaded of how many while it loads (null: not told), and why it failed.
+        // asleep: a player Play can wake (dawStartable); loading: woken, loading its sounds (shown so only after
+        // VST_LOADING_SHOWN_MS — a quick start shows nothing); ready: a player plays the file; failed: it could not be woken.
+        var vstState = null, vstLoaded = null, vstFailure = '', vstLoadingTimer = null, dawFollowsMixer = false;
+        const VST_LOADING_SHOWN_MS = 700;
+        function renderVstBadge() {
+            const badge = document.getElementById('vstBadge'), bar = document.getElementById('vstBar');
+            // (ready: a player that plays the parts' VST3 sounds itself — Suonatore's own, not a DAW's tracks)
+            const state = dawPlayerName ? (dawFollowsMixer ? 'ready' : null)
+                : vstState === 'loading' && vstLoadingTimer ? 'asleep' : vstState || (dawStartable ? 'asleep' : null);
+            badge.hidden = !state;
+            if (state) badge.dataset.state = state;
+            const who = dawPlayerName || dawStartable || 'the player';
+            badge.title = state === 'ready' ? who + ' plays the VST3 sounds'
+                : state === 'loading' ? who + ' is loading the VST3 sounds' + (vstLoaded ? ' (' + vstLoaded.done + ' of ' + vstLoaded.total + ')' : '') + ' — it plays once they are loaded'
+                : state === 'failed' ? who + ' did not start: ' + vstFailure + ' — the sound font plays in its place'
+                : state === 'asleep' ? 'The VST3 sounds are played by ' + who + ', which Play wakes' : '';
+            const loading = state === 'loading';
+            bar.hidden = !loading;
+            bar.classList.toggle('unknown', loading && !vstLoaded);
+            bar.firstElementChild.style.width = loading && vstLoaded && vstLoaded.total > 0 ? Math.round(100 * vstLoaded.done / vstLoaded.total) + '%' : '';
+        }
+        document.getElementById('vstBadge').addEventListener('click', () => document.getElementById('playBtn').click());
         // Paused or stopped from here: the follow ends at once, and words of the DAW still playing sent before it heard are
         // let go a moment (DAW_HOLD_MS) — a DAW paused may compute nothing more, and tell no stop: the lit notes ran on
         // 1.5 s, until the silence ended the follow (owner's report 2026-11-29: REAPER paused, the notes went on a second).
@@ -4587,7 +4640,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (dawStartable && !dawStartTried) {
                 dawStartTried = true;
                 pendingDawStart = true;
-                flashInfo('Starting ' + dawStartable + ' for the VST3 sounds — it plays once they are loaded…', 6000);
+                // (the badge over Play says it, and its bar how far — after a moment: a quick start shows nothing)
+                vstState = 'loading'; vstLoaded = null; vstFailure = '';
+                if (vstLoadingTimer) clearTimeout(vstLoadingTimer);
+                vstLoadingTimer = setTimeout(() => { vstLoadingTimer = null; renderVstBadge(); }, VST_LOADING_SHOWN_MS);
+                renderVstBadge();
                 vscode.postMessage({ type: 'dawStart' });
                 return;
             }
@@ -7951,19 +8008,36 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     break;
                 case 'dawStartable':
                     // (another starter, or the file's sounds changed: it may be asked again)
-                    if ((message.name || null) !== dawStartable) dawStartTried = false;
+                    if ((message.name || null) !== dawStartable) { dawStartTried = false; if (vstState === 'failed') vstState = null; }
                     dawStartable = typeof message.name === 'string' && message.name ? message.name : null;
+                    renderVstBadge();
+                    break;
+                case 'dawStartProgress':
+                    // How many of the sounds the woken player has loaded (the bar over Play).
+                    if (vstState === 'loading' && typeof message.done === 'number' && typeof message.total === 'number' && message.total > 0) {
+                        vstLoaded = { done: Math.max(0, Math.min(message.done, message.total)), total: message.total };
+                        renderVstBadge();
+                    }
                     break;
                 case 'dawStartFailed':
-                    // The player could not be woken: this Play is the page's own, the sound font in the VST3 sounds' place.
+                    // The player could not be woken: the badge in the error colour, and this Play is the page's own, the sound
+                    // font in the VST3 sounds' place.
+                    vstState = 'failed'; vstFailure = message.reason || 'it did not start';
+                    if (vstLoadingTimer) { clearTimeout(vstLoadingTimer); vstLoadingTimer = null; }
+                    renderVstBadge();
                     if (pendingDawStart) { pendingDawStart = false; flashInfo((message.reason || 'The player did not start') + ': the sound font plays', 5000); document.getElementById('playBtn').click(); }
                     break;
                 case 'dawPlayer':
                     dawPlayerName = typeof message.name === 'string' && message.name ? message.name : null;
+                    dawFollowsMixer = !!dawPlayerName && message.followsMixer === true;
                     paintPlayStale(playingNow());
                     // The player Play woke is there: it plays the Play that woke it.
                     if (dawPlayerName && pendingDawStart) { pendingDawStart = false; paused = null; stoppedAt = null; clearShownBar(); showAFlag(); dawPlayFromA(); }
                     if (!dawPlayerName) dawStartTried = false;
+                    // (there or gone: the badge says so — ready, or asleep again where Play can wake it)
+                    if (vstState !== 'failed' || dawPlayerName) vstState = null;
+                    if (vstLoadingTimer) { clearTimeout(vstLoadingTimer); vstLoadingTimer = null; }
+                    renderVstBadge();
                     // A player with no mixer of its own (Suonatore's) plays as this mixer is set (LinkApi.heard); a DAW, by its own.
                     { const note = document.getElementById('dawMixNote'); note.hidden = !dawPlayerName; note.textContent = !dawPlayerName ? ''
                         : message.followsMixer ? "Playing with " + dawPlayerName + ": this mixer sets what you hear, its VST3 sounds too."

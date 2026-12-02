@@ -2240,7 +2240,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 try {
                     if (!starter) { throw new Error('no player can be started'); }
                     outputChannel.appendLine(`Playback: Play wakes ${starter.name} for ${uri}`);
-                    await starter.start(vscode.Uri.parse(uri));
+                    await starter.start(vscode.Uri.parse(uri), p => {
+                        void panel.webview.postMessage({ type: 'dawStartProgress', done: p.done, total: p.total });
+                    });
                     if (!dawPlayerOf(uri)) { throw new Error(`${starter.name} started but does not play this file`); }
                 } catch (e) {
                     const reason = e instanceof Error ? e.message : String(e);
