@@ -54,7 +54,7 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
   - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
 - ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。依頼 1（音節の `phonemes`）・2（`bend`）は第1375 で `fixed`＝Cantoria の done 待ち。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
-- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜11（10 まで Suonatore 側で入った・11 が open）、Suonatore からの行もここ）。
+- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜12（全部 Suonatore 側で入った・11 と 12 は実機の確認待ち）、Suonatore からの行もここ）。
 - 証明 ⑴ の道具は `LilySharp-Lab\tools\rerender-ls.ps1`（RULES §5.5 のコマンド一覧）。
 - ★★★ **開始時に `LilySharp-Lab\notes\CLAUDE-OPERATIONS.md` も通読する**＝シェルと道具の使い方（Bash・PowerShell ツール・ripple は禁止・pwsh MCP の作法）・push や commit のユーザー規則・機械と社内環境の罠。**user memory は使わない**（2026-09-17・ユーザー決定。PC ローカルで他の PC に届かない）＝知見は RULES §4 の表の置き場所へ書く（公開してよい技術知見は RULES §5、private なものは Lab の notes）。
 ⚠️ **読み方の罠のうち、スクリプトが*刷れない*もの**（刷れる 4 つ——合計で読む・Release で測る・
