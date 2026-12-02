@@ -75,6 +75,12 @@ export interface LinkApi {
     heard(lys: vscode.Uri, options?: LinkSongOptions): Promise<LinkHeard | undefined>;
     /** A .lys whose preview's mixer changed what it hears (a line switched, a fader let go, another mix chosen). */
     onDidChangeHeard: vscode.Event<vscode.Uri>;
+    /** The score the preview of `lys` shows — its name, '' for the first (unnamed) — or undefined with no preview open
+     *  (owner's report 2026-12-02: the preview turned to `score english`, Suonatore's own player sang the first score's
+     *  Japanese words, asking with no score). A player that plays as the preview does asks song, heard and the stems for it. */
+    shownScore(lys: vscode.Uri): string | undefined;
+    /** A .lys whose preview turned to another score (its Score picker), or opened. */
+    onDidChangeShownScore: vscode.Event<vscode.Uri>;
     /** What wakes a player for a .lys that has none (owner's choice: "Play and choosing a sound wake the host"; report
      *  2026-12-02: the host not started, the preview's Play played the sound font in the VST3 sounds' place): the preview's
      *  Play asks it where `wants(lys)`, and plays in the player once it is set (setDawPlayer); undefined: none. */
@@ -185,7 +191,13 @@ export interface LinkDeps {
     practiceFor: (lys: vscode.Uri, score: string) => PracticeState | undefined;
     /** A starter set or taken away: the previews are told again whether their Play can wake a player. */
     starterChanged?: () => void;
+    /** The score the preview of `lys` shows ('' the first), undefined with none open. */
+    shownScore: (lys: vscode.Uri) => string | undefined;
 }
+
+/** Tells the link's listeners that the preview of `lys` shows another score (onDidChangeShownScore). */
+let shownScoreChanged: ((lys: vscode.Uri) => void) | undefined;
+export function tellShownScoreChanged(lys: vscode.Uri): void { shownScoreChanged?.(lys); }
 
 /** Tells the link's listeners that the preview of `lys` hears otherwise (onDidChangeHeard): its mixer changed. */
 let heardChanged: ((lys: vscode.Uri) => void) | undefined;
@@ -217,12 +229,17 @@ export function linkApi(deps: LinkDeps): LinkApi {
         heardTimers.set(key, setTimeout(() => { heardTimers.delete(key); heardEmitter.fire(uri); }, LINK_SETTLE_MS));
     };
     deps.context.subscriptions.push({ dispose: () => { for (const t of heardTimers.values()) { clearTimeout(t); } heardChanged = undefined; } });
+    const shownEmitter = new vscode.EventEmitter<vscode.Uri>();
+    deps.context.subscriptions.push(shownEmitter, { dispose: () => { shownScoreChanged = undefined; } });
+    shownScoreChanged = uri => shownEmitter.fire(uri);
     return {
         linkVersion: LINK_VERSION,
         song: (lys, options) => songOf(deps, lys, options ?? {}),
         onDidChangeSong: changed.event,
         heard: (lys, options) => heardIn(deps, lys, options ?? {}),
         onDidChangeHeard: heardEmitter.event,
+        shownScore: lys => deps.shownScore(lys),
+        onDidChangeShownScore: shownEmitter.event,
         follow: (lys, at) => {
             const playing = !!at && at.playing && Number.isFinite(at.q) && Number.isFinite(at.bpm) && at.bpm > 0;
             const cs = at?.cycleStart, ce = at?.cycleEnd;

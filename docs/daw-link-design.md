@@ -97,7 +97,9 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
     `mix`）だけで鳴らし、プレビューのミキサーで変えたこと（その場のオンオフ・声のパートの楽器・保存していないフェーダー・試している
     `mix`）を知らなかった。**曲（`song`）はスコアが言うことのまま**にして（DAW のミキサーが主＝上の方針と §10.3）、聞き手の状態を別の
     窓口にした: `heard(uri, { score? })` → `{ Lines: [{ Kind: part|voice|score, Name?, On, Gain, Volume(dB|null), Pan }], InstrumentsWithVoices }`
-    と `onDidChangeHeard`（ミキサーが変わって 300 ms 落ち着いたら）。中身はプレビューと書き出しと**同じ規則**で Lily# が計算する
+    と `onDidChangeHeard`（ミキサーが変わって 300 ms 落ち着いたら）。**どの score か**は `shownScore(uri)`（プレビューが出している
+    score、最初の score は `''`、プレビューが無ければ `undefined`）と `onDidChangeShownScore`（2026-12-02 のオーナーの報告: プレビューを
+    `score english` にしても、Suonatore の自前のプレーヤーは score なしで頼んで最初の score の日本語を歌った。Suonatore 依頼 6）。中身はプレビューと書き出しと**同じ規則**で Lily# が計算する
     （`linkHeard.heardOf`: 聞いている `mix` の線＝`lilysharp/mixHeard`・`mix` を聞いていないときはミキサーのフェーダー `mixNow`・
     スイッチは `underMixSwitches`）＝規則を二重に書かない。その score を出しているプレビューが無ければ `undefined`。**使うのは
     ミキサーを持たないプレーヤー（Suonatore の自前）だけ**、DAW は使わない。`DawPlayer.followsPreviewMixer: true` のプレーヤーには、

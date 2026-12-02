@@ -53,7 +53,7 @@ import { textFontFaceCss } from './scoreFonts';
 import { getPreviewHtml } from './previewHtml';
 import { DeckSkin, deckSkinOf } from './previewDeck';
 import { stemsApi } from './stems';
-import { dawPlayerOf, linkApi, playerStarterOf, tellHeardChanged } from './link';
+import { dawPlayerOf, linkApi, playerStarterOf, tellHeardChanged, tellShownScoreChanged } from './link';
 import { registerSuonatoreOffer } from './dawOffer';
 
 import { TodoMark, parseStarts, todoDeletions } from './todoResolveCore';
@@ -1490,6 +1490,8 @@ export function activate(context: vscode.ExtensionContext) {
             soundFont: () => previewSoundFontPath(context.extensionUri),
             // A player's starter set or gone: every preview is told again whether its Play can wake one.
             starterChanged: () => { for (const [uri, panel] of previewPanels) { tellStartable(uri, panel, true); } },
+            // The score the preview shows, for a player that plays as it does (LinkApi.shownScore).
+            shownScore: lys => previewPanels.has(lys.toString()) ? (selectedRenders.get(lys.toString()) || '') : undefined,
             // What the preview hears, for Suonatore's own player (LinkApi.heard): its mixer, where it shows that score.
             practiceFor: (lys, score) => {
                 const panel = previewPanels.get(lys.toString());
@@ -1602,6 +1604,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
     );
 
     previewPanels.set(uri, panel);
+    tellShownScoreChanged(vscode.Uri.parse(uri));   // (a preview of it now shows a score: LinkApi.shownScore)
     previewSessions.set(panel, new PreviewSession());
     // With no follower open, the new preview is it.
     followerPanel = panel;
@@ -2257,6 +2260,8 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 }
             } else if (message.type === 'selectRender') {
                 selectedRenders.set(uri, message.renderName);
+                // (a player that plays as the preview does follows it to that score: LinkApi.onDidChangeShownScore)
+                tellShownScoreChanged(vscode.Uri.parse(uri));
                 // ...through previewDocument, so a preview whose editor tab was closed
                 // still answers: it used to find no document and return, which looked
                 // exactly like a picker that does not switch scores.

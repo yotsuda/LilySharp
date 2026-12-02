@@ -26,7 +26,7 @@ describe('the link on the exports', () => {
     const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
 
     it('is spread into what activate returns, beside the stems', () => {
-        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*(?:\/\/[^\n]*\n\s*)?starterChanged: \(\) => \{[^\n]*\},\s*(?:\/\/[^\n]*\n\s*)?practiceFor: \(lys, score\) => \{[\s\S]{0,300}?previewPractice\.get\(panel\) : undefined;\s*\},\s*\}\),/);
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*(?:\/\/[^\n]*\n\s*)?starterChanged: \(\) => \{[^\n]*\},\s*(?:\/\/[^\n]*\n\s*)?shownScore: lys => [^\n]*,\s*(?:\/\/[^\n]*\n\s*)?practiceFor: \(lys, score\) => \{[\s\S]{0,300}?previewPractice\.get\(panel\) : undefined;\s*\},\s*\}\),/);
     });
 
     it('gives the preview\'s sound font, so that a DAW plays the score with the same sound', () => {

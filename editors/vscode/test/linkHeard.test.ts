@@ -75,6 +75,11 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         const link = src('link.ts'), ext = src('extension.ts'), page = src('previewHtml.ts');
         assert.match(link, /heard\(lys: vscode\.Uri, options\?: LinkSongOptions\): Promise<LinkHeard \| undefined>;/);
         assert.match(link, /onDidChangeHeard: vscode\.Event<vscode\.Uri>;/);
+        // The score the preview shows, for the player (owner's report 2026-12-02: the preview on score english, Suonatore's
+        // own player sang the first score's Japanese, asking with no score); told when the picker turns it, or a preview opens.
+        assert.match(link, /shownScore\(lys: vscode\.Uri\): string \| undefined;/);
+        assert.match(ext, /shownScore: lys => previewPanels\.has\(lys\.toString\(\)\) \? \(selectedRenders\.get\(lys\.toString\(\)\) \|\| ''\) : undefined,/);
+        assert.match(ext, /selectedRenders\.set\(uri, message\.renderName\);\s*\/\/[^\n]*\n\s*tellShownScoreChanged\(vscode\.Uri\.parse\(uri\)\);/);
         assert.match(link, /return heardOf\(song\.Parts\.map\(p => \(\{ Name: p\.Name, Sung: p\.Sung, InScore: p\.InScore \}\)\), mix, practice\);/);
         assert.match(ext, /if \(JSON\.stringify\(was\) !== JSON\.stringify\(now\)\) \{ tellHeardChanged\(vscode\.Uri\.parse\(uri\)\); \}/);
         assert.match(page, /message\.followsMixer \? "Playing with " \+ dawPlayerName \+ ": this mixer sets what you hear, its VST3 sounds too\."/);
