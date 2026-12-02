@@ -936,24 +936,11 @@ export function newPieceOverScore(current: string, proposed: string): boolean {
     return chatPieceRequest(current) !== asked;
 }
 
-/** The choices a starting point is drawn from (compositionHint). The key is its tonic alone, major
- *  or minor as the music asks (owner's report 2026-10-29: two "bright waltzes" drew C minor and F♯
- *  minor, set the draw aside as the wrong mode, and fell back on G major both times). */
-const HINT_TONICS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
-
 /** A drawn tonic's minor as it is written: D♭ minor and A♭ minor have eight and seven flats, a
  *  double flat in the signature, so their minors are C♯ and G♯ (owner's review 2026-10-30: drawn
  *  D♭, a rock trio was written in D♭ minor, its every A a B𝄫). */
 const MINOR_SPELLING: Record<string, string> = { 'D♭': 'C♯', 'A♭': 'G♯' };
 const minorOf = (tonic: string) => MINOR_SPELLING[tonic] ?? tonic;
-// Weighted: 4/4 most of the time, 3/4 seldom (owner's request 2026-10-29: rock and pop are nearly
-// always in 4/4; a three is to come only now and then).
-const HINT_METERS = ['4/4', '4/4', '4/4', '4/4', '4/4', '4/4', '6/8', '12/8', '2/4', '3/4'];
-const HINT_FORMS = ['A–B–A', 'two halves (A–B)', 'a rondo (A–B–A–C–A)', 'a theme and two variations',
-    'an introduction, A–B–A and a coda', 'one section that grows from start to end'];
-const HINT_OPENINGS = ['the bass alone for a bar or two', 'a pickup into the first bar', 'the theme in the lowest part',
-    'a soft chord held, the melody entering over it', 'everyone at once, loud', 'a short introduction on the accompaniment\'s figure'];
-
 /**
  * Compiler diagnostics as lines for the AI, one per line of the source and message — the same
  * message on the same line said once, with how many times (owner's report 2026-10-29: "this note
@@ -1051,92 +1038,6 @@ export function candidateWaitingNote(waiting: readonly string[]): string | undef
         ? `The voice of ${waiting[0]} is being sung: its instrument plays until it is ready.`
         : `The voices of ${waiting.join(', ')} are being sung: their instruments play until they are ready.`;
 }
-/**
- * What each part of a paged guide is about, a line a part: its headings (`#`, `##`). For the first
- * part of the grammar (owner's run 2026-11-11: to add a strings pad to a score, the chat read all
- * fourteen parts of it, 100 KB and over a minute, each part having said "read the next" and none
- * what the next held).
- */
-export function guideContents(pages: string[]): string {
-    return pages.map((page, i) => {
-        const heads = [...page.matchAll(/^#{1,2} +(.+)$/gm)].map(m => m[1].replace(/`/g, '').replace(/\s*\(.*$/, '').trim()).filter(h => h.length > 0);
-        return `- part ${i + 1}: ${heads.length > 0 ? heads.join('; ') : '(goes on)'}`;
-    }).join('\n');
-}
-
-/**
- * A guide cut into parts of at most `limit` UTF-8 bytes, at blank lines where it can be (a
- * paragraph, a list item, a code block whole), else at line ends. For Copilot's chat (owner's
- * report 2026-10-29): its agent keeps a tool's answer over about 8 KB in a temp file and reads that
- * back by its own means — once with PowerShell, asking the musician "Run in terminal?" mid-compose.
- * The first part may be given a smaller limit, to leave room for what goes before it.
- */
-export function guidePages(text: string, limit: number, firstLimit: number = limit): string[] {
-    const bytes = (s: string) => Buffer.byteLength(s, 'utf8');
-    const pages: string[] = [];
-    let page = '';
-    const add = (piece: string, sep: string) => {
-        if (page && bytes(page) + bytes(sep) + bytes(piece) > (pages.length === 0 ? firstLimit : limit)) {
-            pages.push(page);
-            page = '';
-        }
-        page = page ? page + sep + piece : piece;
-    };
-    // A code block holding a blank line is one piece: cut at that line it reaches the model as
-    // two halves of an example, the second not even marked as one.
-    const blocks: string[] = [];
-    let inFence = false;
-    for (const piece of text.replace(/\r\n/g, '\n').split(/\n{2,}/)) {
-        if (inFence) { blocks[blocks.length - 1] += '\n\n' + piece; }
-        else { blocks.push(piece); }
-        if ((piece.match(/```/g) ?? []).length % 2 === 1) { inFence = !inFence; }
-    }
-    for (const block of blocks) {
-        if (bytes(block) <= Math.min(limit, firstLimit)) {
-            add(block, '\n\n');
-            continue;
-        }
-        // Too long to keep whole: line by line, from a page of its own.
-        if (page) {
-            pages.push(page);
-            page = '';
-        }
-        for (const line of block.split('\n')) {
-            add(line, '\n');
-        }
-    }
-    if (page.trim()) {
-        pages.push(page);
-    }
-    return pages;
-}
-
-/**
- * A starting point drawn at random, for a piece to begin somewhere other than the model's habit
- * (owner's request 2026-10-29: six "dramatic string quartets" were all D minor, 4/4, A–B–A, and
- * opened on the same A–D–F–E–D). A hint, not a rule: the request comes first, and the model takes
- * what suits the piece. `random` gives numbers in [0, 1) (Math.random; a test passes its own).
- */
-export function compositionHint(random: () => number = Math.random): string {
-    const pick = <T>(xs: readonly T[]) => xs[Math.min(xs.length - 1, Math.floor(random() * xs.length))];
-    const tonic = pick(HINT_TONICS);
-    const spelled = minorOf(tonic) === tonic ? '' : ` (its minor written as ${minorOf(tonic)} minor)`;
-    // Followed wherever the request is silent, and not spoken of (owner's decision 2026-10-30: told to
-    // take what suits, the AI left the drawn key for G or F in every gentle piano piece; told to say
-    // why, it would speak to the musician of a starting point they never saw).
-    return `A starting point for this piece, drawn at random so that not every piece begins alike — write the piece `
-        + `so wherever the request itself says nothing of it: whatever the request says (a key, a meter, a form, a length, `
-        + `a style) comes first, and a band's music — rock, pop — keeps its 4/4 whatever meter is drawn; it is yours `
-        + `alone, unseen by the musician — do not speak of it: `
-        + `the key on ${tonic}, major or minor as the music asks${spelled}; ${pick(HINT_METERS)}; ${pick(HINT_FORMS)}; `
-        + `opening with ${pick(HINT_OPENINGS)}.`;
-}
-
-/** The tonic a starting point drew ("E", "F♯", "B♭"), or undefined for a text with none. */
-export function hintTonic(hint: string): string | undefined {
-    return /the key on ([A-G][♯♭]?), major or minor/.exec(hint)?.[1];
-}
-
 /**
  * Said with a new piece's first check when its key is not on the tonic drawn for it, and the
  * request names no key (owner's decision 2026-10-30: the drawn key was left for G or F in every

@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { ACCOMPANIMENT_STEPS, PLAY_RECORDING_TOO, accompanimentGuide, accompanimentRequest, addedParts, declaredParts, guideItem, silencedMessage } from '../src/accompanimentCore';
+import { PLAY_RECORDING_TOO, accompanimentRequest, addedParts, declaredParts, silencedMessage } from '../src/accompanimentCore';
 import { parseRecording, serializeRecording } from '../src/recordingCore';
 import { recordedExportPlan } from '../src/recordingExportCore';
 import type { PlaybackBeat, PlaybackNote, PracticeState } from '../src/webview/playbackCore';
@@ -60,30 +60,11 @@ describe('Arrange an Accompaniment', () => {
         assert.match(none, /No request was given: a band \(piano, bass and drums\)/);
     });
 
-    it('guides the chat by its steps and the composing guide\'s band and style', () => {
-        const compose = read('..', '..', 'docs', 'COMPOSE_FOR_LLM.md');
-        const band = guideItem(compose, 'A band');
-        const style = guideItem(compose, 'A style named is its rhythm first');
-        assert.ok(band && style, 'COMPOSE_FOR_LLM.md has both items');
-        assert.match(band!, /^- \*\*A band\*\*/);
-        assert.doesNotMatch(band!, /One staff only when it is asked for/, 'to the next item');
-        const guide = accompanimentGuide(compose);
-        assert.ok(guide.startsWith(ACCOMPANIMENT_STEPS));
-        assert.ok(guide.endsWith(band! + style!));
-        assert.doesNotMatch(guide, /as a NEW \.lys file/);
-        assert.match(ACCOMPANIMENT_STEPS, /lilysharp_writePart/);
-        assert.match(ACCOMPANIMENT_STEPS, /"part": "drums", "title": "Drums", "body": "clef percussion"/);
-        // The grammar section it names is there.
-        assert.match(read('..', '..', 'docs', 'GRAMMAR_FOR_LLM.md'), /^## Drums \(`clef percussion`\)/m);
-        assert.equal(accompanimentGuide('# nothing\n'), ACCOMPANIMENT_STEPS);
-    });
-
     it('is a command on a .lys, with its guide topic, and makes the recording silent when accepted', () => {
         const pkg = read('package.json');
         assert.match(pkg, /"command": "lilysharp\.arrangeAccompaniment",\s*"category": "Lily#",\s*"icon": "\$\(comment-discussion\)",\s*"title": "Arrange an Accompaniment…"/);
         const transform = read('src', 'aiTransform.ts');
         assert.match(transform, /registerCommand\('lilysharp\.arrangeAccompaniment'/);
-        assert.match(transform, /if \(topic === 'accompaniment'\) \{\s*return paged\('accompaniment guide', guidePages\(accompanimentGuide\(/);
         assert.match(transform, /if \(arranging\.has\(arrangedFor\) && addedParts\(current, text\)\.length > 0\) \{\s*arranging\.delete\(arrangedFor\);\s*void silenceRecordingUnder\(currentUri\(uri\)\);/);
         assert.match(silencedMessage('Band.lys'), /^Lily#: Band\.lys has its own accompaniment now, so its recording is silent/);
         assert.equal(PLAY_RECORDING_TOO, 'Play the Audio Too');

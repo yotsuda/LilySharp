@@ -109,8 +109,26 @@ public sealed partial class LilySharpLanguageServer
                 Input = @params.Input?.ToString(Newtonsoft.Json.Formatting.None) ?? "{}",
                 Score = @params.Score is { } s ? new LilySharp.Core.Ai.AiScore(s.File ?? "", s.Text ?? "", s.Standing ?? "as it stands in the editor") : null,
                 HasEditor = true,
+                Session = _aiSession,
+                Lysc = BundledLysc,
             }),
         }, token);
+
+    /// <summary>What the server remembers between the chat's calls: the starting point drawn for the next piece.</summary>
+    private readonly LilySharp.Core.Ai.AiSession _aiSession = new();
+
+    /// <summary>The compiler shipped beside the server (the extension's <c>server/</c>), if it is there.</summary>
+    private static string? BundledLysc =>
+        Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "lysc.exe" : "lysc") is var p && File.Exists(p) ? p : null;
+
+    /// <summary>
+    /// The tonic drawn for the piece the chat proposes now, and the draw forgotten: the next piece draws
+    /// its own. For <c>lilysharp_proposeScore</c>'s key check while that check is the extension's
+    /// (docs/ai-tools-design.md §2, step 4 moves it here).
+    /// </summary>
+    [JsonRpcMethod("lilysharp/aiDrawnTonic", UseSingleObjectParameterDeserialization = true)]
+    public Task<AiDrawnTonicResponse> AiDrawnTonicAsync(object? @params, CancellationToken token)
+        => Task.FromResult(new AiDrawnTonicResponse { Tonic = _aiSession.TakeDrawnTonic() });
 
     /// <summary>
     /// Music written into a score by place — a part's section, some of its bars, a new part

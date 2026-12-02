@@ -59,8 +59,9 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    `LilySharp.Core.Ai`, with the registry and `lilysharp/aiTool`. Their TypeScript becomes one
    generic call.
 2. **`lysc mcp` and the setup command**, with the tools of step 1 and `readGuide`. The guides are
-   embedded in Core. The draw moves with `readGuide`. The draw's tonic goes back to the extension
-   in the answer's data, for `proposeScore` to check, until step 4 moves that check too. From here,
+   embedded in Core. The draw moves with `readGuide`, and the extension asks the server for the drawn tonic
+   (`lilysharp/aiDrawnTonic`) for `proposeScore` to check, until step 4 moves that check too. How the tools are used,
+   which Copilot's instructions file put before the grammar, is `docs/TOOLS_FOR_LLM.md`, read by both. From here,
    other LLMs can use Lily#.
 3. **Reading and writing.**
    - `readScore`, with its pages and one part's view (`scorePages`, `scorePartView`);
@@ -77,3 +78,8 @@ Each step leaves Lily# working and moves code; nothing is written to be thrown a
    instead of its extension.
 5. **The list written from C#.** package.json's `languageModelTools` is written from the
    registry, and the TypeScript left over is removed.
+
+## 3. Where it stands
+
+- Step 1: done (`6e0ab2071`).
+- Step 2: `readGuide` is done. Next: `lysc mcp` and the setup command.

@@ -16,17 +16,17 @@ calls with `compose = true` now; to be folded out with the tests that read them.
 ## 1. The flow
 
 1. **The guide.** The chat reads the guide with the `lilysharp_readGuide` tool (topic `composing`,
-   paged). The guide is `docs/GRAMMAR_FOR_LLM.md` plus `docs/COMPOSE_FOR_LLM.md`. Both are bundled
-   into the extension as `lilysharp.instructions.md` and `lilysharp-compose.instructions.md`.
-2. **The draw ("dice").** Before the guide's first page, `compositionHint()`
-   (`editors/vscode/src/aiTransformCore.ts`) draws a starting point:
+   paged). The guide is `docs/GRAMMAR_FOR_LLM.md` plus `docs/COMPOSE_FOR_LLM.md`, embedded in
+   `LilySharp.Core` and answered by `AiGuides` (`docs/ai-tools-design.md`).
+2. **The draw ("dice").** Before the guide's first page, `AiGuides.CompositionHint`
+   (`LilySharp.Core/Ai/AiGuides.cs`) draws a starting point:
    - a key tonic (major or minor, as the music asks);
    - a meter (a band's music keeps 4/4 whatever is drawn);
    - a form;
    - an opening.
 
    It is the AI's alone; the musician does not see it. Anything the request says comes first. The
-   draw is made once per piece, however often the guide is read (`drawnHint`, cleared at the
+   draw is made once per piece, however often the guide is read (`AiSession`, cleared at the
    piece's first check). The key is checked once (`drawnKeyNote`). The form and the opening are
    not checked.
 3. **The header.** The chat writes the header, `// Composed in Copilot's chat …`, `// Asked: …` and

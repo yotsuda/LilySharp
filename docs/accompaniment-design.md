@@ -33,7 +33,7 @@ beside the score shows the parts to play, and the musician accepts them or not.
 - `accompanimentRequest`: the file's absolute path, the parts it has (they stay), that a recording
   plays under it (the accompaniment takes its place), to read the guide `lilysharp_readGuide` topic
   `accompaniment`, and the request (or "a band in the style the tempo, chords and title suggest").
-- The guide, topic `accompaniment` (`accompanimentGuide`): the steps (`ACCOMPANIMENT_STEPS`), then
+- The guide, topic `accompaniment` (`AiGuides.AccompanimentGuide` in `LilySharp.Core/Ai`): the steps (`AccompanimentSteps`), then
   the composing guide's items *A band* and *A style named is its rhythm first*. They are copied from
   `docs/COMPOSE_FOR_LLM.md` when read, so the text stays in one place.
 - The steps: read the score and its chords, and leave its parts alone; plan the style, the

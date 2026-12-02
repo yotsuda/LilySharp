@@ -1159,6 +1159,12 @@ public class AiToolResponse
     public string Text { get; set; } = "";
 }
 
+/// <summary>Response for lilysharp/aiDrawnTonic: the tonic drawn for the piece now proposed, if one was.</summary>
+public class AiDrawnTonicResponse
+{
+    public string? Tonic { get; set; }
+}
+
 /// <summary>Parameters for lilysharp/renderText: render an arbitrary candidate
 /// source string to preview SVG without touching the open document (the "decide on
 /// the score" preview of §3/§7 — an offscreen compile of the candidate).</summary>

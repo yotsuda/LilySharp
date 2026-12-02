@@ -24,7 +24,7 @@ picks the model there, as for Compose with AI….
 - `songRequest`: the file's absolute path; the part's name (`vocal`, or `vocal2`… when the score uses it)
   and its words' name (`words`, or `songWords`…); read the guide `lilysharp_readGuide`, topic `song`; the
   request. The request says to add to THIS file. It never asks for a new piece.
-- The guide, topic `song` (`songGuide`): the steps (`SONG_STEPS`), then the composing guide's item
+- The guide, topic `song` (`AiGuides.SongGuide` in `LilySharp.Core/Ai`): the steps (`SongSteps`), then the composing guide's item
   *A song with words* copied from `docs/COMPOSE_FOR_LLM.md` when the guide is read. The text is kept in
   one place. It does not include the composing guide's opening (how a NEW piece begins), because that
   opening tells the chat to write a new file.

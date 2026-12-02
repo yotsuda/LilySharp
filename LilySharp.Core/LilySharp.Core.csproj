@@ -81,6 +81,15 @@
     <PackageReference Include="Markdig" Version="0.37.0" />
   </ItemGroup>
 
+  <!-- The guides a language model reads before it writes Lily# (LilySharp.Core.Ai.AiGuides,
+       docs/ai-tools-design.md): one text for Copilot's chat and every other LLM. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\GRAMMAR_FOR_LLM.md" LogicalName="LilySharp.Guides.GRAMMAR_FOR_LLM.md" />
+    <EmbeddedResource Include="..\docs\COMPOSE_FOR_LLM.md" LogicalName="LilySharp.Guides.COMPOSE_FOR_LLM.md" />
+    <EmbeddedResource Include="..\docs\LEARN_FOR_LLM.md" LogicalName="LilySharp.Guides.LEARN_FOR_LLM.md" />
+    <EmbeddedResource Include="..\docs\TOOLS_FOR_LLM.md" LogicalName="LilySharp.Guides.TOOLS_FOR_LLM.md" />
+  </ItemGroup>
+
   <!-- Include font files as content so they are copied to output -->
   <ItemGroup>
     <Content Include="Fonts\**\*" PackagePath="contentFiles\any\any\fonts;content\fonts" CopyToOutputDirectory="PreserveNewest">

@@ -24,7 +24,7 @@ import * as path from 'node:path';
 import {
     SEL_CLOSE, SEL_OPEN, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, isUnchanged, marksContext, octaveOutliers,
     pickModel, isAutoModel, pitchToMidi, splitNote, planOf, withoutPlan, startTimeAt, toCandidateEdit, changedWords, diffMarkup, wholeTextMarkup, rangeFixOf,
-    aiFailure, isConnectionError, spokenDuration, servedModelsIn, cleanCandidate, warningTodoLines, withLyricsRows, promptFits, compositionHint, hintTonic, drawnKeyNote, withoutLengthAskedShort, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, guidePages, headerLanguageNote, diagLines,
+    aiFailure, isConnectionError, spokenDuration, servedModelsIn, cleanCandidate, warningTodoLines, withLyricsRows, promptFits, drawnKeyNote, withoutLengthAskedShort, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, headerLanguageNote, diagLines,
     lastUserMessageAt, heldClashesOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
     noTuneOf, chatPieceRequest, newPieceOverScore,
 } from '../src/aiTransformCore';
@@ -168,30 +168,7 @@ describe('a new piece\'s header in the request\'s language', () => {
     });
     it('goes back with the new piece\'s check, once', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
-        assert.match(src, /const language = headerLanguageNote\(text\);\s*\/\/[^\n]*\n\s*const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, drawnTonic\)\]/);
-    });
-});
-
-// Owner's report 2026-10-29: the composing guide, 19 KB in one answer, went to a temp file that
-// Copilot's agent read back with PowerShell — "Run in terminal?" in the middle of composing.
-describe('a guide in parts', () => {
-    const docs = path.join(__dirname, '..', '..', '..', '..', 'docs');
-    const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
-    for (const name of ['COMPOSE_FOR_LLM.md', 'GRAMMAR_FOR_LLM.md']) {
-        it(`cuts ${name} into parts read whole, losing nothing`, () => {
-            const text = fs.readFileSync(path.join(docs, name), 'utf8');
-            const pages = guidePages(text, 7000, 4500);
-            assert.ok(pages.length > 1);
-            assert.ok(Buffer.byteLength(pages[0], 'utf8') <= 4500);
-            for (const p of pages) {
-                assert.ok(Buffer.byteLength(p, 'utf8') <= 7000, `a part of ${Buffer.byteLength(p, 'utf8')} bytes`);
-            }
-            assert.equal(squash(pages.join('\n\n')), squash(text));
-        });
-    }
-    it('keeps a paragraph whole where it fits, and one that does not fit goes line by line', () => {
-        assert.deepEqual(guidePages('aaaa\n\nbbbb\n\ncccc', 10), ['aaaa\n\nbbbb', 'cccc']);
-        assert.deepEqual(guidePages('x\n\n123456\n789012\n345', 8), ['x', '123456', '789012', '345']);
+        assert.match(src, /const language = headerLanguageNote\(text\);\s*\/\/[^\n]*\n\s*const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, await drawnTonicOf\(client\)\)\]/);
     });
 });
 
@@ -214,7 +191,7 @@ describe('a proposal from Copilot\'s chat', () => {
     it('checks a new piece as music once, its findings sent back unseen', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
         assert.match(src, /let text = withLeadingComments\(current, input\.text\);/);
-        assert.match(src, /if \(isEmptyScore\(current\) && !musicCheckedFor\.has\(uri\.toString\(\)\)\) \{\s*const report = await compositionReport\(client, text\);[\s\S]*?const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, drawnTonic\)\]\.filter\(\(m\): m is string => m !== undefined\);\s*drawnTonic = undefined;[^\n]*\s*drawnHint = undefined;[^\n]*\s*ranges = report\.ranges;\s*musicCheckedFor\.add\(uri\.toString\(\)\);/);
+        assert.match(src, /if \(isEmptyScore\(current\) && !musicCheckedFor\.has\(uri\.toString\(\)\)\) \{\s*const report = await compositionReport\(client, text\);[\s\S]*?const music = \[\.\.\.report\.findings, language, drawnKeyNote\(text, await drawnTonicOf\(client\)\)\]\.filter\(\(m\): m is string => m !== undefined\);\s*ranges = report\.ranges;\s*musicCheckedFor\.add\(uri\.toString\(\)\);/);
         // Each part's range goes with it, a fact to check against what was meant (owner's request
         // 2026-10-29: a beginner's piece slipped an octave), on the bounce, the write and an Accept.
         // Its octaves said as written (owner's report 2026-10-30: left absolute, told relative).
@@ -223,8 +200,6 @@ describe('a proposal from Copilot\'s chat', () => {
         // edits are copied from the score as read, not from the draft (evaluation 5's D1, 2026-11-23).
         assert.match(src, /CONCERT_LINE\.test\(text\) && !CONCERT_LINE\.test\(musicians\)\s*\? '`pitch concert` is taken out: each transposing part is now written as its player reads it/);
         assert.match(src, /copy every `old` '\s*\+ 'of an `edits` change from what lilysharp_readScore shows, never from your draft; '/);
-        // One draw a piece, the guide read however often (owner's trial 2026-10-30: F, then E♭).
-        assert.match(src, /const hint = drawnHint \?\?= compositionHint\(\);\s*drawnTonic = hintTonic\(hint\);/);
         assert.match(src, /'is checked again only for what it brings in, and what the check still finds in it is told to the musician\.'\s*\+ rangesSaid\(ranges\);/);
         // What the revision brought in goes back once more, the proposal after it written (owner's
         // decision 2026-10-30: a revision's bass slipped two octaves and was written in untold).
@@ -264,36 +239,11 @@ describe('a proposal from Copilot\'s chat', () => {
     });
 });
 
-// Owner's request 2026-10-29: six "dramatic string quartets" were all D minor, 4/4, A–B–A, with the
-// same opening — a starting point drawn at random, the request's own word first.
+// Owner's decision 2026-10-30: the key held to the tonic drawn for the piece (the draw: AiGuidesTests).
 describe('a starting point drawn at random', () => {
-    it('names a key, a meter, a form and an opening, each drawn from its list', () => {
-        assert.equal(compositionHint(() => 0), 'A starting point for this piece, drawn at random so that not every piece begins alike — write the piece '
-            + 'so wherever the request itself says nothing of it: whatever the request says (a key, a meter, a form, a length, '
-            + 'a style) comes first, and a band\'s music — rock, pop — keeps its 4/4 whatever meter is drawn; it is yours '
-            + 'alone, unseen by the musician — do not speak of it: '
-            + 'the key on C, major or minor as the music asks; 4/4; A–B–A; opening with the bass alone for a bar or two.');
-        assert.match(compositionHint(() => 0.9999), /: the key on F, major or minor as the music asks; 3\/4; one section that grows from start to end; opening with a short introduction on the accompaniment's figure\.$/);
-    });
-    // Owner's report 2026-10-29: two "bright waltzes" drew minor keys, set them aside, and both fell
-    // back on G major — the tonic alone is drawn, its mode left to the music; all twelve come.
-    it('draws a tonic alone, every one of the twelve, the mode left to the music', () => {
-        const tonics = new Set(Array.from({ length: 2000 }, () => /the key on ([A-G][♯♭]?), major or minor as the music asks( \(its minor written as [A-G]♯ minor\))?;/.exec(compositionHint())![1]));
-        assert.equal(tonics.size, 12);
-        assert.ok(!/major;|minor;/.test(compositionHint().replace('major or minor as the music asks;', '')));
-    });
-    // Owner's request 2026-10-29: rock and pop are nearly always in 4/4; a three only now and then.
-    it('draws 4/4 most of the time and 3/4 seldom', () => {
-        const meters = Array.from({ length: 2000 }, () => /; (\d+\/\d+); /.exec(compositionHint())![1]);
-        const share = (m: string) => meters.filter(x => x === m).length / meters.length;
-        assert.ok(share('4/4') > 0.5, `4/4 ${share('4/4')}`);
-        assert.ok(share('3/4') < 0.2, `3/4 ${share('3/4')}`);
-    });
     // Owner's decision 2026-10-30: gentle piano pieces left the drawn A and B for G and F — the key is
     // checked once against the draw, unless the request named one; enharmonic keys are the same.
     it('holds a new piece to the tonic drawn, said to the AI alone', () => {
-        assert.equal(hintTonic(compositionHint(() => 0)), 'C');
-        assert.equal(hintTonic(compositionHint(() => 0.9999)), 'F');
         const piece = (key: string, asked = '優しいピアノ曲を書いて') => `// Asked: ${asked}\noctave absolute\nkey ${key}\n`;
         assert.equal(drawnKeyNote(piece('g major'), 'A'),
             'The key: write the piece on A (A major or A minor, as the music asks), the starting point drawn for it — the request names no key.');
@@ -311,18 +261,7 @@ describe('a starting point drawn at random', () => {
             'The key: write the piece on D♭ (D♭ major or C♯ minor, as the music asks), the starting point drawn for it — the request names no key.');
         assert.equal(drawnKeyNote(piece('cis minor'), 'D♭'), undefined);
         assert.equal(drawnKeyNote(piece('gis minor'), 'A♭'), undefined);
-        const flat = Array.from({ length: 400 }, () => compositionHint()).find(h => hintTonic(h) === 'D♭')!;
-        assert.match(flat, /the key on D♭, major or minor as the music asks \(its minor written as C♯ minor\);/);
         assert.equal(drawnKeyNote('// Asked: x\ntitle "A"\n', 'A'), undefined);
-    });
-    it('differs from piece to piece', () => {
-        const seen = new Set(Array.from({ length: 20 }, () => compositionHint()));
-        assert.ok(seen.size > 1);
-    });
-    it('goes with the composing guide Copilot\'s chat reads, one draw a piece', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
-        assert.match(src, /const hint = drawnHint \?\?= compositionHint\(\);/);
-        assert.match(src, /\+ `\$\{hint\}\\n`;/);
     });
 });
 
@@ -868,16 +807,6 @@ describe('startTimeAt — playing an AI candidate from a clicked note', () => {
 
     it('starts at the top before any note', () => {
         assert.equal(startTimeAt(notes, 3), 0);
-    });
-});
-
-describe('guidePages and code blocks', () => {
-    it('a guide\'s page never falls inside a code block that holds a blank line', () => {
-        const example = '```lys\nc4 d e f |\n\ng a b c |\n```';
-        const pages = guidePages(`${'x'.repeat(30)}\n\n${example}\n\nafter`, 45);
-        assert.ok(pages.every(p => (p.match(/```/g) ?? []).length % 2 === 0), JSON.stringify(pages));
-        assert.ok(pages.some(p => p.includes(example)), JSON.stringify(pages));
-        assert.equal(pages.join('\n\n').replace(/\n+/g, '\n'), `${'x'.repeat(30)}\n\n${example}\n\nafter`.replace(/\n+/g, '\n'));
     });
 });
 

@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { namesChords, songGuide, songPartName, songRequest, songWithWords, songWordsName, SONG_STEPS } from '../src/songOverChordsCore';
+import { namesChords, songPartName, songRequest, songWordsName } from '../src/songOverChordsCore';
 
 const root = path.join(__dirname, '..', '..');
 const read = (...p: string[]) => fs.readFileSync(path.join(root, ...p), 'utf8');
@@ -66,24 +66,6 @@ describe('Write a Song over These Chords', () => {
         assert.match(none, /No request was given: choose the song yourself/);
     });
 
-    it('guides the chat by the steps and the composing guide\'s word on a song with words — never how a new piece begins', () => {
-        const compose = read('..', '..', 'docs', 'COMPOSE_FOR_LLM.md');
-        const words = songWithWords(compose);
-        assert.ok(words, 'COMPOSE_FOR_LLM.md has its "A song with words" item');
-        assert.match(words!, /^- \*\*A song with words\*\*/);
-        assert.match(words!, /\*\*Who sings\*\*/);
-        // To the next item: the lead sheet's is not in it.
-        assert.doesNotMatch(words!, /A song to sing and play yourself/);
-        const guide = songGuide(compose);
-        assert.ok(guide.startsWith(SONG_STEPS));
-        assert.ok(guide.endsWith(words!));
-        assert.doesNotMatch(guide, /as a NEW \.lys file/);
-        assert.match(SONG_STEPS, /lilysharp_writePart/);
-        assert.match(SONG_STEPS, /"first": true, "singer": "female"/);
-        // A guide without the item: the steps alone.
-        assert.equal(songGuide('# nothing here\n'), SONG_STEPS);
-    });
-
     it('is a command on a .lys, and the tools take what it asks for', () => {
         const pkg = read('package.json');
         assert.match(pkg, /"command": "lilysharp\.writeSongOverChords",\s*"category": "Lily#",\s*"icon": "\$\(comment-discussion\)",\s*"title": "Write a Song over These Chords…"/);
@@ -93,6 +75,5 @@ describe('Write a Song over These Chords', () => {
         const transform = read('src', 'aiTransform.ts');
         assert.match(transform, /registerCommand\('lilysharp\.writeSongOverChords'/);
         assert.match(transform, /First: p\?\.first === true, Singer: typeof p\?\.singer === 'string' \? p\.singer : undefined/);
-        assert.match(transform, /if \(topic === 'song'\) \{\s*return paged\('song guide', guidePages\(songGuide\(/);
     });
 });

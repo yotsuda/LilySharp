@@ -39,6 +39,12 @@ public sealed class AiCall
     public AiScore? Score { get; init; }
     /// <summary>Whether the host has an editor, a score in front of the musician (VS Code's does; <c>lysc mcp</c> has none).</summary>
     public bool HasEditor { get; init; }
+    /// <summary>What the host remembers between calls.</summary>
+    public AiSession Session { get; init; } = new();
+    /// <summary>Where a piece is composed, as its header says it: "Copilot's chat", or the MCP client's name.</summary>
+    public string Host { get; init; } = "Copilot's chat";
+    /// <summary>The compiler a piece written without the proposing tool is checked with, if there is one.</summary>
+    public string? Lysc { get; init; }
 }
 
 /// <summary>
@@ -68,6 +74,7 @@ public static class AiTools
             "readChords" => ReadChords(call, input),
             "reviewScore" => ReviewScore(call, input),
             "chordVoicings" => ChordVoicings(input),
+            "readGuide" => AiGuides.Read(Str(input, "topic"), PartNumber(input), call.Session, call.Host, call.Lysc),
             _ => $"No such tool: {call.Tool}.",
         };
     }
@@ -163,6 +170,16 @@ public static class AiTools
 
     private static string? Str(JsonElement input, string name) =>
         input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString()!.Trim().Length > 0 ? v.GetString() : null;
+
+    /// <summary>Which part of a guide, from 1: a number, or a number written as text.</summary>
+    private static int PartNumber(JsonElement input)
+    {
+        double n = !input.TryGetProperty("part", out var v) ? 0
+            : v.ValueKind == JsonValueKind.Number ? v.GetDouble()
+            : v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) ? s
+            : 0;
+        return double.IsFinite(n) && n >= 1 ? (int)Math.Min(Math.Floor(n), int.MaxValue) : 1;
+    }
 
     private static int? Int(JsonElement input, string name) =>
         input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? (int)Math.Floor(v.GetDouble()) : null;

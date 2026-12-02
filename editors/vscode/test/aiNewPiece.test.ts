@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { asksForOneStaff, carrySelection, cleanTitle, isPlaceholderTitle, isProblem, partCount, titleOf, toCandidateEdit, withTitle, guidePages } from '../src/aiTransformCore';
+import { asksForOneStaff, carrySelection, cleanTitle, isPlaceholderTitle, isProblem, partCount, titleOf, toCandidateEdit, withTitle } from '../src/aiTransformCore';
 import { extensionSource } from './extensionSource';
 
 /** The grammar and the composing guide, as the composer is sent them (owner's decision 2026-10-29:
@@ -33,6 +33,8 @@ function llmDocs(): string {
 describe('the composing guide', () => {
     const docs = path.join(__dirname, '..', '..', '..', '..', 'docs');
     const transform = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiTransform.ts'), 'utf8');
+    // How the tools are used, in Copilot's instructions file and the grammar guide alike (docs/ai-tools-design.md).
+    const tools = fs.readFileSync(path.join(docs, 'TOOLS_FOR_LLM.md'), 'utf8');
     // Owner's trial 2026-10-29: a quartet's three lower parts rested together on beat 4 of every bar.
     it('says a rest in one part is covered by another', () => {
         const guide = fs.readFileSync(path.join(docs, 'COMPOSE_FOR_LLM.md'), 'utf8');
@@ -124,8 +126,7 @@ describe('the composing guide', () => {
         assert.match(transform, /lm\.registerTool<ReadScoreInput>\('lilysharp_checkName'/);
         assert.match(transform, /const taken = async \(p: string\) => fs\.existsSync\(p\) \|\| \(await scoreDocument\(p\)\) !== undefined;/);
         assert.match(transform, /`\$\{stem\}-\$\{n\}\$\{ext\}`/);
-        assert.match(transform, /check it with the lilysharp_checkName tool \(#checkName\)/);
-        assert.match(transform, /nor anything else in a terminal: Lily#\\'s tools and your file tools do all a new piece needs/);
+        // …and the guide's "start" says to use it, and nothing in a terminal (AiGuidesTests).
     });
     // Owner's review 2026-10-29: a wedding piece's melody dropped a ninth from its climax.
     it('says a wide leap is followed by a step back, above all from the high note', () => {
@@ -175,45 +176,21 @@ describe('the composing guide', () => {
         // Nothing opened before the piece comes (owner's request 2026-10-29): the chat writes the
         // header the guide gives, and its proposal opens the piece.
         assert.ok(!/newPieceHeader|openTextDocument|applyEdit/.test(fn));
-        const header = transform.slice(transform.indexOf('function newPieceHeader('), transform.indexOf('function newPieceSteps('));
-        assert.match(header, /`\/\/ Composed in Copilot's chat, \$\{new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\}`,\s*`\/\/ Asked: \$\{asked\}`,\s*`\/\/ The AI: \$\{note\}`,\s*'',\s*'octave absolute',\s*'pitch concert',/);
         assert.match(fn, /executeCommand\('workbench\.action\.chat\.open', \{ query, mode: 'agent' \}\)/);
         assert.ok(!/compositionFindings|checkCandidate/.test(fn));
         // The request alone, and where to read how to begin (owner's request 2026-10-29): the steps
         // and the starting point come from the guide tool's "start".
         assert.match(fn, /'First read how to begin and the composing guide: lilysharp_readGuide, topic "composing"\.\\n'/);
         assert.ok(!/compositionHint|newPieceSteps/.test(fn));
-        // Lily#'s tool to propose it through, which compiles it: no compiler run by the chat (owner's
-        // request 2026-10-29: its check on a temp copy asked "Run terminal?" mid-composing) — the
-        // bundled lysc named only for a file written without the tool.
-        const steps = transform.slice(transform.indexOf('function newPieceSteps('), transform.indexOf('async function writeWhole'));
-        assert.match(steps, /'Propose it, whole, with the lilysharp_proposeScore tool \(#proposeScore\), giving that path and `draft: true`: it compiles the '/);
-        // Owner's report 2026-11-08: plan and score in one reply ran past ten minutes and were cut off —
-        // the plan its own reply, the notes into the draft a part at a time.
-        // Owner's request 2026-11-08: the reason and the limit said plainly.
-        assert.match(steps, /'Answer each reply within five minutes, thinking included \(roughly 30,000 tokens of thinking\): a long think '/);
-        // No minutes for the cut itself: seen with one model only, it may be another's (owner's note 2026-11-08).
-        assert.match(steps, /'can be cut off by the connection, and the whole reply is lost\. So think out the plan, not the notes, '/);
-        assert.match(steps, /'and think each section\\'s notes as you draft that section\. Write in short steps, each its own reply — the answer '/);
+        // How a new piece is proposed, and its header: the guide's "start" (AiGuidesTests).
         // The name first, alone; each tool's answer says the step after it (owner's trials 2026-11-08).
-        assert.match(steps, /'to each tool call says the step after it: first the piece\\'s title and the lilysharp_checkName call for its file, '/);
         assert.match(transform, /return `Free: \$\{path\.basename\(file\)\} is not taken in \$\{path\.dirname\(file\)\} — propose the new piece there\. ` \+ PLAN_NEXT;/);
         assert.match(transform, /const PLAN_NEXT = 'Next: the plan alone — /);
-        assert.match(steps, /then the plan, and the draft begun with the lilysharp_draftScore '/);
-        assert.match(steps, /a new piece needs\. If that tool is not available, write the piece into the file instead'\s*\+ \(lysc \? `, and check it with/);
-        assert.match(steps, /do not run a compiler '/);
-        assert.ok(!/on a copy of your text/.test(steps));
-        // Owner's report 2026-11-01: the score was handed to invoke_canvas_action.
-        assert.match(steps, /'Call that tool directly, by its own name, never through a canvas action or another tool\.\\n'/);
         // Owner's request 2026-10-29: no save dialog — an unsaved score, saved when the musician wants
         // it kept; and, the same day, no "Composed.lys": the folder is given, the chat names the file
         // after the piece's title.
         assert.ok(!/showSaveDialog|writeFileSync|'Composed|`Composed/.test(fn));
         assert.match(fn, /const query = `Compose a new piece of music in Lily# in the folder \$\{folder\} \(a new file: your proposal opens it in the editor\)\.\\n`/);
-        const guide = transform.slice(transform.indexOf('async function readGuide('), transform.indexOf('function newPieceHeader('));
-        assert.match(guide, /'Name a new file after the piece\\'s title, in letters, digits and hyphens \(a title in another script '/);
-        assert.match(guide, /never a placeholder \(Composed, Untitled\), and a name no file in '\s*\+ 'that folder has yet — check it with the lilysharp_checkName tool/);
-        assert.ok(!/\+ 'folder \(e\.g\. Composed\.lys\)/.test(guide));
     });
     // Owner's decision 2026-11-07: the plan Compose with AI's prompt asked for went missing from the
     // chat's composing — the guide spoke of "the plan" to a chat told to write none. The guide holds
@@ -236,8 +213,6 @@ describe('the composing guide', () => {
         assert.match(guide, /THEME\*\* — its one or two bars WRITTEN OUT in this file's notes/);
         // Before "What makes it music": read on the guide's first page, with how a piece begins.
         assert.ok(guide.indexOf('**Plan before the first note.**') < guide.indexOf('What makes it music:'));
-        const steps = transform.slice(transform.indexOf('function newPieceSteps('), transform.indexOf('async function writeWhole'));
-        assert.match(steps, /'Before any note, write in your reply the plan the composing guide asks for — its "Plan before the first note", '/);
     });
     // Owner's goals 2026-11-07: a remembered melody, chords past a stock pattern, a countermelody of
     // its own, a key change with a story, an orchestra written as it sounds, one piece throughout.
@@ -271,10 +246,7 @@ describe('the composing guide', () => {
     // "the .lys file you were given" and proposed the new piece over it. A new piece is a new file,
     // said where the chat reads how to begin, in the tool it proposes with, and in every request.
     it('writes a new piece into a new file, never over a score that is open', () => {
-        const guide = transform.slice(transform.indexOf('async function readGuide('), transform.indexOf('function newPieceHeader('));
-        assert.match(guide, /'Compose the new piece in Lily# as a NEW \.lys file\. Never write it into a score that is open, attached or '/);
-        assert.match(guide, /Only an empty \.lys, or a file the musician asks in so many words to write the piece into, takes it\./);
-        assert.ok(!/for the \.lys file you were given/.test(guide));
+        // …in the guide's "start" too (AiGuidesTests).
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /A NEW piece goes to a new file \(name it with lilysharp_checkName\), never over a score that is open or attached/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
@@ -344,7 +316,7 @@ describe('the composing guide', () => {
         assert.match(transform, /<button id="iterate"[^>]*\$\{fromChat \? ' hidden' : ''\}>Ask Again…<\/button>/);
         assert.match(fn, /token\.onCancellationRequested/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
-        assert.match(build, /'\*\*Changing or writing a \.lys file\*\*: do it through the `lilysharp_proposeScore` tool \(#proposeScore\) —',/);
+        assert.match(tools, /^\*\*Changing or writing a \.lys file\*\*: do it through the `lilysharp_proposeScore` tool \(#proposeScore\) —\r?$/m);
     });
     // Owner's request 2026-10-29: the chat's agent reads the disk, where an unsaved score is not —
     // a tool reads the score as it stands in the editor.
@@ -361,7 +333,7 @@ describe('the composing guide', () => {
         assert.match(fn, /const pages = scorePages\(view \?\? shown, SCORE_PAGE_BYTES\);/);
         assert.match(transform, /const SCORE_PAGE_BYTES = 6500;/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
-        assert.match(build, /'\*\*Reading a \.lys file\*\*: read it through the `lilysharp_readScore` tool \(#readScore\), not from the disk —',/);
+        assert.match(tools, /^\*\*Reading a \.lys file\*\*: read it through the `lilysharp_readScore` tool \(#readScore\), not from the disk —\r?$/m);
         const ext = extensionSource();
         assert.match(ext, /`\$\{doc\.uri\.fsPath\} \(not saved — read it with #readScore\)`/);
     });
@@ -381,7 +353,7 @@ describe('the composing guide', () => {
         // Its answer is Lily#'s own, the same for every LLM (docs/ai-tools-design.md): AiToolsTests.
         assert.match(transform, /registerLilyTool\(context, deps, 'reviewScore',/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
-        assert.match(build, /'\*\*Reviewing a piece\*\*: asked to review a \.lys file or give feedback on it, use the `lilysharp_reviewScore` tool \(#reviewScore\)',/);
+        assert.match(tools, /^\*\*Reviewing a piece\*\*: asked to review a \.lys file or give feedback on it, use the `lilysharp_reviewScore` tool \(#reviewScore\)\r?$/m);
     });
     // Owner's proposal 2026-11-11: music written by place — a part's section, some bars, a new part —
     // all of it or none, and a warning it brings sent back once before the musician is shown it.
@@ -407,7 +379,7 @@ describe('the composing guide', () => {
         // The once: by the file and the warnings themselves, so the same ones again are shown.
         assert.match(transform, /if \(given\.sendBackWarnings === true && added\.length > 0\) \{\s*const key = `\$\{uri\.toString\(\)\}\|\$\{added\.map\(w => findingKey\(w\.Message\)\)\.sort\(\)\.join\('\|'\)\}`;\s*if \(!writeWarnedFor\.has\(key\)\) \{\s*writeWarnedFor\.add\(key\);/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
-        assert.match(build, /'\*\*Changing a part\\'s music\*\*: use `lilysharp_writePart` \(#writePart\)/);
+        assert.match(tools, /^\*\*Changing a part's music\*\*: use `lilysharp_writePart` \(#writePart\)/m);
     });
     // Owner's request 2026-11-11: the harmony of a score read once, what it names kept as written.
     it('gives Copilot\'s chat a tool to read a score\'s chords, which writes nothing', () => {
@@ -418,7 +390,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /A chord the score names stands as written: a `chords` row, an `@chord\(…\)`, the chord an `@diagram\(…\)` shape sounds/);
         assert.match(transform, /registerLilyTool\(context, deps, 'readChords',/);
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
-        assert.match(build, /'\*\*Arranging a score\*\*: to know its harmony, ask `lilysharp_readChords` \(#readChords\) first:/);
+        assert.match(tools, /^\*\*Arranging a score\*\*: to know its harmony, ask `lilysharp_readChords` \(#readChords\) first:/m);
         // Owner's report 2026-11-11: read from every part, the list held the keyboard's Gm7 and the
         // bass's Bb/F beside the guitar's own eight chords; and the edits keep to the part read.
         assert.match(pkg, /To rewrite or revoice ONE part, give `parts` with that part/);
@@ -427,7 +399,7 @@ describe('the composing guide', () => {
         assert.match(pkg, /"part": \{ "type": "string", "description": "With `edits`: a part's name\. The edits then change that part's text alone/);
         assert.match(transform, /applyScoreEdits\(await chatAbsolute\(deps, standing\) \?\? standing, edits,\s*typeof given\.part === 'string' \? given\.part : undefined\)/);
         assert.match(transform, /With \\`part: "\$\{wanted\}"\\` beside \\`edits\\`, they change this part's text alone/);
-        assert.match(build, /change it with `edits` and the same `part`, which keeps them to that part/);
+        assert.match(tools, /change it with `edits` and the same `part`, which keeps them to that part/);
     });
     // Owner's request 2026-10-29: the instructions files go only with a request about a .lys, so a
     // piece asked for in the chat with none open was written without them — a tool gives them.
@@ -439,29 +411,11 @@ describe('the composing guide', () => {
         const tags = '"tags": ["lilysharp", "lys", "music", "score", "notation", "compose", "song"]';
         assert.equal(pkg.split(tags).length - 1, 6);   // proposeScore, draftScore, readScore, reviewScore, checkName, readGuide
         assert.match(pkg, /"modelDescription": "Use this before composing music — a piece, a song, a score — or writing or changing Lily# \(\.lys\) text/);
-        assert.match(transform, /lm\.registerTool<ReadGuideInput>\('lilysharp_readGuide'/);
-        const fn = transform.slice(transform.indexOf('async function readGuide('), transform.indexOf('function newPieceSteps('));
-        // The instructions files Copilot is given with a .lys in hand, their front matter left out.
-        assert.match(fn, /guidePages\(built\('lilysharp\.instructions\.md'\) \?\? await loadGrammar\(deps\), GUIDE_PAGE_BYTES, GUIDE_PAGE_BYTES - GUIDE_CONTENTS_BYTES\)/);
-        // Owner's run 2026-11-11: to add a strings pad the chat read all fourteen parts of the grammar,
-        // each having said "read the next". The first part says what each holds, and that a change needs few.
-        assert.match(fn, /return paged\('Lily# grammar', pages, part === 1\s*\? 'The Lily# grammar, in parts/);
-        assert.match(fn, /\+ guideContents\(pages\) \+ '\\n\\n'/);
-        assert.match(fn, /'write a new piece; to change a score that is there, the parts its contents \(part 1\) name for what you write'/);
-        // "start" is how a new piece begins alone; "composing" is that and the composing guide.
-        assert.match(fn, /guidePages\(built\('lilysharp-compose\.instructions\.md'\) \?\? await loadComposeGuide\(deps\),/);
-        assert.match(fn, /return topic === 'start' \? start : paged\('composing guide', await guide\(\), start \+ '\\n'\);/);
+        // Its answer is Lily#'s own, the same for every LLM (docs/ai-tools-design.md): AiGuidesTests.
+        assert.match(transform, /registerLilyTool\(context, deps, 'readGuide',/);
         // In parts each read whole (owner's report 2026-10-29: whole, the guide went to a temp file,
         // read back with PowerShell — "Run in terminal?").
         assert.match(pkg, /"part": \{ "type": "integer", "minimum": 1,/);
-        assert.match(fn, /`Read part \$\{part \+ 1\} next: lilysharp_readGuide, topic/);
-        assert.match(fn, /\.replace\(\/\^---\\r\?\\n\[\\s\\S\]\*\?\\r\?\\n---\\r\?\\n\/, ''\)/);
-        // How a new piece begins: the steps Compose with AI in Chat's request gives, and a starting point.
-        assert.match(fn, /\+ newPieceSteps\(deps\.lysc\?\.\(\)\)\s*\+ `\$\{hint\}\\n`;/);
-        // …beginning with the header the menu writes (owner's request 2026-10-29).
-        // …and what the AI made of it, as Compose with AI's "The AI:" line (owner's request, the same day).
-        assert.match(fn, /\+ newPieceHeader\('<the request>', '<the piece you composed, in a sentence or two>', '\\n'\)\.trimEnd\(\) \+ '\\n'/);
-        assert.match(fn, /'lines are these, the request as the musician put it and what you made of it, each on one line, in the '/);
         // A few lines with every request, saying Lily# is here and where to read it — for a score
         // asked for with no .lys about, and aside otherwise (owner's report and decision 2026-10-29).
         const build = fs.readFileSync(path.join(__dirname, '..', '..', 'esbuild.js'), 'utf8');
@@ -497,17 +451,10 @@ describe('the composing guide', () => {
         assert.ok(here.length < 2150, 'kept to a few lines');
         // Asked how to write Lily#, the chat teaches from the path (owner's request 2026-11-02), wherever it is asked.
         assert.match(here, /'Asked how to write Lily# or \.lys, or to be taught it, read that tool with topic "learn" and teach from it\.',/);
-        assert.match(build, /'\*\*Teaching Lily#\*\*: asked how to write it, or to be taught it, read the `lilysharp_readGuide` tool, topic `learn`, and teach from that path\.',/);
+        assert.match(tools, /^\*\*Teaching Lily#\*\*: asked how to write it, or to be taught it, read the `lilysharp_readGuide` tool, topic `learn`, and teach from that path\.\r?$/m);
         assert.match(build, /fs\.copyFileSync\(path\.resolve\(__dirname, '\.\.', '\.\.', 'docs', 'LEARN_FOR_LLM\.md'\), path\.join\(outDir, 'LEARN_FOR_LLM\.md'\)\);/);
         assert.match(pkg, /"enum": \["grammar", "composing", "start", "learn", "song", "accompaniment"\]/);
         assert.match(pkg, /topic \\"learn\\" gives the path for teaching Lily#/);
-        const guided = transform.slice(transform.indexOf('async function readGuide('), transform.indexOf('function newPieceHeader('));
-        assert.match(guided, /if \(topic === 'learn'\) \{\s*const teaching = built\('LEARN_FOR_LLM\.md'\);\s*return teaching \? paged\('teaching path', guidePages\(teaching, GUIDE_PAGE_BYTES\)\)/);
-        // The path's pages, each small enough to be read whole, and none of them losing an example across a page.
-        const learn = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'docs', 'LEARN_FOR_LLM.md'), 'utf8');
-        const pages = guidePages(learn, 7000);
-        assert.ok(pages.length >= 2 && pages.every((p: string) => Buffer.byteLength(p) <= 7000));
-        assert.ok(pages.every((p: string) => (p.match(/```/g) ?? []).length % 2 === 0), 'no example is cut across a page');
         // A scan read with Lily#'s reader, and its misreadings mended beside the scan, not by the chat
         // (owner's request 2026-10-29).
         assert.match(here, /'Asked to turn images or a PDF of sheet music into a score, read them with lilysharp_readScan\.',/);

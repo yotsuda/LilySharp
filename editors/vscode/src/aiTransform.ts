@@ -41,7 +41,7 @@ import {
     CandidateEdit as CoreCandidateEdit, ChangedSpan, MarkInSelection, MarkReadings, SEL_CLOSE, SEL_OPEN, cleanCandidate,
     TextChange, carryOffset, documentBudget, documentContext, estimateTokens, isProblem, marksContext, octaveOutliers, splitNote,
     startTimeAt, toCandidateEdit, wholeFileEdit, carrySelection, changedWords, wholeTextMarkup, titleOf, isPlaceholderTitle,
-    cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, compositionHint, hintTonic, drawnKeyNote, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, newPieceOverScore, guidePages, guideContents, CandidateSynth, playsItself, hasSynth, headerLanguageNote, diagLines,
+    cleanTitle, withTitle, asksForOneStaff, partCount, rangeFixOf, aiFailure, warningTodoLines, withLyricsRows, promptFits, drawnKeyNote, copilotModelOf, withModelNamed, withLeadingComments, isEmptyScore, newPieceOverScore, CandidateSynth, playsItself, hasSynth, headerLanguageNote, diagLines,
     CandidateSounds, CandidateVoice, CandidateVoices, candidateWaitingNote,
     lastUserMessageAt, heldClashesOf, noTuneOf, CLASHES_TURNED_DOWN, singersInOneLineOf, unfingerableOf, UNFINGERABLE_TURNED_DOWN,
     applyDraft, draftSummary, DraftInput, FROM_DRAFT_NOTE,
@@ -49,9 +49,9 @@ import {
 } from './aiTransformCore';
 import { CANTORIA_EXTENSION_ID, cantoriaApiOf, cantoriaTooOld, leftToTheInstrument, voiceListText } from './singerCore';
 import { withTodoMark } from './omrAiFixCore';
-import { namesChords, songGuide, songPartName, songRequest, songWordsName } from './songOverChordsCore';
+import { namesChords, songPartName, songRequest, songWordsName } from './songOverChordsCore';
 import { offerDanceNext } from './songToDance';
-import { PLAY_RECORDING_TOO, accompanimentGuide, accompanimentRequest, addedParts, declaredParts, silencedMessage } from './accompanimentCore';
+import { PLAY_RECORDING_TOO, accompanimentRequest, addedParts, declaredParts, silencedMessage } from './accompanimentCore';
 import { setRecordingSilent } from './recording';
 import { recordingPathFor } from './recordingCore';
 import { gaveASong } from './songToDanceCore';
@@ -463,17 +463,10 @@ function registerProposeScoreTool(context: vscode.ExtensionContext, deps: AiTran
             new vscode.LanguageModelTextPart(await checkName(options.input)),
         ]),
     }));
-    context.subscriptions.push(lm.registerTool<ReadGuideInput>('lilysharp_readGuide', {
-        prepareInvocation: options => ({
-            invocationMessage: options.input?.topic === 'composing' ? 'Reading the Lily# composing guide…'
-                : options.input?.topic === 'song' ? 'Reading how to write a song over a score…'
-                : options.input?.topic === 'accompaniment' ? 'Reading how to arrange an accompaniment over a score…'
-                : options.input?.topic === 'learn' ? 'Reading how to teach Lily#…' : 'Reading the Lily# grammar…',
-        }),
-        invoke: async options => new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(await readGuide(deps, options.input)),
-        ]),
-    }));
+    registerLilyTool(context, deps, 'readGuide', input => input?.topic === 'composing' ? 'Reading the Lily# composing guide…'
+        : input?.topic === 'song' ? 'Reading how to write a song over a score…'
+        : input?.topic === 'accompaniment' ? 'Reading how to arrange an accompaniment over a score…'
+        : input?.topic === 'learn' ? 'Reading how to teach Lily#…' : 'Reading the Lily# grammar…');
 }
 
 /** A tool's input as the model gave it. */
@@ -513,6 +506,16 @@ async function callLilyTool(deps: AiTransformDeps, tool: string, input: LilyTool
     }
 }
 
+/** The tonic the guide drew for the piece the chat proposes now (lilysharp/aiDrawnTonic), the draw then
+ *  forgotten: one draw, one piece — the next draws its own. Undefined with none drawn, or no answer. */
+async function drawnTonicOf(client: LanguageClient): Promise<string | undefined> {
+    try {
+        return (await client.sendRequest<{ Tonic?: string | null }>('lilysharp/aiDrawnTonic', {})).Tonic ?? undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 /** What Copilot's chat hands the voice list. */
 interface ListVoicesInput { provider?: string; gender?: string; language?: string }
 
@@ -529,168 +532,6 @@ async function listVoices(input: ListVoicesInput | undefined): Promise<string> {
     } catch (e) {
         return `No voice can be listed: ${e instanceof Error ? e.message : String(e)}`;
     }
-}
-
-/** What Copilot's chat hands the guide tool. */
-interface ReadGuideInput {
-    /** 'grammar' — how Lily# is written; 'composing' — how to compose a new piece in it, with the
-     *  composing guide; 'start' — how a new piece begins and its starting point alone; 'learn' — the
-     *  path for teaching Lily# to someone asking how to write it. */
-    topic?: string;
-    /** Which part, from 1: a guide comes in parts small enough to be read whole (guidePages). */
-    part?: number;
-}
-
-/** A guide part's most: under the 8 KB past which Copilot's agent keeps a tool's answer in a file. */
-const GUIDE_PAGE_BYTES = 7000;
-/** Room for the grammar's contents, before its first part. */
-const GUIDE_CONTENTS_BYTES = 1200;
-/** Room for how a new piece begins, before the composing guide's first part. */
-const GUIDE_START_BYTES = 2500;
-
-/**
- * The Lily# instructions files Copilot is given with a .lys in hand (esbuild.js writes them), for a
- * chat with none (owner's request 2026-10-29: a piece asked for in the chat with no .lys open was
- * written without them): the grammar, or how a new piece begins — its first lines, the steps to
- * propose it (newPieceSteps) and a starting point drawn at random — followed by the composing
- * guide; or, for a chat that has the guide already (Compose with AI in Chat's), how it begins alone.
- * The file is the bundled one the instructions are made of where the built one is not.
- */
-async function readGuide(deps: AiTransformDeps, input: ReadGuideInput | undefined): Promise<string> {
-    const topic = input?.topic;
-    const built = (name: string) => {
-        try {
-            // The instructions file without its front matter (name, description, applyTo).
-            return fs.readFileSync(vscode.Uri.joinPath(deps.extensionUri, 'out', name).fsPath, 'utf8')
-                .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-        } catch {
-            return undefined;
-        }
-    };
-    const part = Math.max(1, Math.floor(Number(input?.part) || 1));
-    // One part of a guide, saying which comes next (owner's report 2026-10-29: whole, it went to a
-    // temp file, read back with PowerShell — "Run in terminal?" mid-compose).
-    const paged = (name: string, pages: string[], before = '') => {
-        if (part > pages.length) {
-            return `The ${name} has ${pages.length} part(s); there is no part ${part}.`;
-        }
-        const body = before + pages[part - 1];
-        return pages.length === 1 ? body
-            : `${body}\n\n[Part ${part} of ${pages.length} of the ${name}. `
-                + (part < pages.length
-                    ? `Read part ${part + 1} next: lilysharp_readGuide, topic "${topic === 'start' || topic === 'composing' ? 'composing' : topic === 'learn' ? 'learn' : topic === 'song' || topic === 'accompaniment' ? topic : 'grammar'}", part ${part + 1} — every part before you ${topic === 'learn' ? 'teach' : topic === 'composing' || topic === 'start' || topic === 'song' || topic === 'accompaniment' ? 'write' : 'write a new piece; to change a score that is there, the parts its contents (part 1) name for what you write'}.]`
-                    : 'The end.]');
-    };
-    // Owner's request 2026-11-02: asked how to write Lily#, the chat had a 100 KB grammar and a guide to composing.
-    if (topic === 'learn') {
-        const teaching = built('LEARN_FOR_LLM.md');
-        return teaching ? paged('teaching path', guidePages(teaching, GUIDE_PAGE_BYTES)) : 'The teaching path is not in this build: read topic "grammar".';
-    }
-    // A song over a score's chords (Write a Song over These Chords…, 2026-11-26): its steps and the
-    // composing guide's word on a song with words — not how a NEW piece begins, which would have
-    // the chat write one.
-    if (topic === 'song') {
-        return paged('song guide', guidePages(songGuide(built('lilysharp-compose.instructions.md') ?? await loadComposeGuide(deps)), GUIDE_PAGE_BYTES));
-    }
-    // An accompaniment over a score's chords (Arrange an Accompaniment…, docs/accompaniment-design.md):
-    // its steps and the composing guide's word on a band and a style, as the song's.
-    if (topic === 'accompaniment') {
-        return paged('accompaniment guide', guidePages(accompanimentGuide(built('lilysharp-compose.instructions.md') ?? await loadComposeGuide(deps)), GUIDE_PAGE_BYTES));
-    }
-    if (topic !== 'composing' && topic !== 'start') {
-        const pages = guidePages(built('lilysharp.instructions.md') ?? await loadGrammar(deps), GUIDE_PAGE_BYTES, GUIDE_PAGE_BYTES - GUIDE_CONTENTS_BYTES);
-        // What each part holds, said before the first: a change to a score needs a part or two, not all.
-        return paged('Lily# grammar', pages, part === 1
-            ? 'The Lily# grammar, in parts (lilysharp_readGuide, topic "grammar", part N). To write a NEW piece, read them all. To change a score '
-                + 'that is there, the score itself shows how it is written (lilysharp_readScore): read only the parts that hold what you do not find in it.\n'
-                + guideContents(pages) + '\n\n'
-            : '');
-    }
-    // Its first part has room for how a new piece begins, which goes before it.
-    const guide = async () => guidePages(built('lilysharp-compose.instructions.md') ?? await loadComposeGuide(deps),
-        GUIDE_PAGE_BYTES, GUIDE_PAGE_BYTES - GUIDE_START_BYTES);
-    if (topic === 'composing' && part > 1) {
-        return paged('composing guide', await guide());
-    }
-    // One draw a piece, whatever times the guide is read before it is proposed (owner's trial
-    // 2026-10-30: read twice, the guide drew F and then E♭, and the piece came in E minor).
-    const hint = drawnHint ??= compositionHint();
-    drawnTonic = hintTonic(hint);
-    deps.log(`AI transform (chat, guide): ${hint}`);
-    // The header Compose with AI in Chat writes, the request in it the musician's (owner's request
-    // 2026-10-29: a piece composed this way began at `octave absolute`, saying nothing of itself).
-    // Named after its title (owner's request 2026-10-29: "e.g. Composed.lys" here was taken for the
-    // name, and the musician renamed each piece by hand), and a name not taken: a score there would
-    // be proposed to as a change. Always a NEW file (owner's request 2026-11-07: asked with a score
-    // open, the chat took that score for "the file you were given" and proposed to overwrite it).
-    const start = 'Compose the new piece in Lily# as a NEW .lys file. Never write it into a score that is open, attached or '
-        + 'in front, even when the chat was given that file: that score is the musician\'s, and a new piece there would '
-        + 'replace it. Only an empty .lys, or a file the musician asks in so many words to write the piece into, takes it. '
-        + 'Put the new file in the folder you were given, else the folder of the .lys in front, else the workspace '
-        + 'folder, its absolute path; it is not on the disk until the musician saves it. '
-        + 'Name a new file after the piece\'s title, in letters, digits and hyphens (a title in another script '
-        + 'romanized: 風のリボン → Kaze-no-Ribbon.lys), never a placeholder (Composed, Untitled), and a name no file in '
-        + 'that folder has yet — check it with the lilysharp_checkName tool (#checkName). Its first '
-        + 'lines are these, the request as the musician put it and what you made of it, each on one line, in the '
-        + 'language of the request:\n'
-        + newPieceHeader('<the request>', '<the piece you composed, in a sentence or two>', '\n').trimEnd() + '\n'
-        + 'Read the Lily# grammar and the composing guide first (lilysharp_readGuide) unless you have them.\n'
-        + newPieceSteps(deps.lysc?.())
-        + `${hint}\n`;
-    return topic === 'start' ? start : paged('composing guide', await guide(), start + '\n');
-}
-
-/** The first lines of a piece composed in the chat — what it is, what was asked and what the AI
- *  made of it (its "The AI:" line as Compose with AI writes it; owner's request 2026-10-29), then
- *  `octave absolute` and `pitch concert` — the header the composing guide asks for. */
-function newPieceHeader(asked: string, note: string, eol: string): string {
-    return [
-        `// Composed in Copilot's chat, ${new Date().toISOString().slice(0, 10)}`,
-        `// Asked: ${asked}`,
-        `// The AI: ${note}`,
-        '',
-        'octave absolute',
-        'pitch concert',
-        '',
-    ].join(eol);
-}
-
-/**
- * How a new piece is proposed, said alike by Compose with AI in Chat's request and the composing
- * guide (owner's request 2026-10-29, the two kept one): through Lily#'s tool, written straight into
- * the file only where the tool is not there; in sounding pitches. The tool compiles the piece and
- * sends back its errors and warnings, so the chat runs no compiler of its own (owner's request
- * 2026-10-29: its check on a temp copy asked "Run terminal?" in the middle of composing) — the
- * bundled one is named only for a file written without the tool.
- */
-function newPieceSteps(lysc: string | undefined): string {
-    // The plan before the notes (owner's decision 2026-11-07: Compose with AI's prompt asked for it,
-    // the chat's composing never did, and the guide spoke of "the plan" to a chat that wrote none).
-    return 'Before any note, write in your reply the plan the composing guide asks for — its "Plan before the first note", '
-        + 'every heading filled in — then write the piece to it.\n'
-        // Owner's report 2026-11-08: a choir piece, plan and score in one reply, ran past ten minutes and
-        // was cut off three times, nothing kept. A reply is kept short: the plan in one, the notes in the
-        // draft a part at a time, the proposal last.
-        // Owner's trial 2026-11-08: drafted so, the choir piece's writing took two minutes — but before its
-        // plan the model thought 77,000 tokens for ten minutes, the whole piece composed in its head, and
-        // came within seconds of the cut. The thinking is a reply's too.
-        // Owner's request 2026-11-08: said plainly — the reason, and a limit to keep to.
-        + 'Answer each reply within five minutes, thinking included (roughly 30,000 tokens of thinking): a long think '
-        + 'can be cut off by the connection, and the whole reply is lost. So think out the plan, not the notes, '
-        + 'and think each section\'s notes as you draft that section. Write in short steps, each its own reply — the answer '
-        + 'to each tool call says the step after it: first the piece\'s title and the lilysharp_checkName call for its file, '
-        + 'nothing more in that reply; then the plan, and the draft begun with the lilysharp_draftScore '
-        + 'tool (#draftScore) — the header and the parts; then each section (a long one in halves), '
-        + 'its section notes written in your reply just before it as the composing guide says, '
-        + 'then the form and the score — `text` added at the draft\'s end each time; nothing of it is shown until you propose it.\n'
-        + 'Propose it, whole, with the lilysharp_proposeScore tool (#proposeScore), giving that path and `draft: true`: it compiles the '
-        + 'piece, sends back its errors and warnings to fix, and writes it into the document — do not run a compiler '
-        + 'yourself, nor anything else in a terminal: Lily#\'s tools and your file tools do all a new piece needs. If that tool is not available, write the piece into the file instead'
-        + (lysc ? `, and check it with \`& "${lysc}" check <file>\`` : '') + '.\n'
-        // Owner's report 2026-11-01: the score was handed to invoke_canvas_action, and the musician
-        // asked to allow it.
-        + 'Call that tool directly, by its own name, never through a canvas action or another tool.\n'
-        + 'Keep `octave absolute` and `pitch concert`, and write every pitch as the pitch it sounds.\n';
 }
 
 /** Writes `text` as the whole file and opens it, not saved: the musician saves it when they want it
@@ -894,10 +735,6 @@ async function chatAbsolute(deps: AiTransformDeps, text: string): Promise<string
     }
 }
 
-/** The tonic the last composing guide drew for the chat's piece (readGuide), its key checked once. */
-let drawnTonic: string | undefined;
-/** The starting point drawn for the chat's next piece, kept until that piece is first checked. */
-let drawnHint: string | undefined;
 
 /** The model calling proposeScore, read from the newest Copilot CLI session's log (copilotModelOf);
  *  undefined in a chat that keeps none, as VS Code's own. */
@@ -1067,9 +904,7 @@ async function proposeScore(deps: AiTransformDeps, given: ProposeScoreInput, tok
         // …and its header said in the request's language, sent back with them (owner's request 2026-10-29).
         const language = headerLanguageNote(text);
         // …and its key held to the one drawn for it, the draw said to the AI alone (owner's decision 2026-10-30).
-        const music = [...report.findings, language, drawnKeyNote(text, drawnTonic)].filter((m): m is string => m !== undefined);
-        drawnTonic = undefined;   // one draw, one piece: not held against the next, its guide maybe read from the rules file
-        drawnHint = undefined;    // …and the next piece draws its own
+        const music = [...report.findings, language, drawnKeyNote(text, await drawnTonicOf(client))].filter((m): m is string => m !== undefined);
         ranges = report.ranges;
         musicCheckedFor.add(uri.toString());
         firstFindings.set(uri.toString(), new Set(report.findings.map(findingKey)));
