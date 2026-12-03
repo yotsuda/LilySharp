@@ -73,8 +73,17 @@ export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
         vscode.workspace.onDidOpenTextDocument(soundWritten),
         vscode.workspace.onDidSaveTextDocument(soundWritten),
         vscode.commands.registerCommand('lilysharp.offerSuonatore', async () => {
-            const installIt = 'Install Suonatore';
             const page = 'Learn More';
+            // Installed already (owner's report 2026-12-03: the walkthrough's button offered to install it again):
+            // how to use it, not an offer.
+            if (vscode.extensions.getExtension(SUONATORE_ID) !== undefined) {
+                const choice = await vscode.window.showInformationMessage(
+                    'Suonatore is installed. In a part\'s header write sound "…" — typing sound " lists the sounds of your VST3 instruments — and the preview\'s ▶ plays that part through the instrument.',
+                    { modal: true }, page);
+                if (choice === page) { await vscode.env.openExternal(vscode.Uri.parse(INSTRUMENTS_PAGE)); }
+                return;
+            }
+            const installIt = 'Install Suonatore';
             const choice = await vscode.window.showInformationMessage(offer(), { modal: true }, installIt, page);
             if (choice === installIt) {
                 await install();

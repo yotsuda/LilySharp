@@ -31,6 +31,9 @@ describe('the plug button for a user with a DAW and no Suonatore', () => {
         assert.match(src, /` — and in \$\{daws\.join\(' or '\)\}`/);
         const command = pkg.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.offerSuonatore');
         assert.equal(command.icon, '$(plug)');
+        // (run with Suonatore installed — the walkthrough's button — it says how to use it, and offers no install:
+        // owner's report 2026-12-03)
+        assert.match(src, /registerCommand\('lilysharp\.offerSuonatore', async \(\) => \{\s*const page = 'Learn More';[\s\S]*?if \(vscode\.extensions\.getExtension\(SUONATORE_ID\) !== undefined\) \{[\s\S]*?Suonatore is installed\.[\s\S]*?return;\s*\}\s*const installIt = 'Install Suonatore';/);
     });
     it('is said once when a part\'s sound is written with no Suonatore, and can be asked no more', () => {
         assert.match(src, /\(\^\|\[\\s\{;\]\)sound\[ \\t\]\+"\[\^"\\n\]\+"/);

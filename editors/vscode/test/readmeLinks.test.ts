@@ -35,7 +35,8 @@ describe('the README', () => {
 
 // The walkthrough "Get started with Lily#" (owner's request 2026-12-03): the clickable way in that a
 // README cannot be — every button works with nothing open (owner's report: the preview's and Ask AI's
-// did nothing without a .lys): a song to hear, New Score, the lessons, Compose with AI, a voice, your instruments.
+// did nothing without a .lys): a song to hear, a song written down from a recording (New Score beside
+// it), Compose with AI, the lessons, a voice, your instruments.
 describe('the getting-started walkthrough', () => {
     it('has a button on every step that works with nothing open', () => {
         const root = path.join(__dirname, '..', '..');
@@ -50,13 +51,18 @@ describe('the getting-started walkthrough', () => {
         const commanded = steps.filter(s => s !== lessons);
         const buttons = commanded.map(s => [...s.description.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]));
         // (none needs a .lys open: Open Preview to Side and Ask AI in Chat do, and are not here)
-        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.newScoreMenu'], ['lilysharp.composeWithAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
+        // (the recording's step opens Convert Audio itself, as Compose with AI has its own; the other starts
+        // stay a button away, in New Score — owner's decision the same day)
+        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.convertRecording', 'lilysharp.newScoreMenu'],
+            ['lilysharp.composeWithAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
         const src = path.join(root, 'src');
         const allSource = fs.readdirSync(src).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
         for (const [i, step] of commanded.entries()) {
-            assert.ok(own.has(buttons[i][0]), buttons[i][0]);
-            assert.match(allSource, new RegExp(`registerCommand\\('${buttons[i][0].replace('.', '\\.')}'`));
-            assert.deepEqual(step.completionEvents, [`onCommand:${buttons[i][0]}`]);
+            for (const button of buttons[i]) {
+                assert.ok(own.has(button), button);
+                assert.match(allSource, new RegExp(`registerCommand\\('${button.replace('.', '\\.')}'`));
+            }
+            assert.deepEqual(step.completionEvents, buttons[i].map(b => `onCommand:${b}`));
             assert.ok(fs.existsSync(path.join(root, step.media.markdown)), step.media.markdown);
         }
     });

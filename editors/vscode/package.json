@@ -656,7 +656,7 @@
       {
         "id": "start",
         "title": "Get started with Lily#",
-        "description": "Write music as text and see it engraved: a song to hear first, a score of your own, the lessons, the AI, a voice and your own instruments.",
+        "description": "Write music as text and see it engraved: a song to hear first, a score from a recording or from AI, the lessons, a voice and your own instruments.",
         "steps": [
           {
             "id": "first-song",
@@ -666,18 +666,11 @@
             "completionEvents": [ "onCommand:lilysharp.openFirstSong" ]
           },
           {
-            "id": "new-score",
-            "title": "Start a score of your own",
-            "description": "Every piece starts in one place: a blank score from your template, a piece composed by AI, a song written down from a recording, a scan, or a MusicXML, MIDI or ABC file. It is also File > New File… → Lily# Score (.lys)….\n[New Score…](command:lilysharp.newScoreMenu)",
+            "id": "recording",
+            "title": "Write a song down from a recording",
+            "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score (.lys)…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertRecording)\n[New Score…](command:lilysharp.newScoreMenu)",
             "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.newScoreMenu" ]
-          },
-          {
-            "id": "lessons",
-            "title": "Learn it in twelve lessons",
-            "description": "Twelve short lessons, each a score to change and hear: notes, rhythm, keys, expression, form, lyrics, chords, piano, drums, a band, a chart. In any .lys file, type lesson on a new line and pick one; or read them on the site.\n[Open the Lessons](https://yotsuda.github.io/LilySharp/learn.html)",
-            "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onLink:https://yotsuda.github.io/LilySharp/learn.html" ]
+            "completionEvents": [ "onCommand:lilysharp.convertRecording", "onCommand:lilysharp.newScoreMenu" ]
           },
           {
             "id": "compose",
@@ -685,6 +678,13 @@
             "description": "Describe the piece — the instruments, the length, the character — and Copilot's chat writes it as a new score, checked before you see it. In a score, Ctrl+I asks the chat for a change, and the preview shows what changed.\n[Compose with AI…](command:lilysharp.composeWithAiInChat)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.composeWithAiInChat" ]
+          },
+          {
+            "id": "lessons",
+            "title": "Learn it in twelve lessons",
+            "description": "Twelve short lessons, each a score to change and hear: notes, rhythm, keys, expression, form, lyrics, chords, piano, drums, a band, a chart. In any .lys file, type lesson on a new line and pick one; or read them on the site.\n[Open the Lessons](https://yotsuda.github.io/LilySharp/learn.html)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onLink:https://yotsuda.github.io/LilySharp/learn.html" ]
           },
           {
             "id": "voice",
