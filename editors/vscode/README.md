@@ -14,7 +14,9 @@ there is nothing else to install.
 - **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
 - **Audio (MP3, WAV, …)…** — a song written down from a recording by Orecchiante: the tempo, bar
   lines and sections, the chords, the sung melody with its words, the bass and the drums, the
-  recording playing beside it.
+  recording playing beside it. The words come from a timed lyrics file: your own `.lrc` beside the
+  recording, or one fetched from [LRCLIB](https://lrclib.net) by the song's title, artist and
+  length — asked first, as nothing else leaves your computer.
 - **Scan (PDF, image)…** — printed music read by Calamo.
 - **MusicXML, MIDI or ABC…** — a file from another program, brought in.
 
