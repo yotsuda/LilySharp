@@ -85,6 +85,11 @@ public class LrcTests
             + "form { A }\nscore { staff mel  lyrics words }\n";
         // (two syllables on one note, printed with a tie, side by side in the words)
         Assert.Equal("[00:00.00]きら漢じて\n", Lrc.Write(WordsOf(source)[0], eachSyllable: false));
+        // (where the voice rests an eighth or more, a half-width space: a breath — owner's decision the same day)
+        string rests = "time 4/4\npart mel { clef treble }\n"
+            + "section A {\n  mel { c'4 d' r e' | f'4 g'8 r8 a'4 b'8 c''8 | }\n  lyrics words language japanese {\n    か え る | う た が き こ |\n  }\n}\n"
+            + "form { A }\nscore { staff mel  lyrics words }\n";
+        Assert.Equal("[00:00.00]かえ るうた がきこ\n", Lrc.Write(WordsOf(rests)[0], eachSyllable: false));
         string english = "time 4/4\npart mel { clef treble }\n"
             + "section A {\n  mel { c'4 d' e' f' | }\n  lyrics words {\n    I don't~you know |\n  }\n}\n"
             + "form { A }\nscore { staff mel  lyrics words }\n";

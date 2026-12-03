@@ -30,7 +30,8 @@ namespace LilySharp.Core.Export;
 /// section the form plays beginning a line — stamped with the second its first syllable is sung;
 /// asked for, each syllable stamped too (the enhanced LRC karaoke players light word by word:
 /// <c>[00:12.34]&lt;00:12.34&gt;Hap&lt;00:12.80&gt;py</c>). The words as printed (a reading's kanji,
-/// not its kana), in the order the form sings them, a verse on its own pass.
+/// not its kana), in the order the form sings them, a verse on its own pass; Japanese and Chinese
+/// without spaces but a half-width one where the voice rests.
 /// </summary>
 /// <remarks>
 /// The seconds are the score's own (its tempo, a <c>rit.</c>, a fermata) unless a
@@ -39,8 +40,9 @@ namespace LilySharp.Core.Export;
 /// </remarks>
 public static class Lrc
 {
-    /// <summary>One syllable: when it is sung, its printed text, and whether the next is of the same word.</summary>
-    public sealed record Syllable(double Seconds, string Text, bool Hyphen);
+    /// <summary>One syllable: when it is sung, its printed text, whether the next is of the same word,
+    /// and whether the voice rests before it (an eighth or more since the notes before it ended).</summary>
+    public sealed record Syllable(double Seconds, string Text, bool Hyphen, bool RestBefore = false);
 
     /// <summary>One line, as the lyrics block writes it: its syllables in the order sung.</summary>
     public sealed record Line(IReadOnlyList<Syllable> Syllables)
@@ -74,9 +76,24 @@ public static class Lrc
         var groups = events.GroupBy(e => (e.Part!, e.Track)).ToList();
         var partsWithSeveral = groups.GroupBy(g => g.Key.Item1).Where(p => p.Count() > 1).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
         var all = new List<Words>();
+        // A rest is an eighth or more between the end of a part's notes and its next syllable.
+        int restTicks = midi.TicksPerQuarterNote / 2;
         foreach (var g in groups)
         {
             var sung = g.OrderBy(e => e.Tick).ThenBy(e => e.SourcePos).ToList();
+            var notes = midi.Tracks.SelectMany(t => t.Notes).Where(n => n.Part == g.Key.Item1)
+                .Select(n => (Start: n.StartTick, End: n.StartTick + n.DurationTicks)).OrderBy(n => n.Start).ToArray();
+            // Whether the voice is silent an eighth or more before `next`, after singing at `from`.
+            bool RestsBetween(int from, int next)
+            {
+                int end = from;
+                foreach (var (start, stop) in notes)
+                {
+                    if (start >= next) break;
+                    if (start >= from) end = Math.Max(end, stop);
+                }
+                return next - end >= restTicks;
+            }
             var lines = new List<Line>();
             var line = new List<Syllable>();
             int previous = -1, previousTick = -1, lineBar = 0;
@@ -96,7 +113,8 @@ public static class Lrc
                 }
                 if (line.Count == 0)
                     lineBar = BarOf(e.Tick);
-                line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen));
+                line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen,
+                    line.Count > 0 && RestsBetween(previousTick, e.Tick)));
                 previous = e.SourcePos;
                 previousTick = e.Tick;
                 previousHyphen = e.Hyphen;
@@ -209,10 +227,11 @@ public static class Lrc
         return sb.ToString();
     }
 
-    /// <summary>Whether a space stands between two syllables: not inside a word (a hyphen), nor
-    /// between two of Japanese or Chinese, written without spaces.</summary>
+    /// <summary>Whether a space stands between two syllables: not inside a word (a hyphen); between
+    /// two of Japanese or Chinese, written without spaces, only where the voice rests — a breath, as a
+    /// lyrics card spaces its phrases (owner's decision 2026-12-03: a half-width space).</summary>
     private static bool Spaced(Syllable a, Syllable b)
-        => !a.Hyphen && !(Unspaced(a.Text[^1]) && Unspaced(b.Text[0]));
+        => !a.Hyphen && (!(Unspaced(a.Text[^1]) && Unspaced(b.Text[0])) || b.RestBefore);
 
     private static bool Unspaced(char c)
         => c is >= '぀' and <= 'ヿ'     // hiragana, katakana

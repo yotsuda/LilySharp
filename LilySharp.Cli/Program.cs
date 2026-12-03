@@ -827,7 +827,8 @@ static int RunLrc(string[] args)
             for each other one. A line of the file is a line of the lyrics block as
             written — at most about four bars, and a section begins a line — stamped
             with the second its first syllable is sung at the score's tempo. The words
-            as printed, in the order the form sings them.
+            as printed, in the order the form sings them; Japanese and Chinese without
+            spaces but where the voice rests.
 
             Options:
               -d, --out-dir <folder> Write into this folder (default: the input's folder)

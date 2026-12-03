@@ -536,7 +536,7 @@ written — at most about four bars, ending at the next bar line no word runs ov
 the form plays begins a line — stamped with the second its first syllable is sung at the score's
 tempo (`[00:12.34]`): a lyrics card any player shows. `--syllables` stamps each syllable too
 (`<00:12.34>`, the enhanced LRC karaoke players light word by word). The words are as printed — a reading's word, not its kana — in the order the form sings them, a
-verse on its own pass; Japanese and Chinese are written without spaces. The file's `title`
+verse on its own pass; Japanese and Chinese are written without spaces, a half-width space where the voice rests an eighth or more. The file's `title`
 becomes the `[ti:]` tag. A chart with a recording beside it is timed by the score here; the
 editor's Export writes it on the recording's seconds, and asks whether to follow the preview's
 speed and count-in where it changes them.
