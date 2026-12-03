@@ -399,8 +399,9 @@ public static class AiGuides
         return pages;
     }
 
-    /// <summary>The steps of the song guide (topic "song"), before the composing guide's "A song with words".</summary>
-    public const string SongSteps = """
+    /// <summary>The steps of the song guide (topic "song"), before the composing guide's "A song with words".
+    /// (Its lines end in "\n" whatever the checkout wrote: a raw string takes the source file's line endings.)</summary>
+    public static readonly string SongSteps = """
         # Writing a song over a score's chords
 
         You add ONE sung part to a score that is there: its melody, its words and the line that sings them. Everything else — the parts, the chords rows, the sections, the form, the tempo, the key — stays as it is. Never propose the whole file again, and never write a new file.
@@ -414,14 +415,15 @@ public static class AiGuides
 
         The composing guide's word on a song with words follows.
 
-        """ + "\n";
+        """.ReplaceLineEndings("\n") + "\n";
 
     /// <summary>The song guide: the steps, then the composing guide's "A song with words" — kept there,
     /// one text for a new song and for this one. The steps alone where the guide has no such passage.</summary>
     public static string SongGuide(string composeGuide) => SongSteps + (GuideItem(composeGuide, "A song with words") ?? "");
 
-    /// <summary>The steps of the accompaniment guide (topic "accompaniment"), before the composing guide's items.</summary>
-    public const string AccompanimentSteps = """
+    /// <summary>The steps of the accompaniment guide (topic "accompaniment"), before the composing guide's items
+    /// (its lines in "\n", as <see cref="SongSteps"/>'s).</summary>
+    public static readonly string AccompanimentSteps = """
         # Arranging an accompaniment over a score's chords
 
         You add accompanying parts to a score that is there: the instruments that play its chords. Everything else — the parts it has, the chords rows, the sections, the form, the tempo, the key — stays as it is. Never propose the whole file again, and never write a new file.
@@ -434,7 +436,7 @@ public static class AiGuides
 
         The composing guide's word on a band and on a style follows.
 
-        """ + "\n";
+        """.ReplaceLineEndings("\n") + "\n";
 
     /// <summary>The accompaniment guide: the steps, then the composing guide's items on how a band plays
     /// and a style's rhythm — kept there, one text for a new piece and for this. The steps alone where
