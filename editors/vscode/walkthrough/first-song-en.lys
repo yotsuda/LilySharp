@@ -10,7 +10,9 @@ octave relative
 **Hear an instrument, not a voice?** Singing needs the free Cantoria extension and a voice.
 Run **Lily#: Download a Singing Voice…** from the Command Palette (Ctrl+Shift+P): it installs
 Cantoria if it is not there, and fetches a voice that sings on any computer. Then press ▶ again.
+It is also the next step of **Get started with Lily#**, on VS Code's Welcome page.
 ```
+
 ```md box
 **The tune is older than the words.** It is a French song, "Ah! vous dirai-je, maman", in
 print by 1761. Jane Taylor's poem "The Star" came in 1806.

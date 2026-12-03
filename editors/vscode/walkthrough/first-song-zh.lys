@@ -10,7 +10,9 @@ octave relative
 **听到的是乐器而不是歌声？** 唱歌需要免费扩展 Cantoria 和一个声音。在命令面板（Ctrl+Shift+P）
 里运行 **Lily#: Download a Singing Voice…**：没有 Cantoria 时会先安装它，
 再下载一个能唱中文的声音。装好后再按一次 ▶。
+VS Code 欢迎页的 **Get started with Lily#** 中，下一步就是这一步。
 ```
+
 ```md box
 **曲子来自美国，歌词写于中国。** 旋律是约翰·奥德威 1868 年的《梦见家和母亲》，李叔同在
 1915 年为它填了这首词。

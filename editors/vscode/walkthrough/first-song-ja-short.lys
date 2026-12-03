@@ -12,7 +12,9 @@ octave relative
 声が要ります。コマンドパレット（Ctrl+Shift+P）で **Lily#: Download a Singing Voice…** を選ぶと、
 Cantoria がなければ入れて、どのパソコンでも歌える声を入れられます。入れたら ▶ を
 もう一度押してください。
+VS Code のようこそページの **Get started with Lily#** でも、次の段がこの手順です。
 ```
+
 ```md box
 **「うさぎ追いし」は「うさぎ美味しい」ではありません。** 野山でうさぎを追いかけた、
 子どものころの思い出です。
