@@ -40,11 +40,15 @@ section A {
   lyrics words language english {
     Twin- kle, twin- kle, | lit- tle star, | how I won- der | what you are! |
   }
+  chords prog {
+    C | F C | F C | G7 C |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }
