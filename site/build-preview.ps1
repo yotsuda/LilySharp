@@ -226,7 +226,7 @@ $template = @'
     <a class="it" href="#blank"><b>Blank</b><span class="dt">The New Score template</span></a>
     <a class="it" href="#compose"><b>Compose with AI…</b><span class="dt">Copilot's chat writes a new piece from what you describe</span></a>
     <div class="sep">From music you have</div>
-    <a class="it hl" href="#audio"><b>Audio (MP3, WAV, …)…</b><span class="ds">Preview</span><span class="dt">A chord chart heard by <span class="who">Orecchiante</span>: tempo, bar lines, chords and sections</span></a>
+    <a class="it hl" href="#audio"><b>Audio (MP3, WAV, …)…</b><span class="ds">Preview</span><span class="dt">A song written down by <span class="who">Orecchiante</span>: chords, sung melody and words, bass, drums</span></a>
     <a class="it hl" href="#scan"><b>Scan (PDF, image)…</b><span class="ds">Preview</span><span class="dt">Printed music read by <span class="who">Calamo</span></span></a>
     <a class="it" href="#import"><b>MusicXML, MIDI or ABC…</b><span class="dt">.musicxml · .mxl · .xml · .mid · .midi · .abc</span></a>
   </div>

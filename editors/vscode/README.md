@@ -12,8 +12,9 @@ there is nothing else to install.
 
 - **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
 - **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
-- **Audio (MP3, WAV, …)…** — a chord chart heard from a recording by Orecchiante: tempo, bar lines,
-  chords and sections, the recording playing beside it.
+- **Audio (MP3, WAV, …)…** — a song written down from a recording by Orecchiante: the tempo, bar
+  lines and sections, the chords, the sung melody with its words, the bass and the drums, the
+  recording playing beside it.
 - **Scan (PDF, image)…** — printed music read by Calamo.
 - **MusicXML, MIDI or ABC…** — a file from another program, brought in.
 
