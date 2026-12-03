@@ -46,7 +46,7 @@ describe('Report to Orecchiante', () => {
     const kitPercent = text.indexOf('%');
     const kitAt = text.indexOf('beatA |');
     const kit: VoiceBars = {
-        section: 'A', voice: "part 'kit'",
+        section: 'A', voice: "part 'drums'",
         bars: [{ start: kitAt, end: kitAt + 'beatA'.length }, { start: kitPercent, end: kitPercent + 1 }],
     };
     // Section A played twice: bars 1–2, then 5–6.
@@ -72,7 +72,7 @@ describe('Report to Orecchiante', () => {
 
     it('reports the bass, the kit and the chords rows only', () => {
         assert.equal(seedPartOf("part 'bass'"), 'bass');
-        assert.equal(seedPartOf("part 'kit'"), 'kit');
+        assert.equal(seedPartOf("part 'drums'"), 'drums');
         assert.equal(seedPartOf("chords 'prog'"), 'chords');
         assert.equal(seedPartOf("part 'melody'"), undefined);
     });
@@ -100,7 +100,7 @@ describe('Report to Orecchiante', () => {
     });
 
     it('gives a kit bar of a groove, or of % after one, the groove and its phrases', () => {
-        const items = itemsOf(text, kit, 'kit', side);
+        const items = itemsOf(text, kit, 'drums', side);
         assert.deepEqual(items.map(i => [i.bar, i.groove, i.lines]), [
             ['beatA', 'beatA', { hatsA: 'hh8 8 8 8 8 8 8 8', kickA: 'bd4 4 4 4' }],
             ['%', 'beatA', { hatsA: 'hh8 8 8 8 8 8 8 8', kickA: 'bd4 4 4 4' }],
@@ -131,7 +131,7 @@ describe('Report to Orecchiante', () => {
         const at = (s: string, from = 0) => { const i = st.indexOf(s, st.indexOf('kit {') + from); return { start: i, end: i + s.length }; };
         const inPlace = 'steps { bd "x... x... x... x..." }';
         const stKit: VoiceBars = {
-            section: 'A', voice: "part 'kit'",
+            section: 'A', voice: "part 'drums'",
             bars: [at('beatA'), at('%'), at(inPlace), at('beatB'), at('hh |')].map((b, i) => i === 4 ? { start: b.start, end: b.start + 2 } : b),
         };
         const stSide: SideBar[] = sideBarsOf({ bars: [1, 2, 3, 4, 5].map(k => ({ bar: k, section: 'A', barOfSection: k, drums: { hh: 'x... x... x... x...' } })) });
@@ -147,7 +147,7 @@ describe('Report to Orecchiante', () => {
         });
 
         it('gives a kit bar of it, or of % after it, the groove and its lines; a bar of steps in place none', () => {
-            const items = itemsOf(st, stKit, 'kit', stSide);
+            const items = itemsOf(st, stKit, 'drums', stSide);
             assert.deepEqual(items.map(i => [i.bar, i.groove]), [
                 ['beatA', 'beatA'], ['%', 'beatA'], [inPlace, undefined], ['beatB', 'beatB'], ['hh', 'hh'],
             ]);
@@ -168,8 +168,8 @@ describe('Report to Orecchiante', () => {
         const when = new Date(2026, 10, 23, 15, 30, 12);
         assert.equal(orecchianteSeedDirName(when, 'C:\\m\\Like A Virgin.lys', 'bar', 'bass', { firstPlayed: 2 }),
             '20261123-153012-Like_A_Virgin-bar2-bass');
-        assert.equal(orecchianteSeedDirName(when, 'x.lys', 'section', 'kit', { section: 'A2' }), '20261123-153012-x-A2-kit');
-        assert.equal(orecchianteSeedDirName(when, 'x.lys', 'phrase', 'kit', { phrase: 'hatsA' }), '20261123-153012-x-hatsA-kit');
+        assert.equal(orecchianteSeedDirName(when, 'x.lys', 'section', 'drums', { section: 'A2' }), '20261123-153012-x-A2-drums');
+        assert.equal(orecchianteSeedDirName(when, 'x.lys', 'phrase', 'drums', { phrase: 'hatsA' }), '20261123-153012-x-hatsA-drums');
         const items = itemsOf(text, bass, 'bass', side);
         const seed = orecchianteSeedOf(when, 'section', 'bass', items, ' ok ', {
             lys: 'C:\\m\\x.lys', sideFile: 'C:\\m\\x.orecchiante.json', recording: 'F:/Music/x.mp3', section: 'A', linedUp: true,

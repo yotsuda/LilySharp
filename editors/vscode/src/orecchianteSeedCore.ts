@@ -21,9 +21,9 @@
 // code actions show only when `lilysharp.recordings.seedFolder` is written in settings.json by
 // hand — the setting is not contributed, so no one else sees it.
 //
-// What is reported is a bass, kit or chords row's bar ('bar'), every bar of that row in its section
+// What is reported is a bass, drums or chords row's bar ('bar'), every bar of that row in its section
 // as checked ('section': the bars not changed are answers too), or a drum phrase put right with the
-// kit bars that play it ('phrase': which of them truly go as it does, the owner says by reporting
+// drum bars that play it ('phrase': which of them truly go as it does, the owner says by reporting
 // them). Everything is taken at the report: the .lys and the file beside it are copied, and each
 // bar goes with its text as the .lys has it now and as Orecchiante read it (the file beside's first
 // playing of that bar).
@@ -43,14 +43,14 @@ export interface VoiceBars {
 }
 
 /** The rows Orecchiante writes and reads back. */
-export type SeedPart = 'bass' | 'kit' | 'chords';
+export type SeedPart = 'bass' | 'drums' | 'chords';
 
-/** The part a voice reports as: `part bass`, `part kit`, any chords row; undefined for others. */
+/** The part a voice reports as: `part bass`, `part drums` (Orecchiante's request 34), any chords row; undefined for others. */
 export function seedPartOf(voice: string): SeedPart | undefined {
     const m = /^(part|chords) '(.*)'$/.exec(voice);
     if (!m) { return undefined; }
     if (m[1] === 'chords') { return 'chords'; }
-    return m[2] === 'bass' ? 'bass' : m[2] === 'kit' ? 'kit' : undefined;
+    return m[2] === 'bass' ? 'bass' : m[2] === 'drums' ? 'drums' : undefined;
 }
 
 /** A bar of the file beside the chart, as far as a report reads it. */
@@ -84,7 +84,7 @@ export function sideSectionLength(side: readonly SideBar[], section: string): nu
 export function readOf(bar: SideBar | undefined, part: SeedPart): string | Record<string, string> | string[] | null {
     if (!bar) { return null; }
     if (part === 'bass') { return typeof bar.bass === 'string' ? bar.bass : null; }
-    if (part === 'kit') { return bar.drums && typeof bar.drums === 'object' ? { ...bar.drums } : null; }
+    if (part === 'drums') { return bar.drums && typeof bar.drums === 'object' ? { ...bar.drums } : null; }
     return Array.isArray(bar.chords) ? bar.chords.map(c => String(c?.symbol ?? '')) : null;
 }
 
@@ -124,7 +124,7 @@ export function stepsOf(phrases: ReadonlyMap<string, string>, name: string): Rec
     return rest.trim() === '' && Object.keys(lines).length > 0 ? lines : undefined;
 }
 
-/** What a kit bar of groove `name` plays: the bodies of a `drums { }` groove's phrases, or a
+/** What a drum bar of groove `name` plays: the bodies of a `drums { }` groove's phrases, or a
  *  steps groove's lines; undefined when `name` is not a groove. */
 export function grooveLines(phrases: ReadonlyMap<string, string>, name: string): Record<string, string> | undefined {
     const names = grooveOf(phrases, name);
@@ -150,7 +150,7 @@ export interface SeedItem {
      *  `bass` writes them (Orecchiante's request 35: its charts are relative from 0.19.0, where a bar
      *  takes its octave from the note before). Null: the file could not be converted. */
     readonly barAbsolute?: string | null;
-    /** A kit bar written as a groove (`beatA`, or `%` after one): its name and its phrases' bodies. */
+    /** A drum bar written as a groove (`beatA`, or `%` after one): its name and its phrases' bodies. */
     readonly groove?: string;
     readonly lines?: Record<string, string>;
     /** What Orecchiante read in the first playing (bars[0]). */
@@ -161,13 +161,13 @@ export interface SeedItem {
  *  bar it repeats). */
 export function itemsOf(text: string, voice: VoiceBars, part: SeedPart, side: readonly SideBar[],
     pick: (barOfSection: number) => boolean = () => true): SeedItem[] {
-    const phrases = part === 'kit' ? phrasesOf(text) : new Map<string, string>();
+    const phrases = part === 'drums' ? phrasesOf(text) : new Map<string, string>();
     const items: SeedItem[] = [];
     let groove: string | undefined;
     voice.bars.forEach((span, i) => {
         const k = i + 1;
         const bar = span.start >= 0 && span.end >= span.start ? text.slice(span.start, span.end).trim() : null;
-        if (part === 'kit') {
+        if (part === 'drums') {
             groove = bar === '%' ? groove : bar !== null && grooveLines(phrases, bar) ? bar : undefined;
         }
         if (!pick(k)) { return; }
@@ -204,10 +204,10 @@ export function caretPhrase(text: string, offset: number): string | undefined {
     return groovesPlaying(phrases, m[1]).length > 0 ? m[1] : undefined;
 }
 
-/** The kit bars that play a phrase through a groove (`beatA`, or `%` after it), or as the steps groove itself. */
-export function phraseItems(text: string, kits: readonly VoiceBars[], phrase: string, side: readonly SideBar[]): SeedItem[] {
+/** The drum bars that play a phrase through a groove (`beatA`, or `%` after it), or as the steps groove itself. */
+export function phraseItems(text: string, drums: readonly VoiceBars[], phrase: string, side: readonly SideBar[]): SeedItem[] {
     const grooves = new Set(groovesPlaying(phrasesOf(text), phrase));
-    return kits.flatMap(v => itemsOf(text, v, 'kit', side).filter(it => it.groove !== undefined && grooves.has(it.groove)));
+    return drums.flatMap(v => itemsOf(text, v, 'drums', side).filter(it => it.groove !== undefined && grooves.has(it.groove)));
 }
 
 export type SeedKind = 'bar' | 'section' | 'phrase';
@@ -245,7 +245,7 @@ function safe(s: string): string {
 }
 
 /** The report's folder: when, the song, what — "20261123-153012-like-a-virgin-bar5-bass",
- *  "…-A2-kit" for a section, "…-hatsA-kit" for a phrase. */
+ *  "…-A2-drums" for a section, "…-hatsA-drums" for a phrase. */
 export function orecchianteSeedDirName(when: Date, lys: string, kind: SeedKind, part: SeedPart, what: { firstPlayed?: number; section?: string; phrase?: string }): string {
     const p = (n: number) => String(n).padStart(2, '0');
     const stamp = `${when.getFullYear()}${p(when.getMonth() + 1)}${p(when.getDate())}-${p(when.getHours())}${p(when.getMinutes())}${p(when.getSeconds())}`;

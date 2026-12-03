@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // "Report to Orecchiante…" (Orecchiante's request 23, the owner's wish 2026-11-23;
-// orecchianteSeedCore.ts, docs/orecchiante-report-design.md): code actions (Ctrl+.) on a bass, kit
+// orecchianteSeedCore.ts, docs/orecchiante-report-design.md): code actions (Ctrl+.) on a bass, drums
 // or chords row's bar, and on a drum phrase, of a chart with its file beside it — offered only
 // while `lilysharp.recordings.seedFolder` is written in settings.json by hand. Nothing in
 // package.json: the commands are registered here and reached through the code actions alone.
@@ -131,13 +131,13 @@ async function report(client: LanguageClient | undefined, output: vscode.OutputC
         const name = caretPhrase(text, target.offset);
         if (!name) { return; }
         const phrases = phrasesOf(text);
-        part = 'kit';
-        const kits = voices.filter(v => seedPartOf(v.voice) === 'kit');
-        items = phraseItems(text, kits, name, side.bars);
+        part = 'drums';
+        const drums = voices.filter(v => seedPartOf(v.voice) === 'drums');
+        items = phraseItems(text, drums, name, side.bars);
         const sections = [...new Set(items.map(i => i.section))];
-        linedUp = sections.every(s => kits.filter(v => v.section === s).every(v => v.bars.length === sideSectionLength(side.bars, s)));
+        linedUp = sections.every(s => drums.filter(v => v.section === s).every(v => v.bars.length === sideSectionLength(side.bars, s)));
         phraseInfo = { name, body: phrases.get(name) ?? '', grooves: groovesPlaying(phrases, name) };
-        label = `phrase ${name} (${items.length} kit bar${items.length === 1 ? '' : 's'} play it)`;
+        label = `phrase ${name} (${items.length} drum bar${items.length === 1 ? '' : 's'} play it)`;
     } else {
         const at = caretBar(voices, target.offset);
         const p = at && seedPartOf(at.voice.voice);
@@ -160,9 +160,9 @@ async function report(client: LanguageClient | undefined, output: vscode.OutputC
         prompt: target.kind === 'section'
             ? 'Every bar of the section, changed or not, is reported as right. Anything to add? (optional)'
             : target.kind === 'phrase'
-                ? 'The phrase as it is now, with the kit bars that play it. Which of them truly go as it does, or anything else? (optional)'
+                ? 'The phrase as it is now, with the drum bars that play it. Which of them truly go as it does, or anything else? (optional)'
                 : 'The bar as it is now is reported as right. What did Orecchiante get wrong? (optional)',
-        placeHolder: part === 'bass' ? 'e.g. the octave of the third note' : part === 'kit' ? 'e.g. the snare is on 2 and 4' : 'e.g. Bm, not D',
+        placeHolder: part === 'bass' ? 'e.g. the octave of the third note' : part === 'drums' ? 'e.g. the snare is on 2 and 4' : 'e.g. Bm, not D',
     });
     if (note === undefined) { return; }
     const when = new Date();
