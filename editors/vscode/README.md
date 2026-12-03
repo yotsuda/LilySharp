@@ -6,9 +6,10 @@ live score preview that plays back, and the editor gets completion, diagnostics,
 formatting and navigation over it — the compiler and its language server are bundled, so
 there is nothing else to install.
 
-## Start here: File > New File… → Lily# Score
+## Start here: File > New File… → Lily# Score (.lys)…
 
-**File > New File… → *Lily# Score*** is the door to everything: it asks where the piece starts.
+**File > New File… → *Lily# Score (.lys)…*** is the door to everything: it asks where the piece
+starts. (The walkthrough *Get started with Lily#*, on VS Code's Welcome page, has it as a button.)
 
 - **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
 - **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
@@ -69,7 +70,9 @@ Uses the language models VS Code offers — GitHub Copilot's, or another provide
 
 - **✨ Ask AI in Chat (`Ctrl+I`)**: the preview's ✨, Ctrl+I and the right-click menus open
   Copilot's chat with the file — or the note or bar right-clicked, or the editor's selection — in its input — say what to change and send. The chat reads the score as it
-  stands, and its proposal opens beside the score to play and Accept or Reject.
+  stands, and its change goes into the score at once, as one unsaved edit (`Ctrl+Z` undoes it): over
+  the score, *AI changed:* names each place — ▶ plays it — with **Before** (the score as it was) and
+  **Undo**, the notes added in green. A change that would break the score goes back to the chat.
 - **Compose with AI** (File > New File… → *Lily# Score (.lys)…* → *Compose with AI…*, or just ask
   in Copilot's chat): the chat composes a new piece into a new, unsaved score named after its
   title — never over the score that is open. Pick a strong model in the chat's model menu.

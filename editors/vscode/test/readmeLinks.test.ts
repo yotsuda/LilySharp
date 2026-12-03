@@ -28,7 +28,30 @@ describe('the README', () => {
         assert.deepEqual([...readme.matchAll(/\]\(command:[^)]*\)/g)].map(m => m[0]), []);
         // (the New Score menu — Blank, AI, Audio, Scan, MusicXML — is File > New File…'s one entry; the
         // command palette's New Score opens a blank score, so it is not offered as the way in)
-        assert.match(readme, /\*\*File > New File… → \*Lily# Score\*\*\* is the door to everything/);
+        assert.match(readme, /\*\*File > New File… → \*Lily# Score \(\.lys\)…\*\*\* is the door to everything/);
         assert.doesNotMatch(readme, /New Score \(Blank, AI, Audio, Scan, MusicXML\)…\*\* in the Command Palette/);
+    });
+});
+
+// The walkthrough "Get started with Lily#" (owner's request 2026-12-03): the clickable way in that a
+// README cannot be — New Score first, then the preview, the AI, a voice, your instruments.
+describe('the getting-started walkthrough', () => {
+    it('leads with New Score, each step a button on a command of Lily#\'s own', () => {
+        const root = path.join(__dirname, '..', '..');
+        const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+        const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
+        const start = manifest.contributes.walkthroughs[0];
+        assert.equal(start.id, 'start');
+        const steps: { id: string; description: string; media: { markdown: string }; completionEvents: string[] }[] = start.steps;
+        const buttons = steps.map(s => [...s.description.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]));
+        assert.deepEqual(buttons, [['lilysharp.newScoreMenu'], ['lilysharp.openPreviewToSide'], ['lilysharp.askAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
+        const src = path.join(root, 'src');
+        const allSource = fs.readdirSync(src).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+        for (const [i, step] of steps.entries()) {
+            assert.ok(own.has(buttons[i][0]), buttons[i][0]);
+            assert.match(allSource, new RegExp(`registerCommand\\('${buttons[i][0].replace('.', '\\.')}'`));
+            assert.deepEqual(step.completionEvents, [`onCommand:${buttons[i][0]}`]);
+            assert.ok(fs.existsSync(path.join(root, step.media.markdown)), step.media.markdown);
+        }
     });
 });

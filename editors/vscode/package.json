@@ -654,6 +654,48 @@
     ],
     "walkthroughs": [
       {
+        "id": "start",
+        "title": "Get started with Lily#",
+        "description": "Write music as text and see it engraved: a first score, its preview, the AI, a voice and your own instruments.",
+        "steps": [
+          {
+            "id": "new-score",
+            "title": "Start a score",
+            "description": "Every piece starts in one place: a blank score from your template, a piece composed by AI, a song written down from a recording, a scan, or a MusicXML, MIDI or ABC file.\n[New Score…](command:lilysharp.newScoreMenu)\nIt is also File > New File… → Lily# Score (.lys)….",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.newScoreMenu" ]
+          },
+          {
+            "id": "preview",
+            "title": "See it and hear it",
+            "description": "The preview beside the score engraves it as you type and plays it: ▶ plays from the A flag, and a click on a note puts the caret on it.\n[Open Preview to Side](command:lilysharp.openPreviewToSide)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.openPreviewToSide" ]
+          },
+          {
+            "id": "ai",
+            "title": "Ask AI for a change",
+            "description": "Say what to change in Copilot's chat — \"add a bass line\" — and the change goes into the score at once, the preview showing what changed.\n[Ask AI in Chat…](command:lilysharp.askAiInChat)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.askAiInChat" ]
+          },
+          {
+            "id": "voice",
+            "title": "Have a voice sing the words",
+            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.setUpSingingVoice" ]
+          },
+          {
+            "id": "instruments",
+            "title": "Play it on your instruments",
+            "description": "Name a VST3 sound in a part's header — sound \"HALion Sonic/Solo Violin\" — and the free Suonatore extension plays it, without a DAW, or in REAPER or Cubase.\n[Play Through Your Instruments](command:lilysharp.offerSuonatore)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.offerSuonatore" ]
+          }
+        ]
+      },
+      {
         "id": "singing",
         "title": "Have Lily# sing a score",
         "description": "From nothing installed to a voice singing your words: the extension that sings, an engine for it, and a first song.",
