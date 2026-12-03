@@ -161,7 +161,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1430セッション（2026-12-03・YT-DELL2）
 
-full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー待ち**: 「Get started」を拡張を入れたときに開くか（ページを見て決める）。
+full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー決定 2026-12-04: 「Get started」は拡張を入れたときに開く**＝VS Code 自身が開く（`workbench.welcomePage.walkthroughs.openOnInstall`・`when` の成り立つ最初の walkthrough・その窓で入れたとき）ので、`start` を先頭に `when` なしで置くだけ（`readmeLinks.test.ts` が固定）。`Deploy-Lsp` の写しでは開かない。
 
 ## 以下は第1429セッションの経緯
 

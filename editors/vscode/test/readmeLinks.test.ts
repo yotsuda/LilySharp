@@ -44,6 +44,11 @@ describe('the getting-started walkthrough', () => {
         const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
         const start = manifest.contributes.walkthroughs[0];
         assert.equal(start.id, 'start');
+        // Opens by itself when Lily# is installed (owner's decision 2026-12-04): VS Code opens the first of an
+        // extension's walkthroughs whose `when` holds, so this one is first and has no `when`; the others wait
+        // for theirs (lilysharp.singingGuide, lilysharp.danceGuide)
+        assert.equal(start.when, undefined);
+        assert.ok(manifest.contributes.walkthroughs.slice(1).every((w: { when?: string }) => w.when));
         const steps: { id: string; description: string; media: { markdown: string }; completionEvents: string[] }[] = start.steps;
         const lessons = steps.find(s => s.id === 'lessons')!;
         assert.match(lessons.description, /\]\(https:\/\/yotsuda\.github\.io\/LilySharp\/learn\.html\)/);
