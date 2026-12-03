@@ -155,6 +155,7 @@ lysc --help                             # every command; lysc svg --help for one
 | `xml` | MusicXML |
 | `ly` | LilyPond source |
 | `vsqx` | VOCALOID sequence (vocal part + lyrics) |
+| `lrc` | The words as a timed lyrics file (each line and syllable with its time) |
 | `boxes` | Every drawn symbol's box as JSON (training data for score readers) |
 | `import` | MusicXML → Lily# source |
 | `octave` | Rewrites a file into absolute or relative octaves |

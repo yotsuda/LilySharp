@@ -53,8 +53,8 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
 - ★ **`C:\MyProj\Shosa\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-20〜・Shosa は Lily# の曲に合わせて踊る言語）。依頼 1〜5 は閉じた（1・4・5 は Shosa が `done`、2 は取り下げ、3 は `fixed`。§1.1 第1339）。6（`timeline` の `sung`）・7（サウンドフォントを替えると歌声が消える＝`5708accf3`・オーナーが確かめた）・8（`sung` の 4 つ目の `true`）も `done`（2026-11-27）＝open は 0。Shosa との約束は 2 つあり、形を変えるときはそれぞれの網も直す。
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
   - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
-- ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。依頼 1〜5 は done。**6 は Lily# から Cantoria へ**＝`cantoria.chooseUtauFolder`。Cantoria `9d85043` で入った・**0.7.0 には無く次の版から**。オーナー決定（2026-12-03）＝Cantoria の次の版が出てから、Lily# の最低版をその版に上げ、walkthrough の段 `engine` と案内のボタン（`VOICE_SETUP_ACTIONS`・`noLanguageGuide` の en/zh/ko）に「Choose UTAU Voicebanks Folder…」をアルファベット順で足す（版を確かめて隠す処理は入れない）。今の最低版は 0.7.0（`5f9f65a14`）。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
-- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜12（全部 Suonatore 側で入った・11 と 12 は実機の確認待ち）、Suonatore からの行もここ）。
+- ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。1〜5 は done。**6（Lily# から）＝`cantoria.chooseUtauFolder` は Cantoria の 0.7.0 の次の版から**。オーナー決定（12-03）: その版が出たら最低版を上げ、walkthrough の `engine` と案内（`VOICE_SETUP_ACTIONS`・`noLanguageGuide` の en/zh/ko）に「Choose UTAU Voicebanks Folder…」をアルファベット順で（隠す処理なし）。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
+- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜14 は Suonatore 側で入った、Suonatore から＝15・16 は Lily# が入れた、Suonatore からの行もここ）。
 - 証明 ⑴ の道具は `LilySharp-Lab\tools\rerender-ls.ps1`（RULES §5.5 のコマンド一覧）。
 - ★★★ **開始時に `LilySharp-Lab\notes\CLAUDE-OPERATIONS.md` も通読する**＝シェルと道具の使い方（Bash・PowerShell ツール・ripple は禁止・pwsh MCP の作法）・push や commit のユーザー規則・機械と社内環境の罠。**user memory は使わない**（2026-09-17・ユーザー決定。PC ローカルで他の PC に届かない）＝知見は RULES §4 の表の置き場所へ書く（公開してよい技術知見は RULES §5、private なものは Lab の notes）。
 ⚠️ **読み方の罠のうち、スクリプトが*刷れない*もの**（刷れる 4 つ——合計で読む・Release で測る・
@@ -104,7 +104,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 次のリリース（0.19.0 案）の残り**: push と CI／版は 7 か所／`## Unreleased` を版に（CHANGELOG は 2026-12-03 に互換を壊す 8 項目を先頭へ・奏法の語・expression map・パートの `sound`・和音の行の音色を足した）／Suonatore の案内（何が残りか未記録）／実機（Copilot・VST の試聴・Timing・12-03 の VST ランプ／自動の準備／パートごとの切り替え／録音を Suonatore で／WAV・MP3 に VST の音、Suonatore の依頼 11〜15）。
+- **★ 次のリリース（0.19.0 案）の残り**: push と CI／版は 7 か所／`## Unreleased` を版に（CHANGELOG の並べ替えと抜けは 12-03 に済み）／拡張の README に VST3（Suonatore）がない／site の歌のページが Download a Voice の前のまま（site はオーナーが直し中）。実機はおおよそ済み（オーナー 12-03）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。

@@ -84,6 +84,7 @@ static int Dispatch(string command, string[] args) => command switch
     "ly" => RunLy(args),
     "import" => RunImport(args),
     "vsqx" => RunVsqx(args),
+    "lrc" => RunLrc(args),
     "octave" => RunOctave(args),
     "harmonize" => RunHarmonize(args),
     "check" => RunCheck(args),
@@ -116,6 +117,7 @@ static void ShowHelp()
           midi       Convert to MIDI (audio)
           wav        Render to sound through a SoundFont (WAV)
           vsqx       Convert to VOCALOID sequence (vocal part + lyrics)
+          lrc        Write the words as a timed lyrics file (LRC)
 
           xml        Convert to MusicXML
           ly         Convert to LilyPond (.ly) source
@@ -808,6 +810,55 @@ static int RunLy(string[] args)
     var options = new ExportOptions { PinFonts = pinFonts };
     return RunFormOutput(rest, "ly", ".ly",
         (tree, output) => Report(ScoreExport.Write(tree, "ly", output.Path, output.Score, options)));
+}
+
+// ============ LRC Command ============
+
+static int RunLrc(string[] args)
+{
+    if (WantsHelp(args))
+    {
+        Console.WriteLine("""
+            Write a score's words as a timed lyrics file (.lrc)
+
+            Usage: lysc lrc [options] <input.lys>
+
+            Writes every score: <input>.lrc for the unnamed score and <input>-<name>.lrc
+            for each other one. A line of the file is a line of the lyrics block as
+            written, stamped with the second its first syllable is sung at the score's
+            tempo; each syllable is stamped too (enhanced LRC, which karaoke players
+            light word by word). The words as printed, in the order the form sings them.
+
+            Options:
+              -d, --out-dir <folder> Write into this folder (default: the input's folder)
+              --score <name>         Write only the named score
+              --words <name>         The part's words to write (PART, or PART/TRACK where
+                                     the part sings several); default: the first sung
+              --lines                Stamp the lines only, not each syllable
+              -h, --help             Show this help
+
+            A chart with a recording beside it is timed by the score here; the editor's
+            Export writes it on the recording's seconds.
+            """);
+        return 0;
+    }
+    // (taken before RunFormOutput's strict parser, as `lysc ly --pin-fonts` is)
+    var rest = new List<string>();
+    string? words = null;
+    bool lines = false;
+    for (int i = 0; i < args.Length; i++)
+    {
+        if (args[i] == "--lines") lines = true;
+        else if (args[i] == "--words")
+        {
+            if (i + 1 >= args.Length) return OptionError("--words needs a name", "lrc");
+            words = args[++i];
+        }
+        else rest.Add(args[i]);
+    }
+    var options = new ExportOptions { LrcWords = words, LrcEachSyllable = !lines };
+    return RunFormOutput(rest.ToArray(), "lrc", ".lrc",
+        (tree, output) => Report(ScoreExport.Write(tree, "lrc", output.Path, output.Score, options)));
 }
 
 static void ShowLyHelp()

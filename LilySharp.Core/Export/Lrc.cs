@@ -1,0 +1,200 @@
+// Lily# - Music notation compiler
+// Copyright (C) 2025-2026 Yoshifumi Tsuda
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using LilySharp.Core.Midi;
+using LilySharp.Core.Syntax;
+
+namespace LilySharp.Core.Export;
+
+/// <summary>
+/// The words of a score as a timed lyrics file, <c>.lrc</c> (owner's request 2026-12-03): a line
+/// of the file a line of the <c>lyrics</c> block as written, stamped with the second its first
+/// syllable is sung; with <c>words</c>, each syllable stamped too (the enhanced LRC karaoke players
+/// light word by word: <c>[00:12.34]&lt;00:12.34&gt;Hap&lt;00:12.80&gt;py</c>). The words as printed (a
+/// reading's kanji, not its kana), in the order the form sings them, a verse on its own pass.
+/// </summary>
+/// <remarks>
+/// The seconds are the score's own (its tempo, a <c>rit.</c>, a fermata) unless a
+/// <see cref="Timeline"/> moves them — the editor's, for a chart played on its recording's bars
+/// or at the preview's speed (exportPreview.ts).
+/// </remarks>
+public static class Lrc
+{
+    /// <summary>One syllable: when it is sung, its printed text, and whether the next is of the same word.</summary>
+    public sealed record Syllable(double Seconds, string Text, bool Hyphen);
+
+    /// <summary>One line, as the lyrics block writes it: its syllables in the order sung.</summary>
+    public sealed record Line(IReadOnlyList<Syllable> Syllables)
+    {
+        public double Seconds => Syllables[0].Seconds;
+    }
+
+    /// <summary>The words one part sings from one lyrics track: what a file holds. <see cref="Key"/>
+    /// names it to choose by (<c>PART</c>, or <c>PART/TRACK</c> where the part sings several).</summary>
+    public sealed record Words(string Key, string Part, string? Track, string? Language, IReadOnlyList<Line> Lines)
+    {
+        /// <summary>For a list to choose from: the part, the track, the first words.</summary>
+        public string Label => Track is { } t && t != Part ? $"{Part} — {t}" : Part;
+    }
+
+    /// <summary>
+    /// The words a score sings or prints under its staves, each part and track one <see cref="Words"/>,
+    /// in the order their first syllable comes. Empty when the score has no words.
+    /// </summary>
+    public static IReadOnlyList<Words> Of(SyntaxTree tree, Svg.Collector.RenderSpec? spec, FormDeclarationSyntax? form)
+    {
+        var midi = new MidiExporter { Form = form, Score = spec }.Export(tree);
+        var seconds = MidiClock.SecondsOf(midi);
+        string text = tree.Text;
+        var events = midi.Tracks.SelectMany(t => t.Lyrics)
+            .Where(e => !e.Held && e.Part != null && !string.IsNullOrWhiteSpace(e.Text))
+            .ToList();
+        var groups = events.GroupBy(e => (e.Part!, e.Track)).ToList();
+        var partsWithSeveral = groups.GroupBy(g => g.Key.Item1).Where(p => p.Count() > 1).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        var all = new List<Words>();
+        foreach (var g in groups)
+        {
+            var sung = g.OrderBy(e => e.Tick).ThenBy(e => e.SourcePos).ToList();
+            var lines = new List<Line>();
+            var line = new List<Syllable>();
+            int previous = -1;
+            foreach (var e in sung)
+            {
+                if (line.Count > 0 && NewLine(text, previous, e.SourcePos))
+                {
+                    lines.Add(new Line(line));
+                    line = [];
+                }
+                line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen));
+                previous = e.SourcePos;
+            }
+            if (line.Count > 0)
+                lines.Add(new Line(line));
+            var (part, track) = g.Key;
+            string key = partsWithSeveral.Contains(part) && track != null ? $"{part}/{track}" : part;
+            all.Add(new Words(key, part, track, g.First().Language, lines));
+        }
+        return all.OrderBy(w => w.Lines[0].Seconds).ToList();
+    }
+
+    /// <summary>Two syllables on one note (<c>く~て</c>, printed with the tie <c>‿</c>) as words are
+    /// written: side by side in Japanese or Chinese, a space between in other words.</summary>
+    private static string Unjoined(string text)
+    {
+        if (!text.Contains('‿'))
+            return text;
+        var sb = new StringBuilder(text.Length);
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '‿') { sb.Append(text[i]); continue; }
+            bool tight = i > 0 && i + 1 < text.Length && Unspaced(text[i - 1]) && Unspaced(text[i + 1]);
+            if (!tight) sb.Append(' ');
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Whether the syllable at <paramref name="at"/> begins a line after the one at
+    /// <paramref name="previous"/>: the text between them breaks a line, or the words go back (a
+    /// repeat, the next verse) — a syllable from no place in the text goes on the line.</summary>
+    private static bool NewLine(string text, int previous, int at)
+    {
+        if (previous < 0 || at < 0 || previous >= text.Length || at > text.Length)
+            return false;
+        if (at <= previous)
+            return true;
+        return text.AsSpan(previous, at - previous).Contains('\n');
+    }
+
+    /// <summary>
+    /// A move from the score's seconds to the file's: points (score second, file second) joined by
+    /// straight lines, and before the first and after the last at the pace of the first and the
+    /// last stretch — the recording's bars, and the preview's speed and count-in, are all such a
+    /// line. One point is a shift; none, the score's own seconds.
+    /// </summary>
+    public sealed class Timeline
+    {
+        private readonly (double Score, double File)[] points;
+
+        public Timeline(IEnumerable<(double Score, double File)> points)
+            => this.points = points.OrderBy(p => p.Score).ToArray();
+
+        public double this[double t]
+        {
+            get
+            {
+                if (points.Length == 0) return t;
+                if (points.Length == 1) return t - points[0].Score + points[0].File;
+                int i = 1;
+                while (i < points.Length - 1 && t > points[i].Score) i++;
+                var (s0, f0) = points[i - 1];
+                var (s1, f1) = points[i];
+                return s1 > s0 ? f0 + (t - s0) * (f1 - f0) / (s1 - s0) : f0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The text of the file: a title tag where the file has a title of its own, then a stamped line
+    /// for each line of <paramref name="words"/> (with each syllable stamped where
+    /// <paramref name="eachSyllable"/>), the times through <paramref name="timeline"/>.
+    /// </summary>
+    public static string Write(Words words, bool eachSyllable, Timeline? timeline = null, string? title = null)
+    {
+        var sb = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(title))
+            sb.Append("[ti:").Append(title).Append("]\n");
+        double At(double t) => Math.Max(0, timeline?[t] ?? t);
+        foreach (var line in words.Lines)
+        {
+            sb.Append('[').Append(Stamp(At(line.Seconds))).Append(']');
+            for (int i = 0; i < line.Syllables.Count; i++)
+            {
+                var s = line.Syllables[i];
+                if (eachSyllable)
+                    sb.Append('<').Append(Stamp(At(s.Seconds))).Append('>');
+                sb.Append(s.Text);
+                if (i + 1 < line.Syllables.Count && Spaced(s, line.Syllables[i + 1]))
+                    sb.Append(' ');
+            }
+            sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Whether a space stands between two syllables: not inside a word (a hyphen), nor
+    /// between two of Japanese or Chinese, written without spaces.</summary>
+    private static bool Spaced(Syllable a, Syllable b)
+        => !a.Hyphen && !(Unspaced(a.Text[^1]) && Unspaced(b.Text[0]));
+
+    private static bool Unspaced(char c)
+        => c is >= '぀' and <= 'ヿ'     // hiragana, katakana
+            or >= '㐀' and <= '鿿'      // CJK ideographs
+            or >= '豈' and <= '﫿'
+            or >= '＀' and <= '￯'      // full-width forms
+            or >= '　' and <= '〿';     // CJK punctuation
+
+    /// <summary>An LRC time: minutes, seconds and hundredths, <c>mm:ss.xx</c>.</summary>
+    public static string Stamp(double seconds)
+    {
+        long hundredths = (long)Math.Round(Math.Max(0, seconds) * 100, MidpointRounding.AwayFromZero);
+        return string.Create(CultureInfo.InvariantCulture, $"{hundredths / 6000:00}:{hundredths / 100 % 60:00}.{hundredths % 100:00}");
+    }
+}

@@ -30,14 +30,15 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles, writeMixFile } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, decodeWavChannels } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
-import { PracticeState, VOICE_LEAD_S, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
+import { PlaybackBeat, PracticeState, VOICE_LEAD_S, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
 import { renderer, tellUnsingable } from './singing';
 import { wavSoundFont } from './soundFont';
 import { leftToTheInstrument, SungVoiceDto, sungKey, unsingableReason, voiceOnWarp } from './singerCore';
 import { engineProblem, singerFailureText } from './singerCore';
-import { timeWarp } from './recordingCore';
+import { TimeWarp, timeWarp } from './recordingCore';
+import { lrcTimeline, practiceChangesTime } from './lrcCore';
 import { dawPlayerOf } from './link';
 
 export interface ExportDeps {
@@ -215,6 +216,7 @@ export async function exportPreview(
             'MP3 audio (as the preview plays it)': ['mp3'],
             'MP4 video (the pages, each note lit as it sounds)': ['mp4'],
             'VOCALOID sequence (vocal + lyrics)': ['vsqx'],
+            'LRC lyrics (each line and word with its time)': ['lrc'],
         }
     });
     if (!target) {
@@ -226,7 +228,7 @@ export async function exportPreview(
     let format = ext === 'mid' || ext === 'midi' ? 'midi'
         : ext === 'xml' || ext === 'musicxml' ? 'musicxml'
         : ext; // png / pdf / svg / ly
-    if (!['png', 'pdf', 'svg', 'midi', 'musicxml', 'vsqx', 'ly', 'wav', 'mp3', 'mp4'].includes(format)) {
+    if (!['png', 'pdf', 'svg', 'midi', 'musicxml', 'vsqx', 'ly', 'wav', 'mp3', 'mp4', 'lrc'].includes(format)) {
         vscode.window.showErrorMessage(`Lily#: unsupported export type ".${ext}".`);
         return;
     }
@@ -272,6 +274,11 @@ export async function exportPreview(
             return;
         }
         todoMarks = pick.label === withMarks;
+    }
+
+    if (format === 'lrc') {
+        await exportLrc(client!, uri, renderName || null, outputPath);
+        return;
     }
 
     // A WAV or an MP3 is the score as the preview plays it: the server gives the notes
@@ -411,6 +418,63 @@ export async function exportPreview(
         }
     } catch (err) {
         vscode.window.showErrorMessage(`Lily# export failed: ${err}`);
+    }
+}
+
+/**
+ * An LRC (owner's request 2026-12-03): the words of the score shown, a line of the file a line of the
+ * lyrics block, each line and syllable stamped (Core's Lrc). Which words, where the score sings or
+ * prints several; a chart with a recording beside it on the recording's seconds; and, where the
+ * preview plays at another speed or counts in, whether the file follows that or the score's tempo —
+ * asked (owner's decision the same day).
+ */
+async function exportLrc(client: LanguageClient, uri: string, renderName: string | null, outputPath: string): Promise<void> {
+    const failed = (why: string) => vscode.window.showErrorMessage(`Lily#: the LRC was not written — ${why}`);
+    try {
+        const listed = await client.sendRequest<{ Words?: { Key: string; Label: string; Language?: string | null; First: string; Lines: number }[]; Error?: string | null }>(
+            'lilysharp/lrcWords', { textDocument: { uri }, renderName });
+        const all = listed.Words ?? [];
+        if (all.length === 0) { void failed(listed.Error ?? 'the score has no words'); return; }
+        let words = all[0];
+        if (all.length > 1) {
+            const pick = await vscode.window.showQuickPick(all.map(w => ({
+                label: w.Label, description: `${w.Lines} line${w.Lines === 1 ? '' : 's'}`, detail: w.First, words: w })),
+            { title: 'Lily#: export as LRC', placeHolder: 'Which words should the file hold?' });
+            if (!pick) { return; }
+            words = pick.words;
+        }
+        const practice = practiceFor(uri);
+        let practised = false;
+        if (practiceChangesTime(practice)) {
+            const asPlayed = `As the preview plays it (${practiceSummary(practice)})`, asWritten = 'At the score\'s own tempo';
+            const pick = await vscode.window.showQuickPick([
+                { label: asPlayed, description: 'the times of a WAV or MP3 exported now' },
+                { label: asWritten, description: 'the times of the music as written' },
+            ], { title: 'Lily#: the preview plays the score at another tempo', placeHolder: 'Which tempo should the LRC follow?' });
+            if (!pick) { return; }
+            practised = pick.label === asPlayed;
+        }
+        // A chart with a recording beside it sings on the recording's bars: its seconds are the recording's.
+        let warp: TimeWarp | null = null;
+        let beats: PlaybackBeat[] | null = null;
+        if (practice?.recording || practised) {
+            const pb = await client.sendRequest<{ Beats?: PlaybackBeat[] | null; BarEnd?: number | null }>(
+                'lilysharp/playback', { textDocument: { uri }, renderName, soundingOnly: true });
+            beats = pb.Beats ?? null;
+            const rec = practice?.recording;
+            if (rec) { warp = timeWarp(beats, pb.BarEnd ?? null, { bars: rec.bars.map(b => ({ start: b.start, end: b.end })) }); }
+        }
+        const answer = await client.sendRequest<ExportResponse>('lilysharp/export', {
+            textDocument: { uri }, format: 'lrc', outputPath, renderName,
+            lrcWords: words.Key, lrcEachSyllable: true, lrcTimeline: lrcTimeline(warp, practice, beats, practised),
+        });
+        if (!answer.Success) { void failed(answer.Error ?? 'the export failed'); return; }
+        const timing = warp ? 'on the recording\'s seconds' : 'at the score\'s tempo';
+        const choice = await vscode.window.showInformationMessage(
+            `Exported ${words.Label}'s words to ${answer.OutputPath} (${timing}${practised ? `, ${practiceSummary(practice)}` : ''}).`, 'Open File', 'Reveal in Explorer');
+        if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === 'Reveal in Explorer') { revealInFileManager(outputPath); }
+    } catch (err) {
+        void failed(err instanceof Error ? err.message : String(err));
     }
 }
 

@@ -267,6 +267,41 @@ public class ExportParams
     /// in place of the score's own (<see cref="PlaybackParams.MixName"/>) — the file sounds as the
     /// preview does. Null: the score's own.</summary>
     public string? MixName { get; set; }
+    /// <summary>An LRC: the words to write, by <see cref="LrcWordsEntry.Key"/> (<c>lilysharp/lrcWords</c>); null: the first sung.</summary>
+    public string? LrcWords { get; set; }
+    /// <summary>An LRC: stamp each syllable too (the enhanced LRC karaoke players read). Default true.</summary>
+    public bool LrcEachSyllable { get; set; } = true;
+    /// <summary>An LRC: the file's seconds for the score's, as points <c>[score, file]</c> joined by straight
+    /// lines (<c>LilySharp.Core.Export.Lrc.Timeline</c>) — the editor's, for a chart on its recording's bars or
+    /// the preview's speed. Null: the score's own seconds.</summary>
+    public double[][]? LrcTimeline { get; set; }
+}
+
+/// <summary>Parameters for lilysharp/lrcWords: the words a score's LRC could hold, to choose from.</summary>
+public class LrcWordsParams
+{
+    /// <summary>The open document, as <see cref="ExportParams.TextDocument"/>.</summary>
+    public TextDocumentIdentifier? TextDocument { get; set; }
+    /// <summary>The score, as <see cref="ExportParams.RenderName"/>.</summary>
+    public string? RenderName { get; set; }
+}
+
+/// <summary>One part's words from one lyrics track (<c>LilySharp.Core.Export.Lrc.Words</c>).</summary>
+public class LrcWordsEntry
+{
+    public string Key { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string? Language { get; set; }
+    /// <summary>The first line, as the file writes it, for the list.</summary>
+    public string First { get; set; } = "";
+    public int Lines { get; set; }
+}
+
+/// <summary>The answer to lilysharp/lrcWords: the words, first sung first; or why there are none.</summary>
+public class LrcWordsResponse
+{
+    public LrcWordsEntry[] Words { get; set; } = [];
+    public string? Error { get; set; }
 }
 
 /// <summary>Parameters for lilysharp/videoFrames: the pictures of an MP4 the editor writes

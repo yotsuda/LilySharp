@@ -90,6 +90,17 @@ public sealed class ExportOptions
     /// mix of the file has is refused.</summary>
     public string? MixName { get; init; }
 
+    /// <summary>LRC: stamp each syllable too, as karaoke players read it (<c>lysc lrc --lines</c> turns it off).</summary>
+    public bool LrcEachSyllable { get; init; } = true;
+
+    /// <summary>LRC: the words to write, by <see cref="Lrc.Words.Key"/> (a part, or <c>PART/TRACK</c>); null:
+    /// the first sung (<c>lysc lrc --words</c>, the editor's choice).</summary>
+    public string? LrcWords { get; init; }
+
+    /// <summary>LRC: the file's seconds for the score's (<see cref="Lrc.Timeline"/>): the editor's,
+    /// for a chart on its recording's bars or the preview's speed. Null: the score's own.</summary>
+    public IReadOnlyList<(double Score, double File)>? LrcTimeline { get; init; }
+
     public static ExportOptions Default { get; } = new();
 }
 
@@ -134,6 +145,8 @@ public static class ScoreExport
             ["tempomap"] = ".tempo.mid",
             // …and as a REAPER script that writes it into the open project (Midi.ReaperTempoScript).
             ["reaper"] = ".reaper.lua",
+            // The words with the second each line is sung (Export.Lrc).
+            ["lrc"] = ".lrc",
         };
 
     /// <summary>The SVG options an export uses: the bundled font embedded as base64 so the
@@ -303,6 +316,25 @@ public static class ScoreExport
             {
                 var (parts, measures) = new MusicXmlExporter { Form = form, Score = spec }.ExportToFile(tree, outputPath);
                 return new ExportResult([outputPath], [$"Parts: {parts}", $"Measures: {measures}"], []);
+            }
+
+            case "lrc":
+            {
+                var all = Lrc.Of(tree, spec, options.PlayForm ?? form);
+                if (all.Count == 0)
+                    throw new ArgumentException("the score has no words to write");
+                var words = options.LrcWords is { } asked
+                    ? all.FirstOrDefault(w => w.Key == asked)
+                        ?? throw new ArgumentException($"the score has no words '{asked}' (its words: {string.Join(", ", all.Select(w => w.Key))})")
+                    : all[0];
+                string? title = Editing.CompositionChecks.TitleOf(tree.Text) is { } t && !Editing.CompositionChecks.IsPlaceholderTitle(t) ? t : null;
+                var timeline = options.LrcTimeline is { } points ? new Lrc.Timeline(points) : null;
+                // (UTF-8 without a byte-order mark: what players read)
+                File.WriteAllText(outputPath, Lrc.Write(words, options.LrcEachSyllable, timeline, title), new System.Text.UTF8Encoding(false));
+                var notes = new List<string> { $"Words: {words.Label}", $"Lines: {words.Lines.Count}" };
+                if (all.Count > 1)
+                    notes.Add("Other words: " + string.Join(", ", all.Where(w => w != words).Select(w => w.Key)));
+                return new ExportResult([outputPath], notes, []);
             }
 
             case "vsqx":

@@ -591,4 +591,50 @@ public sealed class ExportRequestTests : IDisposable
         Assert.False(response.Success);
         Assert.Contains("docx", response.Error);
     }
+
+    [Fact]
+    public void AnLrc_ListsTheWordsToChooseFrom_AndIsWrittenOnTheEditorsTimeline()
+    {
+        // (owner's request 2026-12-03: the words a line a line, stamped; the editor moves the seconds)
+        const string song = """
+            time 4/4
+            part mel { clef treble  lyrics words  lyrics english }
+            section A {
+              mel { c'4 d' e' f' | g'1 | }
+              lyrics words language japanese {
+                き ら き ら |
+                ひ |
+              }
+              lyrics english {
+                Twin- kle twin- kle |
+                star |
+              }
+            }
+            form { A }
+            score { staff mel  lyrics words  lyrics english }
+            """;
+        var book = Book("song.lys", song);
+        var uri = new Uri(book);
+        var server = Server();
+        server.DidOpen(new DidOpenTextDocumentParams
+        {
+            TextDocument = new TextDocumentItem { Uri = uri, Text = song, LanguageId = "lilysharp", Version = 1 },
+        });
+
+        var listed = server.LrcWords(new LrcWordsParams { TextDocument = new TextDocumentIdentifier { Uri = uri } });
+        Assert.Null(listed.Error);
+        Assert.Equal(["mel/words", "mel/english"], listed.Words.Select(w => w.Key));
+        Assert.Equal("きらきら", listed.Words[0].First);
+        Assert.Equal(2, listed.Words[1].Lines);
+
+        Directory.CreateDirectory(Out);
+        string lrc = Path.Combine(Out, "song.lrc");
+        var response = server.Export(new ExportParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = uri }, Format = "lrc", OutputPath = lrc,
+            LrcWords = "mel/english", LrcEachSyllable = false, LrcTimeline = [[0, 1], [2, 5]],
+        });
+        Assert.True(response.Success, response.Error);
+        Assert.Equal("[00:01.00]Twinkle twinkle\n[00:05.00]star\n", File.ReadAllText(lrc));
+    }
 }

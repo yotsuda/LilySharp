@@ -167,7 +167,12 @@ public sealed partial class LilySharpLanguageServer
                 // writing is ScoreExport's, the command line's home (its remarks say why).
                 var chosen = RenderSpecParser.ChooseDeclared(tree, @params.RenderName);
                 var result = WriteOne(@params.OutputPath, chosen,
-                    new LilySharp.Core.Export.ExportOptions { TodoMarks = @params.TodoMarks, SoundFont = @params.SoundFont });
+                    new LilySharp.Core.Export.ExportOptions
+                    {
+                        TodoMarks = @params.TodoMarks, SoundFont = @params.SoundFont,
+                        LrcWords = @params.LrcWords, LrcEachSyllable = @params.LrcEachSyllable,
+                        LrcTimeline = @params.LrcTimeline?.Where(p => p.Length >= 2).Select(p => (p[0], p[1])).ToList(),
+                    });
                 var written = result.Files;
                 // The dialog's path names ONE file; a multi-page PNG writes several, so
                 // report what was actually written so the toast isn't a lie.
@@ -247,6 +252,30 @@ public sealed partial class LilySharpLanguageServer
         {
             return new ExportResponse { Success = false, Error = ex.Message };
         }
+    }
+
+    /// <summary>The words a score's LRC could hold (owner's request 2026-12-03): each part's from each
+    /// lyrics track, first sung first — for the editor to ask which, where there are several.</summary>
+    [JsonRpcMethod("lilysharp/lrcWords", UseSingleObjectParameterDeserialization = true)]
+    public Task<LrcWordsResponse> LrcWordsAsync(LrcWordsParams @params, CancellationToken token)
+        => OffDispatch(() => LrcWords(@params), token);
+
+    public LrcWordsResponse LrcWords(LrcWordsParams @params)
+    {
+        if (ExportTreeOf(@params.TextDocument, null, out var tree, out _) is { } unreadable)
+            return new LrcWordsResponse { Error = unreadable };
+        var spec = RenderSpecParser.ChooseDeclared(tree, @params.RenderName)?.Spec;
+        var words = LilySharp.Core.Export.Lrc.Of(tree, spec, spec?.Form);
+        return new LrcWordsResponse
+        {
+            Words = words.Select(w => new LrcWordsEntry
+            {
+                Key = w.Key, Label = w.Label, Language = w.Language, Lines = w.Lines.Count,
+                // (the first line as the file writes it, its stamp left off)
+                First = LilySharp.Core.Export.Lrc.Write(w with { Lines = w.Lines.Take(1).ToList() }, false).Split(']', 2)[^1].TrimEnd('\n'),
+            }).ToArray(),
+            Error = words.Count == 0 ? "the score has no words" : null,
+        };
     }
 
     /// <summary>
