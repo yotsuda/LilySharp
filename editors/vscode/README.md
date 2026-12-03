@@ -12,7 +12,7 @@ translations of LilyPond's own algorithms rather than independent approximations
 engraving is derived from LilyPond's — without LilyPond, or anything else, having to be
 installed. The language, by contrast, is deliberately not LilyPond's.
 
-**Version 0.18.0** — the bundled language server and the `lysc` compiler carry the
+**Version 0.19.0** — the bundled language server and the `lysc` compiler carry the
 same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/master/editors/vscode/CHANGELOG.md) for what is in this release.
 
 ## Features
@@ -25,8 +25,9 @@ same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/maste
 - **Score and editor in step**: click a note or a bar to put the caret there; move the caret
   and its note lights. Right-click a note or a bar and choose *Ask AI in Chat…* to hand it to
   the chat as a hint; to hint several bars, select them in the editor.
-- **The header**, from the left: the score to show, Export (PDF, SVG, PNG, MIDI, MusicXML, LilyPond `.ly`,
-  WAV through a SoundFont 2, VOCALOID `.vsqx`) and ✨ Ask AI; ⏮ ▶ ⏸ ⏹ and Repeat, with the bar and the time it stands at; the Tempo key and the mixer; the pages; Range.
+- **The header**, from the left: the score to show, Export (PDF, PNG, SVG; MP3, WAV and an MP4 of
+  the pages with each note lit, as the preview plays it; the words as a timed `.lrc`, VOCALOID `.vsqx`;
+  MIDI, MusicXML, LilyPond `.ly`) and ✨ Ask AI; ⏮ ▶ ⏸ ⏹ and Repeat, with the bar and the time it stands at; the Tempo key and the mixer; the pages; Range.
   On a narrow pane the header's groups wrap onto the next row.
 - **Range**: each part's lowest (▼) and highest (▲) note, spelled as written, with the bar it
   stands in — click to find it on the score — and its **tessitura**, where it spends four-fifths
@@ -205,6 +206,25 @@ the default to clearly different — and how to set one up, see
 preview plays plain oscillator tones instead. The sound is allowed to start only once you have
 clicked or typed in the preview itself (the browser's autoplay rule); the status bar says so
 when a strike comes first.
+
+**VST3 instruments.** A part may name the VST3 sound it is played with —
+`part violin { midiInstrument "violin"  sound "HALion Sonic/Solo Violin" }` — and with the free
+**Suonatore** extension installed, the preview's ▶ plays those parts through your VST3
+instruments (its host starts as the preview opens; until it is ready the sound font plays, and
+the playing goes over to it the moment it is). An eighth-note lamp on ▶, and one on each such
+part's line in the mixer, says how the sounds stand. Completion offers the sounds you have, the
+step keys walk them and the caret auditions them; a chord row names its own
+(`chords prog { sound "…" }`); playing-technique words (`@pizz` … `@arco`, `@conSord`, `@tech("…")`)
+and an `expression "PLUGIN/SOUND" { … }` map — or a Cubase `.expressionmap` — call up the
+library's articulations; and WAV, MP3 and MP4 exports take the instruments' own sound. Where
+Suonatore does not play the file, the part's `midiInstrument` sounds as before. See
+[Instruments](https://yotsuda.github.io/LilySharp/instruments.html) on the Lily# site.
+
+**Singing voices.** A `singer` line sings a part's words with a voice on this computer, through
+the free **Cantoria** extension. Where no voice is installed, **Download a Voice…** fetches one
+that sings on any computer with nothing else to install (the walkthrough *Have Lily# sing a score*
+leads the way, from the extension to a first song); DiffSinger, NEUTRINO, VOICEVOX and UTAU
+voicebanks are the engines of your own.
 
 **Your own instruments.** `"lilysharp.playback.MIDIOutput"` names a MIDI output port of your
 machine (**Lily#: Choose MIDI Output…** lists them), and the Play button, `Alt+P` / `Alt+M` and
