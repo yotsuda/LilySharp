@@ -2,8 +2,8 @@
 // `lyrics` に歌詞を書き、score の行がそれを刷り、`singer` の行が歌わせます。スラーは 1 つの
 // 音節を 2 つの音符にのばします。プレビューを開いて Play を押してください。
 title "ふるさと"
-poet "高野辰之"
-composer "岡野貞一"
+poet "作詞 高野辰之"
+composer "作曲 岡野貞一"
 octave relative
 
 ```md box
