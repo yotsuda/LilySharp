@@ -104,7 +104,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 0.19.0**: 準備は済み（12-03・版・CHANGELOG は全 commit と照合・README・site）。残りは push・CI・タグ（オーナー、RELEASING §5〜§7）。
+- **★ 0.19.0**: 準備と push は済み（12-04）。残りは CI とタグ（RELEASING の手順）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
@@ -161,7 +161,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1430セッション（2026-12-03・YT-DELL2）
 
-full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー決定 2026-12-04: 「Get started」は拡張を入れたときに開く**＝VS Code 自身が開く（`workbench.welcomePage.walkthroughs.openOnInstall`・`when` の成り立つ最初の walkthrough・その窓で入れたとき）ので、`start` を先頭に `when` なしで置くだけ（`readmeLinks.test.ts` が固定）。`Deploy-Lsp` の写しでは開かない。
+full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー決定 12-04**: 「Get started」は入れたときに VS Code が開く（`readmeLinks.test.ts`）。
 
 ## 以下は第1429セッションの経緯
 
