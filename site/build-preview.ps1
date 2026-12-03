@@ -262,8 +262,8 @@ $template = @'
       <p class="get"><span class="badge">Windows · macOS</span><span class="badge">free · open source</span>
       Lily# Studio offers to install it the first time you choose <i>Audio</i>, or get
       <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.orecchiante">Orecchiante Music Transcriber</a>
-      from the Marketplace. The listening runs on your computer; only the song's title, artist and
-      length go to LRCLIB, and only when you ask for the words.
+      from the Marketplace. The listening runs on your computer; only LRCLIB is ever asked, and only
+      when you ask for the words: the song's title, artist and length, and the words you search with.
       <a href="recording.html">From a recording, in full &rarr;</a></p>
     </div>
 
