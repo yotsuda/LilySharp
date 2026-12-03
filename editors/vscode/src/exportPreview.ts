@@ -203,20 +203,22 @@ export async function exportPreview(
     // typed name won over the selected type — picking PNG still saved a PDF.
     const target = await vscode.window.showSaveDialog({
         defaultUri: vscode.Uri.joinPath(baseDir, baseName),
-        // Ordered by kind: rendered images, then the score as source/interchange,
-        // then audio/performance.
+        // By use (owner's decision 2026-12-03): the pages to read and print, the sound and the
+        // video, the words and the singing, then the files for other programs — within each, the
+        // most used first, MusicXML beside LilyPond. The first is what the dialog opens on: PDF.
+        // Every name is the kind and, in brackets, what it is for.
         filters: {
-            'PDF document': ['pdf'],
-            'SVG image': ['svg'],
-            'PNG image': ['png'],
-            'LilyPond source': ['ly'],
-            'MusicXML': ['xml', 'musicxml'],
-            'MIDI': ['mid', 'midi'],
-            'WAV audio (as the preview plays it)': ['wav'],
+            'PDF document (to read and print)': ['pdf'],
+            'PNG image (a picture of each page)': ['png'],
+            'SVG image (pages that scale without blur)': ['svg'],
             'MP3 audio (as the preview plays it)': ['mp3'],
+            'WAV audio (as the preview plays it)': ['wav'],
             'MP4 video (the pages, each note lit as it sounds)': ['mp4'],
-            'VOCALOID sequence (vocal + lyrics)': ['vsqx'],
             'LRC lyrics (each line and word with its time)': ['lrc'],
+            'VOCALOID sequence (the sung part and its words)': ['vsqx'],
+            'MIDI file (for a DAW or a synth)': ['mid', 'midi'],
+            'MusicXML file (for other notation programs)': ['xml', 'musicxml'],
+            'LilyPond source (for LilyPond)': ['ly'],
         }
     });
     if (!target) {

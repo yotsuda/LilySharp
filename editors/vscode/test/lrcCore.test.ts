@@ -51,6 +51,9 @@ describe('an LRC\'s seconds', () => {
         const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'exportPreview.ts'), 'utf8');
         assert.match(source, /'LRC lyrics \(each line and word with its time\)': \['lrc'\]/);
         assert.match(source, /if \(practiceChangesTime\(practice\)\) \{/);
+        // (the dialog's types by use, the most used first in each, MusicXML beside LilyPond: owner's decision the same day)
+        const types = [...(/filters: \{([\s\S]*?)\n\s*\}/.exec(source)?.[1] ?? '').matchAll(/\['(\w+)'/g)].map(m => m[1]);
+        assert.deepEqual(types, ['pdf', 'png', 'svg', 'mp3', 'wav', 'mp4', 'lrc', 'vsqx', 'mid', 'xml', 'ly']);
         assert.match(source, /lrcWords: words\.Key, lrcEachSyllable: true, lrcTimeline: lrcTimeline\(warp, practice, beats, practised\)/);
     });
 });
