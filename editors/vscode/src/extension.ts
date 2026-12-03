@@ -959,7 +959,10 @@ export function activate(context: vscode.ExtensionContext) {
                 if (!vscode.extensions.getExtension('yotsuda.cantoria')) { return; }
             }
             if ((await vscode.commands.getCommands(true)).includes('cantoria.downloadVoice')) {
-                await vscode.commands.executeCommand('cantoria.downloadVoice');
+                // The voices of the first song's language, the editor's (firstSongFor, with no voice yet): Cantoria
+                // offers Sinsy first where there is no GPU, and it sings Japanese alone.
+                const ui = vscode.env.language.toLowerCase().split('-')[0];
+                await vscode.commands.executeCommand('cantoria.downloadVoice', ...(['en', 'ja', 'zh'].includes(ui) ? [{ language: ui }] : []));
             } else {
                 void vscode.window.showInformationMessage('Lily#: Cantoria is installed. Once it has started, choose Download a Voice again.');
             }

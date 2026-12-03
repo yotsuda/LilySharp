@@ -121,18 +121,28 @@ export const FIRST_SONGS: Readonly<Record<string, string>> = { ja: 'first-song-j
  *  song was Japanese whatever the voice, and a voice that sings no Japanese played it on the
  *  instrument). The editor's own language first, where a voice sings it; else the first of
  *  Japanese, English, Chinese and Korean that one does. With no voice that says what it sings
- *  (none installed yet, or an engine not running), the Japanese one: every engine the steps set
- *  up sings Japanese.
+ *  (none installed yet — Get started opens the song before its voice step — or an engine not
+ *  running), the editor's own language, Japanese where there is no song in it (owner's decision
+ *  2026-12-03: an English editor with no voice yet opened ふるさと).
  *
- *  `whole`: the song to its end, or — false — its opening alone (`first-song-ja-short.lys`), for
- *  a computer where a voice sings slowly (the owner, the same day): half a minute of song is
- *  minutes of waiting with no GPU, and a first song should be heard soon. */
-export function firstSongFor(voices: readonly Pick<CantoriaVoice, 'language' | 'languages'>[], uiLanguage: string, whole = true): string {
+ *  The song to its end, or its opening alone (`first-song-ja-short.lys`) for a computer where a
+ *  voice sings slowly (the owner, 2026-11-18): half a minute of song is minutes of waiting for a
+ *  DiffSinger or NEUTRINO voice with no GPU, and a first song should be heard soon. The whole one
+ *  where there is a GPU (`gpu`), or where a voice that sings the song's language is one a processor
+ *  sings at once — Sinsy, UTAU, VOICEVOX (owner's decision 2026-12-03: Download a Voice brings
+ *  Sinsy to a computer with no GPU, Japanese alone). `whole` given: that one, whatever the rest. */
+export function firstSongFor(voices: readonly (Pick<CantoriaVoice, 'language' | 'languages'> & { engine?: string })[], uiLanguage: string,
+    gpu = true, whole?: boolean): string {
     const ui = uiLanguage.toLowerCase().split('-')[0];
     const order = [...new Set([ui, 'ja', 'en', 'zh', 'ko'])].filter(l => l in FIRST_SONGS);
-    const song = FIRST_SONGS[order.find(l => voices.some(v => singsLanguage(v, l))) ?? 'ja'];
-    return whole ? song : song.replace(/\.lys$/, '-short.lys');
+    const language = order.find(l => voices.some(v => singsLanguage(v, l))) ?? (ui in FIRST_SONGS ? ui : 'ja');
+    const song = FIRST_SONGS[language];
+    const quick = voices.some(v => singsLanguage(v, language) && CPU_ENGINES.has(v.engine ?? ''));
+    return (whole ?? (gpu || quick)) ? song : song.replace(/\.lys$/, '-short.lys');
 }
+
+/** The engines a processor sings at once, a first song with no GPU (firstSongFor). */
+const CPU_ENGINES: ReadonlySet<string> = new Set(['sinsy', 'utau', 'voicevox']);
 
 /** Whether this computer has an NVIDIA GPU with its driver, by the program the driver installs
  *  (`nvidia-smi`): the GPU NEUTRINO sings on, and a fast one for a DiffSinger voice. Looked for

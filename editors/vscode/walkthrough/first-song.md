@@ -11,10 +11,11 @@ singer female on melody                          // this line sings them
 
 **Open a First Song** opens such a song, in a language your voices sing: ふるさと in
 Japanese, *Twinkle, Twinkle, Little Star* in English, 送别 in Chinese or 아리랑 in Korean,
-each with its title. All four are in the public domain. On a computer with an NVIDIA GPU it
-is the whole song, half a minute of it; without one it is the song's opening, because a voice
-on a processor takes several times as long to sing as the song lasts. The step's two links
-open either. Each song's words say their language —
+each with its title — with no voice yet, the one in VS Code's language. All four are in the
+public domain. It is the whole song, half a minute of it, on a computer with an NVIDIA GPU, or
+where the voice is Sinsy, UTAU or VOICEVOX, which a processor sings at once; otherwise the
+song's opening, because a DiffSinger or NEUTRINO voice on a processor takes several times as
+long to sing as the song lasts. The step's two links open either. Each song's words say their language —
 `lyrics words language english { Twin- kle, twin- kle, | lit- tle star, | }` —
 and words that say none are Japanese.
 

@@ -163,6 +163,18 @@ describe('the singing walkthrough', () => {
         assert.equal(firstSongFor([{ language: 'ja' }], 'en', false), 'first-song-ja-short.lys');
         assert.equal(firstSongFor([{ languages: ['ko'] }], 'ja', false), 'first-song-ko-short.lys');
         assert.equal(firstSongFor([{ languages: ['ko'] }], 'ja', true), 'first-song-ko.lys');
+        // No GPU: the whole song where a voice of its language is one a processor sings at once (owner's decision
+        // 2026-12-03: Download a Voice brings Sinsy there), the opening where it is DiffSinger's or NEUTRINO's.
+        const sinsy = { engine: 'sinsy', language: 'ja' }, diff = { engine: 'diffsinger', languages: ['ja', 'en', 'zh'] };
+        assert.equal(firstSongFor([sinsy], 'ja', false), 'first-song-ja.lys');
+        assert.equal(firstSongFor([diff], 'ja', false), 'first-song-ja-short.lys');
+        assert.equal(firstSongFor([sinsy, diff], 'en', false), 'first-song-en-short.lys');   // Sinsy sings no English
+        assert.equal(firstSongFor([{ engine: 'utau', languages: ['ko'] }], 'ko', false), 'first-song-ko.lys');
+        assert.equal(firstSongFor([{ engine: 'voicevox', language: 'ja' }], 'ja', false), 'first-song-ja.lys');
+        assert.equal(firstSongFor([], 'ja', false), 'first-song-ja-short.lys');
+        assert.equal(firstSongFor([diff], 'ja', true), 'first-song-ja.lys');
+        assert.equal(firstSongFor([sinsy], 'ja', true, false), 'first-song-ja-short.lys');  // the step's link to the opening
+        assert.equal(firstSongFor([diff], 'ja', false, true), 'first-song-ja.lys');          // …and to the whole song
         // The GPU is looked for by the program its driver installs, where the driver puts it.
         const at = (...there: string[]) => (p: string) => there.includes(p);
         assert.equal(hasNvidiaGpu('win32', { SystemRoot: 'D:\\Win' }, at('D:\\Win\\System32\\nvidia-smi.exe')), true);
@@ -171,7 +183,7 @@ describe('the singing walkthrough', () => {
         assert.equal(hasNvidiaGpu('linux', {}, at('/usr/bin/nvidia-smi')), true);
         assert.equal(hasNvidiaGpu('linux', {}, at()), false);
         assert.equal(hasNvidiaGpu('darwin', {}, at('/usr/bin/nvidia-smi')), false);
-        assert.match(extensionSource(), /firstSongFile\(whole: boolean = hasNvidiaGpu\(process\.platform, process\.env, fs\.existsSync\)\)/);
+        assert.match(extensionSource(), /firstSongFor\(voices, vscode\.env\.language, hasNvidiaGpu\(process\.platform, process\.env, fs\.existsSync\), whole\)/);
         // The step's button opens the one for this computer, and its two links either.
         const step = steps.find(s => s.id === 'first-song')!;
         assert.deepEqual(commandsOf(step.description), ['lilysharp.openFirstSong', 'lilysharp.openFirstSongWhole', 'lilysharp.openFirstSongShort']);
@@ -181,8 +193,12 @@ describe('the singing walkthrough', () => {
 
     it('opens the first song in a language the voices installed sing', () => {
         const ja = { language: 'ja' }, tiger = { language: 'ja', languages: ['ja', 'en', 'zh'] }, zh = { language: 'zh' }, ko = { languages: ['ko'] }, silent = {};
-        assert.equal(firstSongFor([], 'en'), 'first-song-ja.lys');                 // nothing installed yet: every engine of the steps sings Japanese
-        assert.equal(firstSongFor([silent], 'en'), 'first-song-ja.lys');           // a voice that does not say what it sings
+        // nothing installed yet (Get started opens the song before its voice step): the editor's language — owner's
+        // decision 2026-12-03, an English editor opened ふるさと — Japanese where there is no song in it
+        assert.equal(firstSongFor([], 'en'), 'first-song-en.lys');
+        assert.equal(firstSongFor([], 'zh-CN'), 'first-song-zh.lys');
+        assert.equal(firstSongFor([], 'fr'), 'first-song-ja.lys');
+        assert.equal(firstSongFor([silent], 'en'), 'first-song-en.lys');           // a voice that does not say what it sings
         assert.equal(firstSongFor([ja], 'en'), 'first-song-ja.lys');
         assert.equal(firstSongFor([tiger], 'en'), 'first-song-en.lys');         // the editor's language first, where a voice sings it
         assert.equal(firstSongFor([tiger], 'zh-CN'), 'first-song-zh.lys');

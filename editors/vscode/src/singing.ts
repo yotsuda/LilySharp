@@ -575,9 +575,9 @@ export async function installCantoria(): Promise<void> {
 }
 
 /** The walkthrough's first song for the voices installed here (firstSongFor): Cantoria is asked
- *  what its voices sing; not installed, or not answering within a few seconds, the Japanese one.
- *  `whole` unsaid: the whole song where there is an NVIDIA GPU, its opening alone where not. */
-export async function firstSongFile(whole: boolean = hasNvidiaGpu(process.platform, process.env, fs.existsSync)): Promise<string> {
+ *  what its voices sing; not installed, or not answering within a few seconds, none.
+ *  `whole` unsaid: firstSongFor's choice, by the NVIDIA GPU and the voices. */
+export async function firstSongFile(whole?: boolean): Promise<string> {
     let voices: CantoriaVoice[] = [];
     try {
         const asked = (async () => {
@@ -588,7 +588,7 @@ export async function firstSongFile(whole: boolean = hasNvidiaGpu(process.platfo
     } catch {
         // No engine to ask: the default.
     }
-    return firstSongFor(voices, vscode.env.language, whole);
+    return firstSongFor(voices, vscode.env.language, hasNvidiaGpu(process.platform, process.env, fs.existsSync), whole);
 }
 
 /** The newest Cantoria its gallery lists, as last asked (undefined: not asked, not answered, not listed). */
