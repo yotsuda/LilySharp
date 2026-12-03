@@ -51,9 +51,9 @@ namespace LilySharp.Core.Editing;
 /// THE PITCH IS KEPT (owner's decision 2026-10-15): the stepped note sounds exactly the scale
 /// tone next to where it was. A new letter can change the octave a note resolves to —
 /// <c>b'</c> → <c>c''</c> in absolute octaves; <c>f b</c> → <c>f c'</c> in relative ones, where
-/// the nearest c is below the f — so the octave marks are corrected until the compiler's
-/// resolved pitch (<see cref="ResolvedPitches.ForFile(SyntaxTree)"/>) is the one stepped to. The notes after
-/// it follow as they will, as after an octave step. A note no score resolves keeps its marks.
+/// the nearest c is below the f — so each stepped pitch gets the marks that take it to the octave
+/// it should sound in, read off one walk of the compiler (<see cref="SemitoneEdits"/>). The notes
+/// after it follow as they will, as after an octave step. A note no score resolves keeps its marks.
 /// </para>
 /// <para>
 /// A CHORD AS A WHOLE (the caret on its <c>&gt;</c> or its duration) INVERTS instead (owner's
@@ -73,11 +73,6 @@ public static partial class NoteStepper
     /// <summary>The status-bar word for a target the semitone step leaves alone.</summary>
     private const string SemitoneRefusal =
         "a scale degree or a quarter tone moves by octave only (Ctrl+Shift+PageUp / PageDown)";
-
-    /// <summary>The octave-mark correction is tried at most this many times (one re-collection
-    /// each). One round settles a single note; an inverted chord in relative octaves takes about
-    /// one per member, each member's octave hanging on the one before it.</summary>
-    private const int MaxOctaveRounds = 8;
 
     /// <summary>The pitches a semitone step of <paramref name="t"/> moves: a note's pitch, a
     /// member, or every pitch member of a chord or an arpeggio — never a scale degree or a
@@ -99,23 +94,23 @@ public static partial class NoteStepper
     /// overlapping them), and a status-bar message (or null). Each pitch is respelled
     /// (<see cref="Respell"/>); each inverted chord's lowest member goes an octave up
     /// (<paramref name="dir"/> &gt; 0), or its highest an octave down (<see cref="Inversion"/>).
-    /// The octave marks are then corrected until every pitch sounds where it should — the
-    /// stepped ones at their new tone, an inverted chord's other members where they were (the
-    /// type's remarks). <paramref name="expand"/> is the step's.
+    /// Each then gets the octave marks that make it sound where it should — the stepped ones at
+    /// their new tone, an inverted chord's other members where they were (the type's remarks).
+    /// <paramref name="expand"/> is the step's.
     /// </summary>
     private static (List<Edit> Edits, string? Message) SemitoneEdits(string text, SyntaxTree tree,
         IReadOnlyList<Edit> others, IReadOnlyList<PitchSyntax> pitches, IReadOnlyList<SyntaxNode> inverted,
         int dir, Func<string, SyntaxTree>? expand)
     {
         bool longFlats = WritesLongFlats(tree);
-        var before = WrittenMidi(text, tree, expand);
+        var before = WrittenOctaves(text, tree, expand);
         string? message = null;
-        // Each moved pitch: its new name, how far it moves (semitones) and its marks' first guess.
-        var moves = new List<(PitchSyntax P, string Name, int Delta, int Extra)>();
+        // Each moved pitch: its new name, and the octaves its new letter lies from the old one's (b up to c: 1).
+        var moves = new List<(PitchSyntax P, string Name, int Octaves)>();
         foreach (var p in pitches)
         {
-            var (name, delta) = Respell(p, dir, longFlats);
-            moves.Add((p, name, delta, 0));
+            var (name, _, octaves) = Respell(p, dir, longFlats);
+            moves.Add((p, name, octaves));
         }
         foreach (var chord in inverted)
         {
@@ -129,18 +124,18 @@ public static partial class NoteStepper
             foreach (var m in members)
             {
                 bool moved = m.SourceStart == pick.SourceStart;
-                moves.Add((m, text[m.SourceStart..NameEnd(m)], moved ? 12 * dir : 0, moved ? dir : 0));
+                moves.Add((m, text[m.SourceStart..NameEnd(m)], moved ? dir : 0));
             }
             message ??= $"{text[pick.SourceStart..NameEnd(pick)]}: an octave {(dir > 0 ? "up - the lowest" : "down - the highest")} of the chord";
         }
-        var extra = moves.Select(x => x.Extra).ToArray();
+        var extra = new int[moves.Count];
 
         List<Edit> Build()
         {
             var list = new List<Edit>(others);
             for (int i = 0; i < moves.Count; i++)
             {
-                var (p, name, _, _) = moves[i];
+                var (p, name, _) = moves[i];
                 int nameEnd = NameEnd(p);
                 if (extra[i] == 0 && text[p.SourceStart..nameEnd] == name)
                     continue;
@@ -155,55 +150,66 @@ public static partial class NoteStepper
         var edits = Build();
         if (before.Count == 0)
             return (edits, message);
-        for (int round = 0; round < MaxOctaveRounds; round++)
+        // ONE walk of the renamed text (owner's report 2026-12-04: a whole melody selected took seconds and came back
+        // with thousands of '): each moved pitch is held at the octave it should sound in, and its marks become what
+        // takes it there from the octave the walk resolved it to. In relative octaves each note hangs on the one
+        // before, so the next one then reads the frame the finished text gives it. Until then every note was
+        // corrected at once, round after round, from a walk where the ones before it were still wrong — and in a
+        // relative line each round's corrections compounded.
+        var at = new Dictionary<int, int>();
+        for (int i = 0; i < moves.Count; i++)
+            at.TryAdd(MapThrough(edits, moves[i].P.SourceStart), i);
+        var settled = new bool[moves.Count];
+        string renamedText = Apply(text, edits);
+        var renamed = expand?.Invoke(renamedText) ?? SyntaxTree.Parse(renamedText);
+        string source = renamed.Text;
+        bool walked = OctaveModeConverter.Walk(renamed, (pos, octave) =>
         {
-            var after = WrittenMidi(Apply(text, edits), null, expand);
-            bool corrected = false;
-            for (int i = 0; i < moves.Count; i++)
+            if (!at.TryGetValue(SkipSpace(source, pos), out int i)
+                || !before.TryGetValue(moves[i].P.SourceStart, out int was))
+                return octave;
+            int wanted = was + moves[i].Octaves;
+            if (!settled[i])
             {
-                int at = moves[i].P.SourceStart;
-                if (!before.TryGetValue(at, out int was) || !after.TryGetValue(MapThrough(edits, at), out int now))
-                    continue;
-                int off = now - (was + moves[i].Delta);
-                if (off == 0 || off % 12 != 0)
-                    continue;
-                extra[i] -= off / 12;
-                corrected = true;
+                // (a note played more than once — a phrase used again — keeps what its first play asks)
+                extra[i] = wanted - octave;
+                settled[i] = true;
             }
-            if (!corrected)
-                break;
-            edits = Build();
-        }
-        return (edits, message);
+            return wanted;
+        });
+        return (walked ? Build() : edits, message);
+    }
+
+    /// <summary>The first character at or after <paramref name="p"/> that is not a space.</summary>
+    private static int SkipSpace(string source, int p)
+    {
+        while (p < source.Length && char.IsWhiteSpace(source[p]))
+            p++;
+        return p;
     }
 
     /// <summary>The member an inversion moves: the lowest sounding (<paramref name="dir"/> &gt; 0)
-    /// or the highest, the first written of equals; null when a member's pitch is unknown.</summary>
-    private static PitchSyntax? Inversion(List<PitchSyntax> members, Dictionary<int, int> pitches, int dir)
+    /// or the highest, the first written of equals; null when a member's octave is unknown.</summary>
+    private static PitchSyntax? Inversion(List<PitchSyntax> members, Dictionary<int, int> octaves, int dir)
     {
-        if (members.Count == 0 || members.Any(m => !pitches.ContainsKey(m.SourceStart)))
+        if (members.Count == 0 || members.Any(m => !octaves.ContainsKey(m.SourceStart)))
             return null;
-        return dir > 0 ? members.MinBy(m => pitches[m.SourceStart]) : members.MaxBy(m => pitches[m.SourceStart]);
+        int Midi(PitchSyntax m) => RelativeOctave.StepToMidi(KeySpelling.StepOf(m.BaseName), m.AccidentalOffset, octaves[m.SourceStart]);
+        return dir > 0 ? members.MinBy(Midi) : members.MaxBy(Midi);
     }
 
-    /// <summary>The written pitch the compiler resolves at each pitch's first character
-    /// (MIDI numbers, the trace's spelling — a transpose shifts both sides of a comparison
-    /// alike); empty when the text does not collect.</summary>
-    private static Dictionary<int, int> WrittenMidi(string text, SyntaxTree? tree, Func<string, SyntaxTree>? expand)
+    /// <summary>The octave the walk resolves each written pitch to, at its first character — the
+    /// writer's octave, before a part's transpose (what the collector's <c>OctaveOverride</c> sees),
+    /// a note played more than once its first play's; empty when the text does not collect.</summary>
+    private static Dictionary<int, int> WrittenOctaves(string text, SyntaxTree? tree, Func<string, SyntaxTree>? expand)
     {
         var map = new Dictionary<int, int>();
         try
         {
             var resolved = expand?.Invoke(text) ?? tree ?? SyntaxTree.Parse(text);
             string source = resolved.Text;
-            foreach (var e in ResolvedPitches.ForFile(resolved) ?? [])
-            {
-                int p = e.Position;
-                while (p < source.Length && char.IsWhiteSpace(source[p]))
-                    p++;
-                if (SoundIndex.MidiOf(e.Pitch) is int midi)
-                    map.TryAdd(p, midi);
-            }
+            if (!OctaveModeConverter.Walk(resolved, (pos, octave) => { map.TryAdd(SkipSpace(source, pos), octave); return octave; }))
+                map.Clear();
         }
         catch (Exception)
         {
@@ -235,8 +241,9 @@ public static partial class NoteStepper
 
     /// <summary>The scale tone <paramref name="p"/> steps to, up (<paramref name="dir"/> &gt; 0)
     /// or down, in the key in force (the type's remarks): its name, as the signature spells it,
-    /// and how many semitones it lies from <paramref name="p"/>.</summary>
-    private static (string Name, int Delta) Respell(PitchSyntax p, int dir, bool longFlats)
+    /// how many semitones it lies from <paramref name="p"/>, and the octaves its letter lies from
+    /// <paramref name="p"/>'s (b up to c: 1; ces down from c: 0, the same letter's octave).</summary>
+    private static (string Name, int Delta, int Octaves) Respell(PitchSyntax p, int dir, bool longFlats)
     {
         var tones = KeyInForce(p);
         // In semitones above the letter's C, so ces is -1 and bis 12.
@@ -252,7 +259,7 @@ public static partial class NoteStepper
                     best = (s, a, value);
             }
         var (step, alter, to) = best!.Value;
-        return (NameOf(step, alter, longFlats), to - was);
+        return (NameOf(step, alter, longFlats), to - was, (to - RelativeOctave.StepSemitoneOf(step) - alter) / 12);
     }
 
     /// <summary>A pitch name in the language's Dutch names: <c>fis</c>, <c>bes</c>, <c>ees</c>

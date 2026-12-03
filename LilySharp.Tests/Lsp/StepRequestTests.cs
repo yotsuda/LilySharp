@@ -1053,6 +1053,22 @@ public class StepRequestTests
         Assert.Equal(Plain("d'4 r4 <d' g'>4"), Semi("«c'4 r4 <cis' f'>4»", +1, Plain));
     }
 
+    /// <summary>Owner's report 2026-12-04: a whole melody in relative octaves selected and stepped down came back
+    /// with thousands of <c>'</c>, after seconds. Every note goes a scale step down where it was, each hanging on
+    /// the one before as the text now has it — and the notes after the selection follow as they will.</summary>
+    [Fact]
+    public void AScaleStep_OfAWholeRelativeLine_KeepsEveryOctave()
+    {
+        const string line = "c' d e f | e d c r | e f g a | g f e r | c r c r | c r c r | c8 c d d e e f f | e4 d c r";
+        Assert.Equal(Rel("b c d e | d c b r | d e f g | f e d r | b r b r | b r b r | b8 b c c d d e e | d4 c b r"),
+            Semi($"«{line}»", -1, Rel));
+        Assert.Equal(Rel("d' e f g | f e d r | f g a b | a g f r | d r d r | d r d r | d8 d e e f f g g | f4 e d r"),
+            Semi($"«{line}»", +1, Rel));
+        // Leaps that cross the letter's octave both ways, and a chord in the line (C3 D4 A2 <G2 B2 D3> → B2 C4 G2
+        // <F2 A2 C3>; the d' after it still D3).
+        Assert.Equal(Rel("b, c' g, <f a c>4 d'"), Semi("«c d' a, <g b d>4» d'", -1, Rel));
+    }
+
     /// <summary>Owner's decision 2026-10-16: on a chord as a whole (its <c>&gt;</c> or its
     /// duration) Ctrl+Shift+Up raises the lowest member an octave — the next inversion — and
     /// Down lowers the highest; the other members keep their pitches. PageUp / PageDown still
