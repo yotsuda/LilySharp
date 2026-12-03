@@ -20,8 +20,8 @@ $template = @'
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lily# — sheet music from plain text</title>
-<meta name="description" content="Lily#: publication-quality sheet music from plain text, engraved by a port of LilyPond's layout engine, with Lily# Studio, a VS Code extension that previews as you type.">
+<title>Lily# Studio — sheet music from plain text</title>
+<meta name="description" content="Lily# Studio: publication-quality sheet music from plain text in VS Code, previewed as you type and engraved by a port of LilyPond's layout engine.">
 {{HEAD_META}}
 <style>
   /* No viewport units anywhere: every size is fixed or a share of its own
@@ -191,17 +191,17 @@ $template = @'
 </head>
 <body>
 <div class="topbar"><div class="wrap">
-  <a class="home" href="index.html">Lily#</a>
+  <a class="home" href="index.html">Lily# Studio</a>
   <nav class="pages">{{NAV}}</nav>
 </div></div>
 <header><div class="wrap">
-  <h1 class="brand">Lily#</h1>
+  <h1 class="brand">Lily# Studio</h1>
   <p class="tagline">Write music as plain text. See it engraved as you type, hear it played
   and sung, and ask AI to compose or change it — with every note still yours to edit.</p>
   <ul class="entries">
     <li><a href="start.html">Get started &rarr;</a></li>
     <li><a href="learn.html">Learn it lesson by lesson &rarr;</a></li>
-    <li><a href="#audio">Turn a recording into a score — chords, bass, drums, melody and words &rarr;</a>
+    <li><a href="#audio">Turn a song into a score — the melody and its words, the chords, bass and drums &rarr;</a>
       <span class="entry-note">Orecchiante · Windows, macOS</span></li>
     <li><a href="#scan">Bring in printed music from a scan or PDF &rarr;</a>
       <span class="entry-note">Calamo · Windows</span></li>
@@ -217,7 +217,7 @@ $template = @'
   <p class="eyebrow">Where a piece starts</p>
   <h2>Start from nothing — or from music you already have</h2>
   <p class="lede">In VS Code, choose <b>File → New File…</b> and pick <b>Lily# Score (.lys)…</b>.
-  Lily# asks where the piece starts. A blank page and an AI composer are two answers; the other
+  Lily# Studio asks where the piece starts. A blank page and an AI composer are two answers; the other
   three bring music in that already exists — a recording, a printed page, or another program's
   file — and turn it into a Lily# score you can read, play and change.</p>
   <div class="picker" role="list" aria-label="The list File > New File… > Lily# Score (.lys)… shows">
@@ -234,28 +234,36 @@ $template = @'
   <div class="cols2" style="align-items:start">
     <div class="companion" id="audio">
       <h3>Audio → a score, by Orecchiante</h3>
-      <p class="sub">Give it a song. A minute or so later, the song is written down.</p>
-      <div class="paper"><img src="songs/Evening-Calm-Bossa-heard.svg" alt="A chord chart of 48 bars in six sections, heard from a recording: Fmaj7, Gm7, C, Am7, D7"></div>
+      <p class="sub">Give it a song. About a minute later the whole song is written down: the
+      melody with its words, the chords, the bass and the drums.</p>
+      <div class="paper"><img src="songs/Spring-Breeze-Bicycle-heard-verse.svg" alt="Eight bars heard from a recording of a sung pop song: chords F, C/E, Dm7, B-flat, Gm7, C over a vocal staff with Japanese words under its notes, a bass staff and a drum staff" loading="lazy"></div>
+      <p class="note" style="margin:6px 0 0">The first verse as Orecchiante wrote it, nothing
+      corrected, from the recording of this site's own <a href="songs.html#spring-breeze-bicycle">Spring
+      Breeze Bicycle</a> in Japanese. Its words were given in a <code>.lrc</code> file beside the
+      recording, as LRCLIB has no song of ours. <a href="songs/Spring-Breeze-Bicycle-heard.lys">The whole chart</a>.</p>
       <ul class="plain">
-        <li><b>The whole frame of the song:</b> tempo, meter, key, every bar line, sections where
-        the music turns (the singing comes in, the groove changes), and the chord of every bar.</li>
-        <li><b>And the parts, where the recording has them:</b> the bass line on a bass staff, the
-        drums as a step chart, the sung melody on a staff of its own — with the words under it,
-        fetched for you if you allow it (Japanese and English).</li>
+        <li><b>Every part on its own staff.</b> The recording is taken apart into vocals, bass,
+        drums and the rest, and each is heard on its own: the sung melody on a voice staff, the
+        bass line on a bass staff, hi-hat, snare and bass drum as a drum chart — over the chord of
+        every bar, with the tempo, the key, every bar line, and sections where the music turns.</li>
+        <li><b>The words, found and put on the notes.</b> Say yes and it looks the song up on
+        <a href="https://lrclib.net">LRCLIB</a>, a free, open lyrics database. The words then
+        help it hear the tune — each syllable tells it where a note begins — and go into the
+        score a syllable under each note, bar by bar, in Japanese or English. The song is ready
+        to read, to sing from, and to <a href="sing.html">have sung</a>.</li>
         <li><b>It plays the record under the score.</b> The bar that sounds is lit; click a bar
         and the record starts there. Loop four bars, slow them to half speed without changing the
-        pitch, transpose for the singer.</li>
-        <li><b>The band, taken apart.</b> The recording is separated into vocals, guitar, piano,
-        bass, drums and the rest: hear the bass alone, an octave up, or turn off your own part and
-        play along with the others.</li>
+        pitch, hear the bass alone, or turn off your own part and play along with the band.</li>
         <li><b>It says where it may be wrong.</b> A chord it doubts carries its second guess, and
-        one key swaps the two while the bar plays. On 100 studio pop recordings: 94% of the bar
-        lines, the chord's root 87% of the time.</li>
+        one key swaps the two while the bar plays. On studio pop recordings: 94% of the bar
+        lines and the chord's root 87% of the time; 79% of the bass notes and 73% of the sung
+        notes start on the right sixteenth — 83% when it has Japanese words to follow.</li>
       </ul>
       <p class="get"><span class="badge">Windows · macOS</span><span class="badge">free · open source</span>
-      Lily# offers to install it the first time you choose <i>Audio</i>, or get
+      Lily# Studio offers to install it the first time you choose <i>Audio</i>, or get
       <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.orecchiante">Orecchiante Music Transcriber</a>
-      from the Marketplace. Everything runs on your computer.
+      from the Marketplace. The listening runs on your computer; only the song's title, artist and
+      length go to LRCLIB, and only when you ask for the words.
       <a href="recording.html">From a recording, in full &rarr;</a></p>
     </div>
 
@@ -277,7 +285,7 @@ $template = @'
         once it is Lily#, it is music like any other.</li>
       </ul>
       <p class="get"><span class="badge">Windows</span><span class="badge">beta · free · open source</span>
-      Lily# offers to install it the first time you choose <i>Scan</i>, or get
+      Lily# Studio offers to install it the first time you choose <i>Scan</i>, or get
       <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.calamo">Calamo Sheet Music Scanner</a>
       from the Marketplace. Everything runs on your computer.
       <a href="scan.html">From a scan, in full &rarr;</a></p>
@@ -302,7 +310,7 @@ $template = @'
 
 <section id="how"><div class="wrap">
   <p class="eyebrow">In one minute</p>
-  <h2>You write music as text. Lily# does the rest.</h2>
+  <h2>You write music as text. Lily# Studio does the rest.</h2>
   <p class="lede">No dragging notes onto a staff. You type the notes, the chords and the words in
   a plain text file, and the page beside it is always the engraved score of what you typed.</p>
   <ol class="steps">
@@ -320,7 +328,7 @@ $template = @'
     <li><b>Share</b><span>The same file goes out as a PDF, as MIDI or audio, or as a
     <a href="#share">video</a> of the page with each note lit as it sounds.</span></li>
   </ol>
-  <p class="note" style="margin-top:16px">Lily# is free and open source, and runs inside Visual
+  <p class="note" style="margin-top:16px">Lily# Studio is free and open source, and runs inside Visual
   Studio Code. <a href="#install">Install it</a> in a few minutes, or read on to see what it
   does.</p>
 </div></section>
@@ -366,7 +374,7 @@ lyrics words {
   <div class="cols2" style="align-items:start">
     <figure class="demo-video" style="margin:0">
       <video src="videos/sing-first.mp4" controls playsinline preload="metadata"></video>
-      <figcaption>A melody with words and a piano, sung. This is the video Lily# itself
+      <figcaption>A melody with words and a piano, sung. This is the video Lily# Studio itself
       exports: nothing was recorded.</figcaption>
     </figure>
     <ul class="plain">
@@ -746,7 +754,7 @@ if ($clips -contains 'hero-vscode.mp4') {
 }
 
 $html = $template.
-    Replace('{{HEAD_META}}',    (Get-HeadMeta 'Lily# — sheet music from plain text' "Publication-quality sheet music from plain text, engraved by a port of LilyPond's layout engine, with Lily# Studio, a VS Code extension that previews as you type." 'index.html').TrimEnd()).
+    Replace('{{HEAD_META}}',    (Get-HeadMeta 'Lily# Studio — sheet music from plain text' "Publication-quality sheet music from plain text in VS Code, previewed as you type and engraved by a port of LilyPond's layout engine." 'index.html').TrimEnd()).
     Replace('{{HERO_SHOT}}',    $heroShot).
     Replace('{{ODE_LYS}}',      (LysOf 'ode-to-joy')).
     Replace('{{SUN_LYS}}',      (LysOf 'rising-sun')).

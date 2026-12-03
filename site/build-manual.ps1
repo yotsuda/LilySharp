@@ -110,7 +110,7 @@ $byExtension = 'Lily# Studio is the authority: where this page and Lily# Studio 
 # stand under (site-common.ps1's $SiteNav).
 $pages = @(
     @{ Out = 'start.html'; Body = 'start-body.html'; Section = 'start.html'
-       Title = 'Lily# — get started'
+       Title = 'Lily# Studio — get started'
        Desc = 'Install Lily# Studio, the Lily# extension for VS Code, write a first score and hear it — in a few minutes.'
        Sub = 'Get started — install, a first score, and where next'
        Authority = $byExtension },
@@ -135,12 +135,12 @@ $pages = @(
        Sub = 'Lily# Studio commands — what each one does'
        Authority = $byExtension },
     @{ Out = 'scan.html'; Body = 'scan-body.html'; Section = 'editor.html'
-       Title = 'Lily# — Calamo'
+       Title = 'Lily# Studio — Calamo'
        Desc = 'Calamo reads a scan or PDF of printed music into editable Lily# text, marks what it was unsure of, opens the page beside the score to check against, and has the AI propose fixes for the marked bars.'
        Sub = 'Calamo — printed music read from a scan or PDF (Beta)'
        Authority = 'The two extensions are the authority: where this page and Lily# Studio or Calamo disagree, the extension is right and this page is a bug.' },
     @{ Out = 'sing.html'; Body = 'sing-body.html'; Section = 'editor.html'
-       Title = 'Lily# — singing the words'
+       Title = 'Lily# Studio — singing the words'
        Desc = 'Have the lyrics of a Lily# score sung: install Cantoria and a voice, add a singer line, and press Play. Choose voices, hum or sing the note names, and export the song.'
        Sub = 'Singing — have the words of a score sung'
        Authority = 'Lily# Studio and Cantoria are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
@@ -150,12 +150,12 @@ $pages = @(
        Sub = 'Music composed by AI — songs and pieces, each with its file'
        Authority = 'The files are the authority: each piece is the .lys under its video, as it is shown.' },
     @{ Out = 'recording.html'; Body = 'recording-body.html'; Section = 'editor.html'
-       Title = 'Lily# — a score from a recording, with Orecchiante'
-       Desc = 'Give Lily# a recording of a song and Orecchiante writes it down: tempo, key, bar lines, sections and the chord of every bar, with the bass, the drums and the sung melody and its words. Then play the recording under the score, loop and slow it down, and turn the band''s parts on and off.'
+       Title = 'Lily# Studio — a score from a recording, with Orecchiante'
+       Desc = 'Give Lily# Studio a recording of a song and Orecchiante writes it down: tempo, key, bar lines, sections and the chord of every bar, with the bass, the drums and the sung melody and its words. Then play the recording under the score, loop and slow it down, and turn the band''s parts on and off.'
        Sub = 'From a recording — a song written down by Orecchiante, and the record to practise with (Preview)'
        Authority = 'Lily# Studio and Orecchiante are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
     @{ Out = 'instruments.html'; Body = 'instruments-body.html'; Section = 'editor.html'
-       Title = 'Lily# — your instruments'
+       Title = 'Lily# Studio — your instruments'
        Desc = 'Play a Lily# score through the VST3 instruments you have, without a DAW: Suonatore, the sound of each part chosen in its header and heard at once, free instruments to start with, and expression maps for keyswitches and dynamics.'
        Sub = 'Your instruments — a score played through VST3 instruments, with Suonatore'
        Authority = 'Lily# Studio and Suonatore are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
@@ -341,7 +341,7 @@ $extra
 </head>
 <body>
 <div class="topbar"><div class="wrap">
-  <a class="home" href="index.html">Lily#</a>
+  <a class="home" href="index.html">Lily# Studio</a>
   <span>$sub</span>
   <nav class="pages">$nav</nav>
 </div></div>

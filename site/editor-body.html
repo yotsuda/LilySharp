@@ -348,10 +348,10 @@
   or instrument preset names — the same sounds the exported MIDI asks for. Which recording of
   those instruments you hear is the <b>sound font</b>.</p>
   <ul>
-    <li><b>Out of the box</b> Lily# plays <b>MuseScore_General</b> (MIT), from the <i>Lily# Sound
-    Font</i> extension that installs with Lily# — full and stereo, the same on every computer. It
+    <li><b>Out of the box</b> Lily# Studio plays <b>MuseScore_General</b> (MIT), from the <i>Lily# Sound
+    Font</i> extension that installs with Lily# Studio — full and stereo, the same on every computer. It
     is a separate extension so that its 38 MB come down once, not with every update. Without it,
-    Lily# plays the General MIDI bank your computer already has (Windows' <code>gm.dls</code>, a
+    Lily# Studio plays the General MIDI bank your computer already has (Windows' <code>gm.dls</code>, a
     Mac's DLS bank: every instrument, but small and dated; on Linux none, and simple tones).</li>
     <li><b>For another sound</b>, download a free General MIDI sound font and choose it. Any
     <code>.sf2</code>, <code>.sf3</code> or <code>.dls</code> works. <i>Export as WAV</i>,
@@ -371,14 +371,14 @@
   (<code>C:\Program Files\MuseScore 4\sound</code> on Windows) is MuseScore_General in higher
   quality — the same instruments as the default, and hard to tell apart. MuseScore 4's <b>Muse
   Sounds</b> are not sound fonts and play only inside MuseScore; for instruments of that kind,
-  send Lily#'s notes to a DAW or a VST host through <a href="#midi-out">MIDI output</a>, or open an
+  send Lily# Studio's notes to a DAW or a VST host through <a href="#midi-out">MIDI output</a>, or open an
   exported MusicXML in MuseScore. More fonts, and their licences, on MuseScore's
   <a href="https://musescore.org/en/handbook/soundfonts-and-sfz-files">sound font page</a>.</p>
   <h3>Setting one up</h3>
   <ol>
     <li>Download the file. Some come packed (<code>.zip</code>, <code>.7z</code>): unpack it and keep
     the <code>.sf2</code> or <code>.sf3</code>. Keep it in a folder you will not tidy away —
-    <i>Music\SoundFonts</i>, say. Lily# reads it from there; it does not copy it.</li>
+    <i>Music\SoundFonts</i>, say. Lily# Studio reads it from there; it does not copy it.</li>
     <li>In VS Code, open the command palette (<kbd>Ctrl+Shift+P</kbd>, <kbd>Cmd+Shift+P</kbd> on a
     Mac), type <b>sound font</b> and choose <b>Lily#: Choose Sound Font…</b> — its last item,
     <b>Find More Sound Fonts…</b>, opens this page.</li>
@@ -391,7 +391,7 @@
   you have used and lists them under <b>Default</b>, so trying one against another is a pick,
   not a browse. A font whose file is not there when you open the list — on a drive that is not
   plugged in, say — is left out until it is back; the 🗑 button beside a font takes it off the
-  list (the file stays where it is). To go back to the sound Lily# starts with, pick
+  list (the file stays where it is). To go back to the sound Lily# Studio starts with, pick
   <b>Default</b>. The choice is the <code>lilysharp.playback.soundFont</code> setting, which
   holds the file's path.</p>
 </section>
@@ -399,7 +399,7 @@
 <section id="midi-out">
   <h2>MIDI output: a DAW, a VST host, or the computer's own synth</h2>
   <p>A sound font is one recording of the General MIDI instruments. For <b>your own</b>
-  instruments — a sampled piano in a DAW, a VST or AU synth, a hardware module — have Lily#
+  instruments — a sampled piano in a DAW, a VST or AU synth, a hardware module — have Lily# Studio
   send <b>MIDI</b> instead: <code>lilysharp.playback.MIDIOutput</code> names a MIDI output port of
   your machine, and the <b>▶</b> button, <kbd>Alt+P</kbd> / <kbd>Alt+M</kbd> and the auditions
   all go there. The follow-along highlight runs as before.</p>
@@ -635,7 +635,7 @@
   Copilot's chat opens with the file — and the note or bar right-clicked, or the editor's
   selection — in its input, unsent; finish the request and send. The chat reads the score as it
   stands, and its proposal opens beside the score in the candidate panel below.
-  <i>Lily#: Rewrite with AI…</i> in the command palette asks Lily#'s own way, without the chat:
+  <i>Lily#: Rewrite with AI…</i> in the command palette asks Lily# Studio's own way, without the chat:
   a box for the request, and the same candidate panel.</p>
   <ul>
     <li><b>A selection is a hint of where to look, not a fence.</b> Text selected in the
@@ -706,12 +706,12 @@
   ghost text just after you type a barline; each suggestion is compiled first and shown only if
   it is valid. It needs a fast model, so it has its own choice,
   <code>lilysharp.ai.ghostModel</code>. Switching it on offers to enable inline suggestions for
-  <code>.lys</code> files — Lily# keeps them off there by default, because Copilot's own
+  <code>.lys</code> files — Lily# Studio keeps them off there by default, because Copilot's own
   completion slowed every keystroke in a score.</p>
 
   <h3>Choosing the model</h3>
   <p><i>Lily#: Select AI Model…</i> picks one for good: <code>lilysharp.ai.editModel</code> for
-  Lily#'s own <i>Rewrite with AI…</i> (the command palette) and Fix OMR Marks, <code>lilysharp.ai.ghostModel</code>
+  Lily# Studio's own <i>Rewrite with AI…</i> (the command palette) and Fix OMR Marks, <code>lilysharp.ai.ghostModel</code>
   for ghost completion. Without a choice, Ask AI takes the largest model on offer and passes over
   the small ones, which write poor Lily#; ghost completion takes a small, fast one. Copilot's chat —
   <i>Ask AI in Chat</i> (<kbd>Ctrl+I</kbd>) and <i>Compose with AI</i> — uses the model picked in

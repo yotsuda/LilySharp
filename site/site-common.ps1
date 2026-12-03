@@ -34,7 +34,7 @@ function Get-SiteNav([string]$current) {
 $InstallSteps = @'
 <ol class="steps">
     <li><b>Get Visual Studio Code — free</b>
-      <span>Lily# runs inside <a href="https://code.visualstudio.com/">Visual Studio Code</a>, a
+      <span>Lily# Studio runs inside <a href="https://code.visualstudio.com/">Visual Studio Code</a>, a
       free editor from Microsoft (“VS Code”). You don't need to know programming to use it: here
       it is simply the window you write music in. On its website, click the download button for
       your computer — Windows, Mac or Linux — open the file that downloads, and accept the
@@ -95,7 +95,7 @@ function Get-HeadMeta([string]$title, [string]$desc, [string]$page) {
     @"
 <link rel="icon" type="image/png" href="favicon.png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Lily#">
+<meta property="og:site_name" content="Lily# Studio">
 <meta property="og:title" content="$t">
 <meta property="og:description" content="$d">
 <meta property="og:url" content="$url">

@@ -42,7 +42,7 @@ function Test-Lys([string]$path) {
 & (Join-Path $here 'build-examples.ps1') -Lysc $Lysc
 
 # ------------------------------------------------------------------ 2. gallery + figures
-$pictures = 'ode-to-joy', 'rising-sun', 'blues-in-f', 'sketch-in-c', 'air-in-d', 'petite-valse', 'chord-axes', 'songs/Evening-Calm-Bossa-heard'
+$pictures = 'ode-to-joy', 'rising-sun', 'blues-in-f', 'sketch-in-c', 'air-in-d', 'petite-valse', 'chord-axes', 'songs/Evening-Calm-Bossa-heard', 'songs/Spring-Breeze-Bicycle-heard-verse'
 $failed = @()
 foreach ($name in $pictures) {
     $lys = Join-Path $here "$name.lys"

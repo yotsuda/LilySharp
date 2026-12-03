@@ -1,0 +1,196 @@
+// read from Spring-Breeze-Bicycle-japanese.mp4 by Orecchiante (after 0.18.0, f42d451), with the words given in Spring-Breeze-Bicycle-japanese.lrc
+// The recording is this site's own song (songs.html#spring-breeze-bicycle), its words written for it; nothing below is corrected by hand.
+// The home page's picture (build-preview.ps1, #audio): Spring-Breeze-Bicycle-heard.lys with its form cut to the first verse (form { B }).
+title "春風の自転車 — heard by Orecchiante"
+tempo 4 = 120
+time 4/4
+key f major
+
+// Shift+Ctrl+Up/Down on the font name switches the font
+fonts { music "Petaluma" }
+
+octave absolute
+part vocal "Vocal" "Vo." { instrument soprano  lyrics words }
+singer female on vocal
+part bass "Bass" "Ba." { instrument bass }
+
+part drums "Drums" "Dr." { clef percussion }
+phrase beatA { steps { hh "x.x. x.x. x.x. x.x." bd "x... x... x... x..." } }
+phrase beatB { steps { hh "x.x. x.x. x.x. x.x." sn "x... x.x. .... x.x." bd ".... x.x. .... x.x." } }
+phrase beatC { steps { hh "x.x. x.x. x.x. x.x." sn "x... x... x... ...." } }
+phrase beatD { steps { hh "x... x... x... x..." bd "x... .... x... ...." } }
+
+// Ctrl+. on a section's name offers Join Sections (with the next one, or all the sections selected)
+section A {
+  chords prog {
+    // Shift+Ctrl+Up/Down on a chord name shows its guitar chord diagram; on X@or(Y), swaps in Y and plays it
+    Bb(x13331) | C | Dm7 | C | break
+  }
+  vocal {
+    r1 | r1 | r1 | r1 |
+  }
+  bass {
+    bes,8 bes,8 bes,8 bes,8 bes,8 bes,8~ bes,16 bes,16 bes,8 | c8 c8 c4 c2 | d8 d8 d4 d4 d8 d8 | c8 c8 c8 c8 c8 c8 c8 c8 |
+  }
+  drums {
+    beatA | % | % | % |
+  }
+}
+
+section B {
+  chords prog {
+    F | C/E | Dm7 | Bb |
+    F | C/E | Gm7 | C | break
+  }
+  vocal {
+    c'8 f'8 f'4 f'8 g'8 a'4 | g'4 g'8 e'8~ e'8 g'8~ g'4 | r8 d'8 f'8 f'8 a'4 g'8 f'8 | f'4 f'8 d'8~ d'16 f'8.~ f'4 |
+    c'8 f'8 f'4 f'8 g'8 a'4 | c''4 a'8 g'8~ g'8 g'8~ g'4~ | g'16 r8. g'8 bes'8~ bes'4 a'8 g'8 | g'8 a'8~ a'4 bes'8 c''8~ c''4 |
+  }
+  lyrics words {
+    あ さ の ひ か り | こ ぼ れ て | ぺ だ る ふ ん で | か け だ す |
+    お か の む こ う | め ざ し て | き み へ[え] と | は しっ て く |
+  }
+  bass {
+    f,4. f,16 f,16~ f,4 f,8 f,8 | e,4. e,8~ e,4. e,8 | d4. d8~ d4. d8 | bes,4. bes,8~ bes,4. bes,8 |
+    f,4 f,4.~ f,8~ f,8 f,8 | e,4. e,8~ e,4. e,8 | g,4. g,8~ g,4 g,8 g,8 | c2~ c8 c8~ c8 c8 |
+  }
+  drums {
+    beatB | % | % | % |
+    % | % | % | steps { hh "x.x. x.x. xxxx ..x." sn "x... ..x. xx.. ..x." bd "x... ..x. .... ..x." } |
+  }
+}
+
+section C {
+  chords prog {
+    Bb | C | Am7 | Dm7 |
+    Bb | C | Gm7 C7 | F | break
+  }
+  vocal {
+    d''8 d''8 c''8 d''8~ d''16 d''8. c''4 | c''4 a'8 c''8~ c''8 a'8 g'4~ | g'8 a'8 c''8 c''8 e''4 d''8 c''8 | d''8. d''16~ d''8 c''8~ c''8 a'8 a'4 |
+    d''8 d''8 c''8 d''8~ d''16 d''8. c''8. c''16~ | c''8 c''8 e''8 e''8~ e''8 d''8 c''4~ | c''8 bes'8 d''8 f''8~ f''8 ees''8~ ees''8 c''8 | c''4 a'8 g'8~ g'8 f'8~ f'4 |
+  }
+  lyrics words {
+    は し れ は し れ | は る か ぜ と | と き め き の せ | は し り だ す |
+    は し れ は し れ そ | ら の か な た | ど こ へ[え] だっ て | ゆ け る さ |
+  }
+  bass {
+    bes,8 bes,8 bes,8 bes,8~ bes,8 bes,8~ bes,8 bes,8 | c8 c8 c8 c8~ c4. c8 | a,8 a,8 a,8 a,8 a,4. a,8 | d4. d8 d8 d8 d8 d16 d16 |
+    bes,8 bes,8 bes,8 bes,8 bes,8 bes,8 bes,8 bes,8 | c8 c8 c8 c8~ c4 c4 | g,8 g,8 g,8 g,8 c8 c8~ c8 c8 | f,8 f,8~ f,8 f,8~ f,4 c8 e,8 |
+  }
+  drums {
+    beatA | % | % | beatC |
+    % | beatA | % | % |
+  }
+}
+
+section B2 {
+  chords prog {
+    F | C/E | Dm7 | Bb |
+    F | C/E | Gm7 | C | break
+  }
+  vocal {
+    c'8 f'8 f'4 f'8 g'8 a'4 | g'4 g'8 e'8~ e'8 g'8~ g'4~ | g'8 d'8 f'8 f'8 a'4 g'8 f'8 | f'8. f'16~ f'8 d'8~ d'8 f'8~ f'4 |
+    c'4 f'4 f'8 g'8 a'4 | b'4 a'8 g'8~ g'8 g'8~ g'4~ | g'4 g'8 bes'8~ bes'4 a'8 g'8 | g'8 g'8 a'4 bes'8 c''8~ c''4 |
+  }
+  lyrics words {
+    は な が ひ ら り | ま い お り | う た い な が ら | す す む よ |
+    ゆっ く り で も | い い ん だ | こ の さ き | き み が い る |
+  }
+  bass {
+    f,4. f,8~ f,4 f,8 f,8 | e,4. e,8~ e,4. e,8 | d4. d8~ d4 d8 d8 | bes,4. bes,8~ bes,4. bes,8 |
+    f,4. f,8~ f,4 f,8 f,8 | e,4. e,8~ e,4. e,8 | g,4. g,8~ g,4 g,8 g,8 | c2. c8 c8 |
+  }
+  drums {
+    beatB | % | % | % |
+    % | % | % | steps { hh "x.x. x.x. xxxx ..x." sn "x... ..x. x.x. ..x." bd "x... ..x. .... ...." } |
+  }
+}
+
+section C2 {
+  chords prog {
+    Bb | C | Am7 | Dm7 |
+    Bb | C | Gm7 C7 | F | break
+  }
+  vocal {
+    d''8 d''8 c''8 d''8~ d''16 d''8. c''4 | c''4 a'8 c''8~ c''8 a'8 g'4~ | g'8 a'8 c''8 c''8 e''4 d''8 c''8 | d''8. d''16~ d''8 c''8~ c''8 a'8 a'4 |
+    d''8 d''8 c''8 d''8~ d''8 d''8 c''4 | c''8 c''8 e''8 e''8~ e''8 d''8 c''4~ | c''8 bes'8 d''8 f''8~ f''8 ees''8~ ees''8 c''8 | c''4 a'8 g'8~ g'16 f'8.~ f'4 |
+  }
+  lyrics words {
+    は し れ は し れ | は る か ぜ と | と き め き の せ | は し り だ す |
+    は し れ は し れ | そ ら の か な た | ど こ へ[え] だっ て | ゆ け る さ |
+  }
+  bass {
+    bes,16 bes,8. bes,8 bes,8 bes,8 bes,8~ bes,8 bes,8 | c8 c8~ c4. c8~ c4 | a,8 a,8 a,8 a,8 a,8 a,8 a,8 a,8 | d4 d4.~ d16 d16 d4 |
+    bes,16 bes,8. bes,8 bes,8~ bes,4. bes,8 | c8 c8~ c8 c8~ c4 c4 | g,8 g,8 g,8 g,8 c8 c8~ c4 | f,8 f,8 f,8 f,8 f,8 f,8 c8 e8 |
+  }
+  drums {
+    beatA | % | % | beatC |
+    beatA | % | % | % |
+  }
+}
+
+section D {
+  chords prog {
+    Dm7 | Bb | Gm7 | C | break
+  }
+  vocal {
+    a'4 a'8 f'8 a'8 a'8 c''4 | d''4 d''8 c''8 bes'8 bes'8~ bes'4 | bes'4 bes'8 g'8 bes'8 bes'8 d''4 | e''4 e''8 d''8 c''8 c''8~ c''4 |
+  }
+  lyrics words {
+    い き き れ て も | と ま ら な い | は る の か ぜ が | お す か ら ね |
+  }
+  bass {
+    d1 | bes,1 | g,1 | c2 c8 c8~ c8 c8 |
+  }
+  drums {
+    beatD | % | % | steps { hh "x.x. x.x. xxxx ..x." sn ".... .... x... ..x." bd "x... ..x. .xxx ..x." } |
+  }
+}
+
+section C3 {
+  chords prog {
+    Bb | C | Am7 | Dm7 |
+    Bb | C | Gm7 C | F | break
+  }
+  vocal {
+    d''8 d''8 c''8 d''8~ d''8 d''8 c''4 | c''4 a'8 c''8~ c''8 a'8 g'4~ | g'8 a'8 c''8 c''8 e''4 d''8 c''8 | d''8. d''16~ d''8 c''8~ c''8 a'8 a'4 |
+    d''8 d''8 c''8 d''8~ d''8 d''8 c''4 | c''8 c''8 e''8 e''8~ e''8 d''8 c''4~ | c''8 bes'8 d''8 f''8~ f''8 ees''8~ ees''8 c''8 | c''4 a'8 g'8~ g'8 f'8~ f'4 |
+  }
+  lyrics words {
+    は し れ は し れ | は る か ぜ と | と き め き の せ | は し り だ す |
+    は し れ は し れ | そ ら の か な た | ど こ へ[え] だっ て | ゆ け る さ |
+  }
+  bass {
+    c16 bes,8.~ bes,4.~ bes,8 bes,8 bes,8 | c8 c8 c8 c8 c8 c8~ c4 | a,8 a,8~ a,8 a,8 a,8 a,8~ a,8 a,8 | d4 d8 d8 d4 d4 |
+    bes,16 bes,8.~ bes,8 bes,8 bes,4 bes,8 bes,8 | c1 | g,8 g,8 g,8 g,8 c2 | f,8 f,8~ f,8 f,8~ f,4 c8 e8 |
+  }
+  drums {
+    beatA | % | % | beatC |
+    beatA | % | % | % |
+  }
+}
+
+section E {
+  chords prog {
+    Bb | C | F | F | break
+  }
+  vocal {
+    f'16 r8. r4. r8 r4 | r1 | r1 | r1 |
+  }
+  bass {
+    bes,4 bes,4 bes,4. bes,8 | c8 c8 c8 c8 c8 c8 c4 | f,8 f,8~ f,8 f,8 f,4 c8 e,8 | f,1 |
+  }
+  drums {
+    beatA | % | % | steps { hh "x... .... .... ...." sn "x... .... .... ...." } |
+  }
+}
+
+form { B }
+
+score {
+  chords prog
+  staff vocal
+  lyrics words
+  staff bass
+  staff drums
+}
