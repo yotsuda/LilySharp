@@ -532,9 +532,10 @@ lysc lrc [options] <input.lys>
 
 Writes every score's words as an LRC file: `song.lrc` for the unnamed score and
 `song-<name>.lrc` for each other one. A line of the file is a line of the `lyrics` block as
-written, stamped with the second its first syllable is sung at the score's tempo (`[00:12.34]`);
-each syllable is stamped too (`<00:12.34>`, the enhanced LRC karaoke players light word by word).
-The words are as printed — a reading's word, not its kana — in the order the form sings them, a
+written — at most about four bars, ending at the next bar line no word runs over, and a section
+the form plays begins a line — stamped with the second its first syllable is sung at the score's
+tempo (`[00:12.34]`): a lyrics card any player shows. `--syllables` stamps each syllable too
+(`<00:12.34>`, the enhanced LRC karaoke players light word by word). The words are as printed — a reading's word, not its kana — in the order the form sings them, a
 verse on its own pass; Japanese and Chinese are written without spaces. The file's `title`
 becomes the `[ti:]` tag. A chart with a recording beside it is timed by the score here; the
 editor's Export writes it on the recording's seconds, and asks whether to follow the preview's
@@ -546,7 +547,7 @@ speed and count-in where it changes them.
 | `-d, --out-dir <folder>` | Write into this folder (default: the input's folder) |
 | `--score <name>` | Write only the named score |
 | `--words <name>` | The part's words to write: `PART`, or `PART/TRACK` where the part sings several (default: the first sung) |
-| `--lines` | Stamp the lines only, not each syllable |
+| `--syllables` | Stamp each syllable too (enhanced LRC, for karaoke players) |
 | `-h, --help` | Show help |
 
 **Examples:**

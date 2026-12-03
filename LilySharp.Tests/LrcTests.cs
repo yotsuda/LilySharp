@@ -56,6 +56,20 @@ public class LrcTests
     }
 
     [Fact]
+    public void WordsOnOneLineOfTheText_BreakAfterFourBars_AndBeforeASection()
+    {
+        // (owner's decision 2026-12-03: the frogs' song written on one line made one line of the file)
+        string source = "time 4/4\npart mel { clef treble }\n"
+            + "section A { mel { c'1 | d'1 | e'1 | f'1 | g'1 | a'1 | } }\nsection B { mel { b'1 | c''1 | } }\n"
+            + "lyrics words { section A { か | え | る | の | う | た | } section B { が | き | } }\n"
+            + "form { A B }\nscore { staff mel  lyrics words }\n";
+        // (a word does not break: a hyphen holds the next bar's syllable on its line)
+        Assert.Equal("[00:00.00]かえるの\n[00:08.00]うた\n[00:12.00]がき\n", Lrc.Write(WordsOf(source)[0], eachSyllable: false));
+        string english = source.Replace("か | え | る | の | う | た |", "a | b | c | d- | e | f |");
+        Assert.StartsWith("[00:00.00]a b c de\n[00:10.00]f\n", Lrc.Write(WordsOf(english)[0], eachSyllable: false));
+    }
+
+    [Fact]
     public void EachSyllable_IsStampedToo_AndTheTitleIsTagged()
     {
         var words = WordsOf(Birthday)[0];
@@ -100,7 +114,8 @@ public class LrcTests
         {
             var result = ScoreExport.Write(tree, "lrc", path, null);
             Assert.Contains("Words: mel — words", result.Notes);
-            Assert.StartsWith("[ti:Birthday]\n[00:00.00]<00:00.00>Hap", File.ReadAllText(path));
+            // (the lines alone unless each syllable is asked for: a lyrics card — owner's decision the same day)
+            Assert.StartsWith("[ti:Birthday]\n[00:00.00]Happy birthday\n", File.ReadAllText(path));
             Assert.Equal(".lrc", ScoreExport.Extensions["lrc"]);
             Assert.Throws<System.ArgumentException>(() => ScoreExport.Write(tree, "lrc", path, null, new ExportOptions { LrcWords = "nobody" }));
             Assert.Throws<System.ArgumentException>(() => ScoreExport.Write(SyntaxTree.Parse("part p { clef treble }\nsection A { p { c'1 | } }\nform { A }\n"), "lrc", path, null));

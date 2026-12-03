@@ -825,16 +825,17 @@ static int RunLrc(string[] args)
 
             Writes every score: <input>.lrc for the unnamed score and <input>-<name>.lrc
             for each other one. A line of the file is a line of the lyrics block as
-            written, stamped with the second its first syllable is sung at the score's
-            tempo; each syllable is stamped too (enhanced LRC, which karaoke players
-            light word by word). The words as printed, in the order the form sings them.
+            written — at most about four bars, and a section begins a line — stamped
+            with the second its first syllable is sung at the score's tempo. The words
+            as printed, in the order the form sings them.
 
             Options:
               -d, --out-dir <folder> Write into this folder (default: the input's folder)
               --score <name>         Write only the named score
               --words <name>         The part's words to write (PART, or PART/TRACK where
                                      the part sings several); default: the first sung
-              --lines                Stamp the lines only, not each syllable
+              --syllables            Stamp each syllable too (enhanced LRC, which karaoke
+                                     players light word by word)
               -h, --help             Show this help
 
             A chart with a recording beside it is timed by the score here; the editor's
@@ -845,10 +846,10 @@ static int RunLrc(string[] args)
     // (taken before RunFormOutput's strict parser, as `lysc ly --pin-fonts` is)
     var rest = new List<string>();
     string? words = null;
-    bool lines = false;
+    bool syllables = false;
     for (int i = 0; i < args.Length; i++)
     {
-        if (args[i] == "--lines") lines = true;
+        if (args[i] == "--syllables") syllables = true;
         else if (args[i] == "--words")
         {
             if (i + 1 >= args.Length) return OptionError("--words needs a name", "lrc");
@@ -856,7 +857,7 @@ static int RunLrc(string[] args)
         }
         else rest.Add(args[i]);
     }
-    var options = new ExportOptions { LrcWords = words, LrcEachSyllable = !lines };
+    var options = new ExportOptions { LrcWords = words, LrcEachSyllable = syllables };
     return RunFormOutput(rest.ToArray(), "lrc", ".lrc",
         (tree, output) => Report(ScoreExport.Write(tree, "lrc", output.Path, output.Score, options)));
 }

@@ -269,8 +269,8 @@ public class ExportParams
     public string? MixName { get; set; }
     /// <summary>An LRC: the words to write, by <see cref="LrcWordsEntry.Key"/> (<c>lilysharp/lrcWords</c>); null: the first sung.</summary>
     public string? LrcWords { get; set; }
-    /// <summary>An LRC: stamp each syllable too (the enhanced LRC karaoke players read). Default true.</summary>
-    public bool LrcEachSyllable { get; set; } = true;
+    /// <summary>An LRC: stamp each syllable too (the enhanced LRC karaoke players read). Off: the lines alone.</summary>
+    public bool LrcEachSyllable { get; set; }
     /// <summary>An LRC: the file's seconds for the score's, as points <c>[score, file]</c> joined by straight
     /// lines (<c>LilySharp.Core.Export.Lrc.Timeline</c>) — the editor's, for a chart on its recording's bars or
     /// the preview's speed. Null: the score's own seconds.</summary>

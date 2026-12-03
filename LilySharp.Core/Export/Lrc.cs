@@ -26,10 +26,11 @@ namespace LilySharp.Core.Export;
 
 /// <summary>
 /// The words of a score as a timed lyrics file, <c>.lrc</c> (owner's request 2026-12-03): a line
-/// of the file a line of the <c>lyrics</c> block as written, stamped with the second its first
-/// syllable is sung; with <c>words</c>, each syllable stamped too (the enhanced LRC karaoke players
-/// light word by word: <c>[00:12.34]&lt;00:12.34&gt;Hap&lt;00:12.80&gt;py</c>). The words as printed (a
-/// reading's kanji, not its kana), in the order the form sings them, a verse on its own pass.
+/// of the file a line of the <c>lyrics</c> block as written — and at most about four bars, a
+/// section the form plays beginning a line — stamped with the second its first syllable is sung;
+/// asked for, each syllable stamped too (the enhanced LRC karaoke players light word by word:
+/// <c>[00:12.34]&lt;00:12.34&gt;Hap&lt;00:12.80&gt;py</c>). The words as printed (a reading's kanji,
+/// not its kana), in the order the form sings them, a verse on its own pass.
 /// </summary>
 /// <remarks>
 /// The seconds are the score's own (its tempo, a <c>rit.</c>, a fermata) unless a
@@ -67,6 +68,9 @@ public static class Lrc
         var events = midi.Tracks.SelectMany(t => t.Lyrics)
             .Where(e => !e.Held && e.Part != null && !string.IsNullOrWhiteSpace(e.Text))
             .ToList();
+        var bars = midi.BarTicks.ToArray();
+        var sections = midi.SectionStarts.Keys.ToArray();
+        int BarOf(int tick) => UpperBound(bars, tick);
         var groups = events.GroupBy(e => (e.Part!, e.Track)).ToList();
         var partsWithSeveral = groups.GroupBy(g => g.Key.Item1).Where(p => p.Count() > 1).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
         var all = new List<Words>();
@@ -75,16 +79,27 @@ public static class Lrc
             var sung = g.OrderBy(e => e.Tick).ThenBy(e => e.SourcePos).ToList();
             var lines = new List<Line>();
             var line = new List<Syllable>();
-            int previous = -1;
+            int previous = -1, previousTick = -1, lineBar = 0;
+            bool previousHyphen = false;
             foreach (var e in sung)
             {
-                if (line.Count > 0 && NewLine(text, previous, e.SourcePos))
+                // A line ends where the text breaks one, before a section the form plays, and
+                // after about four bars — at the next bar line a word does not run over (owner's
+                // decision 2026-12-03: words written on one line of the text made one line).
+                bool breaks = line.Count > 0 && (NewLine(text, previous, e.SourcePos)
+                    || sections.Any(s => s > previousTick && s <= e.Tick)
+                    || (!previousHyphen && BarOf(e.Tick) - lineBar >= BarsALine));
+                if (breaks)
                 {
                     lines.Add(new Line(line));
                     line = [];
                 }
+                if (line.Count == 0)
+                    lineBar = BarOf(e.Tick);
                 line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen));
                 previous = e.SourcePos;
+                previousTick = e.Tick;
+                previousHyphen = e.Hyphen;
             }
             if (line.Count > 0)
                 lines.Add(new Line(line));
@@ -93,6 +108,21 @@ public static class Lrc
             all.Add(new Words(key, part, track, g.First().Language, lines));
         }
         return all.OrderBy(w => w.Lines[0].Seconds).ToList();
+    }
+
+    /// <summary>How many bars a line holds at most where the text writes longer ones.</summary>
+    public const int BarsALine = 4;
+
+    /// <summary>How many of the sorted <paramref name="ticks"/> stand at or before <paramref name="tick"/>.</summary>
+    private static int UpperBound(int[] ticks, int tick)
+    {
+        int lo = 0, hi = ticks.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) / 2;
+            if (ticks[mid] <= tick) lo = mid + 1; else hi = mid;
+        }
+        return lo;
     }
 
     /// <summary>Two syllables on one note (<c>く~て</c>, printed with the tie <c>‿</c>) as words are

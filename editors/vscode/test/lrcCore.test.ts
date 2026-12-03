@@ -49,11 +49,16 @@ describe('an LRC\'s seconds', () => {
         assert.equal(practiceChangesTime(menu(0.8)), true);
         assert.equal(practiceChangesTime(menu(1, true)), true);
         const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'exportPreview.ts'), 'utf8');
-        assert.match(source, /'LRC lyrics \(each line and word with its time\)': \['lrc'\]/);
+        assert.match(source, /'LRC lyrics \(timed, for music players\)': \['lrc'\]/);
+        // (a known format by its name alone; one few know with what it is for)
+        assert.match(source, /'PDF document': \['pdf'\]/);
+        assert.match(source, /'MusicXML file': \['xml', 'musicxml'\]/);
+        assert.match(source, /'VOCALOID sequence \(for Piapro Studio\)': \['vsqx'\]/);
         assert.match(source, /if \(practiceChangesTime\(practice\)\) \{/);
         // (the dialog's types by use, the most used first in each, MusicXML beside LilyPond: owner's decision the same day)
         const types = [...(/filters: \{([\s\S]*?)\n\s*\}/.exec(source)?.[1] ?? '').matchAll(/\['(\w+)'/g)].map(m => m[1]);
         assert.deepEqual(types, ['pdf', 'png', 'svg', 'mp3', 'wav', 'mp4', 'lrc', 'vsqx', 'mid', 'xml', 'ly']);
-        assert.match(source, /lrcWords: words\.Key, lrcEachSyllable: true, lrcTimeline: lrcTimeline\(warp, practice, beats, practised\)/);
+        // (the lines alone: a lyrics card — owner's decision the same day)
+        assert.match(source, /lrcWords: words\.Key, lrcTimeline: lrcTimeline\(warp, practice, beats, practised\)/);
     });
 });

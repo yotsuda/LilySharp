@@ -206,19 +206,20 @@ export async function exportPreview(
         // By use (owner's decision 2026-12-03): the pages to read and print, the sound and the
         // video, the words and the singing, then the files for other programs — within each, the
         // most used first, MusicXML beside LilyPond. The first is what the dialog opens on: PDF.
-        // Every name is the kind and, in brackets, what it is for.
+        // Every name is the format and its kind, so the one wanted is found at a glance; a format
+        // few people know says in brackets what it is for (owner's decision the same day).
         filters: {
-            'PDF document (to read and print)': ['pdf'],
-            'PNG image (a picture of each page)': ['png'],
-            'SVG image (pages that scale without blur)': ['svg'],
-            'MP3 audio (as the preview plays it)': ['mp3'],
-            'WAV audio (as the preview plays it)': ['wav'],
-            'MP4 video (the pages, each note lit as it sounds)': ['mp4'],
-            'LRC lyrics (each line and word with its time)': ['lrc'],
-            'VOCALOID sequence (the sung part and its words)': ['vsqx'],
-            'MIDI file (for a DAW or a synth)': ['mid', 'midi'],
-            'MusicXML file (for other notation programs)': ['xml', 'musicxml'],
-            'LilyPond source (for LilyPond)': ['ly'],
+            'PDF document': ['pdf'],
+            'PNG image': ['png'],
+            'SVG image': ['svg'],
+            'MP3 audio': ['mp3'],
+            'WAV audio': ['wav'],
+            'MP4 video': ['mp4'],
+            'LRC lyrics (timed, for music players)': ['lrc'],
+            'VOCALOID sequence (for Piapro Studio)': ['vsqx'],
+            'MIDI file': ['mid', 'midi'],
+            'MusicXML file': ['xml', 'musicxml'],
+            'LilyPond source': ['ly'],
         }
     });
     if (!target) {
@@ -468,7 +469,7 @@ async function exportLrc(client: LanguageClient, uri: string, renderName: string
         }
         const answer = await client.sendRequest<ExportResponse>('lilysharp/export', {
             textDocument: { uri }, format: 'lrc', outputPath, renderName,
-            lrcWords: words.Key, lrcEachSyllable: true, lrcTimeline: lrcTimeline(warp, practice, beats, practised),
+            lrcWords: words.Key, lrcTimeline: lrcTimeline(warp, practice, beats, practised),
         });
         if (!answer.Success) { void failed(answer.Error ?? 'the export failed'); return; }
         const timing = warp ? 'on the recording\'s seconds' : 'at the score\'s tempo';

@@ -90,8 +90,9 @@ public sealed class ExportOptions
     /// mix of the file has is refused.</summary>
     public string? MixName { get; init; }
 
-    /// <summary>LRC: stamp each syllable too, as karaoke players read it (<c>lysc lrc --lines</c> turns it off).</summary>
-    public bool LrcEachSyllable { get; init; } = true;
+    /// <summary>LRC: stamp each syllable too, as karaoke players read it (<c>lysc lrc --syllables</c>). Off: the lines
+    /// alone, a lyrics card any player shows (owner's decision 2026-12-03).</summary>
+    public bool LrcEachSyllable { get; init; }
 
     /// <summary>LRC: the words to write, by <see cref="Lrc.Words.Key"/> (a part, or <c>PART/TRACK</c>); null:
     /// the first sung (<c>lysc lrc --words</c>, the editor's choice).</summary>
