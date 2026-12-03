@@ -104,7 +104,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 次のリリース（0.19.0 案）の残り**: push と CI／版は 7 か所／`## Unreleased` を版に（CHANGELOG の並べ替えと抜けは 12-03 に済み）／拡張の README に VST3（Suonatore）がない／site の歌のページが Download a Voice の前のまま（site はオーナーが直し中）。実機はおおよそ済み（オーナー 12-03）。
+- **★ 次のリリース（0.19.0 案）の残り**: 版・CHANGELOG・拡張の README は 12-03 に 0.19.0 にした（全 commit と照合済み）。残りは push と CI・タグ（オーナー、RELEASING §5〜§7）／site の歌のページが Download a Voice の前のまま（site はオーナーが直し中）。実機はおおよそ済み（オーナー 12-03）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
