@@ -270,7 +270,7 @@ public sealed partial class LilySharpLanguageServer
         {
             Words = words.Select(w => new LrcWordsEntry
             {
-                Key = w.Key, Label = w.Label, Language = w.Language, Lines = w.Lines.Count,
+                Key = w.Key, Label = w.Label, Language = w.Language, Lines = w.Lines.Count(l => l.Syllables.Count > 0),
                 // (the first line as the file writes it, its stamp left off)
                 First = LilySharp.Core.Export.Lrc.Write(w with { Lines = w.Lines.Take(1).ToList() }, false).Split(']', 2)[^1].TrimEnd('\n'),
             }).ToArray(),

@@ -44,10 +44,12 @@ public static class Lrc
     /// and whether the voice rests before it (an eighth or more since the notes before it ended).</summary>
     public sealed record Syllable(double Seconds, string Text, bool Hyphen, bool RestBefore = false);
 
-    /// <summary>One line, as the lyrics block writes it: its syllables in the order sung.</summary>
-    public sealed record Line(IReadOnlyList<Syllable> Syllables)
+    /// <summary>One line, as the lyrics block writes it: its syllables in the order sung — or, with none,
+    /// a blank line at <paramref name="Blank"/>: the voice rests two bars or more there (an interlude, an
+    /// outro), and a player's lyrics go blank until the next line.</summary>
+    public sealed record Line(IReadOnlyList<Syllable> Syllables, double? Blank = null)
     {
-        public double Seconds => Syllables[0].Seconds;
+        public double Seconds => Blank ?? Syllables[0].Seconds;
     }
 
     /// <summary>The words one part sings from one lyrics track: what a file holds. <see cref="Key"/>
@@ -101,6 +103,7 @@ public static class Lrc
                 return next - end >= restTicks;
             }
             var lines = new List<Line>();
+            var spans = new List<(int First, int Last)>();   // each line's first and last syllable's tick
             var line = new List<Syllable>();
             var ticks = new List<int>();     // the line's syllables' ticks
             int previous = -1, previousTick = -1, lineBar = 0;
@@ -127,6 +130,7 @@ public static class Lrc
                     if (at > 0)
                     {
                         lines.Add(new Line(line.Take(at).ToList()));
+                        spans.Add((ticks[0], ticks[at - 1]));
                         line = line.Skip(at).ToList();
                         ticks = ticks.Skip(at).ToList();
                     }
@@ -143,7 +147,39 @@ public static class Lrc
                 previousHyphen = e.Hyphen;
             }
             if (line.Count > 0)
+            {
                 lines.Add(new Line(line));
+                spans.Add((ticks[0], ticks[^1]));
+            }
+            // A blank line where the voice rests two bars or more after a line — an interlude, an
+            // outro — so a player's lyrics go blank until the words come back (owner's decision
+            // 2026-12-03); after the last line only where the music plays on that long.
+            int SoundsUntil(int from, int next)
+            {
+                int end = from;
+                foreach (var (start, stop) in notes)
+                {
+                    if (start >= next) break;
+                    if (start >= from) end = Math.Max(end, stop);
+                }
+                return end;
+            }
+            int TwoBars(int tick)
+            {
+                int b = UpperBound(bars, tick);
+                return 2 * (b >= 1 && b < bars.Length ? bars[b] - bars[b - 1] : BarBefore(tick));
+            }
+            int musicEnd = midi.Tracks.SelectMany(t => t.Notes).Select(n => n.StartTick + n.DurationTicks).DefaultIfEmpty(0).Max();
+            var withBlanks = new List<Line>();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                withBlanks.Add(lines[i]);
+                int next = i + 1 < lines.Count ? spans[i + 1].First : musicEnd;
+                int end = SoundsUntil(spans[i].Last, next);
+                if (next - end >= TwoBars(end))
+                    withBlanks.Add(new Line([], seconds(end)));
+            }
+            lines = withBlanks;
             var (part, track) = g.Key;
             string key = partsWithSeveral.Contains(part) && track != null ? $"{part}/{track}" : part;
             all.Add(new Words(key, part, track, g.First().Language, lines));
@@ -247,6 +283,7 @@ public static class Lrc
         foreach (var line in words.Lines)
         {
             sb.Append('[').Append(Stamp(At(line.Seconds))).Append(']');
+            if (line.Syllables.Count == 0) { sb.Append('\n'); continue; }    // (a blank line: the lyrics go blank)
             for (int i = 0; i < line.Syllables.Count; i++)
             {
                 var s = line.Syllables[i];

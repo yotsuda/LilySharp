@@ -83,6 +83,21 @@ public class LrcTests
     }
 
     [Fact]
+    public void ARestOfTwoBarsOrMore_BlanksTheLyrics_UntilTheWordsComeBack()
+    {
+        // (owner's decision 2026-12-03: an interlude, an outro — a stamped empty line where the voice
+        // stopped; a rest of a bar alone keeps the line up)
+        // (a piano plays on through the outro: the music goes on after the last words)
+        string source = "time 4/4\npart mel { clef treble }\npart pno { clef bass }\n"
+            + "section A { mel { c'1 | R1 | d'1 | R1*2 | e'1 | R1*3 | }  pno { c1 | c | c | c | c | c | c | c | c | } }\n"
+            + "lyrics words { section A { か | | き | | | く | | | | } }\n"
+            + "form { A }\nscore { staff mel  lyrics words  staff pno }\n";
+        // か and き stand within four bars, one line (a bar's rest between: a space, no blank); two bars
+        // of rest after き blank it; after く the piano's three bars blank it too.
+        Assert.Equal("[00:00.00]か き\n[00:06.00]\n[00:10.00]く\n[00:12.00]\n", Lrc.Write(WordsOf(source)[0], eachSyllable: false));
+    }
+
+    [Fact]
     public void EachSyllable_IsStampedToo_AndTheTitleIsTagged()
     {
         var words = WordsOf(Birthday)[0];

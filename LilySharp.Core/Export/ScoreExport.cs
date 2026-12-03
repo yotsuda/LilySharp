@@ -332,7 +332,7 @@ public static class ScoreExport
                 var timeline = options.LrcTimeline is { } points ? new Lrc.Timeline(points) : null;
                 // (UTF-8 without a byte-order mark: what players read)
                 File.WriteAllText(outputPath, Lrc.Write(words, options.LrcEachSyllable, timeline, title), new System.Text.UTF8Encoding(false));
-                var notes = new List<string> { $"Words: {words.Label}", $"Lines: {words.Lines.Count}" };
+                var notes = new List<string> { $"Words: {words.Label}", $"Lines: {words.Lines.Count(l => l.Syllables.Count > 0)}" };
                 if (all.Count > 1)
                     notes.Add("Other words: " + string.Join(", ", all.Where(w => w != words).Select(w => w.Key)));
                 return new ExportResult([outputPath], notes, []);
