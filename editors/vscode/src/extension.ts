@@ -1021,6 +1021,9 @@ export function activate(context: vscode.ExtensionContext) {
             showScan(context, deps, uri instanceof vscode.Uri ? uri : undefined)),
         // File > New File…'s one Lily# entry (owner's decision 2026-11-26): a second picker, as
         // New File… cannot hold a submenu (menuContextCore.newScoreStarts).
+        // VS Code's File > New File… under a command of Lily#'s own: the extension's README links it, and
+        // the Extensions view runs only the extension's own commands from a README link.
+        vscode.commands.registerCommand('lilysharp.showNewFileEntries', () => vscode.commands.executeCommand('welcome.showNewFileEntries')),
         vscode.commands.registerCommand('lilysharp.newScoreMenu', async () => {
             const onWindows = process.platform === 'win32';
             const [omr, orecchiante] = onWindows ? [undefined, undefined] : await Promise.all([findOmr(context), findOrecchiante()]);
