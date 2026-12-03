@@ -78,7 +78,7 @@ export function registerSuonatoreOffer(context: vscode.ExtensionContext): void {
             // how to use it, not an offer.
             if (vscode.extensions.getExtension(SUONATORE_ID) !== undefined) {
                 const choice = await vscode.window.showInformationMessage(
-                    'Suonatore is installed. In a part\'s header write sound "…" — typing sound " lists the sounds of your VST3 instruments — and the preview\'s ▶ plays that part through the instrument.',
+                    'Suonatore is installed. In a part\'s header write sound "…" — typing sound " lists the sounds of your VST3 instruments — and the preview\'s ▶ plays that part through the instrument. With the instruments that come with Cubase (HALion Sonic, Groove Agent SE), run Suonatore: Keep Every Sound of an Instrument… once first, so that their own sounds are listed.',
                     { modal: true }, page);
                 if (choice === page) { await vscode.env.openExternal(vscode.Uri.parse(INSTRUMENTS_PAGE)); }
                 return;
