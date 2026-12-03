@@ -692,18 +692,35 @@ describe('noVoiceGuide', () => {
         const guide = noVoiceGuide(true);
         assert.match(guide.label, /No singing voice is installed/);
         for (const engine of ['NEUTRINO', 'DiffSinger', 'VOICEVOX']) { assert.match(guide.documentation, new RegExp(engine)); assert.match(guide.message, new RegExp(engine)); }
-        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
+        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
     });
-    it('sets the engines\' folders in the alphabet\'s order, after the guide (the owner asked, 2026-11-18)', () => {
+    it('sets the engines\' folders in the alphabet\'s order, after the guide and Download a Voice… (the owner asked, 2026-11-18)', () => {
         assert.deepEqual(noVoiceGuide(true).actions.map(a => a.label),
-            ['How to Install a Voice', 'Choose DiffSinger Folder…', 'Choose NEUTRINO Folder…', 'Choose VOICEVOX Folder…']);
+            ['How to Install a Voice', 'Download a Voice…', 'Choose DiffSinger Folder…', 'Choose NEUTRINO Folder…', 'Choose VOICEVOX Folder…']);
         const voices = [{ id: 'neutrino/X', engine: 'neutrino', name: 'X', language: 'ja' }];
         for (const g of [noVoiceGuide(true), ...['ja', 'en', 'zh', 'ko'].map(l => noLanguageGuide(l, voices))]) {
             const labels = g.actions.map(a => a.label);
             assert.equal(labels[0], 'How to Install a Voice');
-            assert.ok(labels.length > 1);
-            assert.deepEqual(labels.slice(1), labels.slice(1).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+            const folders = labels.filter(l => l.startsWith('Choose '));
+            assert.ok(folders.length > 0);
+            assert.deepEqual(folders, [...folders].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
         }
+    });
+    it('offers Cantoria\'s Download a Voice… with the words\' language, but not for Korean (Cantoria\'s request 5)', () => {
+        const download = (g: ReturnType<typeof noVoiceGuide>) => g.actions.find(a => a.command === 'cantoria.downloadVoice');
+        assert.deepEqual(download(noVoiceGuide(true, 'ja')), { label: 'Download a Voice…', command: 'cantoria.downloadVoice', args: [{ language: 'ja' }] });
+        assert.deepEqual(download(noVoiceGuide(true))?.args, []);
+        assert.equal(noVoiceGuide(true, 'ja').actions[1].label, 'Download a Voice…');
+        assert.match(noVoiceGuide(true, 'ja').message, /Download one/);
+        assert.equal(download(noVoiceGuide(true, 'ko')), undefined);
+        assert.doesNotMatch(noVoiceGuide(true, 'ko').message, /Download/);
+        assert.equal(download(noVoiceGuide(false, 'ja')), undefined);
+        const japanese = [{ id: 'neutrino/X', engine: 'neutrino', name: 'X', language: 'ja' }];
+        for (const language of ['en', 'zh']) { assert.deepEqual(download(noLanguageGuide(language, japanese))?.args, [{ language }]); }
+        assert.equal(download(noLanguageGuide('ko', japanese)), undefined);
+        assert.equal(download(noLanguageGuide('fr', japanese)), undefined);
+        // (the button calls the command with them; one Cantoria has not is not offered)
+        assert.match(extensionSource(), /executeCommand\(action\.command, \.\.\.\(action\.args \?\? \[\]\)\)/);
     });
     it('leads with the guide to installing a voice (the owner asked, 2026-11-12)', () => {
         const guide = noVoiceGuide(true);
@@ -732,17 +749,17 @@ describe('noLanguageGuide', () => {
     it('for English, names the one engine that can and offers only its folder', () => {
         const guide = noLanguageGuide('en', japanese);
         assert.match(guide.message, /DiffSinger voice with a dsdict-en\.yaml/);
-        assert.deepEqual(commands(guide), ['cantoria.chooseVoicesFolder']);
+        assert.deepEqual(commands(guide), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder']);
     });
     it('for Japanese, offers every engine', () => {
         const english = [{ id: 'diffsinger/Y', engine: 'diffsinger', name: 'Y', languages: ['en'] }];
-        assert.equal(commands(noLanguageGuide('ja', english)).length, 3);
+        assert.equal(commands(noLanguageGuide('ja', english)).filter(c => c !== 'cantoria.downloadVoice').length, 3);
     });
     it('for Chinese and Korean, names that dictionary and offers the DiffSinger folder', () => {
         for (const language of ['zh', 'ko']) {
             const guide = noLanguageGuide(language, japanese);
             assert.match(guide.message, new RegExp(`dsdict-${language}\\.yaml`));
-            assert.deepEqual(commands(guide), ['cantoria.chooseVoicesFolder']);
+            assert.deepEqual(commands(guide).filter(c => c !== 'cantoria.downloadVoice'), ['cantoria.chooseVoicesFolder']);
         }
     });
     it('for a language no engine sings, offers nothing and says so', () => {

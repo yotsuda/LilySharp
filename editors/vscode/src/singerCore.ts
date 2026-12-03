@@ -557,7 +557,7 @@ export function fitsGender(voice: Pick<CantoriaVoice, 'gender'>, gender?: string
 
 
 /** What the editor says when a voice cannot be listed, and the buttons that go on from it. */
-export interface VoiceGuide { label: string; detail: string; documentation: string; message: string; actions: readonly { label: string; command?: string; url?: string }[] }
+export interface VoiceGuide { label: string; detail: string; documentation: string; message: string; actions: readonly { label: string; command?: string; args?: readonly unknown[]; url?: string }[] }
 
 /** The steps to install each engine: this extension's own walkthrough (package.json "singing"),
  *  opened by its command. What is linked is only an
@@ -575,20 +575,34 @@ const VOICE_SETUP_ACTIONS: VoiceGuide['actions'] = [
     { label: 'Choose NEUTRINO Folder…', command: 'cantoria.chooseNeutrinoFolder' },
     { label: 'Choose VOICEVOX Folder…', command: 'cantoria.chooseVoicevoxFolder' },
 ];
+/** Cantoria's Download a Voice… (Cantoria's request 5, 2026-12-03): a voice its terms let it fetch, the folder set
+ *  with it; given the words' language, the one this computer sings that language fast with is starred first. Right
+ *  after the guide to installing, which leads (2026-11-12). Cantoria offers no voice that sings Korean yet, so a
+ *  Korean score is not offered it; with no language known, the list unstarred. */
+function downloadVoice(language?: string): VoiceGuide['actions'] {
+    if (language === 'ko') { return []; }
+    return [{ label: 'Download a Voice…', command: 'cantoria.downloadVoice', args: language ? [{ language }] : [] }];
+}
+const DOWNLOAD_TEXT = 'Download a voice — Cantoria fetches one this computer sings fast — or install';
 const GUIDE_LINK = 'The steps for each engine: **Lily#: Set Up a Singing Voice**, in the command palette';
 const ENGINE_LINKS = '[DiffSinger](https://github.com/openvpi/DiffSinger), [NEUTRINO](https://studio-neutrino.com/) or [VOICEVOX](https://voicevox.hiroshiba.jp/)';
 const STILL_WRITTEN = 'The score can still be written: a name here is sung once that voice is installed.';
 
 /** What the editor says when no singing voice is installed: with the Cantoria extension, that an engine
- *  is missing; without it, that the extension is the first step. */
-export function noVoiceGuide(cantoria: boolean): VoiceGuide {
+ *  is missing (`language`: the words', for Download a Voice…); without it, that the extension is the first step. */
+export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
+    const download = downloadVoice(language);
     return cantoria
         ? {
             label: 'No singing voice is installed',
             detail: 'Set up a voice…',
-            documentation: `Cantoria has no voice to sing with. Install ${ENGINE_LINKS}, then choose its folder: take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: 'Lily#: no singing voice is installed. Cantoria sings with DiffSinger, NEUTRINO or VOICEVOX: install one, then choose its folder.',
-            actions: VOICE_SETUP_ACTIONS,
+            documentation: download.length
+                ? `Cantoria has no voice to sing with. ${DOWNLOAD_TEXT} ${ENGINE_LINKS} and choose its folder: take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
+                : `Cantoria has no voice to sing with. Install ${ENGINE_LINKS}, then choose its folder: take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: download.length
+                ? 'Lily#: no singing voice is installed. Download one, or install DiffSinger, NEUTRINO or VOICEVOX and choose its folder.'
+                : 'Lily#: no singing voice is installed. Cantoria sings with DiffSinger, NEUTRINO or VOICEVOX: install one, then choose its folder.',
+            actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)],
         }
         : {
             label: 'No singing voice: Cantoria is not installed',
@@ -611,17 +625,19 @@ export function noLanguageGuide(language: string, voices: readonly CantoriaVoice
     const wanted = name(language);
     const words = 'If the words are in another language, say so with `language` on the file or the lyrics track.';
     const base = { label: `No installed voice sings ${wanted}`, detail: 'What can sing it…' };
+    const download = downloadVoice(language);
+    const orDownload = download.length ? ' Or download one that does.' : '';
     if (language === 'ja') {
         return { ...base,
-            documentation: `${installed} Install ${ENGINE_LINKS}, then choose its folder: take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: `Lily#: no installed voice sings ${wanted}. DiffSinger, NEUTRINO and VOICEVOX voices do: install one, then choose its folder.`,
-            actions: VOICE_SETUP_ACTIONS };
+            documentation: `${installed} ${DOWNLOAD_TEXT} ${ENGINE_LINKS} and choose its folder: take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: `Lily#: no installed voice sings ${wanted}. DiffSinger, NEUTRINO and VOICEVOX voices do: install one, then choose its folder.${orDownload}`,
+            actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)] };
     }
     if (language === 'en' || language === 'zh' || language === 'ko') {
         return { ...base,
-            documentation: `${installed} A [DiffSinger](https://github.com/openvpi/DiffSinger) voice with a \`dsdict-${language}.yaml\` sings ${wanted}: install one, then choose its folder. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: `Lily#: no installed voice sings ${wanted}. A DiffSinger voice with a dsdict-${language}.yaml does: install one, then choose its folder.`,
-            actions: [HOW_TO_INSTALL, CHOOSE_DIFFSINGER] };
+            documentation: `${installed} A [DiffSinger](https://github.com/openvpi/DiffSinger) voice with a \`dsdict-${language}.yaml\` sings ${wanted}: install one, then choose its folder.${orDownload} ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: `Lily#: no installed voice sings ${wanted}. A DiffSinger voice with a dsdict-${language}.yaml does: install one, then choose its folder.${orDownload}`,
+            actions: [HOW_TO_INSTALL, ...download, CHOOSE_DIFFSINGER] };
     }
     return { ...base,
         detail: `Cantoria does not sing ${wanted} yet`,

@@ -131,7 +131,7 @@ const singerCompletion: vscode.CompletionItemProvider = {
         // Words not named yet and written in several languages: every voice (docs/lyrics-singer-design.md §7).
         const language = slot.AnyLanguage ? undefined : slot.Language!;
         samples().warm(voices.filter(v => !language || singsLanguage(v, language)).map(v => voiceSampleKey(v.id, sampleOctave(v.gender, slot.Gender), slot.Language!)));
-        const guide = voices.length === 0 ? noVoiceGuide(true) : !language || voices.some(v => singsLanguage(v, language)) ? undefined : noLanguageGuide(language, voices);
+        const guide = voices.length === 0 ? noVoiceGuide(true, language) : !language || voices.some(v => singsLanguage(v, language)) ? undefined : noLanguageGuide(language, voices);
         if (guide) { offerVoiceSetup(guide); }
         const items = singerChoices(voices, language, slot.Gender).map((c, i) => {
             const item = new vscode.CompletionItem(c.label, vscode.CompletionItemKind.Value);
@@ -667,9 +667,13 @@ function offerVoiceSetup(guide: Pick<VoiceGuide, 'message' | 'actions'>): void {
 
 /** What would give a voice, as buttons on Cantoria's own commands. */
 async function showVoiceSetup(guide: Pick<VoiceGuide, 'message' | 'actions'>): Promise<void> {
-    const choice = await vscode.window.showInformationMessage(guide.message, ...guide.actions.map(a => a.label));
-    const action = guide.actions.find(a => a.label === choice);
-    if (action?.command) { await vscode.commands.executeCommand(action.command); }
+    // (a Cantoria before 0.6.0 has no Download a Voice…: a button on no command is not offered)
+    const commands = new Set(await vscode.commands.getCommands(true));
+    const actions = guide.actions.filter(a => !a.command?.startsWith('cantoria.') || commands.has(a.command));
+    const choice = await vscode.window.showInformationMessage(guide.message, ...actions.map(a => a.label));
+    const action = actions.find(a => a.label === choice);
+    // (Download a Voice… ends once the voice is in, Cantoria's engine stopped: the next list of voices has it)
+    if (action?.command) { await vscode.commands.executeCommand(action.command, ...(action.args ?? [])); }
     else if (action?.url) { void vscode.env.openExternal(vscode.Uri.parse(action.url)); }
 }
 
