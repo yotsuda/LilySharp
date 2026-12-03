@@ -53,8 +53,11 @@ describe('the getting-started walkthrough', () => {
         // (none needs a .lys open: Open Preview to Side and Ask AI in Chat do, and are not here)
         // (the recording's step opens Convert Audio itself, as Compose with AI has its own; the other starts
         // stay a button away, in New Score — owner's decision the same day)
-        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.convertRecording', 'lilysharp.newScoreMenu'],
-            ['lilysharp.composeWithAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
+        // (the voice right after the first song, which an instrument plays until one is set up — owner's request
+        // the same day)
+        assert.deepEqual(steps.map(s => s.id), ['first-song', 'voice', 'recording', 'compose', 'lessons', 'instruments']);
+        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.setUpSingingVoice'], ['lilysharp.convertRecording', 'lilysharp.newScoreMenu'],
+            ['lilysharp.composeWithAiInChat'], ['lilysharp.offerSuonatore']]);
         const src = path.join(root, 'src');
         const allSource = fs.readdirSync(src).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
         for (const [i, step] of commanded.entries()) {

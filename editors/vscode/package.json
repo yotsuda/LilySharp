@@ -666,6 +666,13 @@
             "completionEvents": [ "onCommand:lilysharp.openFirstSong" ]
           },
           {
+            "id": "voice",
+            "title": "Have a voice sing the words",
+            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension. Its steps are a walkthrough of their own.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.setUpSingingVoice" ]
+          },
+          {
             "id": "recording",
             "title": "Write a song down from a recording",
             "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score (.lys)…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertRecording)\n[New Score…](command:lilysharp.newScoreMenu)",
@@ -685,13 +692,6 @@
             "description": "Twelve short lessons, each a score to change and hear: notes, rhythm, keys, expression, form, lyrics, chords, piano, drums, a band, a chart. In any .lys file, type lesson on a new line and pick one; or read them on the site.\n[Open the Lessons](https://yotsuda.github.io/LilySharp/learn.html)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onLink:https://yotsuda.github.io/LilySharp/learn.html" ]
-          },
-          {
-            "id": "voice",
-            "title": "Have a voice sing the words",
-            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension. Its steps are a walkthrough of their own.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
-            "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.setUpSingingVoice" ]
           },
           {
             "id": "instruments",
