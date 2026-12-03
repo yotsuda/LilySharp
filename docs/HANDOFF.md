@@ -54,7 +54,7 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
   - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
 - ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。1〜5 は done。**6（Lily# から）＝`cantoria.chooseUtauFolder` は Cantoria の 0.7.0 の次の版から**。オーナー決定（12-03）: その版が出たら最低版を上げ、walkthrough の `engine` と案内（`VOICE_SETUP_ACTIONS`・`noLanguageGuide` の en/zh/ko）に「Choose UTAU Voicebanks Folder…」をアルファベット順で（隠す処理なし）。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
-- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜14 は Suonatore 側で入った、Suonatore から＝15・16 は Lily# が入れた、Suonatore からの行もここ）。
+- ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜14 は done（12-03）、Suonatore から＝15 は Lily# が入れた（`fixed`＝Suonatore の確認待ち）・16 は done、Suonatore からの行もここ）。
 - 証明 ⑴ の道具は `LilySharp-Lab\tools\rerender-ls.ps1`（RULES §5.5 のコマンド一覧）。
 - ★★★ **開始時に `LilySharp-Lab\notes\CLAUDE-OPERATIONS.md` も通読する**＝シェルと道具の使い方（Bash・PowerShell ツール・ripple は禁止・pwsh MCP の作法）・push や commit のユーザー規則・機械と社内環境の罠。**user memory は使わない**（2026-09-17・ユーザー決定。PC ローカルで他の PC に届かない）＝知見は RULES §4 の表の置き場所へ書く（公開してよい技術知見は RULES §5、private なものは Lab の notes）。
 ⚠️ **読み方の罠のうち、スクリプトが*刷れない*もの**（刷れる 4 つ——合計で読む・Release で測る・
@@ -95,7 +95,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 - **★★★ オーナー決定 2026-11-15（第1264・6 件）**: ①〜④ と、⑥ 評価 4 の案（Lab `p1227/proposals-eval4.md`）の「作る」5 件＝6・7・8-1・2・4 は済み（第1264〜第1272・設計と実際の形は `docs/eval4-features-design.md`。6 の「歌い手が × の音を歌わない」だけ未＝同 §6 の末尾）／⑤ Dettato: 依頼 1＝作る（D3 で形が固まってから・名前「Convert Recording to Lily# (.lys)…」・Windows 以外はメニューを出さない）・依頼 2＝今は作らない（REQUESTS の行に書いた＝Dettato の repo では未 commit）／⑥ の**後で**＝3（`pass 2 { }`・文字は英語固定）・1（持ち替え・「to X」は自動で刷らない）・10（まず診断だけ）＝作る前に設計メモ・**着手してよい**（オーナー 2026-11-15 第1278「ほかに着手すべき候補がなければすぐ着手して良い」。10 の診断は LYS0046 で済み。3 は第1368・1＝持ち替えは第1369〜第1370 で済み＝`docs/eval4-features-design.md` §1）／**見送り**＝5・8-2〜4・9。**次の一手**: 下の行の Lab `sessions/p1242/leftovers.md` の欠陥から（第1272 が見つけた 2 件＝`lysc xml` の part header の `key` と、MusicXML の読み込みの `<transpose>` は第1273・第1275 で閉じた。一覧の先頭から順に）。
 - **★ 包括レビュー（オーナーの指示 2026-11-18・第1291）＝Lab `sessions/p1291/review.md`**: プレビュー更新の性能 P1〜P10 とリファクタ F1〜F7。P1〜P10・F1・F2・F3 段 1・F5・F7 と F4 の大半は済み（経緯は ARCHIVE の第1291〜第1301 と §1.1・数字は Lab `sessions/p1302/notes.md`）。残り＝設計が先の 2 つ（F4 の残り・`shiftPage`＝第1346 は見送りを推す: 実コーパスで 1 打鍵 1 ms 未満・`data-pos` の読み手 19 か所。`mid-bar-break` は第1340 で閉じた）と F3 段 2。残りは訊かずに着手してよい（オーナー 2026-11-18・次の順は §1.1 第1306 の末尾。F3 段 2 はオーナー判断）。**＋第1343〜1345**: 足す編集が splice しない穴は閉じた（§1.1）。残る差は意味のある状態差＝短くした小節の後の `BarPosition`（LilyPond の measurePosition）と、編集が曲の終わり近くで尾が無い形。
-- **★ A-B リピート（オーナー決定 2026-11-17・第1286）＝`docs/ab-repeat-design.md`**: §3 の 1〜4 は済み（第1286）。**2026-11-19 オーナー決定: Loop グループ・A-B ボタンと番号欄・8 本の帯（§3 の 5）・右クリックの Play from Here／A Here／B Here は撤去、Repeat はヘッダへ**（同 §0）。残りは実機（`MANUAL-CHECKS`「Repeat はヘッダ」＝オーナー）と、release 時の site・README の書き直し。
+- **★ A-B リピート（オーナー決定 2026-11-17・第1286）＝`docs/ab-repeat-design.md`**: §3 の 1〜4 は済み（第1286）。**2026-11-19 オーナー決定: Loop グループ・A-B ボタンと番号欄・8 本の帯（§3 の 5）・右クリックの Play from Here／A Here／B Here は撤去、Repeat はヘッダへ**（同 §0）。残りは実機（`MANUAL-CHECKS`「Repeat はヘッダ」＝オーナー）。
 - **★ Join Bars in Pairs（Orecchiante の依頼 21・オーナー決定 2026-11-21・第1342）＝実装済み**（`docs/join-bars-design.md`）。依頼 22（同じ和音 1 つずつの組は `C`）は第1346 `f81f8cd28`。残りは実機（`MANUAL-CHECKS`「Join Bars in Pairs」＝Ctrl+Z で 2 つのファイルが戻る・録音と小節の頭がそろう）と Orecchiante の確認。
 - **★ Report to Orecchiante（Orecchiante の依頼 23・オーナーの希望 2026-11-23・第1372）＝実装済み**（`docs/orecchiante-report-design.md`）。残りは Orecchiante の確認とオーナーの実機（設定は手書き）。
 - **★ 録音の変換で歌詞（Orecchiante の依頼 25・27・28）＝実装済み**（`chooseLyrics`）。残りは 28 の Orecchiante の確かめとオーナーの実機（`MANUAL-CHECKS`）。
@@ -104,7 +104,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 次のリリース（0.19.0 案）の残り**: 版・CHANGELOG・拡張の README は 12-03 に 0.19.0 にした（全 commit と照合済み）。残りは push と CI・タグ（オーナー、RELEASING §5〜§7）／site の歌のページが Download a Voice の前のまま（site はオーナーが直し中）。実機はおおよそ済み（オーナー 12-03）。
+- **★ 0.19.0**: 準備は済み（12-03・版・CHANGELOG は全 commit と照合・README・site）。残りは push・CI・タグ（オーナー、RELEASING §5〜§7）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
@@ -159,16 +159,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1430セッション（2026-12-03・YT-DELL2）
+
+full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー待ち**: 「Get started」を拡張を入れたときに開くか（ページを見て決める）。
+
+## 以下は第1429セッションの経緯
+
 ### 1.1 第1429セッション（2026-12-02・YT-DELL2）
 
 full 開始 19199/1/2・終了 19202/1/2（赤は第1428 の 1 本）。`389857bd1`〜`896c50e96`。経緯は `ai-tools-design.md` §5・実曲の出力は Lab `p1429/slots/`（歌詞は私用のみ）。
-
-## 以下は第1428セッションの経緯
-
-### 1.1 第1428セッション（2026-12-02・YT-DELL2）
-
-commit `21891d7a2`〜`a0a6833b9`。終了時 full 19202＝19199 / 1 / skip 2（新しい取り出し）。`npm test` 1534 本（skip 1・先に `tsc --noEmit`）。
-- 中身は各 commit と `ai-tools-design.md` §3〜§4・`recording-design.md`（2026-12-02 の 2 行＝録音オフでも録音の小節・Timing）。赤の 1 本は §1.0 の「次のリリース」の行。
 
 ## 2. 開いている作業
 
