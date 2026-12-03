@@ -696,7 +696,7 @@
           {
             "id": "instruments",
             "title": "Play it on your instruments",
-            "description": "Name a VST3 sound in a part's header — sound \"HALion Sonic/Solo Violin\" — and the free Suonatore extension plays it, without a DAW, or in REAPER or Cubase. With the instruments that come with Cubase — HALion Sonic, Groove Agent SE — run Suonatore: Keep Every Sound of an Instrument… once first: their sounds live inside the instrument, and it keeps each one so that sound \"…\" lists it and the step keys reach it.\n[Play Through Your Instruments](command:lilysharp.offerSuonatore)\n[Your Instruments, on the Site](https://yotsuda.github.io/LilySharp/instruments.html#keep)",
+            "description": "Name a VST3 sound in a part's header — sound \"HALion Sonic/Solo Violin\" — and the free Suonatore extension plays it, without a DAW, or in REAPER or Cubase. With the instruments that come with Cubase — HALion Sonic, Groove Agent SE — run Suonatore: Keep Every Sound of an Instrument… once first: their sounds live inside the instrument, and it keeps each one so that sound \"…\" lists it. Then, with the caret on a sound \"…\", Ctrl+Shift+Up / Down steps to the sound before or after, each heard as you reach it.\n[Play Through Your Instruments](command:lilysharp.offerSuonatore)\n[Your Instruments, on the Site](https://yotsuda.github.io/LilySharp/instruments.html#keep)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.offerSuonatore" ]
           }
