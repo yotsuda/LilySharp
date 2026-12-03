@@ -947,11 +947,6 @@
         "shortTitle": "Lily# Score (.lys)…"
       },
       {
-        "command": "lilysharp.showNewFileEntries",
-        "category": "Lily#",
-        "title": "New File…"
-      },
-      {
         "command": "lilysharp.importMusicXml",
         "category": "Lily#",
         "title": "Import MusicXML, MIDI or ABC…"
@@ -1420,10 +1415,6 @@
         },
         {
           "command": "lilysharp.newScoreMenu",
-          "when": "false"
-        },
-        {
-          "command": "lilysharp.showNewFileEntries",
           "when": "false"
         },
         {

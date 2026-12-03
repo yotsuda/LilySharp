@@ -18,21 +18,15 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as path from 'path';
-import { extensionSource } from './extensionSource';
 
-// The README's command links (owner's report 2026-12-03: File > New File… did nothing): the
-// Extensions view runs a README link only on a command the extension itself contributes.
-describe('the README\'s command links', () => {
-    it('name commands of Lily#\'s own, each registered', () => {
-        const root = path.join(__dirname, '..', '..');
-        const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-        const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-        const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
-        const links = [...readme.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]);
-        assert.ok(links.includes('lilysharp.newScoreMenu') && links.includes('lilysharp.showNewFileEntries'));
-        for (const c of links) {
-            assert.ok(own.has(c), `${c} is not a command of Lily#'s own`);
-            assert.match(extensionSource(), new RegExp(`registerCommand\\('${c.replace('.', '\\.')}'`));
-        }
+// The README (owner's report 2026-12-03: its New Score and File > New File… links did nothing): the
+// Extensions view runs a README's `command:` link for VS Code's own built-in extensions alone, and the
+// Marketplace's page never — so the README names where a command is, and links none.
+describe('the README', () => {
+    it('links no command, and says where New Score is', () => {
+        const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf8');
+        assert.deepEqual([...readme.matchAll(/\]\(command:[^)]*\)/g)].map(m => m[0]), []);
+        assert.match(readme, /File > New File… → \*Lily# Score \(\.lys\)…\*/);
+        assert.match(readme, /Lily#: New Score \(Blank, AI, Audio, Scan,\s+MusicXML\)…\*\* in the Command Palette/);
     });
 });

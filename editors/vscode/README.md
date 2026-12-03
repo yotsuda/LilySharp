@@ -8,9 +8,9 @@ there is nothing else to install.
 
 ## Start here: Lily#: New Score
 
-**[Lily#: New Score (Blank, AI, Audio, Scan, MusicXML)…](command:lilysharp.newScoreMenu)** — in the
-Command Palette, or **[File > New File…](command:lilysharp.showNewFileEntries)** → *Lily# Score
-(.lys)…* — is the door to everything. A piece starts there:
+**File > New File… → *Lily# Score (.lys)…*** — or **Lily#: New Score (Blank, AI, Audio, Scan,
+MusicXML)…** in the Command Palette (<kbd>Ctrl+Shift+P</kbd>) — is the door to everything. A piece
+starts there:
 
 - **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
 - **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
