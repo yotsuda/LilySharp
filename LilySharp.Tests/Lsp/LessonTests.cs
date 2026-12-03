@@ -190,7 +190,7 @@ public class LessonTests
         // that does not transpose.
         string text = LilySharpLanguageServer.Lessons[10].Text;
         Assert.Contains("pick `trumpet`", text);
-        string untransposed = text.Replace("part lead { instrument trumpet }", "part lead { clef treble }");
+        string untransposed = text.Replace("part lead \"Trumpet\" \"Tpt.\" { instrument trumpet }", "part lead \"Trumpet\" \"Tpt.\" { clef treble }");
         Assert.NotEqual(text, untransposed);
         var asWritten = FirstStaffOf(untransposed, null);
         Assert.NotEmpty(asWritten);

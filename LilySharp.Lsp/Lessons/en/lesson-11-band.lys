@@ -1,7 +1,8 @@
 // Lesson 11 of 12 — A band
 //
 // More parts, same section. `tab` prints a part as tablature, `clef percussion`
-// makes a drum part, and each `score` is one printout of the same music.
+// makes a drum part, and each `score` is one printout of the same music. The names after
+// `part` are printed before the staff: the full one first, the short one on the systems after.
 // The drums are lesson 10's patterns.
 // `pitch concert`: write what sounds. `pitch transposed` on a score prints it for the player.
 
@@ -11,9 +12,9 @@ composer "Lily# lessons"
 tempo 112
 pitch concert
 
-part lead { instrument trumpet }
-part bass { clef bass  tuning bass  octave 3 }
-part kit { clef percussion }
+part lead "Trumpet" "Tpt." { instrument trumpet }
+part bass "Bass" "Bs." { clef bass  tuning bass  octave 3 }
+part drums "Drums" "Dr." { clef percussion }
 
 phrase hats   { hh8 8 8 8 8 8 8 8 | }
 phrase back   { r4 sn r sn | }
@@ -24,7 +25,7 @@ phrase fill   { drums { { hh4 hh r2 | } { r2 tuplet 3/2 { sn8 sn sn tomh tomml t
 section A {
   lead { e'4 g a g | c2 a | g4 e d c | d1 | }
   bass { c,4 c g c | a a e a | f f a f | g g b g | }
-  kit { groove groove groove fill }
+  drums { groove groove groove fill }
 }
 
 chords prog {
@@ -38,7 +39,7 @@ score {                          // the full band, as it sounds
   staff lead
   staff bass
   tab bass
-  staff kit
+  staff drums
 }
 
 score trumpet pitch transposed { // the trumpeter's part, a step up

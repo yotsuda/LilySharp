@@ -19,7 +19,7 @@ phrase back   { r4 sn@todo r sn@todo | }
 phrase kick   { bd4 r8 bd bd4 r | }
 phrase groove { drums { hats back kick } }
 
-part kit {                      // a player
+part drums "Drums" "Dr." {      // a player, named on the page
   clef percussion
   section A {                   // the music
     groove groove groove
@@ -29,7 +29,7 @@ part kit {                      // a player
 
 form { ~A }
 
-score { staff kit }
+score { staff drums }
 
 // TRY: change `hh8 8 8 8 8 8 8 8` to `hh8 8 8 8 8 8 hho hh` — every bar that
 // plays `hats` changes. `sn16@parenthesize` is a ghost note,
