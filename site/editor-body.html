@@ -417,8 +417,15 @@
     the port.</li>
     <li>In the DAW, set a track (or a template with a track per part) to take MIDI from that
     port on the part's channel — the parts take channels 1, 2, 3… in score order, as the
-    exported MIDI does, and the drums channel 10 — and press <b>▶</b>.</li>
+    exported MIDI does, and the drums channel 10; a part may name its own,
+    <code>part lead { midiChannel 3 }</code> — and press <b>▶</b>.</li>
   </ol>
+  <p>The DAW can follow too: while the preview plays through the port it sends the song position,
+  Start / Continue / Stop and the MIDI clock (<code>lilysharp.playback.MIDIClock</code>, on by
+  default), so a DAW set to sync to external MIDI clock runs with the score from the same bar — its
+  tempo changes, the practice tempo and the count-in included — and its own tracks and tempo-synced
+  effects play along. A loop, an A-B repeat or a bar played alone sends no clock. For its bars to match the score's, import the score's tempo map
+  first: Export as MIDI → <i>Tempo map for a DAW</i>, or the REAPER script.</p>
   <p class="note">Each part sends its General MIDI program (its <code>midiInstrument</code> or
   preset) when playback starts; a DAW track that keeps its own instrument ignores it. The
   auditions strike on channel 16. To go back to the sound font, choose <b>The preview's own
@@ -469,6 +476,11 @@
     <tr><td>an <b><code>octave absolute</code></b> / <b><code>octave relative</code></b> — the file's or one inside music</td><td>Up runs <i>Convert Octaves to Absolute</i>, Down <i>Convert Octaves to Relative</i> (either pair): the whole file is rewritten into that mode, every note keeping its pitch, and the file's <code>octave</code> line stays, naming the new mode. To change the word alone, type it.</td></tr>
     <tr><td>a <b><code>transpose</code></b> to a pitch</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd>: the target a semitone, spelled so the transposed key has the fewest sharps or flats (<code>transpose d</code> → <code>ees</code>); the status bar says how far. <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd>: an octave mark (<code>d</code> → <code>d'</code>).</td></tr>
     <tr><td>a <b><code>transpose</code></b> by a number</td><td>either pair steps it a semitone (<code>transpose +1</code> → <code>transpose +2</code>, −11 to +11, a <code>sharp</code> or <code>flat</code> after it kept) and the status bar names the key the piece lands in (<code>transpose +1: key c major -> des major</code>). A top-level <code>transpose</code> moves the whole piece — every part, its own <code>transpose</code> included, the key signatures and the chord rows.</td></tr>
+    <tr><td>a part's <b><code>midiInstrument "…"</code></b></td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> walk the 128 General MIDI sounds, Up to the one before in the list; <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd> their families of eight. Each new one sounds, and the status bar names its number and family.</td></tr>
+    <tr><td>a part's or a chord row's <b><code>sound "…"</code></b></td><td>with <a href="instruments.html">Suonatore</a>: the sounds kept for that VST3 instrument, as completion lists them — <kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> one at a time, Up to the one before; <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd> eight at a time. Each is heard, in the score while it plays.</td></tr>
+    <tr><td>a mix row's <b><code>volume</code></b></td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> by 1 dB, <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd> by 6 dB (twice or half the level), up to <code>+6dB</code>; going down they stop at <code>-40dB</code>, and the next press is <code>-60dB</code>, silence. The status bar says what changed, and the open mixer's fader follows.</td></tr>
+    <tr><td>a mix row's <b><code>pan</code></b></td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> by 1, <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd> by 10, as the mixer's knob moves — Up towards the right speaker, Down towards the left, through <code>C</code>.</td></tr>
+    <tr><td>a mix row's <b><code>on</code></b> / <b><code>off</code></b></td><td>Up (or PageUp) writes <code>on</code>, Down (or PageDown) <code>off</code>; at either end they stop and say so.</td></tr>
     <tr><td>anything else</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd>: nothing on Windows and macOS; on Linux, VS Code's own <i>Add Cursor Above / Below</i>. <kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd>: VS Code's own <i>Move Editor Left / Right in Group</i> (nothing on macOS)</td></tr>
   </table>
   <p>All cursors step in one undo step. The shapes walked are the playable ones — at least

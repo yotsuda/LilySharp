@@ -1459,6 +1459,7 @@ score lesson { mix stage { bass volume +6dB }  tab bass }  // stage, its bass lo
     <tr><th>Setting</th><th>Values</th><th>Sets</th></tr>
     <tr><td><code>volume</code></td><td><code>-60dB</code> … <code>+6dB</code></td><td>the line's fader, in dB over the written level: <code>0dB</code> changes nothing, <code>-6dB</code> is half, <code>+6dB</code> twice, <code>-60dB</code> silence. Tenths are kept (<code>-2.5dB</code>)</td></tr>
     <tr><td><code>pan</code></td><td><code>1L</code>–<code>100L</code> · <code>1R</code>–<code>100R</code> · <code>C</code></td><td>the line's place between the speakers: toward the left or the right (<code>100</code> is that speaker alone), or the middle</td></tr>
+    <tr><td><code>off</code> · <code>on</code></td><td>(no value)</td><td>whether the line sounds in every score that sounds with the mix: <code>off</code> silences it, its <code>volume</code> and <code>pan</code> kept; <code>on</code> sounds it even where the score would not — a part it has no staff for, a voice it does not sing, the instrument of a part it only sings. Neither: as the score has it. A part's, a chord track's and a voice's row take them; <code>audio</code> and <code>score</code> do not</td></tr>
   </table>
   <p>A line is a part's name (the unnamed part is <code>part</code>), <code>chords NAME</code>,
   <code>voice PART</code>, <code>audio</code> (the recording beside the file) or <code>score</code> (the score's instruments and voices as a whole, over each line's own row). The unit is glued to its
