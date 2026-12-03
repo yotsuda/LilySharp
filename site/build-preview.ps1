@@ -58,6 +58,32 @@ $template = @'
   ul.entries li { margin:0 0 6px; }
   ul.entries .entry-note { color:var(--muted); font-size:14px; margin-left:6px; white-space:nowrap; }
 
+  /* "Where a piece starts" (#begin): VS Code's own list as Lily# shows it on File > New File… >
+     Lily# Score (.lys)… (menuContextCore.ts newScoreStarts), drawn in VS Code's dark colours in
+     both schemes, each item a link to its card below. */
+  .picker { max-width:620px; background:#252526; color:#cccccc; border:1px solid #454545; border-radius:8px;
+            box-shadow:0 8px 28px rgba(0,0,0,.28); overflow:hidden; margin:0 0 44px;
+            font:13px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  .picker .q { margin:8px; padding:5px 8px; background:#313131; border:1px solid #0078d4; border-radius:3px; color:#9d9d9d; }
+  .picker .sep { display:flex; justify-content:flex-end; padding:4px 12px 2px; font-size:11.5px; color:#9d9d9d; border-top:1px solid #3c3c3c; }
+  .picker .sep:first-of-type { border-top:0; }
+  .picker a.it { display:block; padding:4px 12px 5px; color:#cccccc; text-decoration:none; }
+  .picker a.it:hover, .picker a.it.hl { background:#04395e; }
+  .picker a.it b { font-weight:400; color:#ffffff; }
+  .picker a.it .ds { color:#9d9d9d; font-size:12px; margin-left:8px; }
+  .picker a.it .dt { display:block; color:#9d9d9d; font-size:12px; }
+  .picker a.it .who { color:#4daafc; }
+  /* the two companions, a card each: picture, then what it does */
+  .companion { background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:26px 26px 22px; }
+  .companion h3 { margin:0 0 2px; font-size:21px; }
+  .companion .sub { margin:0 0 16px; color:var(--muted); font-size:15px; }
+  .companion .paper, .companion img.pic { margin:0 0 16px; }
+  .companion img.pic { border:1px solid var(--rule); border-radius:10px; }
+  .companion ul.plain { font-size:15px; }
+  .companion .get { margin:14px 0 0; font-size:14px; color:var(--muted); }
+  .badge { display:inline-block; font:11.5px/1 "SFMono-Regular",Consolas,monospace; color:var(--accent);
+           border:1px solid var(--rule); border-radius:999px; padding:4px 9px; margin:0 4px 0 0; vertical-align:3px; }
+
   /* auto-fit + minmax reflows on the CONTAINER's width, not the viewport's.
      min-width:0 stops a wide child (a long code line, a big SVG) from forcing
      its track wider than the container — the usual cause of a clipped page. */
@@ -175,10 +201,10 @@ $template = @'
   <ul class="entries">
     <li><a href="start.html">Get started &rarr;</a></li>
     <li><a href="learn.html">Learn it lesson by lesson &rarr;</a></li>
-    <li><a href="scan.html">Bring in printed music from a scan or PDF &rarr;</a>
-      <span class="entry-note">Windows · beta</span></li>
-    <li><a href="recording.html">Turn a recording into a chord chart &rarr;</a>
-      <span class="entry-note">Windows · preview</span></li>
+    <li><a href="#audio">Turn a recording into a score — chords, bass, drums, melody and words &rarr;</a>
+      <span class="entry-note">Orecchiante · Windows, macOS</span></li>
+    <li><a href="#scan">Bring in printed music from a scan or PDF &rarr;</a>
+      <span class="entry-note">Calamo · Windows</span></li>
     <li><a href="sing.html">Have the words of a score sung &rarr;</a></li>
     <li><a href="songs.html">Hear music composed by AI &rarr;</a></li>
   </ul>
@@ -186,6 +212,93 @@ $template = @'
   <p class="caption">The source and the engraving, side by side. The preview follows your
   keystrokes — it does not wait for a save.</p>
 </div></header>
+
+<section id="begin"><div class="wrap">
+  <p class="eyebrow">Where a piece starts</p>
+  <h2>Start from nothing — or from music you already have</h2>
+  <p class="lede">In VS Code, choose <b>File → New File…</b> and pick <b>Lily# Score (.lys)…</b>.
+  Lily# asks where the piece starts. A blank page and an AI composer are two answers; the other
+  three bring music in that already exists — a recording, a printed page, or another program's
+  file — and turn it into a Lily# score you can read, play and change.</p>
+  <div class="picker" role="list" aria-label="The list File > New File… > Lily# Score (.lys)… shows">
+    <div class="q">Where the piece starts</div>
+    <div class="sep">Start fresh</div>
+    <a class="it" href="#blank"><b>Blank</b><span class="dt">The New Score template</span></a>
+    <a class="it" href="#compose"><b>Compose with AI…</b><span class="dt">Copilot's chat writes a new piece from what you describe</span></a>
+    <div class="sep">From music you have</div>
+    <a class="it hl" href="#audio"><b>Audio (MP3, WAV, …)…</b><span class="ds">Preview</span><span class="dt">A chord chart heard by <span class="who">Orecchiante</span>: tempo, bar lines, chords and sections</span></a>
+    <a class="it hl" href="#scan"><b>Scan (PDF, image)…</b><span class="ds">Preview</span><span class="dt">Printed music read by <span class="who">Calamo</span></span></a>
+    <a class="it" href="#import"><b>MusicXML, MIDI or ABC…</b><span class="dt">.musicxml · .mxl · .xml · .mid · .midi · .abc</span></a>
+  </div>
+
+  <div class="cols2" style="align-items:start">
+    <div class="companion" id="audio">
+      <h3>Audio → a score, by Orecchiante</h3>
+      <p class="sub">Give it a song. A minute or so later, the song is written down.</p>
+      <div class="paper"><img src="songs/Evening-Calm-Bossa-heard.svg" alt="A chord chart of 48 bars in six sections, heard from a recording: Fmaj7, Gm7, C, Am7, D7"></div>
+      <ul class="plain">
+        <li><b>The whole frame of the song:</b> tempo, meter, key, every bar line, sections where
+        the music turns (the singing comes in, the groove changes), and the chord of every bar.</li>
+        <li><b>And the parts, where the recording has them:</b> the bass line on a bass staff, the
+        drums as a step chart, the sung melody on a staff of its own — with the words under it,
+        fetched for you if you allow it (Japanese and English).</li>
+        <li><b>It plays the record under the score.</b> The bar that sounds is lit; click a bar
+        and the record starts there. Loop four bars, slow them to half speed without changing the
+        pitch, transpose for the singer.</li>
+        <li><b>The band, taken apart.</b> The recording is separated into vocals, guitar, piano,
+        bass, drums and the rest: hear the bass alone, an octave up, or turn off your own part and
+        play along with the others.</li>
+        <li><b>It says where it may be wrong.</b> A chord it doubts carries its second guess, and
+        one key swaps the two while the bar plays. On 100 studio pop recordings: 94% of the bar
+        lines, the chord's root 87% of the time.</li>
+      </ul>
+      <p class="get"><span class="badge">Windows · macOS</span><span class="badge">free · open source</span>
+      Lily# offers to install it the first time you choose <i>Audio</i>, or get
+      <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.orecchiante">Orecchiante Music Transcriber</a>
+      from the Marketplace. Everything runs on your computer.
+      <a href="recording.html">From a recording, in full &rarr;</a></p>
+    </div>
+
+    <div class="companion" id="scan">
+      <h3>Scan → a score, by Calamo</h3>
+      <p class="sub">Printed music — a PDF or a photo of a page — read into text you can edit.</p>
+      <img class="pic" src="scan-import.png" alt="A scanned page of Tchaikovsky's March of the Wooden Soldiers, and the same bars as Calamo wrote them, drawn by Lily# with two places marked in red" width="2200" height="2013" loading="lazy">
+      <ul class="plain">
+        <li><b>The music, not a picture of it:</b> staves and piano systems, notes and chords,
+        several voices on a staff, dynamics and articulations, repeats and endings, tempo and
+        title — and the lyrics, verse by verse.</li>
+        <li><b>The places it doubts are marked in red</b>, each with a note on what to check,
+        and the scanned page opens beside the score: click a bar of the page and the editor goes
+        to it; the two scroll together.</li>
+        <li><b>Fix the marks with AI, or by hand.</b> The AI sees each marked bar's picture from
+        the scan; every proposal is checked — it compiles, fills its bar, matches the page —
+        before you accept it.</li>
+        <li><b>Then it is yours.</b> Play it, transpose it, print a part, or ask AI to arrange it:
+        once it is Lily#, it is music like any other.</li>
+      </ul>
+      <p class="get"><span class="badge">Windows</span><span class="badge">beta · free · open source</span>
+      Lily# offers to install it the first time you choose <i>Scan</i>, or get
+      <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.calamo">Calamo Sheet Music Scanner</a>
+      from the Marketplace. Everything runs on your computer.
+      <a href="scan.html">From a scan, in full &rarr;</a></p>
+    </div>
+  </div>
+
+  <div class="cols4" style="margin-top:24px">
+    <div class="pillar" id="blank"><h3>Blank</h3>
+      <p>A short tune and its score, ready to change note by note. The ⚙ beside it edits the
+      template, so every new score starts the way you like.
+      <a href="#install">Install and start &rarr;</a></p></div>
+    <div class="pillar" id="compose"><h3>Compose with AI…</h3>
+      <p>Describe the piece — the instruments, the length, the character — and Copilot's chat
+      writes it as a score, checked before you see it.
+      <a href="#composed">What it writes &rarr;</a></p></div>
+    <div class="pillar" id="import"><h3>MusicXML, MIDI or ABC…</h3>
+      <p>A score from MuseScore, Dorico, Finale or Sibelius, a MIDI file, or a folk tune in ABC,
+      written out as Lily# text.
+      <a href="commands.html#import-musicxml">Importing &rarr;</a></p></div>
+  </div>
+</div></section>
 
 <section id="how"><div class="wrap">
   <p class="eyebrow">In one minute</p>
@@ -418,7 +531,7 @@ score vocal {           // the singer's part alone
     <div class="pillar"><h3>To take elsewhere</h3>
       <p>MusicXML for other notation programs, LilyPond source, and a VOCALOID sequence for
       the vocal line. Printed music comes <i>in</i> too, from a scan or a PDF
-      (<a href="scan.html">Windows, beta</a>).</p></div>
+      (<a href="#scan">Calamo</a>), and a recording too (<a href="#audio">Orecchiante</a>).</p></div>
   </div>
   <p class="note" style="margin-top:16px">Every export is a command in the editor, and a command
   line tool for batches. <a href="commands.html#export">Export &rarr;</a></p>

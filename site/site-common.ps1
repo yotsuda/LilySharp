@@ -47,10 +47,12 @@ $InstallSteps = @'
       <i>yotsuda</i>. Everything it needs comes with it, the music fonts included; there is
       nothing else to download.</span></li>
     <li><b>Start a score</b>
-      <span>In the menu, choose <b>File → New File…</b> and pick <b>Lily# Score (.lys)</b>. A
-      short tune appears on the left, and its printed score on the right. Change a note on the
-      left and the score changes as you type. Save it with <b>File → Save</b>, under a name that
-      ends in <code>.lys</code> (<code>my-song.lys</code>).</span></li>
+      <span>In the menu, choose <b>File → New File…</b>, pick <b>Lily# Score (.lys)…</b>, and
+      in the list that asks where the piece starts, choose <b>Blank</b>. A short tune appears on
+      the left, and its printed score on the right. Change a note on the left and the score
+      changes as you type. Save it with <b>File → Save</b>, under a name that ends in
+      <code>.lys</code> (<code>my-song.lys</code>). The same list starts a score from
+      <a href="index.html#begin">a recording, a scan or another program's file</a>.</span></li>
     <li><b>Hear it</b>
       <span>Click the score once, then press <b>▶</b> at its top: it plays, and each note lights
       as it sounds. (A computer lets a page make sound only after you have clicked in it — that

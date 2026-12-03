@@ -7,6 +7,7 @@
     <li><a href="#steps">Three steps</a></li>
     <li><a href="#example">A real example</a></li>
     <li><a href="#doubt">The chords it doubts</a></li>
+    <li><a href="#staves">Bass, drums, melody and words</a></li>
     <li><a href="#parts">The band, one part at a time</a></li>
     <li><a href="#practice">Practise with the record</a></li>
     <li><a href="#chart">A chart that is yours</a></li>
@@ -19,10 +20,12 @@
 
 <section id="what">
   <h2>What it does</h2>
-  <p><b>Give it a recording of a song, and it writes the chord chart.</b> Right-click an
-  <code>.mp3</code> or a <code>.wav</code>, choose <i>Convert Audio to Lily# (.lys)…</i>, and
-  about half a minute later a chart is open: the tempo, the key, the bar lines, the sections and
-  the chord of every bar.</p>
+  <p><b>Give it a recording of a song, and it writes the song down.</b> Choose <i>File › New
+  File…</i> → <i>Lily# Score (.lys)…</i> → <i>Audio (MP3, WAV, …)…</i>, or right-click an
+  <code>.mp3</code> or a <code>.wav</code> and choose <i>Convert Audio to Lily# (.lys)…</i>, and
+  within a minute or so a score is open: the tempo, the key, the bar lines, the sections and
+  the chord of every bar — and, where the recording has them, the <a href="#staves">bass line,
+  the drums and the sung melody with its words</a>.</p>
   <p>Then it does what a chart on paper cannot. Press ▶ and <b>the recording plays under the
   chart</b>, the bar that sounds lit on the page. Click a bar and the record starts there. Loop
   four bars, slow them down without changing their pitch, and turn the band's parts on and off
@@ -31,16 +34,17 @@
   from the record, and playing along with it until you have it. Here they are one tool, and what
   you end up with is not a screen in an app but <b>a chart you own</b> — text you can correct,
   transpose, print and hand to the rest of the band.</p>
-  <p class="note">Windows only, and a preview: the reading is a first draft to correct, not a
-  finished chart. Everything runs on your own computer; no recording is sent anywhere.</p>
+  <p class="note">Windows and macOS, and a preview: the reading is a first draft to correct, not
+  a finished score. Everything runs on your own computer; no recording is sent anywhere.</p>
 </section>
 
 <section id="steps">
   <h2>Three steps</h2>
   <ol class="steps">
-    <li><b>Convert</b><span>In VS Code's Explorer, right-click the recording and choose
-    <i>Convert Audio to Lily# (.lys)… (Preview)</i>. The chart is written beside it and
-    opens with its preview.</span></li>
+    <li><b>Convert</b><span>Choose <i>File › New File…</i> → <i>Lily# Score (.lys)…</i> →
+    <i>Audio (MP3, WAV, …)…</i> and pick the recording — or right-click it in VS Code's Explorer
+    and choose <i>Convert Audio to Lily# (.lys)… (Preview)</i>. The score is written beside it
+    and opens with its preview.</span></li>
     <li><b>Listen and correct</b><span>Play the chart with the record. Where a chord is wrong,
     type the right one — or, where the reader itself was in doubt, try its second guess with
     one key.</span></li>
@@ -96,6 +100,27 @@
   </ul>
 </section>
 
+<section id="staves">
+  <h2>Bass, drums, the melody and its words</h2>
+  <p>The chords are the frame. Where the recording has them, the converter writes the parts on
+  their own staves under the chart, read from the band taken apart (<a href="#parts">below</a>):</p>
+  <table class="g">
+    <tr><th>It writes</th><th>From</th><th>How well, on recorded pop songs</th></tr>
+    <tr><td><b>a bass staff</b></td><td>the separated bass</td><td>79% of the notes start on the right sixteenth, 68% with the right pitch too</td></tr>
+    <tr><td><b>a drum part</b>: hi-hat, snare and bass drum as a <a href="ref-structure.html#drums">step chart</a>, each groove written once</td><td>the separated drums</td><td>a first try, not yet measured</td></tr>
+    <tr><td><b>the sung melody</b></td><td>the separated vocals</td><td>73% of the notes start on the right sixteenth</td></tr>
+    <tr><td><b>the words</b> under the melody, a syllable a note</td><td>the song's lyrics (Japanese and English)</td><td>83% (Japanese) and 72% (English) of the notes start on the right sixteenth</td></tr>
+  </table>
+  <p><b>The words.</b> Before it converts, Lily# asks whether to fetch the song's words from
+  <a href="https://lrclib.net">LRCLIB</a>, a free, open lyrics database: only the title, the
+  artist and the length are sent, and only when you say yes. You choose among the songs it finds
+  (a cover or a live take is a different entry), search again with other words, give a file of
+  your own (<code>.lrc</code>, or a <code>.txt</code> with a line per line), or go on without
+  words. Lay the words on the melody and Lily# can <a href="sing.html">sing</a> them, too.</p>
+  <p class="note">Like the chords, these are drafts to correct by ear — the way you would copy a
+  song by hand, only faster.</p>
+</section>
+
 <section id="parts">
   <h2>The band, one part at a time</h2>
   <p>While it reads the chords, the converter also takes the recording apart. Six parts are
@@ -141,8 +166,9 @@
 
 <section id="chart">
   <h2>A chart that is yours</h2>
-  <p>What the converter writes is an ordinary Lily# file. It has no staves yet, only the
-  chords, bar by bar, under their section names — and everything Lily# does is open to it.</p>
+  <p>What the converter writes is an ordinary Lily# file: the chords, bar by bar, under their
+  section names, and the staves it could read under them — and everything Lily# does is open
+  to it.</p>
   <div class="cols2">
     <div class="pillar">
       <h3>For rehearsal</h3>
@@ -190,26 +216,31 @@
     often still.</li>
     <li><b>Not yet handled:</b> songs whose tempo changes a great deal, and bars with no chord
     at the start of a song.</li>
-    <li><b>It reads harmony, not notes.</b> It does not write the melody, the bass line or the
-    drum part. Those you add.</li>
+    <li><b>The notes are rougher than the chords.</b> The bass line, the drums and the melody
+    are a start to correct, not a transcription to print as it stands
+    (<a href="#staves">the numbers</a>).</li>
   </ul>
 </section>
 
 <section id="install">
   <h2>What you need</h2>
   <ol class="llist">
-    <li><b>Windows</b>, 64-bit, and <a href="start.html">Lily# Studio</a>.</li>
-    <li><b>The Orecchiante extension</b>, which holds the reader and its models. Lily# Studio has
-    the menu; the first time you choose <i>Convert Audio to Lily# (.lys)…</i> without it,
-    you are offered the install. Orecchiante is free and open source
+    <li><b>Windows</b> (x64) or <b>macOS</b> (Apple silicon or Intel), and
+    <a href="start.html">Lily# Studio</a>.</li>
+    <li><b>The Orecchiante extension</b>
+    (<a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.orecchiante">Orecchiante
+    Music Transcriber</a> on the Marketplace), which holds the reader and its models. Lily#
+    Studio has the menu; the first time you choose <i>Audio (MP3, WAV, …)…</i> or <i>Convert
+    Audio to Lily# (.lys)…</i> without it, you are offered the install. Orecchiante is free and
+    open source, under the Apache License 2.0
     (<a href="https://github.com/yotsuda/Orecchiante">its repository</a>), and a separate
     program, as <a href="sing.html">Cantoria</a> is for singing.</li>
-    <li><b>A recording</b> of five seconds or more that Windows can read: WAV, MP3, M4A, MP4,
-    AAC, FLAC or WMA.</li>
+    <li><b>A recording</b> of five seconds or more: MP3, WAV, FLAC, M4A, MP4 or AAC, and WMA on
+    Windows.</li>
   </ol>
-  <p>A three-minute song takes about half a minute. The chart, the small file of bar times and
-  a folder of the six parts are written to the folder you choose; the parts of a
-  five-minute song take a few tens of megabytes.</p>
+  <p>A three-and-a-half-minute song takes under a minute on a fast PC, longer on a slower one.
+  The score, the small file of bar times and a folder of the six parts are written to the
+  folder you choose; the parts of a five-minute song take a few tens of megabytes.</p>
   <p class="note"><b>The music is someone's.</b> Working out a song for your own practice is
   one thing; publishing a chart of it, or a video with the recording in it, is another, and
   needs the rights holder's leave. The piece in the example above was written for this site.</p>

@@ -150,9 +150,9 @@ $pages = @(
        Sub = 'Music composed by AI — songs and pieces, each with its file'
        Authority = 'The files are the authority: each piece is the .lys under its video, as it is shown.' },
     @{ Out = 'recording.html'; Body = 'recording-body.html'; Section = 'editor.html'
-       Title = 'Lily# — a chord chart from a recording'
-       Desc = 'Give Lily# a recording of a song and it writes the chord chart: tempo, key, bar lines, sections and the chord of every bar. Then play the recording under the chart, loop and slow it down, and turn the band''s parts on and off.'
-       Sub = 'From a recording — the chord chart of a song, and the record to practise with'
+       Title = 'Lily# — a score from a recording, with Orecchiante'
+       Desc = 'Give Lily# a recording of a song and Orecchiante writes it down: tempo, key, bar lines, sections and the chord of every bar, with the bass, the drums and the sung melody and its words. Then play the recording under the score, loop and slow it down, and turn the band''s parts on and off.'
+       Sub = 'From a recording — a song written down by Orecchiante, and the record to practise with (Preview)'
        Authority = 'Lily# Studio and Orecchiante are the authority: where this page and the extensions disagree, the extensions are right and this page is a bug.' },
     @{ Out = 'instruments.html'; Body = 'instruments-body.html'; Section = 'editor.html'
        Title = 'Lily# — your instruments'

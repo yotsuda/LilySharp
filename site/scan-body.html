@@ -30,23 +30,24 @@
     <figcaption>A 1904 scan (above) and the first bars as the reader wrote them, drawn by the
     preview with its marks (below): two bars where the notes it read do not fill the time.</figcaption>
   </figure>
-  <p>It is a <b>separate extension</b> by the same author, <i>Calamo</i>, that
-  carries the reader; the commands that run it are Lily#'s, and it shows nothing without Lily#.
-  It is in beta and free while it is: later versions may be offered for a fee. It runs on
-  Windows (x64) only, and needs Lily# Studio, the editor for Lily#; fixing the marks with AI
-  needs Lily# Studio 0.14.0 and Calamo 0.6.0 or later.</p>
+  <p>It is a <b>separate extension</b> by the same author,
+  <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.calamo">Calamo Sheet Music
+  Scanner</a>, that carries the reader; the commands that run it are Lily#'s, and it shows
+  nothing without Lily#. It is in beta, free and open source (Apache License 2.0). It runs on
+  Windows (x64) only, and needs Lily# Studio, the editor for Lily#.</p>
 </section>
 
 <section id="install">
   <h2>Install it</h2>
   <p>Two ways, and both end the same:</p>
   <ul>
-    <li><b>Let Lily# offer it.</b> On Windows, run <i>Convert Image/PDF to Lily# (.lys)…</i>
-    from the command palette (<kbd>Ctrl+Shift+P</kbd>). When the reader is not installed, the
-    command offers <b>Install Calamo</b> first; accept, and VS Code installs it from the
-    Marketplace. Run the command again and it reads.</li>
-    <li><b>From the Extensions view.</b> <kbd>Ctrl+Shift+X</kbd>, search for <b>Lily# Scan
-    Import</b> and install the one by <i>Yoshifumi Tsuda</i> — or open its
+    <li><b>Let Lily# offer it.</b> On Windows, choose <i>File › New File…</i> → <i>Lily# Score
+    (.lys)…</i> → <i>Scan (PDF, image)…</i>, or run <i>Convert Image/PDF to Lily# (.lys)…</i>
+    from the command palette (<kbd>Ctrl+Shift+P</kbd>). When the reader is not installed, it
+    offers <b>Install Calamo</b> first; accept, and VS Code installs it from the Marketplace.
+    Choose it again and it reads.</li>
+    <li><b>From the Extensions view.</b> <kbd>Ctrl+Shift+X</kbd>, search for <b>Calamo</b> and
+    install <i>Calamo Sheet Music Scanner</i> — or open its
     <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.calamo">Marketplace
     page</a>.</li>
   </ul>
@@ -60,9 +61,10 @@
   <h2>Read a scan</h2>
   <ol class="steps">
     <li><b>Pick the pages</b>
-      <span>Right-click an image (<code>.png</code>, <code>.jpg</code>, <code>.bmp</code>,
-      <code>.tif</code>) or a PDF in the Explorer and choose <i>Convert Image/PDF to Lily#
-      (.lys)…</i>, or run it from the palette and choose the files. For a piece scanned page by
+      <span>Choose <i>File › New File…</i> → <i>Lily# Score (.lys)…</i> → <i>Scan (PDF,
+      image)…</i> and choose the files — or right-click an image (<code>.png</code>,
+      <code>.jpg</code>, <code>.bmp</code>, <code>.tif</code>) or a PDF in the Explorer and
+      choose <i>Convert Image/PDF to Lily# (.lys)…</i>. For a piece scanned page by
       page, pick its pages in order; a PDF brings its pages with it.</span></li>
     <li><b>Wait for the reader</b>
       <span>It runs on your computer, page by page. A notice at the bottom right says what it is
@@ -191,11 +193,15 @@
   “To Coda”, “Fine”, “D.C. al Fine”, “D.S. al Coda” and the like, written as the file's
   <code>form</code>; the tempo marking, the title, subtitle, composer and poet over the first
   system, and the rehearsal marks in boxes over the staff, which become the sections of the file.
+  <b>Lyrics</b> are read verse by verse and written as <code>lyrics</code> lines under the music.
   Best results come from clean digital pages (PDF or image exports of LilyPond, MuseScore, Dorico,
-  Finale) and good black-and-white scans at about 300 dpi.</p>
+  Finale) and good black-and-white scans at about 300 dpi; older prints scanned small are read
+  too, with more marks to check.</p>
   <p><b>Not yet, while in beta</b>:</p>
   <ul>
-    <li>Lyrics and chord names are passed over — not misread as notes, but not written.</li>
+    <li>Chord names are passed over — not misread as notes, but not written.</li>
+    <li>Lyrics: on clean pages about 95 syllables in a hundred come out right; on old prints
+    scanned small about a quarter are wrong or missing, so check them against the page.</li>
     <li>A “D.S.” or “D.C.” standing alone, and a “Fine” among other words, are not read as part of
     the form.</li>
     <li>Words of expression are written only when they are among the common ones the reader knows
@@ -223,11 +229,13 @@
   <p>Everything runs on your computer: a small learnt symbol detector, the rules of notation and
   Windows' own text recognition read the page. No image or result is sent anywhere, and the
   extension keeps no account or key.</p>
-  <p>Calamo is <b>not free software</b> and is not under Lily#'s licence: it is a separate
-  program, under its own terms of use (free of charge while in beta; no redistribution; no
-  warranty), that Lily# runs as a child process. It contains no Lily# code, and Lily# — GPL-3.0
-  or later — contains none of it; a Lily# without it loses the scan commands and nothing else.
-  The terms and the third-party notices are on its Marketplace page and in the extension.</p>
+  <p>Only if you run <b>Fix OMR Marks with AI…</b> do the marked bars — their text and their
+  picture from the scan — go to the language model you choose in VS Code, as with any chat.</p>
+  <p>Calamo is free and open source under the Apache License 2.0
+  (<a href="https://github.com/yotsuda/Calamo">its repository</a>, where misread pages can be
+  reported too). It is a separate program from Lily# — GPL-3.0 or later — which runs it as a
+  child process; a Lily# without it loses the scan commands and nothing else. The third-party
+  notices are in the extension.</p>
 </section>
 
 </article>
