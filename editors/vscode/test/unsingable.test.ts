@@ -36,7 +36,7 @@ const LATIN = 'no installed voice sings Latin (la); installed voices sing ja, en
 /** A Cantoria extension's API as far as these tests go; `plan` answers nothing unless given. */
 function api(more: Partial<CantoriaApi>): CantoriaApi {
     return {
-        version: '0.5.0', apiVersion: 1,
+        version: '0.7.0', apiVersion: 1,
         status: async () => ({ ready: true, voice: 'neutrino/MERROW', problems: [] }),
         voices: async () => [],
         sing: async () => ({ wav: '', duration: 0 }),

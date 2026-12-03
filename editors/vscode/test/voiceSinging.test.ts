@@ -32,7 +32,7 @@ describe('a renderer says which voice the engine is on', () => {
         let land: (v: { wav: string; duration: number }) => void = () => undefined;
         let say: ((progress: SingProgress) => void) | undefined;
         const api: CantoriaApi = {
-            version: '0.5.0', apiVersion: 1,
+            version: '0.7.0', apiVersion: 1,
             status: async () => ({ ready: true, voice: 'neutrino/MERROW', problems: [] }),
             voices: async () => [],
             sing: (_score, options) => { say = options?.onProgress; return new Promise(resolve => { land = resolve; }); },

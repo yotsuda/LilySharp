@@ -1,4 +1,14 @@
-# A singing engine
+# A singing voice
+
+## The quickest start: Download a Voice
+
+**Download a Voice** fetches a voice whose terms let Cantoria fetch it, and sets its folder: it sings
+on any computer, with no GPU and nothing else to install. Told the words' language, it stars the
+voice this computer sings that language fast with — on a computer with no GPU, NIT SONG070 F001, a
+5 MB Japanese voice (CC BY 3.0) that Cantoria's own Sinsy sings. Its voice is plainer than the
+engines' below; once it is in, the preview's Play sings at once.
+
+## An engine of your own
 
 One engine is enough. Each is its makers' work, downloaded from them and used under their
 terms: nothing here comes with Lily# or Cantoria.
@@ -7,15 +17,17 @@ terms: nothing here comes with Lily# or Cantoria.
 DirectX 12 GPU on Windows: there 43 seconds of song are sung in about 7. With no such GPU a voice
 sings on the processor, and NEUTRINO then takes several times as long as the song itself: on a
 laptop with Intel graphics it sang a 36-second part in about 2¼ minutes with the package that has
-the tuning tool, and 4 with the plain one. What was sung is kept, so after the first time only a
-phrase you change is sung again. On such a PC, have the editor sing only when you press ▶: in
-the settings, search for `singerPrepare` and choose **onPlay**.
+the tuning tool, and 4 with the plain one. Sinsy and UTAU voicebanks need no GPU. What was sung is
+kept, so after the first time only a phrase you change is sung again. On a slow PC, have the editor
+sing only when you press ▶: in the settings, search for `prepareSinging` and choose **onPlay**.
 
 | Engine | What it is | Sings |
 |---|---|---|
 | **[DiffSinger](https://github.com/openvpi/DiffSinger)** | Voices published one by one by their authors, as folders | Japanese, and English, Chinese or Korean where the voice has a dictionary for them |
 | **[NEUTRINO](https://studio-neutrino.com/)** | One download with a voice in it; more voices from its site. Windows only | Japanese |
-| **[VOICEVOX](https://voicevox.hiroshiba.jp/)** | One download, many voices. The quickest start | Japanese |
+| **[Sinsy](http://sinsy.sourceforge.net/)** | Inside Cantoria: nothing to install. Its voice comes by Download a Voice | Japanese |
+| **UTAU voicebanks** | Folders of recordings, sung by Cantoria itself: no UTAU program | Japanese, and English, Chinese or Korean with a voicebank made for them |
+| **[VOICEVOX](https://voicevox.hiroshiba.jp/)** | One download, many voices | Japanese |
 
 ## DiffSinger
 
@@ -44,6 +56,21 @@ the settings, search for `singerPrepare` and choose **onPlay**.
    Folder** (in the package with the tuning tool, the inner folder `NEUTRINO 調声支援ツール`).
 3. To add a voice, download it from the same site (歌声ライブラリ, its **v3 Tau** version),
    and put its folder, the one that holds `info.toml`, under NEUTRINO's `model` folder.
+
+## Sinsy
+
+Sinsy is built into Cantoria. **Download a Voice** puts its voice into `~/Cantoria/Sinsy`; another
+`.htsvoice` goes there too, or into the folder the setting `cantoria.sinsy.voicesFolder` names. A
+voice sings only the range it was trained on: a phrase below it is sung higher and moved back down.
+
+## UTAU voicebanks
+
+1. Download a voicebank from its author, and read the author's terms: a folder with an `oto.ini`.
+   Japanese banks of every kind are sung (VCV, CVVC, CV); an English, Chinese or Korean bank sings
+   that language.
+2. Put its folder into `~/Cantoria/UTAU`, or into the folder the setting
+   `cantoria.utau.voicesFolder` names. The `Singers` folder of OpenUtau, if its voicebanks are
+   there, is found by **Find Engines on This Computer**.
 
 ## VOICEVOX
 

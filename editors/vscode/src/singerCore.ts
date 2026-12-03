@@ -152,9 +152,10 @@ export function singsLanguage(voice: Pick<CantoriaVoice, 'language' | 'languages
     return voice.languages?.includes(language) ?? voice.language === language;
 }
 
-/** The oldest Cantoria Lily# sings with (0.5.0: `plan`, `parameters` and `sing`'s `onProgress`,
- *  with `resolveSinger` and `voices`). An older one is told to update and does not sing. */
-export const CANTORIA_MIN_VERSION = '0.5.0';
+/** The oldest Cantoria Lily# sings with (0.7.0: Download a Voice… taking the words' language, which the
+ *  no-voice guides and the walkthrough offer, and Sinsy and UTAU; 0.5.0 brought `plan`, `parameters` and
+ *  `sing`'s `onProgress`). An older one is told to update and does not sing. */
+export const CANTORIA_MIN_VERSION = '0.7.0';
 
 /** What to tell the writer when the Cantoria installed is under {@link CANTORIA_MIN_VERSION}, or
  *  undefined when it is not (or its version is not numbers: a developer's build). */
@@ -583,13 +584,18 @@ function downloadVoice(language?: string): VoiceGuide['actions'] {
     if (language === 'ko') { return []; }
     return [{ label: 'Download a Voice…', command: 'cantoria.downloadVoice', args: language ? [{ language }] : [] }];
 }
-const DOWNLOAD_TEXT = 'Download a voice — Cantoria fetches one this computer sings fast — or install';
+/** The first step (owner's decision 2026-12-03): a voice downloaded sings on any computer with nothing else
+ *  installed (Cantoria's own Sinsy, no GPU); an engine of your own is the other way. */
+const DOWNLOAD_TEXT = 'it sings on any computer, with nothing else to install';
 const GUIDE_LINK = 'The steps for each engine: **Lily#: Set Up a Singing Voice**, in the command palette';
 const ENGINE_LINKS = '[DiffSinger](https://github.com/openvpi/DiffSinger), [NEUTRINO](https://studio-neutrino.com/) or [VOICEVOX](https://voicevox.hiroshiba.jp/)';
+/** The engines of your own, UTAU's voicebanks with them: Cantoria sings those itself (no UTAU). */
+const OWN_ENGINES = `${ENGINE_LINKS}, or an UTAU voicebank`;
 const STILL_WRITTEN = 'The score can still be written: a name here is sung once that voice is installed.';
 
-/** What the editor says when no singing voice is installed: with the Cantoria extension, that an engine
- *  is missing (`language`: the words', for Download a Voice…); without it, that the extension is the first step. */
+/** What the editor says when no singing voice is installed: with the Cantoria extension, that a voice is
+ *  to be downloaded or an engine set up (`language`: the words', for Download a Voice…); without it, that
+ *  the extension is the first step. */
 export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
     const download = downloadVoice(language);
     return cantoria
@@ -597,18 +603,18 @@ export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
             label: 'No singing voice is installed',
             detail: 'Set up a voice…',
             documentation: download.length
-                ? `Cantoria has no voice to sing with. ${DOWNLOAD_TEXT} ${ENGINE_LINKS} and choose its folder: take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
-                : `Cantoria has no voice to sing with. Install ${ENGINE_LINKS}, then choose its folder: take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+                ? `Cantoria has no voice to sing with. Download one — ${DOWNLOAD_TEXT} — or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
+                : `Cantoria has no voice to sing with. Set up an engine: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: download.length
-                ? 'Lily#: no singing voice is installed. Download one, or install DiffSinger, NEUTRINO or VOICEVOX and choose its folder.'
-                : 'Lily#: no singing voice is installed. Cantoria sings with DiffSinger, NEUTRINO or VOICEVOX: install one, then choose its folder.',
+                ? 'Lily#: no singing voice is installed. Download one — it sings on any computer — or set up an engine of your own.'
+                : 'Lily#: no singing voice is installed. Set up an engine: DiffSinger, NEUTRINO, VOICEVOX or an UTAU voicebank.',
             actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)],
         }
         : {
             label: 'No singing voice: Cantoria is not installed',
             detail: 'Install Cantoria…',
-            documentation: `Voices are sung by the Cantoria extension, with ${ENGINE_LINKS}. Take this line to install the extension, then choose an engine's folder there.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: 'Lily#: singing a score with a voice needs the Cantoria extension.',
+            documentation: `Voices are sung by the Cantoria extension. Take this line to install it, then download a voice there: ${DOWNLOAD_TEXT}. Or set up an engine of your own: ${OWN_ENGINES}.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: 'Lily#: singing a score with a voice needs the Cantoria extension: install it, then download a voice.',
             actions: [],
         };
 }
@@ -616,8 +622,9 @@ export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
 const LANGUAGE_NAMES: Record<string, string> = { ja: 'Japanese', en: 'English', zh: 'Chinese', ko: 'Korean', la: 'Latin' };
 
 /** What the editor says when voices are installed and none sings the words' language (owner's
- *  request 2026-11-10): what they do sing, and what would sing this one — NEUTRINO and VOICEVOX sing
- *  Japanese, a DiffSinger voice Japanese and, with that language's dsdict, English, Chinese and Korean (Cantoria's README). */
+ *  request 2026-11-10): what they do sing, and what would sing this one — NEUTRINO, VOICEVOX and Sinsy sing
+ *  Japanese, a DiffSinger voice Japanese and, with that language's dsdict, English, Chinese and Korean, an
+ *  UTAU voicebank Japanese and, one made for it, English, Chinese and Korean (Cantoria's README). */
 export function noLanguageGuide(language: string, voices: readonly CantoriaVoice[]): VoiceGuide {
     const name = (code: string) => LANGUAGE_NAMES[code] ?? code;
     const sung = [...new Set(voices.flatMap(v => v.languages ?? (v.language ? [v.language] : [])))].map(name);
@@ -629,14 +636,14 @@ export function noLanguageGuide(language: string, voices: readonly CantoriaVoice
     const orDownload = download.length ? ' Or download one that does.' : '';
     if (language === 'ja') {
         return { ...base,
-            documentation: `${installed} ${DOWNLOAD_TEXT} ${ENGINE_LINKS} and choose its folder: take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: `Lily#: no installed voice sings ${wanted}. DiffSinger, NEUTRINO and VOICEVOX voices do: install one, then choose its folder.${orDownload}`,
+            documentation: `${installed} Download one that sings it — ${DOWNLOAD_TEXT} — or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: `Lily#: no installed voice sings ${wanted}. Download one — it sings on any computer — or set up an engine of your own.`,
             actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)] };
     }
     if (language === 'en' || language === 'zh' || language === 'ko') {
         return { ...base,
-            documentation: `${installed} A [DiffSinger](https://github.com/openvpi/DiffSinger) voice with a \`dsdict-${language}.yaml\` sings ${wanted}: install one, then choose its folder.${orDownload} ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
-            message: `Lily#: no installed voice sings ${wanted}. A DiffSinger voice with a dsdict-${language}.yaml does: install one, then choose its folder.${orDownload}`,
+            documentation: `${installed} A [DiffSinger](https://github.com/openvpi/DiffSinger) voice with a \`dsdict-${language}.yaml\`, or an UTAU voicebank made for ${wanted}, sings it: install one, then choose its folder.${orDownload} ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            message: `Lily#: no installed voice sings ${wanted}. A DiffSinger voice with a dsdict-${language}.yaml, or an UTAU voicebank made for ${wanted}, does: install one, then choose its folder.${orDownload}`,
             actions: [HOW_TO_INSTALL, ...download, CHOOSE_DIFFSINGER] };
     }
     return { ...base,

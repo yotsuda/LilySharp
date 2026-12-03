@@ -33,7 +33,7 @@ describe('the singing walkthrough', () => {
     const steps: { id: string; description: string; media: { markdown: string }; completionEvents: string[] }[] = walkthrough.steps;
     // The addresses that may be linked: a domain, or a repository's root.
     const STANDING = ['https://github.com/openvpi/DiffSinger', 'https://github.com/openvpi/vocoders', 'https://github.com/stakira/OpenUtau',
-        'https://studio-neutrino.com/', 'https://voicevox.hiroshiba.jp/'];
+        'https://studio-neutrino.com/', 'https://voicevox.hiroshiba.jp/', 'http://sinsy.sourceforge.net/'];
     const movingLinks = (text: string) => [...text.matchAll(/https?:\/\/[^\s)\]]+/g)].map(m => m[0]).filter(u => !STANDING.includes(u));
     const commandsOf = (text: string) => [...text.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]);
 
@@ -86,7 +86,7 @@ describe('the singing walkthrough', () => {
     it('has a button for every step, on a command that is there', () => {
         const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
         // Cantoria's own, as its package.json names them.
-        const cantoria = new Set(['cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
+        const cantoria = new Set(['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
         for (const step of steps) {
             const commands = commandsOf(step.description);
             assert.ok(commands.length > 0, step.id);
@@ -95,13 +95,16 @@ describe('the singing walkthrough', () => {
                 if (c.startsWith('lilysharp.')) { assert.match(extensionSource(), new RegExp(`registerCommand\\('${c.replace('.', '\\.')}'`)); }
             }
         }
-        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
+        // (a voice downloaded first: the quickest start, on any computer — owner's decision 2026-12-03)
+        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
     });
 
     it('checks a step off by what the step does', () => {
         const events = (id: string) => steps.find(s => s.id === id)!.completionEvents;
         assert.deepEqual(events('cantoria'), ['extensionInstalled:yotsuda.cantoria']);
-        assert.deepEqual(events('engine'), ['onSettingChanged:cantoria.diffsinger.voicesFolder', 'onSettingChanged:cantoria.neutrino.installFolder', 'onSettingChanged:cantoria.voicevox.installFolder']);
+        // (a Sinsy voice downloaded goes into its folder's default, ~/Cantoria/Sinsy, no setting changed: the command checks it off)
+        assert.deepEqual(events('engine'), ['onCommand:cantoria.downloadVoice', 'onSettingChanged:cantoria.diffsinger.voicesFolder', 'onSettingChanged:cantoria.neutrino.installFolder',
+            'onSettingChanged:cantoria.sinsy.voicesFolder', 'onSettingChanged:cantoria.utau.voicesFolder', 'onSettingChanged:cantoria.voicevox.installFolder']);
         assert.deepEqual(events('check'), ['onCommand:cantoria.checkSetup']);
         assert.deepEqual(events('first-song'), ['onCommand:lilysharp.openFirstSong', 'onCommand:lilysharp.openFirstSongWhole', 'onCommand:lilysharp.openFirstSongShort']);
         for (const step of steps) {

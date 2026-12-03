@@ -677,12 +677,15 @@
           },
           {
             "id": "engine",
-            "title": "Set up one singing engine",
-            "description": "Download one engine as the page on the right says, then tell Cantoria where it is. One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose NEUTRINO Folder](command:cantoria.chooseNeutrinoFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
+            "title": "Get a singing voice",
+            "description": "The quickest start: download a voice. Cantoria fetches one this computer sings fast, on any computer, with nothing else to install.\n[Download a Voice](command:cantoria.downloadVoice)\nOr set up an engine of your own, as the page on the right says, and tell Cantoria where it is. One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose NEUTRINO Folder](command:cantoria.chooseNeutrinoFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
             "media": { "markdown": "walkthrough/engines.md" },
             "completionEvents": [
+              "onCommand:cantoria.downloadVoice",
               "onSettingChanged:cantoria.diffsinger.voicesFolder",
               "onSettingChanged:cantoria.neutrino.installFolder",
+              "onSettingChanged:cantoria.sinsy.voicesFolder",
+              "onSettingChanged:cantoria.utau.voicesFolder",
               "onSettingChanged:cantoria.voicevox.installFolder"
             ]
           },

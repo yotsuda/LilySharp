@@ -110,7 +110,7 @@ describe('the engine\'s wire, and the extension\'s API', () => {
     it('takes the Cantoria extension\'s exports when they are the first API with all it answers, and nothing else', () => {
         assert.equal(CANTORIA_EXTENSION_ID, 'yotsuda.cantoria');
         const api = {
-            version: '0.5.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
+            version: '0.7.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
             sing: async () => ({ wav: 'x', duration: 1 }), parameters: async () => [], release: () => undefined,
             resolveSinger: async () => ({ voice: 'neutrino/MERROW' }), plan: async () => ({ ready: true, singers: [] }),
         };
@@ -121,10 +121,10 @@ describe('the engine\'s wire, and the extension\'s API', () => {
         assert.equal(cantoriaApiOf(undefined), undefined);
     });
 
-    it('stops with an update below its version floor, 0.5.0 (plan, parameters, a render\'s progress)', () => {
-        assert.equal(CANTORIA_MIN_VERSION, '0.5.0');
-        assert.equal(cantoriaTooOld('0.4.0'), 'Cantoria 0.4.0 is older than this Lily# needs (0.5.0 or newer), so the lyrics are not sung. Update Cantoria?');
-        assert.equal(cantoriaTooOld('0.5.0'), undefined);
+    it('stops with an update below its version floor, 0.7.0 (Download a Voice… with a language)', () => {
+        assert.equal(CANTORIA_MIN_VERSION, '0.7.0');
+        assert.equal(cantoriaTooOld('0.6.0'), 'Cantoria 0.6.0 is older than this Lily# needs (0.7.0 or newer), so the lyrics are not sung. Update Cantoria?');
+        assert.equal(cantoriaTooOld('0.7.0'), undefined);
         assert.equal(cantoriaTooOld('0.10.1'), undefined);      // by numbers
         assert.equal(cantoriaTooOld('dev'), undefined);
         assert.equal(cantoriaTooOld(undefined), undefined);
@@ -691,7 +691,11 @@ describe('noVoiceGuide', () => {
     it('with Cantoria, names the engines and offers its folders', () => {
         const guide = noVoiceGuide(true);
         assert.match(guide.label, /No singing voice is installed/);
-        for (const engine of ['NEUTRINO', 'DiffSinger', 'VOICEVOX']) { assert.match(guide.documentation, new RegExp(engine)); assert.match(guide.message, new RegExp(engine)); }
+        // (a voice downloaded first, the engines of your own after it, UTAU's voicebanks with them: owner's decision 2026-12-03)
+        for (const engine of ['NEUTRINO', 'DiffSinger', 'VOICEVOX', 'UTAU']) { assert.match(guide.documentation, new RegExp(engine)); }
+        assert.match(guide.message, /Download one — it sings on any computer — or set up an engine of your own/);
+        assert.match(noVoiceGuide(true, 'ko').message, /DiffSinger, NEUTRINO, VOICEVOX or an UTAU voicebank/);
+        assert.match(noVoiceGuide(false).message, /install it, then download a voice/);
         assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
     });
     it('sets the engines\' folders in the alphabet\'s order, after the guide and Download a Voice… (the owner asked, 2026-11-18)', () => {
