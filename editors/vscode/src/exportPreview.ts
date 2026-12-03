@@ -27,8 +27,8 @@ import * as path from 'path';
 import * as cp from 'child_process';
 import * as os from 'os';
 import type { LanguageClient } from 'vscode-languageclient/node';
-import { AudioFormat, AudioJob, renderAudioFiles } from './audioRender';
-import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav } from './audioRenderCore';
+import { AudioFormat, AudioJob, renderAudioFiles, writeMixFile } from './audioRender';
+import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, decodeWavChannels } from './audioRenderCore';
 import { recordedExportPlan } from './recordingExportCore';
 import { PracticeState, VOICE_LEAD_S, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
@@ -302,14 +302,17 @@ export async function exportPreview(
     // A DAW plays this file and can record itself (link.ts DawPlayer.capture — Cubase with Suonatore Capture on its Stereo
     // Out): the MP4 has the DAW's own sound under the lit notes (owner's request 2026-11-30), the notes as written (the DAW
     // plays the score's tempo, every part — no practice menu), and the DAW is played through, start to end, to record it.
-    const daw = video ? dawPlayerOf(uri) : undefined;
-    if (daw?.capture && ffmpeg && soundFont) {
+    // A WAV or an MP3 is that recording alone (Suonatore's request 15, 2026-12-03: an MP3 had the sound font, not the VST3
+    // sounds), written as the preview's are (writeMixFile), at the player's own rate.
+    const daw = audio || video ? dawPlayerOf(uri) : undefined;
+    if (daw?.capture && soundFont && (audio || ffmpeg)) {
         const player = daw;
-        const failed = (why: string) => vscode.window.showErrorMessage(`Lily#: the MP4 was not written — ${why}`);
+        const kind = (audio ?? 'mp4').toUpperCase();
+        const failed = (why: string) => vscode.window.showErrorMessage(`Lily#: the ${kind} was not written — ${why}`);
         try {
             const response = await vscode.window.withProgress({
                 location: vscode.ProgressLocation.Notification, cancellable: true,
-                title: `Lily#: the MP4 with ${player.name}'s sound`,
+                title: `Lily#: the ${kind} with ${player.name}'s sound`,
             }, async (progress, token) => {
                 const cancel = new AbortController();
                 token.onCancellationRequested(() => cancel.abort());
@@ -319,8 +322,22 @@ export async function exportPreview(
                 if (!answer.Success || !answer.Playbacks) { return answer; }
                 if (answer.Playbacks.length !== 1) { throw new Error(`${player.name} plays one score; export this one score alone.`); }
                 let done = 0;
-                await writeVideos(answer.Playbacks, soundFont!, ffmpeg!, drawFramesFor({ textDocument: { uri } }), wav =>
-                    player.capture!(wav, (text, fraction) => { progress.report({ message: text, increment: Math.max(0, fraction - done) * 100 }); done = Math.max(done, fraction); }, cancel.signal));
+                const record = (wav: string) => player.capture!(wav, (text, fraction) => {
+                    progress.report({ message: text, increment: Math.max(0, fraction - done) * 100 }); done = Math.max(done, fraction);
+                }, cancel.signal);
+                if (audio) {
+                    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'lilysharp-capture-'));
+                    try {
+                        const wav = path.join(folder, 'sound.wav');
+                        await record(wav);
+                        const { sampleRate, channels } = decodeWavChannels(fs.readFileSync(wav));
+                        await writeMixFile(channels[0], channels[1] ?? channels[0], sampleRate, audio, answer.Playbacks[0].OutputPath);
+                    } finally {
+                        fs.rmSync(folder, { recursive: true, force: true });
+                    }
+                } else {
+                    await writeVideos(answer.Playbacks, soundFont!, ffmpeg!, drawFramesFor({ textDocument: { uri } }), record);
+                }
                 return answer;
             });
             if (!response.Success) { void failed(response.Error ?? 'the export failed'); return; }

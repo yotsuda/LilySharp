@@ -194,6 +194,22 @@ export interface DecodedWav { sampleRate: number; samples: Float32Array }
  * 32-bit float, any channel count, averaged to one. Throws on anything else.
  */
 export function decodeWav(bytes: Uint8Array): DecodedWav {
+    const { sampleRate, channels } = decodeWavChannels(bytes);
+    if (channels.length === 1) { return { sampleRate, samples: channels[0] }; }
+    const samples = new Float32Array(channels[0].length);
+    for (let f = 0; f < samples.length; f++) {
+        let sum = 0;
+        for (const c of channels) { sum += c[f]; }
+        samples[f] = sum / channels.length;
+    }
+    return { sampleRate, samples };
+}
+
+/** A decoded WAV with its channels apart: a player's recording kept in stereo (exportPreview.ts, DawPlayer.capture). */
+export interface DecodedWavChannels { sampleRate: number; channels: Float32Array[] }
+
+/** Reads a RIFF WAVE file as decodeWav does, each channel on its own. */
+export function decodeWavChannels(bytes: Uint8Array): DecodedWavChannels {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const tag = (at: number) => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
     if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') { throw new Error('not a WAV file'); }
@@ -222,13 +238,11 @@ export function decodeWav(bytes: Uint8Array): DecodedWav {
         : format === 1 && bits === 32 ? i => view.getInt32(data!.at + i * 4, true) / 2147483648
         : format === 3 && bits === 32 ? i => view.getFloat32(data!.at + i * 4, true)
         : (() => { throw new Error(`a WAV of format ${format}, ${bits} bits is not read`); })();
-    const samples = new Float32Array(frames);
+    const out = Array.from({ length: channels }, () => new Float32Array(frames));
     for (let f = 0; f < frames; f++) {
-        let sum = 0;
-        for (let c = 0; c < channels; c++) { sum += read(f * channels + c); }
-        samples[f] = sum / channels;
+        for (let c = 0; c < channels; c++) { out[c][f] = read(f * channels + c); }
     }
-    return { sampleRate, samples };
+    return { sampleRate, channels: out };
 }
 
 /**

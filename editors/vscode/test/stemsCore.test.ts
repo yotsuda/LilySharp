@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as assert from 'node:assert/strict';
 import { STEMS_VERSION, Stem, floatWav, inScoreOrder, mixProblem, notesByPart, stemFileName } from '../src/stemsCore';
-import { decodeWav } from '../src/audioRenderCore';
+import { decodeWav, decodeWavChannels } from '../src/audioRenderCore';
 import { PlaybackNote } from '../src/webview/playbackCore';
 import { extensionSource } from './extensionSource';
 
@@ -52,6 +52,10 @@ describe('the stems', () => {
         assert.equal(wav.sampleRate, 44100);
         // (decodeWav gives one channel, the two averaged)
         assert.deepEqual(Array.from(wav.samples), [0.125, 0.125, 0.75, -0.5]);
+        // (decodeWavChannels keeps them apart: a player's capture written as the WAV or MP3 — Suonatore's request 15)
+        const apart = decodeWavChannels(floatWav(left, right, 48000));
+        assert.equal(apart.sampleRate, 48000);
+        assert.deepEqual(apart.channels.map(c => Array.from(c)), [Array.from(left), Array.from(right)]);
     });
 
     it('say what is wrong with a mix handed back to be written', () => {
