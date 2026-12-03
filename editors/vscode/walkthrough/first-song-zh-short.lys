@@ -39,11 +39,15 @@ section A {
   lyrics words language chinese {
     长[chang] 亭 外 | 古 道 边 | 芳 草 碧 连 | 天 |
   }
+  chords prog {
+    C | F C | C | G |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }

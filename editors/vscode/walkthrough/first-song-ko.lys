@@ -46,11 +46,18 @@ section A {
     나 를 | 버 리 고 | 가 시 는 님[니] | 은[믄] |
     십[심] 리[니] 도 | 못 가 서 | 발 병 난 | 다 |
   }
+  chords prog {
+    F | F | Dm | C |
+    F | F . C | F | F |
+    F | F . C | Dm | C |
+    F | F . C | F | F |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }

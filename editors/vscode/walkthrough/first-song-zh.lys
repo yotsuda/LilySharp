@@ -45,11 +45,18 @@ section A {
     天 之 涯 | 地[di] 之 角 | 知 交 半 零 | 落 |
     一 瓢 浊 酒 | 尽 余 欢 | 今 宵 别 梦 | 寒 |
   }
+  chords prog {
+    C | F C | C | G |
+    C | F C | G7 | C |
+    F | G7 C | F C | G |
+    C | F C | G7 | C |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }

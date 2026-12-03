@@ -47,11 +47,18 @@ section A {
     ゆ め は[わ] | い ま も | め ぐ | り て |
     わ す れ | が た き | ふ る さ | と |
   }
+  chords prog {
+    G | D | G . C | G |
+    C | G | D7 | G |
+    D7 | G | C | G |
+    G | G | C . D7 | G |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }

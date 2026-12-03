@@ -40,6 +40,9 @@ section A {
   lyrics words language korean {
     아 리 랑 | 아 리 랑 | 아 라 리 | 요 |
   }
+  chords prog {
+    F | F | Dm | C |
+  }
 }
 
 form { A }

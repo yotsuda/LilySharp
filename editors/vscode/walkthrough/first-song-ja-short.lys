@@ -40,11 +40,15 @@ section A {
   lyrics words language japanese {
     う さ ぎ | お い し | か の や | ま |
   }
+  chords prog {
+    G | D | G . C | G |
+  }
 }
 
 form { A }
 
 score {
+  chords prog
   staff melody
   lyrics words
 }
