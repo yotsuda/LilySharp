@@ -787,13 +787,32 @@ public sealed partial class LilySharpLanguageServer
         try
         {
             var voices = LilySharp.Core.Editing.SameBarFinder.AllBars(doc.Tree);
+            // Each bar in absolute octaves, where asked (Orecchiante's request 35: a relative chart's
+            // bar has no pitch of its own): the whole file converted, its bars found again — the same
+            // voices and bars in the same order, only the octave marks differ.
+            string? absoluteText = null;
+            IReadOnlyList<LilySharp.Core.Editing.SameBarFinder.VoiceBars>? absolute = null;
+            if (@params.Absolute
+                && LilySharp.Core.Editing.OctaveModeConverter.Convert(doc.Text, LilySharp.Core.Editing.OctaveMode.Absolute).NewText is { } converted)
+            {
+                var found = LilySharp.Core.Editing.SameBarFinder.AllBars(SyntaxTree.Parse(converted));
+                if (found.Count == voices.Count && found.Zip(voices).All(p => p.First.Section == p.Second.Section
+                        && p.First.Voice == p.Second.Voice && p.First.Bars.Count == p.Second.Bars.Count))
+                    (absoluteText, absolute) = (converted, found);
+            }
+            string? AbsoluteBar(int v, int b)
+            {
+                if (absolute == null || absoluteText == null) return null;
+                var span = absolute[v].Bars[b];
+                return span.Start >= 0 && span.End >= span.Start ? absoluteText[span.Start..span.End].Trim() : null;
+            }
             return new VoiceBarsResponse
             {
                 Version = doc.Version,
-                Voices = [.. voices.Select(v => new VoiceBarsInfo
+                Voices = [.. voices.Select((v, vi) => new VoiceBarsInfo
                 {
                     Section = v.Section, Voice = v.Voice,
-                    Bars = [.. v.Bars.Select(b => new BarSpan { Start = b.Start, End = b.End })],
+                    Bars = [.. v.Bars.Select((b, bi) => new BarSpan { Start = b.Start, End = b.End, Absolute = AbsoluteBar(vi, bi) })],
                 })],
             };
         }

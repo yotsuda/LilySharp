@@ -1352,6 +1352,10 @@ public class SameBarResponse
 public class VoiceBarsParams
 {
     public TextDocumentIdentifier TextDocument { get; set; } = null!;
+    /// <summary>Give each bar's text in absolute octaves too (<see cref="BarSpan.Absolute"/>): the
+    /// document converted whole (<c>OctaveModeConverter</c>), for a report whose reader reads a bar
+    /// alone (Orecchiante's request 35).</summary>
+    public bool Absolute { get; set; }
 }
 
 /// <summary>A bar's text span; both -1 when the bar has no bar line of its voice's own around it.</summary>
@@ -1359,6 +1363,10 @@ public class BarSpan
 {
     public int Start { get; set; }
     public int End { get; set; }
+    /// <summary>With <see cref="VoiceBarsParams.Absolute"/>: the bar's text with every note's octave
+    /// written out — its pitches settled by the bar alone. Null when not asked, when the bar has no
+    /// text of its own, or when the file could not be converted.</summary>
+    public string? Absolute { get; set; }
 }
 
 /// <summary>One voice of a section (lilysharp/voiceBars): the voice as a message names it

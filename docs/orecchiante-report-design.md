@@ -50,7 +50,7 @@ Orecchiante の依頼 23（`C:\MyProj\Orecchiante\docs\repro\lilysharp-requests-
 | `section` | bar・section の報告の section（phrase は null） |
 | `phrase` | phrase の報告: `{ name, body, grooves }`（今の中身と、それを使う型。`steps` の型は `body` が `steps { … }` の全文で `grooves` は `[自分]`） |
 | `linedUp` | 報告した section の小節の数が隣のファイルと同じ |
-| `items` | 小節ごとに `{ section, barOfSection, bars, bar, groove?, lines?, barWhenRead }`。`bar` は `.lys` の今の文字（小節線を除く）。kit の小節が型（`beatA`・その後の `%`）なら `groove` とその phrase の中身 `lines`。`steps` の型なら `lines` は太鼓ごとの行 `{ "hh": "x... …", "sn": …, "bd": … }`＝隣のファイルの `drums` と同じ形（同じ太鼓の 2 行目は `"hh 2"`）。小節にじかに書いた `steps { … }` は型ではない＝`bar` の文字だけ |
+| `items` | 小節ごとに `{ section, barOfSection, bars, bar, groove?, lines?, barWhenRead }`。`bar` は `.lys` の今の文字（小節線を除く）。bass の小節には `barAbsolute`＝同じ小節を absolute のオクターブで書いた文字（ファイル全体を `OctaveModeConverter` で absolute にして同じ小節を取る＝`lilysharp/voiceBars` の `absolute`。変換できないときは null）。Orecchiante の楽譜は 0.19.0 から relative で、小節の文字だけでは高さが決まらないため（Orecchiante の依頼 35・2026-12-03）。`barWhenRead`（隣のファイル＝absolute）と並べて読む。kit の小節が型（`beatA`・その後の `%`）なら `groove` とその phrase の中身 `lines`。`steps` の型なら `lines` は太鼓ごとの行 `{ "hh": "x... …", "sn": …, "bd": … }`＝隣のファイルの `drums` と同じ形（同じ太鼓の 2 行目は `"hh 2"`）。小節にじかに書いた `steps { … }` は型ではない＝`bar` の文字だけ |
 | `note` | 一言 |
 | `lysWas`・`lysCopy`・`sideFileWas`・`sideFileCopy` | 元の場所（読み直さない）と写しの名前 |
 | `recording` | 隣のファイルの `audio` を、その場所から解いたパス（写さない） |

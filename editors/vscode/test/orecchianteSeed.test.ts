@@ -87,6 +87,18 @@ describe('Report to Orecchiante', () => {
         assert.deepEqual(chords.map(i => i.barWhenRead), [['F'], ['C', 'G']]);
     });
 
+    it('writes a bass bar in absolute octaves too, where the report has them (Orecchiante\'s request 35)', () => {
+        // (a relative chart's bar takes its octave from the note before: the absolute bar stands alone)
+        const withAbsolute = { ...bass, bars: bass.bars.map((b, i) => ({ ...b, absolute: i === 1 ? 'g,2 b,' : 'c4 d e f' })) };
+        const [second] = itemsOf(text, withAbsolute, 'bass', side, k => k === 2);
+        assert.equal(second.barAbsolute, 'g,2 b,');
+        assert.equal(second.bar, 'g,2 b,');
+        // (none asked: no field; a chords row never has one)
+        assert.equal('barAbsolute' in itemsOf(text, bass, 'bass', side, k => k === 2)[0], false);
+        const chords = itemsOf('C | G |', { section: 'B', voice: "chords 'prog'", bars: [{ start: 0, end: 1, absolute: 'C' }, { start: 4, end: 5, absolute: 'G' }] }, 'chords', side);
+        assert.equal('barAbsolute' in chords[0], false);
+    });
+
     it('gives a kit bar of a groove, or of % after one, the groove and its phrases', () => {
         const items = itemsOf(text, kit, 'kit', side);
         assert.deepEqual(items.map(i => [i.bar, i.groove, i.lines]), [

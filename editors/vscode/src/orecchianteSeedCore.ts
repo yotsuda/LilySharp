@@ -38,7 +38,8 @@ export const ORECCHIANTE_SEED_FOLDER_SETTING = 'recordings.seedFolder';
 export interface VoiceBars {
     readonly section: string;
     readonly voice: string;
-    readonly bars: readonly { readonly start: number; readonly end: number }[];
+    /** `absolute`: the bar's text in absolute octaves, where the report asked for it (null: none). */
+    readonly bars: readonly { readonly start: number; readonly end: number; readonly absolute?: string | null }[];
 }
 
 /** The rows Orecchiante writes and reads back. */
@@ -145,6 +146,10 @@ export interface SeedItem {
     readonly bars: number[];
     /** The bar as the .lys has it at the report (null: its text is not its own, inside a `R1*4`). */
     readonly bar: string | null;
+    /** A bass bar in absolute octaves — its pitches settled by the bar alone, as the file beside's
+     *  `bass` writes them (Orecchiante's request 35: its charts are relative from 0.19.0, where a bar
+     *  takes its octave from the note before). Null: the file could not be converted. */
+    readonly barAbsolute?: string | null;
     /** A kit bar written as a groove (`beatA`, or `%` after one): its name and its phrases' bodies. */
     readonly groove?: string;
     readonly lines?: Record<string, string>;
@@ -171,6 +176,7 @@ export function itemsOf(text: string, voice: VoiceBars, part: SeedPart, side: re
         const lines = groove ? grooveLines(phrases, groove) : undefined;
         items.push({
             section: voice.section, barOfSection: k, bars: played, bar,
+            ...(part === 'bass' && span.absolute !== undefined ? { barAbsolute: span.absolute } : {}),
             ...(groove && lines ? { groove, lines } : {}),
             barWhenRead: readOf(first, part),
         });

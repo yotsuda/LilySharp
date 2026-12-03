@@ -45,14 +45,17 @@ interface ReportTarget {
 }
 
 interface VoiceBarsResponse {
-    Voices?: { Section: string; Voice: string; Bars: { Start: number; End: number }[] }[];
+    Voices?: { Section: string; Voice: string; Bars: { Start: number; End: number; Absolute?: string | null }[] }[];
     Version: number;
 }
 
-async function voiceBarsOf(client: LanguageClient, doc: vscode.TextDocument): Promise<VoiceBars[] | undefined> {
-    const r = await client.sendRequest<VoiceBarsResponse>('lilysharp/voiceBars', { textDocument: { uri: doc.uri.toString() } });
+/** The voices' bars; `absolute`: each bar in absolute octaves too, for the report itself (the file
+ *  converted whole — not for every code action). */
+async function voiceBarsOf(client: LanguageClient, doc: vscode.TextDocument, absolute = false): Promise<VoiceBars[] | undefined> {
+    const r = await client.sendRequest<VoiceBarsResponse>('lilysharp/voiceBars', { textDocument: { uri: doc.uri.toString() }, absolute });
     if (r.Version !== doc.version || !r.Voices) { return undefined; }
-    return r.Voices.map(v => ({ section: v.Section, voice: v.Voice, bars: v.Bars.map(b => ({ start: b.Start, end: b.End })) }));
+    return r.Voices.map(v => ({ section: v.Section, voice: v.Voice,
+        bars: v.Bars.map(b => ({ start: b.Start, end: b.End, ...(absolute ? { absolute: b.Absolute ?? null } : {}) })) }));
 }
 
 /** The file beside the chart, read: its raw items and bars, or undefined (none, or not readable). */
@@ -115,7 +118,7 @@ async function report(client: LanguageClient | undefined, output: vscode.OutputC
         return;
     }
     const text = doc.getText();
-    const voices = await voiceBarsOf(client, doc);
+    const voices = await voiceBarsOf(client, doc, true);
     if (!voices) {
         void vscode.window.showWarningMessage('Lily#: the chart changed while it was being read — report again.');
         return;
