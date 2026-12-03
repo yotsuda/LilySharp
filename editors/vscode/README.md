@@ -6,6 +6,21 @@ live score preview that plays back, and the editor gets completion, diagnostics,
 formatting and navigation over it — the compiler and its language server are bundled, so
 there is nothing else to install.
 
+## Start here: Lily#: New Score
+
+**[Lily#: New Score (Blank, AI, Audio, Scan, MusicXML)…](command:lilysharp.newScoreMenu)** — in the
+Command Palette, or **[File > New File…](command:welcome.showNewFileEntries)** → *Lily# Score
+(.lys)…* — is the door to everything. A piece starts there:
+
+- **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
+- **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
+- **Audio (MP3, WAV, …)…** — a chord chart heard from a recording by Orecchiante: tempo, bar lines,
+  chords and sections, the recording playing beside it.
+- **Scan (PDF, image)…** — printed music read by Calamo.
+- **MusicXML, MIDI or ABC…** — a file from another program, brought in.
+
+## About
+
 The layout engine is in part a **port of LilyPond**, the GNU music typesetter: beam
 quanting, slur and tie scoring, skylines, springs and page breaking are modified
 translations of LilyPond's own algorithms rather than independent approximations. So the
@@ -14,19 +29,6 @@ installed. The language, by contrast, is deliberately not LilyPond's.
 
 **Version 0.19.0** — the bundled language server and the `lysc` compiler carry the
 same number. See the [changelog](https://github.com/yotsuda/LilySharp/blob/master/editors/vscode/CHANGELOG.md) for what is in this release.
-
-## Start here: Lily#: New Score
-
-**[Lily#: New Score (Blank, AI, Audio, Scan, MusicXML)…](command:lilysharp.newScoreMenu)** — in the
-Command Palette, or File > New File… → *Lily# Score (.lys)…* — is the door to everything. A piece
-starts there:
-
-- **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
-- **Compose with AI…** — Copilot's chat writes a new piece from what you describe.
-- **Audio (MP3, WAV, …)…** — a chord chart heard from a recording by Orecchiante: tempo, bar lines,
-  chords and sections, the recording playing beside it.
-- **Scan (PDF, image)…** — printed music read by Calamo.
-- **MusicXML, MIDI or ABC…** — a file from another program, brought in.
 
 ## Features
 
