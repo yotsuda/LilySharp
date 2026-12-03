@@ -28,8 +28,9 @@
   a note and the voice follows, singing again only the phrase you touched.</p>
   <p>Singing is optional, and it comes from a <b>separate free extension</b>,
   <a href="https://marketplace.visualstudio.com/items?itemName=yotsuda.cantoria">Cantoria Singing
-  Voice</a>. Cantoria drives singing engines you install yourself; no voice comes with it. Everything
-  runs on your own computer, and nothing is sent anywhere.</p>
+  Voice</a>. No voice comes with it: <b>Download a Voice</b> fetches one that sings on any computer,
+  or Cantoria drives a singing engine you install yourself. Everything runs on your own computer, and
+  nothing is sent anywhere.</p>
 </section>
 
 <section id="install">
@@ -38,17 +39,23 @@
     <li>In VS Code's Extensions view (<kbd>Ctrl+Shift+X</kbd>), search for <b>Cantoria</b> and install
     <i>Cantoria Singing Voice</i>. If you write a <code>singer</code> line without it, Lily# Studio
     offers to install it.</li>
-    <li>Set up at least one of the three engines below. Each is its makers' work, downloaded from
-    them: nothing here comes with Lily# Studio or Cantoria.</li>
-    <li>Run <b>Cantoria: Check Setup</b> from the command palette (<kbd>Ctrl+Shift+P</kbd>) to see that
-    all is well.</li>
+    <li><b>The quickest start:</b> run <b>Cantoria: Download a Voice…</b> from the command palette
+    (<kbd>Ctrl+Shift+P</kbd>). It lists the voices whose terms let Cantoria fetch them, stars the one this
+    computer sings fast, takes it with your consent and sets its folder — on a computer with no GPU,
+    NIT SONG070 F001, a 5 MB Japanese voice (CC BY 3.0) that Cantoria's own <a href="#install-sinsy">Sinsy</a>
+    sings, with nothing else to install. Lily# offers the same button wherever it finds no voice that
+    can sing the score, telling Cantoria the words' language, and the walkthrough <b>Have Lily# sing a
+    score</b> (<b>Lily#: Set Up a Singing Voice</b>) leads from the extension to a first song.</li>
+    <li>Or set up an engine of your own, below. Each is its makers' work, downloaded from them: nothing
+    here comes with Lily# Studio or Cantoria.</li>
+    <li>Run <b>Cantoria: Check Setup</b> from the command palette to see that all is well.</li>
   </ol>
   <p><b>A GPU makes the difference.</b> NEUTRINO sings on an NVIDIA GPU, and a DiffSinger voice on any
   DirectX 12 GPU on Windows: there 43 seconds of song are sung in about 7. With no such GPU a voice
   sings on the processor, and NEUTRINO then takes several times as long as the song itself (its
-  steps below have what was measured). What was sung is kept, so after the first time only a
-  phrase you change is sung again, and <a href="#slow">On a slow computer</a> says how to have the
-  editor sing only when you press ▶.</p>
+  steps below have what was measured). Sinsy and UTAU voicebanks need no GPU. What was sung is kept,
+  so after the first time only a phrase you change is sung again, and <a href="#slow">On a slow
+  computer</a> says how to have the editor sing only when you press ▶.</p>
   <table class="g">
     <tr><th>Engine</th><th>What it is</th><th>Sings</th></tr>
     <tr><td><a href="#install-diffsinger"><b>DiffSinger</b></a></td>
@@ -57,8 +64,14 @@
     <tr><td><a href="#install-neutrino"><b>NEUTRINO</b></a></td>
       <td>One download with a voice in it; more voices from its site. Windows only</td>
       <td>Japanese</td></tr>
+    <tr><td><a href="#install-sinsy"><b>Sinsy</b></a></td>
+      <td>Inside Cantoria: nothing to install. Its voice comes by Download a Voice</td>
+      <td>Japanese</td></tr>
+    <tr><td><a href="#install-utau"><b>UTAU voicebanks</b></a></td>
+      <td>Folders of recordings, sung by Cantoria itself: no UTAU program</td>
+      <td>Japanese, and English, Chinese or Korean with a voicebank made for them</td></tr>
     <tr><td><a href="#install-voicevox"><b>VOICEVOX</b></a></td>
-      <td>One installer, many voices. The quickest start</td>
+      <td>One installer, many voices</td>
       <td>Japanese</td></tr>
   </table>
 
@@ -106,6 +119,28 @@
     it. Each voice has terms of its own, in the files it comes with.</li>
   </ol>
 
+  <h3 id="install-sinsy">Sinsy</h3>
+  <ol class="llist">
+    <li><a href="http://sinsy.sourceforge.net/">Sinsy</a> is built into Cantoria (Modified BSD):
+    there is nothing to install, and it sings on any computer. <b>Cantoria: Download a Voice…</b> puts
+    its voice, NIT SONG070 F001, into <code>~/Cantoria/Sinsy</code>; another <code>.htsvoice</code> goes
+    there too, or into the folder the setting <code>cantoria.sinsy.voicesFolder</code> names.</li>
+    <li>Write the voice by its name: <code>singer "sinsy/nitech_jp_song070_f001" on melody</code>. It is
+    plainer than the others, and sings only the range it was trained on: a phrase below it is sung
+    higher and moved back down.</li>
+  </ol>
+
+  <h3 id="install-utau">UTAU voicebanks</h3>
+  <ol class="llist">
+    <li>Download a voicebank from its author, and read the author's terms: a folder of recordings
+    with an <code>oto.ini</code>. Cantoria sings it itself, with no GPU and no UTAU program: Japanese
+    banks of every kind (VCV, CVVC, CV), and an English, Chinese or Korean bank in its language.</li>
+    <li>Put its folder into <code>~/Cantoria/UTAU</code>, or into the folder the setting
+    <code>cantoria.utau.voicesFolder</code> names. The <code>Singers</code> folder of OpenUtau, if its
+    voicebanks are there, is found by <b>Cantoria: Find Engines on This Computer</b>.</li>
+    <li>Write the voice by its folder's name: <code>singer "utau/NAME" on melody</code>.</li>
+  </ol>
+
   <h3 id="install-voicevox">VOICEVOX</h3>
   <ol class="llist">
     <li>Download <a href="https://voicevox.hiroshiba.jp/">VOICEVOX</a> from its site and install it.
@@ -120,7 +155,8 @@
   </ol>
 
   <p>A voice is named <code>engine/name</code>: <code>diffsinger/TIGER</code>,
-  <code>neutrino/MERROW</code>, <code>voicevox/ずんだもん-ノーマル</code>. <b>Cantoria: Choose Default
+  <code>neutrino/MERROW</code>, <code>sinsy/nitech_jp_song070_f001</code>, <code>utau/NAME</code>,
+  <code>voicevox/ずんだもん-ノーマル</code>. <b>Cantoria: Choose Default
   Female Voice…</b> and <b>Choose Default Male Voice…</b> pick the voices used when a score does not
   name one.</p>
 </section>
@@ -301,7 +337,10 @@ c'4@sing(breathiness default) d' e' f' | // back to the singer line's value</pre
   <p>Words are <code>japanese</code> unless the file says otherwise, with a line of its own for the whole
   file or on a track. The names are <code>japanese</code>, <code>english</code>, <code>chinese</code>,
   <code>korean</code> and <code>latin</code> (Latin is printed and checked; no voice sings it yet). A line no
-  installed voice can sing is played on its part's instrument, and the editor says why once;
+  installed voice can sing is played on its part's instrument, and a warning stands on its
+  <code>singer</code> line in the Problems panel, with the way out (a voice of the words' language). A
+  single syllable a voice cannot read — a kanji with no reading, a Latin word a Japanese voice does
+  not know — is an error at the syllable (LYS4087): the voice rests on that note and sings the rest;
   <code>lysc check --singer cantoria song.lys</code> lists which singer lines have a voice on this machine. With the caret on a language, <kbd>Ctrl+Shift+Up</kbd> and
   <kbd>Ctrl+Shift+Down</kbd> change it.</p>
 <pre>language english
@@ -357,8 +396,9 @@ score { staff sop  lyrics "ラ" }       // prints it under the notes</pre>
     pitch of the line's gender. <kbd>Ctrl+Shift+Up</kbd> and <kbd>Ctrl+Shift+Down</kbd> go through the
     voices, each heard as you reach it; <kbd>Ctrl+Shift+PageUp</kbd> and <kbd>PageDown</kbd> go to the
     first voice of another engine. While the piece plays, a click stays silent.</li>
-    <li><b>The microphone over ▶</b> is grey and still while a voice is not sung yet, pulses while the
-    engine sings it, and turns blue when it is ready. The bar under it runs from empty to full over
+    <li><b>The microphone lamp in the ▶ key</b>, at its lower right, is dark while a voice is not sung yet, blinks amber while the
+    engine sings it, turns blue when it is ready, and red when one will not be sung. A voice's line in
+    the mixer shows the same lamp. The bar under it runs from empty to full over
     what has to be sung anew. A Play meanwhile plays the part's instrument, and a voice that becomes
     ready while the piece plays comes in at the next note it sings.</li>
     <li><b>Edits sing only what changed.</b> About a second and a half after you stop typing, the
@@ -367,7 +407,7 @@ score { staff sop  lyrics "ラ" }       // prints it under the notes</pre>
     text sings it too; pressing ▶ skips the wait.</li>
     <li id="slow"><b>On a slow computer</b> — NEUTRINO or a DiffSinger voice with no GPU to run on —
     singing again after every pause keeps the machine busy for minutes. Set the editor to sing only
-    when you press ▶: open the settings (<kbd>Ctrl+,</kbd>), search for <code>singerPrepare</code> and
+    when you press ▶: open the settings (<kbd>Ctrl+,</kbd>), search for <code>prepareSinging</code> and
     choose <b>onPlay</b>, or write <code>"lilysharp.playback.prepareSinging": "onPlay"</code> in
     <code>settings.json</code>. The score is still sung once when you open it; after that, an edit sings
     nothing: the microphone turns grey, and the part plays on its instrument. Press ▶ when you want
@@ -386,11 +426,20 @@ score { staff sop  lyrics "ラ" }       // prints it under the notes</pre>
 
 <section id="export">
   <h2>Export the song</h2>
-  <p>The preview's <b>Export</b> as WAV mixes the voices in with the instruments. From the command line,
-  <code>lysc wav</code> does the same when it is given a <code>cantoria</code> program
-  (<a href="https://github.com/yotsuda/Cantoria">Cantoria's repository</a> has it), with a sound font
-  for the instruments:</p>
+  <p>The preview's <b>Export</b> as MP3, WAV or MP4 mixes the voices in with the instruments, as the
+  preview plays them. From the command line, <code>lysc wav</code> does the same when it is given a
+  <code>cantoria</code> program (<a href="https://github.com/yotsuda/Cantoria">Cantoria's repository</a>
+  has it), with a sound font for the instruments:</p>
 <pre>lysc wav --soundfont GeneralUser.sf2 --singer cantoria song.lys</pre>
+  <p><b>The words with their times.</b> Export as <b>LRC lyrics</b> writes the words as a timed lyrics
+  file, the kind music players show line by line: a line of the file a line of the
+  <code>lyrics</code> block as written — at most about four bars, a section beginning a line, the
+  break moved back to the breath before it — stamped with the second its first syllable is sung.
+  Japanese and Chinese are written without spaces but where the voice rests. Where a part sings
+  several tracks, Export asks which; a chart with a recording beside it is timed on the recording's
+  seconds, so the file goes beside the song; and where the preview plays at another tempo or counts in,
+  it asks which the file follows. <code>lysc lrc song.lys</code> writes it at the score's tempo
+  (<code>--syllables</code> stamps each syllable too, for karaoke players).</p>
 </section>
 
 <section id="terms">

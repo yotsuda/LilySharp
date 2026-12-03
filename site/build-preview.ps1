@@ -381,8 +381,10 @@ lyrics words {
       <li><b>It follows your edits.</b> Change a word or a note and only the phrase you touched
       is sung again; the rest is kept.</li>
       <li><b>Free voices, on your own computer.</b> Singing comes from a separate free
-      extension, Cantoria, which drives engines you install yourself —
-      <b>DiffSinger</b>, <b>NEUTRINO</b> and <b>VOICEVOX</b>. Nothing is sent anywhere.</li>
+      extension, Cantoria. <b>Download a Voice</b> fetches one that sings on any computer with
+      nothing else to install, or Cantoria drives an engine you install yourself —
+      <b>DiffSinger</b>, <b>NEUTRINO</b>, <b>VOICEVOX</b> or UTAU voicebanks. Nothing is sent
+      anywhere.</li>
       <li><b>Several singers, several languages.</b> Each part can have its own voice, and a
       voice sings Japanese — or English, Chinese or Korean where the voice knows them.</li>
       <li><b>Each voice has its maker's terms.</b> The engines and voices are their authors'
@@ -392,8 +394,28 @@ lyrics words {
   </div>
 </div></section>
 
+<section id="instruments"><div class="wrap">
+  <p class="eyebrow">03 — Your instruments</p>
+  <h2>Play it on the instruments you have</h2>
+  <p class="lede">One more word in a part's header — <code>sound "HALion Sonic/Solo Violin"</code> — and
+  ▶ plays that part through a VST3 instrument of yours instead of the sound font, every edit heard at
+  once, with no DAW to open.</p>
+  <ul class="plain">
+    <li><b>Ready when you are.</b> The free extension Suonatore starts as the preview opens; a lamp on
+    ▶ shows the instruments loading, and until they are, the sound font plays — each part goes over to
+    its instrument the moment it is ready.</li>
+    <li><b>Choose by ear.</b> Typing <code>sound "</code> lists the sounds you have; the step keys walk
+    them, each heard in the score.</li>
+    <li><b>The score's marks play the library.</b> <code>@pizz</code> … <code>@arco</code>, a slur's
+    legato, the dynamics: an expression map — or a Cubase <code>.expressionmap</code> — sends the
+    keyswitches and controllers each instrument needs.</li>
+    <li><b>In your DAW too, and in the exports.</b> REAPER and Cubase play the score track by track,
+    the preview's ▶ playing them; MP3, WAV and MP4 take the instruments' own sound.
+    <a href="instruments.html">Your instruments &rarr;</a></li>
+  </ul>
+</div></section>
 <section id="composed"><div class="wrap">
-  <p class="eyebrow">03 — Composed by AI</p>
+  <p class="eyebrow">04 — Composed by AI</p>
   <h2>AI writes the score, not a sound file</h2>
   <p class="lede">Because a Lily# score is text, a language model can write one from the first
   bar to the last. What you get back is not a recording you can only replay: it is sheet music
@@ -421,30 +443,32 @@ lyrics words {
   </div>
 </div></section>
 <section id="ask"><div class="wrap">
-  <p class="eyebrow">04 — Ask AI</p>
+  <p class="eyebrow">05 — Ask AI</p>
   <h2>Ask for a change, and judge it as a score</h2>
   <p class="lede">Press <code>Ctrl+I</code> (<code>Cmd+I</code> on macOS) or ✨ in the
-  preview, and ask in words —
+  preview, and ask Copilot's chat in words —
   <i>"add a bass line"</i>, <i>"harmonise this in thirds"</i>, <i>"transpose up a fourth"</i>.
-  What comes back is not a text diff to squint at: it is a rendered score, what changed in
-  green, and it has already been compiled.</p>
+  What comes back is not a text diff to squint at: it goes into the score, compiled first, and
+  the preview shows what changed in green.</p>
   <div class="box"><pre class="mermaid">{{AI_FLOW}}</pre></div>
   <div class="cols2" style="margin-top:26px">
     <ul class="plain">
-      <li><b>Broken candidates never reach you.</b> Each one is compiled in-process; its own
-      diagnostics go back to the model for up to two repair rounds.</li>
-      <li><b>You judge on the notation.</b> The candidate renders beside the original with an
-      After/Before toggle, the notes the AI changed in green and its own word on what it did;
-      ▶ plays it before you decide.</li>
-      <li><b>Nothing is touched until you accept.</b> One <code>WorkspaceEdit</code>, and one
-      <code>Ctrl+Z</code> undoes it.</li>
+      <li><b>Broken changes never reach you.</b> Each one is compiled first; one that does not
+      compile, or brings a bar that does not add up or a word with no note, goes back to the model
+      with its diagnostics.</li>
+      <li><b>You judge on the notation.</b> Over the score, <i>AI changed:</i> names each place
+      — <b>▶ B bars 3–5</b> plays it — the notes added in green, and <b>Before</b> shows the score as
+      it was, the notes taken away in red.</li>
+      <li><b>One edit, one undo.</b> The change is a single unsaved edit: <b>Undo</b> on the strip,
+      or <code>Ctrl+Z</code>, takes it back. <i>Rewrite with AI…</i> in the command palette still shows
+      its answer beside the score first, to accept or reject.</li>
     </ul>
     <ul class="plain">
       <li><b>The model always has the grammar.</b> <code>docs/GRAMMAR_FOR_LLM.md</code> is copied
       into Lily# Studio at build time, so the canon ships with it and cannot drift. It reads
       the whole file, and answers with edits.</li>
-      <li><b>Point at the bars.</b> Select them in the text or on the score (Shift-click), or
-      right-click a note or a bar: the place is a hint of where to look, and the whole score
+      <li><b>Point at the bars.</b> Select them in the text, or right-click a note or a bar on
+      the score: the place is a hint of where to look, and the whole score
       stays open to change — a new part brings its score row with it.</li>
       <li><b>Your model, no telemetry.</b> It runs on the language models VS Code offers you —
       GitHub Copilot's, or another provider's — and outcomes go to an output channel on your
@@ -454,7 +478,7 @@ lyrics words {
 </div></section>
 
 <section id="editor"><div class="wrap">
-  <p class="eyebrow">05 — The editor</p>
+  <p class="eyebrow">06 — The editor</p>
   <h2>An editor that knows what a note is</h2>
   <p class="lede">Lily# Studio is not a text editor with colours. It knows the key you are in,
   the chord under the caret and the parts your file has — so one pair of keys does the musical
@@ -492,7 +516,7 @@ lyrics words {
 </div></section>
 
 <section id="scores"><div class="wrap">
-  <p class="eyebrow">06 — One source</p>
+  <p class="eyebrow">07 — One source</p>
   <h2>Write the music once, print it every way you need</h2>
   <p class="lede">The notes are written once. A <code>score</code> block only says what to print
   of them, so another layout is a few more lines — and a note you correct is corrected in all
@@ -525,7 +549,7 @@ score vocal {           // the singer's part alone
 </div></section>
 
 <section id="share"><div class="wrap">
-  <p class="eyebrow">07 — Share</p>
+  <p class="eyebrow">08 — Share</p>
   <h2>A video anyone can follow, and every format a musician asks for</h2>
   <p class="lede">The videos on this page were not filmed. <b>Export as MP4</b> writes the
   engraved pages with their sound, each note lit while it plays and the page turning by
@@ -534,8 +558,9 @@ score vocal {           // the singer's part alone
     <div class="pillar"><h3>To read</h3>
       <p>PDF for print, SVG and PNG for a page or a slide.</p></div>
     <div class="pillar"><h3>To hear</h3>
-      <p>WAV and MP3 as the preview plays it, MIDI for a sequencer, MP4 with the score on
-      screen.</p></div>
+      <p>MP3 and WAV as the preview plays it — your VST3 instruments too, with
+      <a href="instruments.html">Suonatore</a> — MP4 with the score on screen, the words as a timed
+      LRC, MIDI for a sequencer.</p></div>
     <div class="pillar"><h3>To take elsewhere</h3>
       <p>MusicXML for other notation programs, LilyPond source, and a VOCALOID sequence for
       the vocal line. Printed music comes <i>in</i> too, from a scan or a PDF
@@ -546,7 +571,7 @@ score vocal {           // the singer's part alone
 </div></section>
 
 <section id="engraving"><div class="wrap">
-  <p class="eyebrow">08 — Engraving</p>
+  <p class="eyebrow">09 — Engraving</p>
   <h2>The page looks like published music</h2>
   <p class="lede">Lily# engraves with LilyPond's own rules — how beams slant, how slurs curve, how
   notes are spaced and pages broken are transliterated from LilyPond's source, not approximated
@@ -626,7 +651,7 @@ score vocal {           // the singer's part alone
 </div></section>
 
 <section id="grammar"><div class="wrap">
-  <p class="eyebrow">09 — Grammar</p>
+  <p class="eyebrow">10 — Grammar</p>
   <h2>Explicit, and only one way to say it</h2>
   <div class="cols2">
     <div>
@@ -708,10 +733,9 @@ flowchart LR
     model --> chk{"compiles?"}
     chk -- "no" --> repair["feed the diagnostics back<br/>up to 2 rounds"]
     repair --> model
-    chk -- "yes" --> draw["render the candidate score<br/>what changed in green"]
-    draw --> you{"accept?"}
-    you -- "ask again" --> model
-    you -- "yes" --> apply["one WorkspaceEdit<br/>one Ctrl+Z undoes it"]
+    chk -- "yes" --> apply["written into the score<br/>one Ctrl+Z undoes it"]
+    apply --> show["the preview shows what changed<br/>▶ the bars · Before · Undo"]
+    show -- "ask again" --> model
 '@
 
 # The hero is a clip of VS Code when there is one (`hero-vscode.mp4`, optionally with a

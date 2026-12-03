@@ -516,7 +516,7 @@
               "The voice is sung again about a second and a half after you stop typing, so it is ready by the time you press Play. The engine runs between pauses in your typing, never during them.",
               "The voice is sung again only when you press Play (that Play plays the instrument; the next one sings). For a slow engine — a DiffSinger voice on the CPU — where singing after every pause would keep the machine busy."
             ],
-            "markdownDescription": "When the sung voice is prepared after the lyrics or the notes change. The microphone over ▶ is grey and still while a voice is not sung yet, pulses while the engine sings it, and turns blue when it is ready; a Play meanwhile plays the part's instrument."
+            "markdownDescription": "When the sung voice is prepared after the lyrics or the notes change. The microphone lamp in the ▶ key is dark while a voice is not sung yet, blinks amber while the engine sings it, and turns blue when it is ready; a Play meanwhile plays the part's instrument."
           }
         }
       },

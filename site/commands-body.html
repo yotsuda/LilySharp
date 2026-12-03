@@ -45,12 +45,12 @@
   subject is: on a file in the Explorer, or in the preview.</p>
   <table class="g">
     <tr><th>Where</th><th>What is there</th></tr>
-    <tr><td>Right-click in a <code>.lys</code> editor</td><td>At the top, what acts on the thing under the caret: Split Section Here (on a bar line or a <code>break</code>) · Join Sections (on a section&#39;s head or a selection across sections) · the chord conversions (on a chord). Then Ask AI in Chat… · Go to the Same Bar in Another Part…, and five submenus — <b>Sections</b>: Join Sections · Split Section Here · Split Sections to Match a Part · Extract Phrase from Section · Regroup; <b>Parts &amp; Tracks</b>: Add Chord Track… · Write a Harmony Part… · Write a Singer&#39;s Notes Out as a Part · Write Repeat Signs in Every Part · Keep Repeat Signs in One Part; <b>Notation</b>: Convert Octaves to Absolute / to Relative · Respell Notes to Key… · Guess Section Key…; <b>Clean Up</b> (when the file has any): Resolve All TODOs · Remove All @or · Remove All String Numbers; <b>Scan</b> (in a score read from a scan): Fix OMR Marks with AI… · Edit Bars Beside the Scan · Show Original Scan</td></tr>
-    <tr><td>Right-click a file in the Explorer</td><td>on a <code>.lys</code>: the <i>Lily#: Export</i> submenu · on a <code>.xml</code> / <code>.musicxml</code> / <code>.mxl</code> / <code>.mid</code> / <code>.abc</code>: Import MusicXML, MIDI or ABC… · on a scan or PDF: Convert Image/PDF to Lily# (.lys)… (when the reader is installed)</td></tr>
+    <tr><td>Right-click in a <code>.lys</code> editor</td><td>At the top, what acts on the thing under the caret: Split Section Here (on a bar line or a <code>break</code>) · Join Sections (on a section&#39;s head or a selection across sections) · the chord conversions (on a chord). Then Ask AI in Chat… · Go to the Same Bar in Another Part…, and five submenus — <b>Sections</b>: Join Sections · Split Section Here · Split Sections to Match a Part · Extract Phrase from Section · Regroup; <b>Parts &amp; Tracks</b>: Add Chord Track… · Write a Harmony Part… · Write a Singer&#39;s Notes Out as a Part · Write Repeat Signs in Every Part · Keep Repeat Signs in One Part; <b>Notation</b>: Convert Octaves to Absolute / to Relative · Respell Notes to Key… · Guess Section Key…; <b>Clean Up</b> (when the file has any): Resolve All TODOs · Remove All @or · Remove All String Numbers · Remove Unused Mixes; <b>Scan</b> (in a score read from a scan): Fix OMR Marks with AI… · Edit Bars Beside the Scan · Show Original Scan</td></tr>
+    <tr><td>Right-click a file in the Explorer</td><td>on a <code>.lys</code>: the <i>Lily#: Export</i> submenu · on a <code>.xml</code> / <code>.musicxml</code> / <code>.mxl</code> / <code>.mid</code> / <code>.abc</code>: Import MusicXML, MIDI or ABC… · on a scan or PDF: Convert Image/PDF to Lily# (.lys)… (when the reader is installed) · on a recording (MP3, WAV, …): Convert Audio to Lily# (.lys)… · Attach Audio…</td></tr>
     <tr><td>Right-click in the preview</td><td>Ask AI in Chat… with the note or bar under the pointer as its hint · Select Chord (on a note of a chord: the caret just after its <code>&gt;</code>) · Split Section Here (on a bar line inside a section) · Join Sections Here (on the bar line between two sections: the left half of a section&#39;s first bar, the right half of its last) · Resolve This TODO · This Section as A-B · Stop Playback (while it plays) · Fit Width · Reset Zoom (100%) — and, in a score read from a scan, Edit Bars Beside the Scan on the bar</td></tr>
     <tr><td>The editor's title bar</td><td>Open Preview to Side · the lock that keeps the preview on one file</td></tr>
     <tr><td><i>File → New File…</i></td><td>Lily# Score (.lys)</td></tr>
-    <tr><td>Keys</td><td><kbd>Ctrl+Shift+V</kbd> preview · <kbd>Ctrl+K</kbd> <kbd>V</kbd> preview to the side · <kbd>Alt+P</kbd> play note · <kbd>Alt+M</kbd> play measure · <kbd>Ctrl+Shift+Up/Down</kbd> step to the next note of the key (or a tempo, key, clef, dynamic, time…) · <kbd>Ctrl+Shift+PageUp/PageDown</kbd> step an octave · <kbd>Ctrl+I</kbd> Rewrite with AI…</td></tr>
+    <tr><td>Keys</td><td><kbd>Ctrl+Shift+V</kbd> preview · <kbd>Ctrl+K</kbd> <kbd>V</kbd> preview to the side · <kbd>Alt+P</kbd> play note · <kbd>Alt+M</kbd> play measure · <kbd>Ctrl+Shift+Up/Down</kbd> step to the next note of the key (or a tempo, key, clef, dynamic, time…) · <kbd>Ctrl+Shift+PageUp/PageDown</kbd> step an octave · <kbd>Ctrl+I</kbd> Ask AI in Chat</td></tr>
   </table>
   <p class="note">To give a command a key of your own, open <i>Keyboard Shortcuts</i>
   (<kbd>Ctrl+K</kbd> <kbd>Ctrl+S</kbd>) and search for <code>lilysharp.</code>.</p>
@@ -369,11 +369,15 @@ ges'4 aes' bes' ces'' | des''4 ees'' f'' ges'' | ges'1 |</pre>
 
 <section id="export">
   <h2>Export</h2>
-  <p><i>Export as PDF</i>, <i>SVG</i>, <i>PNG</i>, <i>LilyPond (.ly)</i>, <i>MusicXML</i>,
-  <i>MIDI</i>, <i>WAV</i> and <i>MP3</i> (the score as the preview plays it — its synth and its
-  sound font, <code>.sf2</code>, <code>.sf3</code> or <code>.dls</code>; the MP3 at 192 kbps),
-  <i>MP4 Video</i> (the pages, each note lit orange while it sounds, with that sound) and
-  <i>VOCALOID sequence (.vsqx)</i>.
+  <p>The pages: <i>Export as PDF</i>, <i>PNG</i> and <i>SVG</i>. The sound and the video:
+  <i>MP3</i> and <i>WAV</i> (the score as the preview plays it — its synth and its sound font,
+  <code>.sf2</code>, <code>.sf3</code> or <code>.dls</code>, or your VST3 instruments where
+  <a href="instruments.html">Suonatore</a> plays the file; the MP3 at 192 kbps) and <i>MP4 Video</i>
+  (the pages, each note lit orange while it sounds, with that sound). The words and the singing:
+  <i>LRC lyrics</i> (the words a line a line, each with the second it is sung —
+  <a href="sing.html#export">Export the song</a>) and <i>VOCALOID sequence (.vsqx)</i>. For other
+  programs: <i>MIDI</i>, <i>MusicXML</i> and <i>LilyPond (.ly)</i>. The preview's Export dialog lists
+  them in that order.
   They are in the command palette, in the
   preview, and in the <i>Lily#: Export</i> submenu when you right-click <code>.lys</code> files in
   the Explorer — select several to export every score of every file into one folder. From the
@@ -382,22 +386,25 @@ ges'4 aes' bes' ces'' | des''4 ees'' f'' ges'' | ges'1 |</pre>
   sound and the video are the editor's own.</p>
   <p><i>MP4 Video</i> needs <b>ffmpeg</b>, which Lily# Studio does not bundle: install it (Windows
   <code>winget install Gyan.FFmpeg</code>, a Mac <code>brew install ffmpeg</code>, Linux its
-  package manager) or name the program in <code>lilysharp.export.ffmpegPath</code>. The first
+  package manager) or name the program in <code>lilysharp.export.videoEncoder</code>. The first
   page shows until the music reaches a note printed on the next; then the picture turns to
   that page.</p>
   <p><i>WAV</i>, <i>MP3</i> and <i>MP4 Video</i> play as the preview's practice menu is set — its
   tempo, the parts switched off, the metronome and the count-in — so a slower take with a click
   for practising is one export away. The loop is not exported: the file plays the piece once.
   The message after the export says what the menu changed; a file no preview shows plays as
-  written.</p>
+  written. Where Suonatore or a DAW plays the file, the sound is the one it records, the notes as
+  written: the practice menu does not apply.</p>
 </section>
 
 <section id="ai">
   <h2>Ask AI, and fixing a scan's marks</h2>
-  <p><i>Rewrite with AI…</i> (<kbd>Ctrl+I</kbd>, ✨ in the preview, and both right-click menus) changes
-  the score as you ask in words — a selection is a hint of where to look — and shows the
-  answer engraved beside the score as it is, what changed in green, before anything is
-  written. <i>Compose with AI…</i> (also <i>File › New File…</i> → <i>Lily# Score
+  <p><i>Ask AI in Chat</i> (<kbd>Ctrl+I</kbd>, ✨ in the preview, and both right-click menus) opens
+  Copilot's chat with the file — a selection, or the note or bar right-clicked, as a hint of where
+  to look; the chat's change goes into the score at once, as one edit <kbd>Ctrl+Z</kbd> undoes, with
+  an <i>AI changed:</i> strip to play it or see the score before. <i>Rewrite with AI…</i> in the
+  command palette asks without the chat and shows the answer engraved beside the score, what
+  changed in green, before anything is written. <i>Compose with AI…</i> (also <i>File › New File…</i> → <i>Lily# Score
   (.lys)…</i> → <i>Compose with AI…</i>) hands a description — the instruments, the length, the character —
   to Copilot's chat, which writes the new piece into a new score. <i>Select AI Model…</i> chooses
   the model Lily# Studio's own AI features use; the chat's model is chosen in the chat. All are described

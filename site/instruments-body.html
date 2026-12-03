@@ -6,6 +6,7 @@
     <li><a href="#what">What it does</a></li>
     <li><a href="#install">Install Suonatore</a></li>
     <li><a href="#first">A part on an instrument</a></li>
+    <li><a href="#playing">While it plays</a></li>
     <li><a href="#sounds">Choose the sound</a></li>
     <li><a href="#keep">Keep every sound of an instrument</a></li>
     <li><a href="#free">Free instruments</a></li>
@@ -32,7 +33,9 @@
   <h2>Install Suonatore</h2>
   <ol class="llist">
     <li>In VS Code's Extensions view (<kbd>Ctrl+Shift+X</kbd>), search for <b>Suonatore</b> and install
-    <i>Suonatore Instrument Player</i>.</li>
+    <i>Suonatore Instrument Player</i>. Where a DAW (REAPER, Cubase) or a VST3 instrument is installed and
+    Suonatore is not, Lily# Studio shows a plug button on a <code>.lys</code> that offers it, and writing a
+    part's <code>sound</code> offers it once.</li>
     <li>Install at least one VST3 instrument and its sounds. If you have none yet, <a href="#free">Free
     instruments</a> lists some to start with.</li>
   </ol>
@@ -52,14 +55,42 @@
     and come back the next time.</li>
     <li>The score's <code>mix</code> sets each part's level and place, and a part a singer sings sounds
     its voice, as in the preview.</li>
+    <li>A chord row names its sound the same way, in a <code>chords</code> block of its own:
+    <code>chords prog { midiInstrument "string ensemble 1"  sound "HALion Sonic/Warm Pad" }</code>. Its
+    fixed voicing suits a sound that holds — a pad, an organ, strings.</li>
+    <li>Where Suonatore does not play the file, the part's <code>midiInstrument</code> sounds as before: the
+    page, the <code>.mid</code> and the MusicXML never read <code>sound</code>.</li>
+  </ul>
+</section>
+
+<section id="playing">
+  <h2>While it plays</h2>
+  <ul>
+    <li><b>It gets ready as the preview opens.</b> For a score with a <code>sound</code>, Suonatore starts
+    its host and loads the instruments as soon as the preview is open, as the singing voices are
+    prepared. An eighth-note lamp in the ▶ key, at its upper right, says how they stand: unlit while
+    the player sleeps, amber and blinking while it loads them (a bar along the key's top counts them),
+    blue while it plays them, red when it could not start. A start under 0.7 s shows nothing.</li>
+    <li><b>▶ never waits.</b> Pressed before the instruments are ready, ▶ plays the sound font at once,
+    and the playing goes over to Suonatore the moment it is there, from where it is. Each part changes
+    to its instrument as that instrument is loaded, a held note finishing first; each such part's line
+    in the mixer has the same lamp, and a bar running along it while it loads.</li>
+    <li><b>The transport is the preview's.</b> Stop, Pause, A-B, Repeat and a flag moved while it plays
+    reach Suonatore as they reach the preview, and the notes light where it plays. The caret on a note
+    sounds it in the part's instrument.</li>
+    <li><b>A chart with a recording</b> beside it plays on the recording's bars, with the recording, as
+    the preview does.</li>
+    <li><b>The exports take the instruments' sound.</b> Export as MP3, WAV or MP4 records what Suonatore
+    plays, the notes as written (the practice menu's tempo and parts do not apply).</li>
   </ul>
 </section>
 
 <section id="sounds">
   <h2>Choose the sound</h2>
   <ul>
-    <li>Type <code>sound "</code> (or choose <code>sound</code> from the completion in a part's header):
-    the sounds at hand are listed, and the one you choose is heard.</li>
+    <li>Type <code>sound "</code> (or choose <code>sound</code> from the completion in a part's header or
+    at the head of a <code>chords</code> block): the sounds at hand are listed, and the one you choose is
+    heard.</li>
     <li>On a <code>sound</code>, <kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd> steps to the sound before or
     after and plays it — during playback too, where it is heard in the score.</li>
     <li>The list is the sounds saved as presets. A sound you try in the instrument's window is kept for

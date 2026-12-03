@@ -53,7 +53,7 @@
     <tr><td><kbd>Alt+M</kbd></td><td>play the measure the caret is in</td></tr>
     <tr><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>step a note to the next note of the key, a chord shape, a tempo by 1, a key a fifth, a clef, a dynamic, a <code>time</code>, an <code>octave</code> or a <code>transpose</code> — <a href="#step">below</a></td></tr>
     <tr><td><kbd>Ctrl+Shift+PageUp</kbd> / <kbd>PageDown</kbd></td><td>step a note an octave mark, a chord shape, or a tempo by 10; switch a key to its parallel / relative key, a treble or bass clef an octave, a dynamic a level, a <code>time</code> to the next common meter, an <code>octave</code> by 1 or a <code>transpose</code> an octave</td></tr>
-    <tr><td><kbd>Ctrl+I</kbd></td><td><i>Rewrite with AI…</i>: say what to change, a selection as a hint of where — <a href="#ai">below</a></td></tr>
+    <tr><td><kbd>Ctrl+I</kbd></td><td><i>Ask AI in Chat</i>: Copilot's chat opens with the file, a selection as a hint of where — <a href="#ai">below</a></td></tr>
   </table>
   <p class="note">On macOS read <kbd>Cmd</kbd> for <kbd>Ctrl</kbd> in the first two and the
   last; the stepping keys are <kbd>Ctrl+Shift+Up/Down</kbd> and <kbd>Ctrl+Shift+PageUp/PageDown</kbd>
@@ -244,9 +244,9 @@
     bank your computer already has; for fuller instruments, install a free sound font —
     <a href="#soundfonts">Sound fonts</a>, below. A browser lets sound start only once you have
     clicked or typed in the preview itself — the status bar says so when a note comes first.</li>
-    <li><b>It exports.</b> <i>Lily#: Export</i> writes PDF, SVG, PNG, LilyPond
-    (<code>.ly</code>), MusicXML, MIDI, WAV, MP3, an MP4 video of the pages with each note lit as it
-    sounds (with your own ffmpeg) or a VOCALOID sequence — from the preview (the score it
+    <li><b>It exports.</b> <i>Lily#: Export</i> writes PDF, PNG, SVG, MP3, WAV, an MP4 video of the
+    pages with each note lit as it sounds (with your own ffmpeg), the words as a timed LRC, a VOCALOID
+    sequence, MIDI, MusicXML or LilyPond (<code>.ly</code>) — from the preview (the score it
     shows, under that score's own form), the command palette, or by right-clicking
     <code>.lys</code> files in the Explorer (every score of every selected file, into one
     folder). Every door writes the same file as <code>lysc</code>.</li>
@@ -271,7 +271,8 @@
   <h2>Playback and practice</h2>
   <p><b>▶ plays from the A flag</b>, which always stands on the score (at the start until you
   move it): every part sounding there, the notes lit as they sound. ⏸ pauses and goes on from
-  the same place; ⏹ stops and goes back to A; ⏮ moves A to the start. With the preview
+  the same place; ⏹ stops where it is, and pressed again (or ▶) goes back to A; ⏮ moves A to the
+  start. With the preview
   focused, <kbd>Space</kbd> plays and pauses.</p>
   <ul>
     <li><b>Click a bar</b> (or a note) to move the A flag there.</li>
@@ -292,8 +293,8 @@
   <table class="g">
     <tr><th>In the panel</th><th>Does</th></tr>
     <tr><td><b>Mix</b></td><td>the <a href="ref-output.html#mix"><code>mix</code></a> the score sounds with, and the Master line — the listener's own volume and pan for everything the preview sounds, written in no mix. The list holds <b>(Default)</b> — no mix: the score as written — and the file's mixes, the score's own marked “— this score”. Choosing another entry <em>tries</em> it on the score shown — the score's text does not change — and <b>Use in This Score</b> writes <code>mix NAME</code> into the score, or for <b>(Default)</b> takes the score's <code>mix</code> item away. While no mix is heard, <b>Save</b> writes the faders as a mix under the first free name (<code>mix1</code>, <code>mix2</code>…) and writes <code>mix mix1</code> into the score shown, so the score sounds with it. While a mix is heard the button is <b>Duplicate</b>: it writes a copy of that mix under its name counted on (<code>stage</code> → <code>stage2</code>) and tries the copy, leaving the score's text as it is. Neither asks for a name: rename it in the text</td></tr>
-    <tr><td><b>Score</b></td><td>a line for each part of the file and each voice that sings: press its name to silence it, <b>S</b> to hear only the lines soloed, and <kbd>Shift</kbd>+click a name to keep that line alone. Its fader is the line's <code>volume</code> in the mix, shown in dB (<code>0dB</code> as written, <code>+6dB</code> at the top), and the short slider beside it its <code>pan</code>: moved and let go while a mix is heard, each is written into that mix's block at once, and one Undo takes it back. While none is heard (<b>(Default)</b>) they are the listener's own: heard at once, written nowhere until <b>Save</b>, and kept until the score or the file is switched. A double-click puts back <code>0dB</code>, or <code>C</code>. <b>Play</b> turns the whole group off and on, <b>All</b> sounds every part whatever you chose, and <b>As scored</b> goes back to the parts the score plays. The group's own fader and pan are the mix's <code>score</code> row: the score's sound as a whole — its instruments and voices, not the recording — on top of each line's row, written as a line's are. The lines stand in one order whichever score is shown: what is sung first, then guitars, keyboards, the other parts (chords rows first), bass and drums — the order of a separated recording</td></tr>
-    <tr><td><b>Audio</b></td><td>with a <a href="recording.html">recording</a> beside the score: its button turns it on and off, with its fader and pan (the mix's <code>audio</code> row), the fader and pan of each of its separated parts (vocal, guitar, piano, other, bass, drums), and <b>Octave</b> to shift it</td></tr>
+    <tr><td><b>Score</b></td><td>a line for each part of the file and each voice that sings: press its name to silence it, <b>S</b> to hear only the lines soloed, and <kbd>Shift</kbd>+click a name to keep that line alone. Its fader is the line's <code>volume</code> in the mix, shown in dB (<code>0dB</code> as written, <code>+6dB</code> at the top), and the knob beside it its <code>pan</code> (drag it up or down; <kbd>Shift</kbd> for fine steps): while a mix is heard, each writes its number into that mix's block as it is dragged, and one Undo takes the whole drag back. While none is heard (<b>(Default)</b>) they are the listener's own: heard at once, written nowhere until <b>Save</b>, and kept until the score or the file is switched. A double-click puts back <code>0dB</code>, or <code>C</code>. <b>Play</b> turns the whole group off and on, <b>All</b> sounds every part whatever you chose, and <b>As scored</b> goes back to the parts the score plays. The group's own fader and knob are the mix's <code>score</code> row: the score's sound as a whole — its instruments and voices, not the recording — on top of each line's row, written as a line's are. The lines stand in one order whichever score is shown: what is sung first, then guitars, keyboards, the other parts (chords rows first), bass and drums — the order of a separated recording</td></tr>
+    <tr><td><b>Audio</b></td><td>with a <a href="recording.html">recording</a> beside the score: its button turns it on and off, with its fader and knob (the mix's <code>audio</code> row), the fader and knob of each of its separated parts (vocal, guitar, piano, other, bass, drums), and <b>Octave</b> to shift it</td></tr>
   </table>
   <p>What the mixer holds is of two kinds. The <b>mix</b> — each line's volume and pan, the
   Score group's — is part of the piece and is written in the file, once the score sounds with a mix
@@ -346,7 +347,9 @@
   <h2>Sound fonts</h2>
   <p>The preview plays each part with the General MIDI instrument its <code>midiInstrument</code>
   or instrument preset names — the same sounds the exported MIDI asks for. Which recording of
-  those instruments you hear is the <b>sound font</b>.</p>
+  those instruments you hear is the <b>sound font</b>. To play a part on a VST3 instrument of your
+  own instead — a sampled orchestra, a piano, a synthesizer — name it with <code>sound "…"</code>:
+  <a href="instruments.html">Your instruments</a>.</p>
   <ul>
     <li><b>Out of the box</b> Lily# Studio plays <b>MuseScore_General</b> (MIT), from the <i>Lily# Sound
     Font</i> extension that installs with Lily# Studio — full and stereo, the same on every computer. It
@@ -581,7 +584,7 @@
     <tr><td>Step Up · Step Down an Octave</td><td><kbd>Ctrl+Shift+PageUp</kbd> · <kbd>Ctrl+Shift+PageDown</kbd> — <a href="#step">above</a></td></tr>
     <tr><td>Open Preview · Open Preview to Side</td><td><kbd>Ctrl+Shift+V</kbd> · <kbd>Ctrl+K</kbd> <kbd>V</kbd></td></tr>
     <tr><td>Export as PDF / SVG / PNG / LilyPond / MusicXML / MIDI / WAV / MP3 / MP4 Video / VOCALOID</td><td>writes the file's scores</td></tr>
-    <tr><td>Rewrite with AI… · Compose with AI… · Select AI Model…</td><td><kbd>Ctrl+I</kbd> — <a href="#ai">below</a></td></tr>
+    <tr><td>Ask AI in Chat · Rewrite with AI… · Compose with AI… · Select AI Model… · Set Up AI Tools for Claude Code</td><td><kbd>Ctrl+I</kbd> asks in the chat — <a href="#ai">below</a></td></tr>
   </table>
   <!-- VIDEO editor-split-sections: a file grouped by part — vn1 has `section A` (2 bars) and
        `section B` (2 bars), vn2 still writes all 4 bars in `section A`, form { A }. Hover
@@ -596,8 +599,8 @@
 
 <section id="settings">
   <h2>Settings</h2>
-  <p>In VS Code's Settings under <i>Lily# Studio</i>, in five groups — Preview, Playback,
-  Editing, AI, and Scans and Fonts:</p>
+  <p>In VS Code's Settings under <i>Lily# Studio</i>, in nine groups — Preview, Playback, Export,
+  Editing, AI, Audio, Scans, Music Fonts and Library:</p>
   <table class="g">
     <tr><th>Setting</th><th>Default</th><th>Does</th></tr>
     <tr><td><code>lilysharp.preview.openWithScore</code></td><td><code>true</code></td><td>open the preview beside a <code>.lys</code> file when it is opened (<a href="#preview">The preview</a>)</td></tr>
@@ -606,12 +609,18 @@
     <tr><td><code>lilysharp.playback.audition</code></td><td><code>true</code></td><td>sound notes as you edit (<a href="#audition">Audition</a>)</td></tr>
     <tr><td><code>lilysharp.playback.soundFont</code></td><td>the computer's own</td><td>the sound font the preview plays with (<i>Lily#: Choose Sound Font…</i>) — <a href="#soundfonts">which to install, and how</a></td></tr>
     <tr><td><code>lilysharp.playback.MIDIOutput</code></td><td>the preview's synth</td><td>a MIDI output port to play through instead (<i>Lily#: Choose MIDI Output…</i>) — <a href="#midi-out">a DAW, a VST host, the computer's own synth</a></td></tr>
+    <tr><td><code>lilysharp.playback.MIDIClock</code></td><td><code>true</code></td><td>while playing through a MIDI output, send a DAW its sync: the song position, Start, Stop and the clock</td></tr>
+    <tr><td><code>lilysharp.playback.highlightSource</code></td><td><code>true</code></td><td>while the preview plays, light the text of the notes sounding now in the editor</td></tr>
+    <tr><td><code>lilysharp.playback.prepareSinging</code></td><td><code>afterEdit</code></td><td>when a sung voice is prepared: after each pause in your typing, or <code>onPlay</code> (<a href="sing.html#slow">on a slow computer</a>)</td></tr>
+    <tr><td><code>lilysharp.export.videoEncoder</code></td><td><code>ffmpeg</code> on the PATH</td><td>the <code>ffmpeg</code> program <i>Export as MP4</i> encodes with</td></tr>
     <tr><td><code>lilysharp.editing.typingAids</code></td><td><code>true</code></td><td>the typing aids above (<a href="#typing">Typing aids</a>)</td></tr>
     <tr><td><code>lilysharp.editing.flatSpelling</code></td><td><code>full</code></td><td>how completion spells flats (both spellings compile)</td></tr>
     <tr><td><code>lilysharp.ai.editModel</code> · <code>ai.ghostModel</code></td><td>automatic</td><td>the models the AI features use (<a href="#ai">AI</a>)</td></tr>
     <tr><td><code>lilysharp.ai.ghostCompletion</code></td><td><code>false</code></td><td>suggest the next measure as ghost text</td></tr>
+    <tr><td><code>lilysharp.recordings.fetchLyrics</code></td><td><code>ask</code></td><td>whether <i>Convert Audio to Lily# (.lys)…</i> offers to fetch the song's words from LRCLIB first (<a href="recording.html">Audio</a>)</td></tr>
     <tr><td><code>lilysharp.scans.verifyOnSave</code></td><td><code>true</code></td><td>on saving a score read from a scan (Ctrl+S, not an auto save), check it against the scan</td></tr>
     <tr><td><code>lilysharp.fonts.folders</code></td><td></td><td>more folders to find SMuFL music fonts in, for <code>fonts { music "…" }</code></td></tr>
+    <tr><td><code>lilysharp.library.folders</code></td><td></td><td>folders a <code>using "…"</code> is looked for in when its file is not beside the book, before <code>Documents\Lily#\Library</code></td></tr>
   </table>
   <p>The score <i>Lily#: New Score</i> starts from is yours to change: <i>Lily#: Edit New Score
   Template</i> opens it (a copy of the built-in one the first time), and <i>Lily#: Reset New
@@ -634,9 +643,13 @@
   header, or right-click a note or a bar on the score and choose <i>Ask AI in Chat…</i>:
   Copilot's chat opens with the file — and the note or bar right-clicked, or the editor's
   selection — in its input, unsent; finish the request and send. The chat reads the score as it
-  stands, and its proposal opens beside the score in the candidate panel below.
+  stands, and its change goes into the score at once, as one unsaved edit (<kbd>Ctrl+Z</kbd> undoes
+  it). Over the score a strip says <i>AI changed:</i> with a button for each place — <b>▶ B bars
+  3–5</b> plays that stretch — and <b>Before</b> (the score as it was, the notes taken away in red),
+  <b>Undo</b> and <b>×</b>; the notes added are green. Only what would break the score — it does not
+  compile, a bar that does not add up, a syllable with no note — sends a change back to the chat.
   <i>Lily#: Rewrite with AI…</i> in the command palette asks Lily# Studio's own way, without the chat:
-  a box for the request, and the same candidate panel.</p>
+  a box for the request, and the candidate panel below, to play before anything is written.</p>
   <ul>
     <li><b>A selection is a hint of where to look, not a fence.</b> Text selected in the
     editor, or the note or bar right-clicked on the score, says where; the whole score stays open
@@ -691,8 +704,9 @@
     add up, a note its instrument cannot play or a word with no note goes back to the chat; once it
     compiles, it is checked as music once — a part with no instrument, every part in one rhythm —
     and what is found goes back for one revision.</li>
-    <li><b>Ask for changes in the same chat</b> (<i>“slow it down a little”</i>): each one is shown
-    beside the piece to play, and to Accept or Reject. Save the piece to keep it.</li>
+    <li><b>Ask for changes in the same chat</b> (<i>“slow it down a little”</i>): each one goes into
+    the piece at once, with the <i>AI changed:</i> strip to play it, see what was there before or undo
+    it. Save the piece to keep it.</li>
   </ul>
 
   <h3>Fix the marks of a scan</h3>
@@ -734,8 +748,11 @@
   line and column, and exits non-zero on an error. For generated music,
   <code>octave absolute</code> keeps a wrong octave from cascading
   (<a href="grammar.html#pitch">Pitches and octaves</a>).</p>
-  <p class="note">There is no MCP server or packaged agent skill; the grammar file and
-  <code>lysc</code> are the interface.</p>
+  <p class="note"><code>lysc mcp</code> serves Lily#'s tools — the guides, reading a score and its
+  chords, the review, writing a score, checked first, and the singing voices — as an MCP server on
+  stdio, with the descriptions and answers Copilot's chat gets: for Claude Code, Codex, Gemini CLI or
+  a desktop chat. In the editor, <i>Lily#: Set Up AI Tools for Claude Code</i> registers it for you;
+  by hand, <code>claude mcp add --scope user lilysharp -- &lt;path of lysc&gt; mcp</code>.</p>
 </section>
 
 <section id="markdown">
@@ -761,7 +778,7 @@ lysc svg --score tab song.lys     // only the score named tab
 lysc svg --todo lesson.lys        // with the @todo rings and memos
 lysc svg --set music=Bravura song.lys   // another music font, over the file's
 lysc check --todo-as-error song.lys     // fail while a @todo is left (--no-todo: say nothing)
-lysc pdf | png | midi | xml | ly | vsqx song.lys
+lysc pdf | png | midi | xml | ly | vsqx | lrc song.lys
 lysc wav --soundfont GeneralUser.sf2 song.lys   // the editor's sound, through a sound font, as song.wav (needs Node.js; else a simpler synth)
 lysc import score.musicxml  // MusicXML to .lys
 lysc octave --absolute song.lys   // rewrite into absolute (or --relative) octaves
