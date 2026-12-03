@@ -70,6 +70,19 @@ public class LrcTests
     }
 
     [Fact]
+    public void ALineBreaksAtTheBreathBeforeIt_APickupGoingWithItsPhrase()
+    {
+        // (owner's request 2026-12-03: `たいせつで す` before a section — `す` begins the next line,
+        // stamped with its own second; the song's pickup `な` goes with the phrase it leads into)
+        string source = "time 4/4\npart mel { clef treble }\n"
+            + "section P { mel { r2. g'4 | } }\n"
+            + "section A { mel { c'4 d' e' f' | g'2 r4 a'4 | } }\nsection B { mel { c''2 d''2 | } }\n"
+            + "lyrics words { section P { な | } section A { た い せ つ | で す | } section B { ぴ い | } }\n"
+            + "form { P A B }\nscore { staff mel  lyrics words }\n";
+        Assert.Equal("[00:01.50]なたいせつで\n[00:05.50]すぴい\n", Lrc.Write(WordsOf(source)[0], eachSyllable: false));
+    }
+
+    [Fact]
     public void EachSyllable_IsStampedToo_AndTheTitleIsTagged()
     {
         var words = WordsOf(Birthday)[0];

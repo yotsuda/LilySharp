@@ -533,7 +533,8 @@ lysc lrc [options] <input.lys>
 Writes every score's words as an LRC file: `song.lrc` for the unnamed score and
 `song-<name>.lrc` for each other one. A line of the file is a line of the `lyrics` block as
 written — at most about four bars, ending at the next bar line no word runs over, and a section
-the form plays begins a line — stamped with the second its first syllable is sung at the score's
+the form plays begins a line; a line breaks at the breath before it where the voice rests in the
+bar before, so a pickup goes with its phrase — stamped with the second its first syllable is sung at the score's
 tempo (`[00:12.34]`): a lyrics card any player shows. `--syllables` stamps each syllable too
 (`<00:12.34>`, the enhanced LRC karaoke players light word by word). The words are as printed — a reading's word, not its kana — in the order the form sings them, a
 verse on its own pass; Japanese and Chinese are written without spaces, a half-width space where the voice rests an eighth or more. The file's `title`

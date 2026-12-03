@@ -73,6 +73,12 @@ public static class Lrc
         var bars = midi.BarTicks.ToArray();
         var sections = midi.SectionStarts.Keys.ToArray();
         int BarOf(int tick) => UpperBound(bars, tick);
+        // The length of the bar before the one `tick` stands in (a whole 4/4 bar before the first).
+        int BarBefore(int tick)
+        {
+            int b = UpperBound(bars, tick);
+            return b >= 2 ? bars[b - 1] - bars[b - 2] : midi.TicksPerQuarterNote * 4;
+        }
         var groups = events.GroupBy(e => (e.Part!, e.Track)).ToList();
         var partsWithSeveral = groups.GroupBy(g => g.Key.Item1).Where(p => p.Count() > 1).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
         var all = new List<Words>();
@@ -96,10 +102,13 @@ public static class Lrc
             }
             var lines = new List<Line>();
             var line = new List<Syllable>();
+            var ticks = new List<int>();     // the line's syllables' ticks
             int previous = -1, previousTick = -1, lineBar = 0;
             bool previousHyphen = false;
             foreach (var e in sung)
             {
+                // (the song's first syllable comes out of silence)
+                bool rest = previousTick < 0 || RestsBetween(previousTick, e.Tick);
                 // A line ends where the text breaks one, before a section the form plays, and
                 // after about four bars — at the next bar line a word does not run over (owner's
                 // decision 2026-12-03: words written on one line of the text made one line).
@@ -108,13 +117,27 @@ public static class Lrc
                     || (!previousHyphen && BarOf(e.Tick) - lineBar >= BarsALine));
                 if (breaks)
                 {
-                    lines.Add(new Line(line));
-                    line = [];
+                    // …at the breath before it, where the voice rests within the bar before: a
+                    // pickup goes with the phrase it leads into, and a word sung across the break
+                    // stays whole (the same day: `たいせつで す` → `す` begins the next line, stamped
+                    // with its own second). A rest before the line itself joins it to the next.
+                    int at = rest ? line.Count : LastBreath(line, ticks, e.Tick - BarBefore(e.Tick));
+                    if (at < 0)
+                        at = line.Count;    // (no breath near: the break where it falls)
+                    if (at > 0)
+                    {
+                        lines.Add(new Line(line.Take(at).ToList()));
+                        line = line.Skip(at).ToList();
+                        ticks = ticks.Skip(at).ToList();
+                    }
+                    // (the four bars counted from where the break fell, not from a pickup carried
+                    // back into the line: it stays as long as the text's line)
+                    lineBar = BarOf(e.Tick);
                 }
                 if (line.Count == 0)
                     lineBar = BarOf(e.Tick);
-                line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen,
-                    line.Count > 0 && RestsBetween(previousTick, e.Tick)));
+                line.Add(new Syllable(seconds(e.Tick), Unjoined(e.Text.Trim()), e.Hyphen, rest));
+                ticks.Add(e.Tick);
                 previous = e.SourcePos;
                 previousTick = e.Tick;
                 previousHyphen = e.Hyphen;
@@ -126,6 +149,17 @@ public static class Lrc
             all.Add(new Words(key, part, track, g.First().Language, lines));
         }
         return all.OrderBy(w => w.Lines[0].Seconds).ToList();
+    }
+
+    /// <summary>Where to break a line that must break: the last syllable the voice rests before, after
+    /// <paramref name="from"/>, and not inside a word; -1 where there is none. 0 is the line's own
+    /// start — a line inside the bar before, a pickup: it goes on into the next.</summary>
+    private static int LastBreath(List<Syllable> line, List<int> ticks, int from)
+    {
+        for (int j = line.Count - 1; j >= 0 && ticks[j] > from; j--)
+            if (line[j].RestBefore && (j == 0 || !line[j - 1].Hyphen))
+                return j;
+        return -1;
     }
 
     /// <summary>How many bars a line holds at most where the text writes longer ones.</summary>
