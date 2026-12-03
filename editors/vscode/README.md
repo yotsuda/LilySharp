@@ -6,11 +6,9 @@ live score preview that plays back, and the editor gets completion, diagnostics,
 formatting and navigation over it — the compiler and its language server are bundled, so
 there is nothing else to install.
 
-## Start here: Lily#: New Score
+## Start here: File > New File… → Lily# Score
 
-**File > New File… → *Lily# Score (.lys)…*** — or **Lily#: New Score (Blank, AI, Audio, Scan,
-MusicXML)…** in the Command Palette (<kbd>Ctrl+Shift+P</kbd>) — is the door to everything. A piece
-starts there:
+**File > New File… → *Lily# Score*** is the door to everything: it asks where the piece starts.
 
 - **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
 - **Compose with AI…** — Copilot's chat writes a new piece from what you describe.

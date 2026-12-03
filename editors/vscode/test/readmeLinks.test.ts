@@ -26,7 +26,9 @@ describe('the README', () => {
     it('links no command, and says where New Score is', () => {
         const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf8');
         assert.deepEqual([...readme.matchAll(/\]\(command:[^)]*\)/g)].map(m => m[0]), []);
-        assert.match(readme, /File > New File… → \*Lily# Score \(\.lys\)…\*/);
-        assert.match(readme, /Lily#: New Score \(Blank, AI, Audio, Scan,\s+MusicXML\)…\*\* in the Command Palette/);
+        // (the New Score menu — Blank, AI, Audio, Scan, MusicXML — is File > New File…'s one entry; the
+        // command palette's New Score opens a blank score, so it is not offered as the way in)
+        assert.match(readme, /\*\*File > New File… → \*Lily# Score\*\*\* is the door to everything/);
+        assert.doesNotMatch(readme, /New Score \(Blank, AI, Audio, Scan, MusicXML\)…\*\* in the Command Palette/);
     });
 });
