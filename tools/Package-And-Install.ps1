@@ -14,17 +14,18 @@
 #
 # Faster alternative for a client-only change: Deploy-Lsp.ps1 copies out/ +
 # package.json straight into the installed extension (no reinstall) and also
-# rebuilds the server. This script instead produces a real VSIX and does a clean
-# --force reinstall, so the installed extension matches the repo exactly.
+# rebuilds the server. This script instead produces a real VSIX and installs it over
+# the old one with --force (the same version number too), so the installed extension
+# matches the repo exactly. It never uninstalls first: that takes the pack's Sound Font
+# with it, fetched from the Marketplace again by the install and counted there as a new
+# install (Suonatore's request 16, 2026-12-03).
 #
-# Usage: pwsh tools/Package-And-Install.ps1 [-NoInstall] [-Clean]
+# Usage: pwsh tools/Package-And-Install.ps1 [-NoInstall]
 #   -NoInstall  build the VSIX only, don't install it
-#   -Clean      uninstall every installed lilysharp version before installing
 # Afterwards: run "Developer: Reload Window" in VS Code (or restart it).
 
 param(
-    [switch]$NoInstall,
-    [switch]$Clean
+    [switch]$NoInstall
 )
 
 $ErrorActionPreference = 'Stop'
@@ -88,18 +89,12 @@ try {
         throw 'VS Code CLI (code / code-insiders) not found. Install manually: code --install-extension <vsix> --force'
     }
 
-    if ($Clean) {
-        Write-Host 'Uninstalling existing lilysharp extension...'
-        Invoke-Native { & $code --uninstall-extension yotsuda.lilysharp 2>&1 | Out-Host }
-    }
-
     Write-Host 'Installing VSIX...' -ForegroundColor Cyan
     Invoke-Native { & $code --install-extension $vsix --force 2>&1 | Out-Host }
     if ($LASTEXITCODE -ne 0) { throw "install failed ($LASTEXITCODE)" }
 
     Write-Host "Installed lilysharp $version." -ForegroundColor Green
     Write-Host 'Now run "Developer: Reload Window" in VS Code (or restart it).'
-    Write-Host 'If the change does not take effect (same version number), re-run with -Clean.' -ForegroundColor DarkGray
 }
 finally {
     Pop-Location

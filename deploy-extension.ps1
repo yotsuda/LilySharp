@@ -129,10 +129,10 @@ try {
     Pop-Location
 
     # Step 4: Install extension (force overwrite so it always lands, even on a version
-    # clash). --force also suppresses any install confirmation.
+    # clash). --force also suppresses any install confirmation. Never uninstall first:
+    # that takes the pack's Sound Font with it, and the install then fetches it from the
+    # Marketplace again, counted there as a new install (Suonatore's request 16, 2026-12-03).
     Write-Host "`n[4/6] Installing extension..." -ForegroundColor Green
-    code --uninstall-extension yotsuda.lilysharp 2>$null
-    Start-Sleep -Seconds 1
     code --install-extension (Join-Path $projectRoot "editors/vscode/$($vsix.Name)") --force
     if ($LASTEXITCODE -ne 0) { throw "Extension install failed" }
 
