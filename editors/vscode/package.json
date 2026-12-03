@@ -656,33 +656,40 @@
       {
         "id": "start",
         "title": "Get started with Lily#",
-        "description": "Write music as text and see it engraved: a first score, its preview, the AI, a voice and your own instruments.",
+        "description": "Write music as text and see it engraved: a song to hear first, a score of your own, the lessons, the AI, a voice and your own instruments.",
         "steps": [
           {
+            "id": "first-song",
+            "title": "Hear a song written in Lily#",
+            "description": "A song you know, written in Lily#: it opens with its preview beside it — the text on the left, the engraved score on the right. Press ▶ in the preview to hear it, click a note to find it in the text, and change a note to see the page follow. With no singing voice set up yet, an instrument plays the tune — the box at the top of the song says how to have it sung.\n[Open a First Song](command:lilysharp.openFirstSong)",
+            "media": { "markdown": "walkthrough/start.md" },
+            "completionEvents": [ "onCommand:lilysharp.openFirstSong" ]
+          },
+          {
             "id": "new-score",
-            "title": "Start a score",
-            "description": "Every piece starts in one place: a blank score from your template, a piece composed by AI, a song written down from a recording, a scan, or a MusicXML, MIDI or ABC file.\n[New Score…](command:lilysharp.newScoreMenu)\nIt is also File > New File… → Lily# Score (.lys)….",
+            "title": "Start a score of your own",
+            "description": "Every piece starts in one place: a blank score from your template, a piece composed by AI, a song written down from a recording, a scan, or a MusicXML, MIDI or ABC file. It is also File > New File… → Lily# Score (.lys)….\n[New Score…](command:lilysharp.newScoreMenu)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.newScoreMenu" ]
           },
           {
-            "id": "preview",
-            "title": "See it and hear it",
-            "description": "The preview beside the score engraves it as you type and plays it: ▶ plays from the A flag, and a click on a note puts the caret on it.\n[Open Preview to Side](command:lilysharp.openPreviewToSide)",
+            "id": "lessons",
+            "title": "Learn it in twelve lessons",
+            "description": "Twelve short lessons, each a score to change and hear: notes, rhythm, keys, expression, form, lyrics, chords, piano, drums, a band, a chart. In any .lys file, type lesson on a new line and pick one; or read them on the site.\n[Open the Lessons](https://yotsuda.github.io/LilySharp/learn.html)",
             "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.openPreviewToSide" ]
+            "completionEvents": [ "onLink:https://yotsuda.github.io/LilySharp/learn.html" ]
           },
           {
-            "id": "ai",
-            "title": "Ask AI for a change",
-            "description": "Say what to change in Copilot's chat — \"add a bass line\" — and the change goes into the score at once, the preview showing what changed.\n[Ask AI in Chat…](command:lilysharp.askAiInChat)",
+            "id": "compose",
+            "title": "Have AI compose a piece",
+            "description": "Describe the piece — the instruments, the length, the character — and Copilot's chat writes it as a new score, checked before you see it. In a score, Ctrl+I asks the chat for a change, and the preview shows what changed.\n[Compose with AI…](command:lilysharp.composeWithAiInChat)",
             "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.askAiInChat" ]
+            "completionEvents": [ "onCommand:lilysharp.composeWithAiInChat" ]
           },
           {
             "id": "voice",
             "title": "Have a voice sing the words",
-            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
+            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension. Its steps are a walkthrough of their own.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.setUpSingingVoice" ]
           },

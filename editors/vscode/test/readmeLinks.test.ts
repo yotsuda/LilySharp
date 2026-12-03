@@ -34,20 +34,26 @@ describe('the README', () => {
 });
 
 // The walkthrough "Get started with Lily#" (owner's request 2026-12-03): the clickable way in that a
-// README cannot be — New Score first, then the preview, the AI, a voice, your instruments.
+// README cannot be — every button works with nothing open (owner's report: the preview's and Ask AI's
+// did nothing without a .lys): a song to hear, New Score, the lessons, Compose with AI, a voice, your instruments.
 describe('the getting-started walkthrough', () => {
-    it('leads with New Score, each step a button on a command of Lily#\'s own', () => {
+    it('has a button on every step that works with nothing open', () => {
         const root = path.join(__dirname, '..', '..');
         const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
         const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
         const start = manifest.contributes.walkthroughs[0];
         assert.equal(start.id, 'start');
         const steps: { id: string; description: string; media: { markdown: string }; completionEvents: string[] }[] = start.steps;
-        const buttons = steps.map(s => [...s.description.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]));
-        assert.deepEqual(buttons, [['lilysharp.newScoreMenu'], ['lilysharp.openPreviewToSide'], ['lilysharp.askAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
+        const lessons = steps.find(s => s.id === 'lessons')!;
+        assert.match(lessons.description, /\]\(https:\/\/yotsuda\.github\.io\/LilySharp\/learn\.html\)/);
+        assert.deepEqual(lessons.completionEvents, ['onLink:https://yotsuda.github.io/LilySharp/learn.html']);
+        const commanded = steps.filter(s => s !== lessons);
+        const buttons = commanded.map(s => [...s.description.matchAll(/\]\(command:([\w.]+)\)/g)].map(m => m[1]));
+        // (none needs a .lys open: Open Preview to Side and Ask AI in Chat do, and are not here)
+        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.newScoreMenu'], ['lilysharp.composeWithAiInChat'], ['lilysharp.setUpSingingVoice'], ['lilysharp.offerSuonatore']]);
         const src = path.join(root, 'src');
         const allSource = fs.readdirSync(src).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-        for (const [i, step] of steps.entries()) {
+        for (const [i, step] of commanded.entries()) {
             assert.ok(own.has(buttons[i][0]), buttons[i][0]);
             assert.match(allSource, new RegExp(`registerCommand\\('${buttons[i][0].replace('.', '\\.')}'`));
             assert.deepEqual(step.completionEvents, [`onCommand:${buttons[i][0]}`]);

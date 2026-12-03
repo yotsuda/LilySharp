@@ -3,19 +3,16 @@
 Lily# is a music notation language: you write the music as text, and the preview beside it
 engraves it as sheet music and plays it.
 
-## Where a piece starts
+## The screen
 
-**New Score…** — also *File > New File… → Lily# Score (.lys)…* — asks where the piece starts:
-
-| Start | What you get |
+| Left: the text | Right: the preview |
 |---|---|
-| **Blank** | A score from the New Score template, which you can make your own (the ⚙ beside it) |
-| **Compose with AI…** | Copilot's chat writes a new piece from what you describe |
-| **Audio (MP3, WAV, …)…** | A song written down from a recording by Orecchiante: the chords, the sung melody and its words, the bass and the drums, the recording playing beside it |
-| **Scan (PDF, image)…** | Printed music read by Calamo |
-| **MusicXML, MIDI or ABC…** | A file from another program, brought in |
+| The `.lys` file — notes, words, chords, written as text | The score, engraved as you type. **▶** plays it, the notes lighting as they sound |
 
-## A first score
+Click a note in the preview and the caret goes to it in the text; move the caret, and its note
+lights in the preview. If the preview is not open, press `Ctrl+K V`.
+
+## What a score looks like
 
 ```lys
 title "A first tune"
@@ -28,15 +25,24 @@ form { A }
 score { staff melody }
 ```
 
-Open the preview beside it and press ▶. Click a note in the preview to put the caret on it;
-type, and the page follows.
+`c'4` is a C, the quarter note above middle C; `|` ends a bar. Parts are the players, sections
+the pieces of the song, `form` the order they are played in, and `score` what is printed.
 
-## Then
+## Where a piece starts
 
-- **Ask AI** (`Ctrl+I`): say what to change — *“add a bass line”* — and the change goes into the
-  score, the preview showing what changed.
-- **A voice**: a `singer` line sings a part's words, with the free Cantoria extension.
-- **Your instruments**: `sound "PLUGIN/SOUND"` in a part's header plays it on a VST3 instrument,
-  with the free Suonatore extension.
+**New Score…** — also *File > New File… → Lily# Score (.lys)…*:
 
-The whole guide is on the site: [yotsuda.github.io/LilySharp](https://yotsuda.github.io/LilySharp/).
+| Start | What you get |
+|---|---|
+| **Blank** | A score from the New Score template, which you can make your own (the ⚙ beside it) |
+| **Compose with AI…** | Copilot's chat writes a new piece from what you describe |
+| **Audio (MP3, WAV, …)…** | A song written down from a recording by Orecchiante: the chords, the sung melody and its words, the bass and the drums, the recording playing beside it |
+| **Scan (PDF, image)…** | Printed music read by Calamo |
+| **MusicXML, MIDI or ABC…** | A file from another program, brought in |
+
+## Learning it
+
+- **The lessons**: in any `.lys`, type `lesson` on a new line and pick one of the twelve. Each is a
+  score with a step or two to try, then `NEXT` names the next.
+- **While you type**, `Ctrl+Space` lists what can come next, and hovering a word explains it.
+- **The whole guide** is on the site: [yotsuda.github.io/LilySharp](https://yotsuda.github.io/LilySharp/).
