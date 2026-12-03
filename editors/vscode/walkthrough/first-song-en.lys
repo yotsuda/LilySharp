@@ -8,8 +8,8 @@ octave relative
 
 ```md box
 **Hear an instrument, not a voice?** Singing needs the free Cantoria extension and a voice.
-Run **Lily#: Set Up a Singing Voice** from the Command Palette (Ctrl+Shift+P): it installs
-Cantoria and, with **Download a Voice**, a voice that sings on any computer. Then press ▶ again.
+Run **Lily#: Download a Singing Voice…** from the Command Palette (Ctrl+Shift+P): it installs
+Cantoria if it is not there, and fetches a voice that sings on any computer. Then press ▶ again.
 ```
 ```md box
 **The tune is older than the words.** It is a French song, "Ah! vous dirai-je, maman", in

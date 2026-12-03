@@ -950,6 +950,20 @@ export function activate(context: vscode.ExtensionContext) {
             }
         }),
         vscode.commands.registerCommand('lilysharp.installCantoria', () => installCantoria()),
+        // A voice in one press, from Get started (owner's report 2026-12-03: its button opened the singing
+        // walkthrough, and the Welcome page then knew no way back): Cantoria installed first where it is not,
+        // then its own Download a Voice.
+        vscode.commands.registerCommand('lilysharp.downloadVoice', async () => {
+            if (!vscode.extensions.getExtension('yotsuda.cantoria')) {
+                await installCantoria();
+                if (!vscode.extensions.getExtension('yotsuda.cantoria')) { return; }
+            }
+            if ((await vscode.commands.getCommands(true)).includes('cantoria.downloadVoice')) {
+                await vscode.commands.executeCommand('cantoria.downloadVoice');
+            } else {
+                void vscode.window.showInformationMessage('Lily#: Cantoria is installed. Once it has started, choose Download a Voice again.');
+            }
+        }),
         vscode.commands.registerCommand('lilysharp.upgradeCantoria', () => upgradeCantoria()),
         // The walkthrough's last step: a short song with its words and a singer line, as a new
         // document, to play in the preview — in a language the voices installed sing (firstSongFile).

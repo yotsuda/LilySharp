@@ -668,9 +668,9 @@
           {
             "id": "voice",
             "title": "Have a voice sing the words",
-            "description": "A singer line sings a part's words with a voice on this computer, through the free Cantoria extension. Its steps are a walkthrough of their own.\n[Set Up a Singing Voice](command:lilysharp.setUpSingingVoice)",
+            "description": "The first song is sung once a voice is on this computer. Download one: it sings on any computer, with nothing else to install — the free Cantoria extension, which sings it, comes first if it is not installed. Then press ▶ in the song again. DiffSinger, NEUTRINO, VOICEVOX and UTAU voicebanks are the engines of your own, on the site's singing page.\n[Download a Singing Voice…](command:lilysharp.downloadVoice)\n[Singing, on the Site](https://yotsuda.github.io/LilySharp/sing.html)",
             "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.setUpSingingVoice" ]
+            "completionEvents": [ "onCommand:lilysharp.downloadVoice" ]
           },
           {
             "id": "recording",
@@ -988,6 +988,11 @@
         "command": "lilysharp.resetNewScoreTemplate",
         "category": "Lily#",
         "title": "Reset New Score Template"
+      },
+      {
+        "command": "lilysharp.downloadVoice",
+        "category": "Lily#",
+        "title": "Download a Singing Voice…"
       },
       {
         "command": "lilysharp.newScoreMenu",

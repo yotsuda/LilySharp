@@ -9,8 +9,8 @@ octave relative
 
 ```md box
 **歌声ではなく楽器の音が聞こえるときは**、歌声の準備がまだです。歌うには、無料の拡張 Cantoria と
-声が要ります。コマンドパレット（Ctrl+Shift+P）で **Lily#: Set Up a Singing Voice** を選ぶと、
-Cantoria を入れて、**Download a Voice** でどのパソコンでも歌える声を入れられます。入れたら ▶ を
+声が要ります。コマンドパレット（Ctrl+Shift+P）で **Lily#: Download a Singing Voice…** を選ぶと、
+Cantoria がなければ入れて、どのパソコンでも歌える声を入れられます。入れたら ▶ を
 もう一度押してください。
 ```
 ```md box

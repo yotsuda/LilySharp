@@ -56,8 +56,11 @@ describe('the getting-started walkthrough', () => {
         // (the voice right after the first song, which an instrument plays until one is set up — owner's request
         // the same day)
         assert.deepEqual(steps.map(s => s.id), ['first-song', 'voice', 'recording', 'compose', 'lessons', 'instruments']);
-        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.setUpSingingVoice'], ['lilysharp.convertRecording', 'lilysharp.newScoreMenu'],
+        // (the voice's step downloads one, Cantoria first where it is missing — it opens no walkthrough of its own:
+        // owner's report the same day, the Welcome page then knew no way back to this one)
+        assert.deepEqual(buttons, [['lilysharp.openFirstSong'], ['lilysharp.downloadVoice'], ['lilysharp.convertRecording', 'lilysharp.newScoreMenu'],
             ['lilysharp.composeWithAiInChat'], ['lilysharp.offerSuonatore']]);
+        assert.ok(steps.every(s => !s.description.includes('command:lilysharp.setUpSingingVoice')));
         const src = path.join(root, 'src');
         const allSource = fs.readdirSync(src).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
         for (const [i, step] of commanded.entries()) {
