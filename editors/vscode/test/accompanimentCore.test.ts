@@ -124,7 +124,7 @@ describe('a silent recording', () => {
     // Recording (its bars) or Score (its own tempo); while it is heard, the choice waits.
     it('lets the tempo panel choose the timing while none of the recording is heard, and keeps it', () => {
         const page = read('src', 'previewHtml.ts');
-        assert.match(page, /<div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing<\/span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio<\/button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score<\/button>/);
+        assert.match(page, /<div class="mhead mtiming" id="timingRow" hidden><span class="mtitle mlabel">Timing<\/span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio<\/button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score<\/button>/);
         assert.match(page, /const heard = audioAlong\(\);\s*const score = !heard && audioSettings\.timing === 'score';/);
         assert.match(page, /audioBtn\.disabled = heard; sc\.disabled = heard;/);
         assert.match(page, /if \(!sidecar \|\| audioAlong\(\) \|\| audioSettings\.timing === timing\) return;\s*audioSettings\.timing = timing;\s*vscode\.postMessage\(\{ type: 'audioSettings'[^\n]*\n\s*practiceChanged\(practice\.speed\);/);

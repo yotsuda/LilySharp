@@ -829,7 +829,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             <div class="mhead mtempo mclick" id="clickRow"><span class="mtitle mlabel">Metronome</span><span id="clickValue" class="flevel fdb"></span><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
             <!-- With a recording beside the chart and none of it heard: the score on the recording's bars, or on its
                  own tempo (owner's request 2026-12-02). Shown by showTiming. -->
-            <div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
+            <div class="mhead mtiming" id="timingRow" hidden><span class="mtitle mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
         </div>
     </div>
     <!-- The mixer (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a heading; Score and
