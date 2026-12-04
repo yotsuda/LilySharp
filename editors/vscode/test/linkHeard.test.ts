@@ -97,7 +97,9 @@ describe('what the preview hears, for a player with no mixer of its own', () => 
         // Play before it is ready plays at once in the sound font, and goes over to the player the moment it is there, from
         // where it is (owner's decision 2026-12-02); Stop lets nothing go over; a player that does not come leaves the sound font.
         assert.match(page, /if \(vstState === 'loading' \|\| \(dawStartable && !dawStartTried\)\) \{\s*handOverToPlayer = true;/);
-        assert.match(page, /if \(dawPlayerName && handOverToPlayer\) \{ handOverToPlayer = false; handOver\(\); \}/);
+        // …and, come before the page has begun (Play's notes still asked for), the notes are the player's to play from the A flag
+        // (owner's report 2026-12-04: the lamp lit and the sound font played on).
+        assert.match(page, /if \(dawPlayerName && handOverToPlayer\) \{\s*handOverToPlayer = false;\s*if \(playClock\) handOver\(\);\s*else if \(playUiOn && !paused\) pendingDawPlay = true;/);
         assert.match(page, /function handOver\(\) \{[\s\S]{0,500}const q = Math\.max\(0, Math\.round\(qOfSeconds\(rawBeats, t\) \* 1e6\) \/ 1e6\);\s*stopPlayback\(\);\s*vscode\.postMessage\(\{ type: 'dawPlay', q,/);
         assert.match(page, /getElementById\('stopBtn'\)\.addEventListener\('click', \(\) => \{\s*clearShownBar\(\);\s*\/\/[^\n]*\n\s*handOverToPlayer = false;/);
         assert.match(page, /if \(handOverToPlayer\) \{ handOverToPlayer = false; flashInfo\(\(message\.reason \|\| 'The player did not start'\) \+ ': the sound font plays on'/);

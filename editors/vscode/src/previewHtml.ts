@@ -8120,7 +8120,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     dawFollowsMixer = !!dawPlayerName && message.followsMixer === true;
                     paintPlayStale(playingNow());
                     // The player has come while the page plays in the sound font: the playing goes over to it, from where it is.
-                    if (dawPlayerName && handOverToPlayer) { handOverToPlayer = false; handOver(); }
+                    // Come before the page has begun — Play's notes still asked for (the player sets itself some 0.4 s after
+                    // Play wakes it, often before the notes are back) — the notes, when they come, are its to play, from the A
+                    // flag, as for a Play pressed with the player there (owner's report 2026-12-04: the lamp lit, ready, and the
+                    // sound font played on to the end — handOver found nothing playing yet, and the page then played itself).
+                    if (dawPlayerName && handOverToPlayer) {
+                        handOverToPlayer = false;
+                        if (playClock) handOver();
+                        else if (playUiOn && !paused) pendingDawPlay = true;
+                    }
                     // (gone, or another file's: what it had loaded is no longer this page's)
                     if (!dawPlayerName) { dawStartTried = false; vstLoaded = null; vstPartStates = new Map(); }
                     // (there or gone: the badge says so — ready, or asleep again where Play can wake it)
