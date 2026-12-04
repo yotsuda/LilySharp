@@ -105,13 +105,14 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
 - **★ 0.19.0**: 公開済み（12-04・Marketplace 8/8・Release 12 個）。
+- **★ Recording → Audio の内部改名（第1431）**: 残りはオーナーの実機。**次のリリースは Lily#・Shosa・Bamen・Suonatore をそろえて**（stems v2・link v2）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
 - **★ Cantoria の依頼 1（音節の音素 `병[/pp.y.eo.NG/]`）・2（歌う `bend`・お試し）＝第1375 で実装済み**（`singing-design.md` §3）。残りは Cantoria の done とオーナーの耳（`MANUAL-CHECKS` 第1375）。
 - **★ コード行の中に書けるもの（オーナー決定 2026-11-16・第1285）**: `time`・`tempo`・`%`・`key` は済み（§1.1）。**残り＝コードに付ける印 `@rit`／`@accel`／`@rall`（`…@!rit`）・`@fermata`・`@text("…")`**（今は `@todo` だけ）。強弱は見送り。
-- **★ 録音を聴きながら直す（Dettato #4・オーナーの希望 2026-11-15）＝`docs/recording-design.md`**: S1〜S4 と §1 7（楽譜と録音を同時に）・§7（書き出しに録音・第1286）は済み（§1.1 第1284〜第1286）。**次は S5**（帯・`Mark Bar Line Here`・ドラッグ・`byHand`）→ S6（CHANGELOG・Dettato への返事）。§8 の録音のパート（Dettato #16）は第1288 で実装・実測済み・使っている間のメモリは今のまま（オーナー決定 2026-11-17）＝残りは耳の確認（`MANUAL-CHECKS`「録音のパート」）。耳の確認は `MANUAL-CHECKS` §3.9（オーナー）。
+- **★ 録音を聴きながら直す（Dettato #4・オーナーの希望 2026-11-15）＝`docs/audio-design.md`**: S1〜S4 と §1 7（楽譜と録音を同時に）・§7（書き出しに録音・第1286）は済み（§1.1 第1284〜第1286）。**次は S5**（帯・`Mark Bar Line Here`・ドラッグ・`byHand`）→ S6（CHANGELOG・Dettato への返事）。§8 の録音のパート（Dettato #16）は第1288 で実装・実測済み・使っている間のメモリは今のまま（オーナー決定 2026-11-17）＝残りは耳の確認（`MANUAL-CHECKS`「録音のパート」）。耳の確認は `MANUAL-CHECKS` §3.9（オーナー）。
 - **★ 反復とナビ記号を section の音楽にも書く（オーナー提案 2026-11-14・第1243＝第1249 で段 0〜8 が済み・LYS1034 は phrase だけ）**: 全部 `docs/inline-repeat-design.md`（規則 §3・段取り §4・未決 §6・経過 §7・エディタのコマンド §8）。オーナー決定（2026-11-14）: 対は form に組み立てた列で見る／`| |:` は空小節のまま／歌詞の verse は 5 規則／書き出しはなるべく form 側（Q2）。**次**（順は上から。歌詞の規則 3 と警告の 4 種目は第1253、ending・ナビ記号を全パートに書くコマンドと LYS1070 の quick fix は第1254 で済み＝§1.1）: ⑴ この島（反復とナビ記号を音楽に書く）の「次」は無い＝判断待ちも残りの形も 0。次の一手は下の積み残しから（オーナーに訊く）。段 9（読み込みと OMR の書き出し）は Q2 の決定で今の形のまま＝作業なし。実機は `MANUAL-CHECKS` 第1243・第1249・第1253・第1254・第1255。
 - **★ 歌詞と歌い手の文法の作り直し（オーナー決定 2026-11-10・第1217）**: `docs/lyrics-singer-design.md` が全部（§9 が作業順）。①②③④は済み（§1.1 第1217〜第1219）。⚠️ ④の `ん` の聞こえ方はオーナーの実聴待ち（`MANUAL-CHECKS` 第1219）。Cantoria の master は zh／ko を歌う（VSIX の入れ直しはオーナー）。`singer` は 1 行 1 声で score の中にも書ける（第1220）。古い書き方を案内する専用エラーは作らない（オーナー指示）。設計 §10「パート自身の歌詞」（`part sop { lyrics words }`）は第1222 で実装（§1.1 第1222・実機は `MANUAL-CHECKS` 第1222）＝§9 は全部済み。**次の一手の指示はまだ無い＝下の積み残しから選ぶならオーナーに訊く**。積み残し: Calamo の生成コードが `lyrics … sings` のまま（`docs\repro\REQUESTS.md` に連絡済み・Calamo 側は未 commit）／実機確認（`MANUAL-CHECKS` 第1217）／perf ベンチ／コーパス外のオーナーのファイル（Downloads の Tabidachi・Rose Garden など）は未移行で、`LilySharp-Lab\sessions\p1217\migrate\migrate.ps1 -Lys -Files` で書き換えられる／Rose Garden のオクターブ変換はオーナーの回答待ち。
 - **★ 歌詞のある譜表では強弱記号とヘアピンを譜表の上に（オーナー決定 2026-11-11）＝設計 `docs/dynamics-above-lyrics-design.md` §5 の 1〜6 は全部済み（第1224〜第1225・§1.1）**。**D3 は LilyPond の規則に替えた（オーナー決定 2026-11-11「LP に合わせて」）**＝向きを書いた記号が*線*の向きを決め、同じ線の後続（向きを書いていない記号）は従う。歌詞のない譜表でも同じ（`c@f.up@decresc … g@p` の p は上）。残りはオーナー: 実機のプレビュー（`MANUAL-CHECKS` 第1225）と release（CHANGELOG は 2 つとも `## Unreleased`・`[engraving]`）。残る穴: 2 声部の譜表で上の声部のヘアピンの線に下の声部の同じ拍の強弱記号も乗る（ヘアピンが声部を持たない既知の穴＝`DynamicAlignEngraver` の注 ⑵・Lab `p1225/dyn/out/vv.png`）。線の向きは第1260 で声部ごとにした。**次の一手の指示はまだ無い＝上の行の積み残しから選ぶならオーナーに訊く**。
@@ -159,15 +160,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1431セッション（2026-12-04・YT-DELL2）
+
+full 終了 19230/0/2・npm 1555/0/1。`5fbc0af16`。**オーナー決定 12-04: 内部も Audio に・別名なし**＝コマンド ID・設定・LSP・ファイル・型・線の種類・stems v2・link v2（経緯は `audio-design.md` 冒頭）。Shosa `4905065`・Bamen `56674a0`・Suonatore `71e9322`。
+
+## 以下は第1430セッションの経緯
+
 ### 1.1 第1430セッション（2026-12-03・YT-DELL2）
 
 full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー決定 12-04**: 「Get started」は入れたときに VS Code が開く（`readmeLinks.test.ts`）。
-
-## 以下は第1429セッションの経緯
-
-### 1.1 第1429セッション（2026-12-02・YT-DELL2）
-
-full 開始 19199/1/2・終了 19202/1/2（赤は第1428 の 1 本）。`389857bd1`〜`896c50e96`。経緯は `ai-tools-design.md` §5・実曲の出力は Lab `p1429/slots/`（歌詞は私用のみ）。
 
 ## 2. 開いている作業
 
