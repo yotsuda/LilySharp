@@ -32,12 +32,25 @@ describe('the metronome, where the synth is our own', () => {
     const parts = ['melody', 'bass'];
     const tune = [note(0, 72, { N: 0 }), note(0, 40, { N: 1, C: 1, G: 33 })];
 
-    it('leaves its click with no level, on the kit\'s own channel', () => {
+    it('gives its click its own level, not a part\'s, on the kit\'s own channel', () => {
         const clicking: Practice = { speed: 1, muted: [], click: true, mix: { parts: { bass: { gain: 0.5 } } } };
         const out = practiceNotes(tune, parts, [{ T: 0, A: true }], clicking, null, false, true);
         const click = out.find(n => n.S < 0)!;
-        assert.equal(click.A, undefined);
+        assert.equal(click.A, 1, 'set at 1 too: a level an earlier list left on the channel does not stay');
+        assert.equal(click.V, 120);
         assert.equal(onLines(out).find(n => n.S < 0)!.C, DRUM_CHANNEL);
+    });
+
+    it('sounds its click at the metronome\'s fader: the channel\'s gain on lines, the velocity off them', () => {
+        const quiet: Practice = { speed: 1, muted: [], click: true, clickLevel: 0.5 };
+        const onLine = practiceNotes(tune, parts, [{ T: 0, A: true }], quiet, null, false, true).find(n => n.S < 0)!;
+        assert.equal(onLine.A, 0.5);
+        assert.equal(onLine.V, 120);
+        const plain = practiceNotes(tune, parts, [{ T: 0, A: true }], quiet).find(n => n.S < 0)!;
+        assert.equal(plain.A, undefined);
+        assert.equal(plain.V, 60);
+        const silent = practiceNotes(tune, parts, [{ T: 0, A: true }], { ...quiet, clickLevel: 0 }, null, false, true);
+        assert.equal(silent.filter(n => n.S < 0).length, 0);
     });
 });
 

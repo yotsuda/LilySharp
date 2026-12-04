@@ -6,6 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[playback]` **The metronome has a volume fader** in the preview's tempo panel, on a row of its own under Tempo, with the Metronome key now under Count-in. It sets the count-in's clicks too, and the exports sound at it.
 - `[editor]` **A step key held down is one undo step**: a tempo, a note's pitch, a chord diagram or any value spun with the key held goes back with one Undo to where it was before the key went down, not a value at a time.
 - `[ai]` **The command that registers Lily#'s MCP server with Claude Code is named for what it does:** *Lily#: Add the MCP Server to Claude Code* (it was *Set Up AI Tools for Claude Code*).
 - `[playback]` **Play pressed while Suonatore still loads the VST3 sounds goes over to them** instead of playing the sound font to the end (it did so when Suonatore became the player before the preview had started playing).

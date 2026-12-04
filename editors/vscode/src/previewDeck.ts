@@ -504,6 +504,8 @@ export const DECK_CSS = `
         #tempoPanel .panel-close { margin: 8px 9px -34px 8px; }
         #tempoPanel .mgroup { padding-top: 8px; }
         #tempoPanel .mhead.mtempo { padding-right: 49px; }
+        /* (the metronome's row under the tempo's, its key under Count-in — owner's requests 2026-12-04) */
+        #tempoPanel .mhead.mclick { margin-top: 6px; }
         /* The mixer, its top the MIX row since the tempo row left it (2026-12-01): the close key's top
            on the row's, Save 16px left of it; a DAW's note over the row keeps the room too. */
         #practicePanel .panel-close { margin: 8px -6px -34px 8px; }
@@ -529,7 +531,7 @@ export const DECK_CSS = `
            drawn in to 3px and 2px. */
         /* (34px: the number shows while a fader moves — the knob keeps that room; silence is -∞.
            Set by its fader, not by the knob: owner's report 2026-11-30, it read as the knob's.) */
-        #practicePanel .flevel.fdb, #practicePanel #scoreLevelValue, #tempoPanel #tempoValue {
+        #practicePanel .flevel.fdb, #practicePanel #scoreLevelValue, #tempoPanel #tempoValue, #tempoPanel #clickValue {
             width: 34px; margin-left: -3px; margin-right: -4px; text-align: left;
         }
         #practicePanel .plevel { width: 29px; }
@@ -541,7 +543,7 @@ export const DECK_CSS = `
            input 4px wider on the left, that 4px pulled back by a margin (the track, the thumb and
            every column stay where they were), and the label drawn on the input's own background
            there — a track's background cannot reach past the track. */
-        #practicePanel input[type="range"].fader.db {
+        #practicePanel input[type="range"].fader.db, #tempoPanel input[type="range"].fader.db {
             box-sizing: border-box; width: 156px; flex: 0 0 156px; padding: 0 4px; margin: 0 -4px;
             background: ${DB_SILENCE} 1px 0 / 20px 26px no-repeat, ${DB_TOP} right 6px top 0 / 16px 26px no-repeat;
         }
@@ -575,8 +577,8 @@ export const DECK_CSS = `
         /* (the groups' names in capitals: MASTER the longest since RECORDING became AUDIO, owner's
            decision 2026-11-30 — the column as wide as it, with the fold mark before SCORE and AUDIO) */
         #practicePanel .mtitle { width: 6.6em; white-space: nowrap; }
-        /* (TEMPO alone in its panel: as wide as its word, the fader 8px after it) */
-        #tempoPanel .mtitle { width: auto; white-space: nowrap; }
+        /* (TEMPO and METRONOME, the panel's names: one column, as wide as the longer word, each fader 8px after it) */
+        #tempoPanel .mtitle { width: 8.2em; white-space: nowrap; }
         #practicePanel .plbl { opacity: 1; padding-top: 0; font-weight: 600; }
         /* Octave's − and +: square keys, the sign in the middle of each (owner's requests 2026-11-30:
            as text, the font's own glyphs stood off the middle) — drawn, not typed. */
@@ -593,7 +595,7 @@ export const DECK_CSS = `
         #practicePanel input[type="range"].fader::-webkit-slider-runnable-track {
             height: 26px; background: ${PERCENT_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
         }
-        #practicePanel input[type="range"].fader.db::-webkit-slider-runnable-track {
+        #practicePanel input[type="range"].fader.db::-webkit-slider-runnable-track, #tempoPanel input[type="range"].fader.db::-webkit-slider-runnable-track {
             background: ${DB_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
         }
         #tempoPanel input[type="range"]#tempoSlider::-webkit-slider-runnable-track {

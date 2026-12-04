@@ -818,11 +818,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
     <!-- Tempo, Count-in and Metronome, a panel of their own opened by the header's tempoBtn (owner's decision
          2026-12-01: they were the mixer's top row; the mixer is the mix alone). One line, the mixer's rows'
          look (mixer-panel): the name, the fader — as long as the mixer's and drawn as they are — its
-         number, then Count-in and Metronome (owner's requests 2026-11-30). -->
+         number, then Count-in (owner's requests 2026-11-30); under it the metronome's row: its level, as the
+         mixer's faders, and its key under Count-in (owner's requests 2026-12-04). -->
     <div id="tempoPanel" class="range-panel mixer-panel" hidden>
         <button type="button" id="tempoClose" class="panel-close" title="Close: back into the header" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10"/><path d="M4 12.2 8 8.2l4 4"/></svg></button>
         <div class="mgroup">
-            <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
+            <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button></div>
+            <!-- The metronome's level under the tempo, and its key under Count-in (owner's requests 2026-12-04): the
+                 fader on the mix faders' law (clickFader, made with the page's script). -->
+            <div class="mhead mtempo mclick" id="clickRow"><span class="mtitle mlabel">Metronome</span><span id="clickValue" class="flevel fdb"></span><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
             <!-- With a recording beside the chart and none of it heard: the score on the recording's bars, or on its
                  own tempo (owner's request 2026-12-02). Shown by showTiming. -->
             <div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
@@ -5347,7 +5351,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!practice.countIn || !rawBeats || !window.LysSynth || !window.LysSynth.countIn) return null;
             const speed = playedSpeed();
             return window.LysSynth.countIn(notes, start, origin,
-                playedBeats().map(b => ({ T: b.T / speed, A: b.A })));
+                playedBeats().map(b => ({ T: b.T / speed, A: b.A })), practice.clickLevel);
         }
         let countInFix = 0;         // the played list's clock minus the score's, while a count-in plays
         // ---- An edit while it plays is heard at once (owner's decision 2026-11-27; until then the
@@ -5424,7 +5428,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // voicesOn: the file's other singable lyrics the menu turned on (the score does not sing
         // them itself; session 1163).
         // instrumentsOn: the instruments turned on for parts the score only sings (session 1165).
-        const practice = { speed: 1, muted: [], click: false, countIn: false, extraOn: [], voicesOff: [], voicesOn: [], instrumentsOn: [] };
+        const practice = { speed: 1, muted: [], click: false, clickLevel: 1, countIn: false, extraOn: [], voicesOff: [], voicesOn: [], instrumentsOn: [] };
         // ---- The mixer (docs/transport-mixer-design.md §1 1-2; owner's decisions 2026-11-17): each line
         // muted (its toggle, as before), soloed (solo: when any line of a group is, only those of that
         // group sound — the score's parts and voices one group, the recording's parts the other; owner's
@@ -6100,6 +6104,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             document.getElementById('tempoValue').textContent = Math.round(practice.speed * 100) + '%';
             clickBtn.setAttribute('aria-pressed', String(practice.click));
             countInBtn.setAttribute('aria-pressed', String(practice.countIn));
+            if (typeof showClickLevel === 'function') showClickLevel();
             // As scored, under the parts (owner's request 2026-11-09): live while there is something to put back.
             // (Reset Listening, at the panel's foot, is painted with the mixer's key: showMixerHead.)
             document.getElementById('partsReset').disabled = scoreOn && !scoreAll && linesAsScored();
@@ -6119,7 +6124,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (dawFollow && rawNotes) followAlong(dawNotes(), 0, dawClock, true);
             const e = eff();    // (the exports sound as the mixer does: the solo, the group's fader)
             vscode.postMessage({ type: 'practiceState', practice: {
-                speed: practice.speed, muted: e.muted.slice(), click: practice.click, countIn: practice.countIn,
+                speed: practice.speed, muted: e.muted.slice(), click: practice.click, clickLevel: practice.clickLevel, countIn: practice.countIn,
                 extraOn: e.extraOn.slice(), voicesOff: e.voicesOff.slice(), voicesOn: e.voicesOn.slice(),
                 instrumentsOn: e.instrumentsOn.slice(),
                 mixName: mixChoice,     // (the mix heard in place of the score's own: the exports sound it too)
@@ -7317,6 +7322,41 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             practice.click = !practice.click;
             practiceChanged(practice.speed);
         });
+        // The metronome's level (owner's request 2026-12-04; practice.clickLevel): the clicks of the
+        // metronome and of the count-in, the listener's as the tempo — written in no mix, kept by Reset
+        // Listening. A fader on the mix faders' law, its number beside it; it says its level as it
+        // moves and sets it where it is let go (a playback with the metronome on goes on from there).
+        var clickFader = null;
+        function showClickLevel() {
+            if (!clickFader) return;
+            const db = practice.clickLevel === 1 ? 0 : dbOfGain(practice.clickLevel);
+            clickFader.value = String(placeOfDb(db));
+            showClickDb(db);
+        }
+        function showClickDb(db) {
+            document.getElementById('clickValue').textContent = faderNumber(db);
+            clickFader.title = 'Metronome volume ' + sayDb(db) + ' — its clicks and the count-in\\'s (double-click: 0dB)';
+            clickFader.setAttribute('aria-label', 'Metronome volume ' + sayDb(db));
+        }
+        {
+            clickFader = document.createElement('input');
+            clickFader.type = 'range'; clickFader.min = '0'; clickFader.max = String(FADER_TOP); clickFader.step = '1';
+            clickFader.id = 'clickLevelSlider';
+            clickFader.classList.add('fader', 'db');
+            stepFaderByDb(clickFader);
+            document.getElementById('clickValue').before(clickFader);
+            clickFader.addEventListener('input', () => showClickDb(dbOfPlace(clickFader.value)));
+            clickFader.addEventListener('change', () => {
+                const level = gainOfDb(dbOfPlace(clickFader.value));
+                if (level === practice.clickLevel) { showClickLevel(); return; }
+                practice.clickLevel = level;
+                // (heard now: the metronome clicking, or a loop counting in before each round)
+                if ((practice.click || (practice.countIn && loopList)) && playingNow()) practiceChanged(practice.speed);
+                else showPractice();
+            });
+            resetOnDoubleClick(clickFader, () => { clickFader.value = String(placeOfDb(0)); clickFader.dispatchEvent(new Event('change')); });
+            showClickLevel();
+        }
         // The count-in (owner's choice 2026-10-26): from the next Play on, nothing restarts — but a
         // loop going round lays its rounds out again from here, a count-in before each or none
         // (docs/transport-mixer-design.md §1 4).

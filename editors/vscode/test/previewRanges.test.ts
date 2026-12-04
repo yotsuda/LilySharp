@@ -134,9 +134,10 @@ describe('the preview\'s Range panel', () => {
         // Tempo is one line, never folded (owner's decision 2026-11-19): its slider, Metronome and
         // Count-in themselves — no copies of them for a folded head, no Reset (a double-click is 100%).
         // (2026-11-30: the name, the slider and its number, then Count-in and Metronome drawn as keys;
-        // 2026-12-01: the tempo panel's one line, out of the mixer)
-        assert.match(html, /<div class="mhead mtempo"><span class="mtitle mlabel">Tempo<\/span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%<\/span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in"[^>]*><svg[\s\S]*?<\/svg><\/button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome"[^>]*><svg[\s\S]*?<\/svg><\/button><\/div>/);
-        assert.doesNotMatch(html, /data-fold="tempo"|data-mini|syncMinis|tempoReset|clickBtn\.textContent|countInBtn\.textContent/);
+        // 2026-12-01: the tempo panel's one line, out of the mixer; 2026-12-04: the metronome's row under it, its
+        // level's fader — made by the script, before its number — and its key under Count-in)
+        assert.match(html, /<div class="mhead mtempo"><span class="mtitle mlabel">Tempo<\/span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%<\/span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in"[^>]*><svg[\s\S]*?<\/svg><\/button><\/div>\s*(<!--[\s\S]*?-->\s*)?<div class="mhead mtempo mclick" id="clickRow"><span class="mtitle mlabel">Metronome<\/span><span id="clickValue" class="flevel fdb"><\/span><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome"[^>]*><svg[\s\S]*?<\/svg><\/button><\/div>/);
+        assert.match(html, /clickFader\.classList\.add\('fader', 'db'\);\s*stepFaderByDb\(clickFader\);\s*document\.getElementById\('clickValue'\)\.before\(clickFader\);/);        assert.doesNotMatch(html, /data-fold="tempo"|data-mini|syncMinis|tempoReset|clickBtn\.textContent|countInBtn\.textContent/);
         assert.match(html, /resetOnDoubleClick\(tempoSlider, \(\) => \{ tempoSlider\.value = '100'; setSpeed\(100\); showPractice\(\); \}\);/);
         // (the count shows A meanwhile: loopEntry, where the music comes in)
         assert.match(html, /const c = counted\(playbackNotes, startAt, 0\);\s*if \(c\) \{ startPlayback\(c\.notes, 0, false, false, c\.lead - startAt, 0\); loopEntry = c\.lead; \}/);

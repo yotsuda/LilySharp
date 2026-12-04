@@ -120,8 +120,12 @@ describe('the deck\'s skin', () => {
         assert.match(html, /#tempoPanel button\.picto \{/);
         assert.match(html, /#practicePanel \.panel-close, #tempoPanel \.panel-close, #rangePanel \.panel-close \{/);
         assert.match(html, /#tempoPanel button:disabled:not\(\.mfold\)/);
-        // The tempo panel's line: the close key right of Metronome, 16px between, the tops aligned.
+        // The tempo panel's lines: the close key right of Count-in, 16px between, the tops aligned; the metronome's
+        // row under the tempo's, its key under Count-in, its fader a level fader as the mixer's.
         assert.match(html, /#tempoPanel \.panel-close \{ margin: 8px 9px -34px 8px; \}\s*#tempoPanel \.mgroup \{ padding-top: 8px; \}\s*#tempoPanel \.mhead\.mtempo \{ padding-right: 49px; \}/);
+        assert.match(html, /#tempoPanel \.mhead\.mclick \{ margin-top: 6px; \}/);
+        assert.match(html, /#practicePanel input\[type="range"\]\.fader\.db, #tempoPanel input\[type="range"\]\.fader\.db \{/);
+        assert.match(html, /#tempoPanel \.mtitle \{ width: 8\.2em; white-space: nowrap; \}/);
         // The mixer's top: the MIX row beside the close key; nothing of the tempo row is left there.
         assert.match(html, /#practicePanel #mixGroup \{ padding-top: 8px; \}\s*#practicePanel #mixGroup > \.mhead:first-child, #practicePanel #dawMixNote \{ padding-right: 34px; \}/);
         assert.doesNotMatch(html, /#practicePanel[^{,]*(mtempo|tempoSlider|tempoValue|countInBtn|picto)/);

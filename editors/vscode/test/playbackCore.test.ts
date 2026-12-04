@@ -73,6 +73,12 @@ describe('the exports under the practice menu', () => {
         assert.equal(practiceSummary(asWritten), '');
         assert.equal(practiceSummary({ speed: 0.8, muted: ['Piano', 'Bass'], click: true, countIn: true }),
             'at 80%, with the metronome, with a count-in, without Piano, Bass');
+        assert.equal(practiceSummary({ ...asWritten, click: true, clickLevel: 0.5 }), 'with the metronome at -6dB');
+    });
+
+    it('sound the metronome and the count-in at the menu\'s metronome level', () => {
+        const out = exportNotes(tune, parts, beats, { ...asWritten, click: true, clickLevel: 0.25, countIn: true });
+        assert.ok(out.filter(n => n.S < 0).every(n => n.A === 0.25));
     });
 });
 
@@ -161,6 +167,16 @@ describe('the count-in', () => {
         assert.equal(c.lead, 4);
         assert.deepEqual([firstNote(c.notes).S, firstNote(c.notes).T], [100, 4]);
         assert.equal(c.notes.filter(n => n.S >= 0).length, tune.length);
+    });
+
+    it('clicks at the metronome\'s level: the velocity, or the line\'s gain when the music is on lines; at 0 not at all', () => {
+        const velocities = countIn(tune, 0, 0, beats, 0.5)!.notes.filter(n => n.S < 0).map(n => [n.V, n.A]);
+        assert.deepEqual(velocities, [[60, undefined], [48, undefined], [48, undefined], [48, undefined]]);
+        const onLines = countIn(tune.map(n => ({ ...n, A: 1 })), 0, 0, beats, 0.5)!.notes.filter(n => n.S < 0);
+        assert.deepEqual(onLines.map(n => [n.V, n.A]), [[120, 0.5], [95, 0.5], [95, 0.5], [95, 0.5]]);
+        const silent = countIn(tune, 0, 0, beats, 0)!;
+        assert.equal(silent.notes.filter(n => n.S < 0).length, 0);
+        assert.equal(silent.lead, 4, 'the bar is still counted: the music comes in where it would');
     });
 
     it('from inside a bar, counts "1, 2" and comes in on 3', () => {

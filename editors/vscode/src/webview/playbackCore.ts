@@ -68,6 +68,9 @@ export interface PlaybackBeat { T: number; A: boolean }
  *  off (`voicesOff`, by part; docs/singing-design.md §5). */
 export interface Practice {
     speed: number; muted: readonly string[]; click: boolean;
+    /** The metronome's level, a gain (owner's request 2026-12-04: its fader in the tempo panel) —
+     *  the clicks of the metronome and of the count-in; 1 or absent as they come, 0 silent. */
+    clickLevel?: number;
     extraOn?: readonly string[]; voicesOff?: readonly string[];
     /** The voices the score does not sing itself that the menu turned on (the file's other
      *  singable lyrics, by part; session 1163). */
@@ -232,6 +235,25 @@ export const CLICK_ACCENT = 76;
 export const CLICK_BEAT = 77;
 
 /**
+ * A click of the metronome or the count-in at `level` (Practice.clickLevel): on lines (`lines`, the
+ * faders are the lines' gains) the level is channel 9's gain — the clicks alone are on it (linesOf)
+ * — and set at 1 too, so a level left by an earlier list does not stay; else it scales the velocity.
+ */
+export function clickNote(t: number, accent: boolean, level: number, lines: boolean): PlaybackNote {
+    const v = accent ? 120 : 95;
+    const n: PlaybackNote = { T: t, D: 0.08, P: accent ? CLICK_ACCENT : CLICK_BEAT, V: lines ? v : velocityAt(v, level),
+        S: -1, O: 0, I: 9, C: DRUM_CHANNEL, G: 0, N: -1 };
+    if (lines) { n.A = level; }
+    return n;
+}
+
+/** Practice.clickLevel as a gain: 1 when not set. */
+export function clickGain(practice: Pick<Practice, 'clickLevel'>): number {
+    const g = practice.clickLevel;
+    return typeof g === 'number' && Number.isFinite(g) ? Math.max(0, g) : 1;
+}
+
+/**
  * The notes the preview plays under the practice menu (owner's request 2026-10-25): the muted
  * parts' notes left out, every time stretched to the tempo (80% plays each second in 1.25),
  * and, with the metronome on, a wood-block click on every beat. The clicks carry no source
@@ -276,11 +298,9 @@ export function practiceNotes(notes: readonly PlaybackNote[], parts: readonly st
             return m;
         });
     const played = out;
-    if (practice.click && beats) {
-        for (const b of beats) {
-            played.push({ T: b.T * k, D: 0.08, P: b.A ? CLICK_ACCENT : CLICK_BEAT, V: b.A ? 120 : 95,
-                S: -1, O: 0, I: 9, C: DRUM_CHANNEL, G: 0, N: -1 });
-        }
+    const clicks = clickGain(practice);
+    if (practice.click && beats && clicks > 0) {
+        for (const b of beats) { played.push(clickNote(b.T * k, b.A, clicks, lines)); }
         played.sort((a, b) => a.T - b.T);
     }
     return played;
@@ -776,10 +796,11 @@ export function voiceCues(listTime: number, lead: number, pieces: readonly (read
  * last bar), and the music is moved so that bar line falls where the count ends: a pickup sounds
  * over the count's last beats, and a start inside a bar comes in on its own beat — "1, 2", and
  * in on 3 — as a player counts in. `lead` is where the start now stands; null when there is no
- * bar to count (fewer than two bar lines).
+ * bar to count (fewer than two bar lines). The clicks sound at `level`, the metronome's
+ * (Practice.clickLevel; clickNote) — on lines when the music's notes are.
  */
 export function countIn(notes: readonly PlaybackNote[], start: number, origin: number,
-    beats: readonly PlaybackBeat[]): { notes: PlaybackNote[]; lead: number } | null {
+    beats: readonly PlaybackBeat[], level = 1): { notes: PlaybackNote[]; lead: number } | null {
     const lines = beats.filter(b => b.A).map(b => b.T);
     if (lines.length < 2) { return null; }
     const from = origin + start;
@@ -795,10 +816,10 @@ export function countIn(notes: readonly PlaybackNote[], start: number, origin: n
     }
     const length = barEnd - barStart;
     const lead = Math.max(0, length - (line - from));
-    const clicks: PlaybackNote[] = beats
+    const onLines = notes.some(n => typeof n.A === 'number');
+    const clicks: PlaybackNote[] = level <= 0 ? [] : beats
         .filter(b => b.T >= barStart - 1e-6 && b.T < barEnd - 1e-6)
-        .map(b => ({ T: b.T - barStart, D: 0.08, P: b.A ? CLICK_ACCENT : CLICK_BEAT, V: b.A ? 120 : 95,
-            S: -1, O: 0, I: 9, C: DRUM_CHANNEL, G: 0, N: -1 }));
+        .map(b => clickNote(b.T - barStart, b.A, level, onLines));
     const music = fromOffset(notes, start).map(n => ({ ...n, T: n.T - start + lead }));
     return { notes: [...clicks, ...music].sort((a, b) => a.T - b.T), lead };
 }
@@ -879,7 +900,7 @@ export function exportPlan(notes: readonly PlaybackNote[], parts: readonly strin
     const played = practiceNotes(notes, parts, beats, under, extra, false, true);
     if (!practice || !practice.countIn || !beats) { return { notes: played, lead: 0 }; }
     const k = 1 / (practice.speed > 0 ? practice.speed : 1);
-    const counted = countIn(played, 0, 0, beats.map(b => ({ T: b.T * k, A: b.A })));
+    const counted = countIn(played, 0, 0, beats.map(b => ({ T: b.T * k, A: b.A })), clickGain(practice));
     return counted ? { notes: counted.notes, lead: counted.lead } : { notes: played, lead: 0 };
 }
 
@@ -889,7 +910,11 @@ export function practiceSummary(practice: PracticeState | null | undefined): str
     if (!practice) { return ''; }
     const said: string[] = [];
     if (practice.speed > 0 && Math.abs(practice.speed - 1) > 1e-9) { said.push(`at ${Math.round(practice.speed * 100)}%`); }
-    if (practice.click) { said.push('with the metronome'); }
+    const clicks = clickGain(practice);
+    if (practice.click && clicks > 0) {
+        const db = Math.round(20 * Math.log10(clicks));
+        said.push('with the metronome' + (db === 0 ? '' : ` at ${db > 0 ? '+' : ''}${db}dB`));
+    }
     if (practice.countIn) { said.push('with a count-in'); }
     if (practice.muted.length > 0) { said.push(`without ${practice.muted.join(', ')}`); }
     if (practice.voicesOn && practice.voicesOn.length > 0) { said.push(`singing ${practice.voicesOn.join(', ')}`); }
