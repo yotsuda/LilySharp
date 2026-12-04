@@ -23,25 +23,25 @@ using Xunit;
 namespace LilySharp.Tests.Lsp;
 
 /// <summary>
-/// lilysharp/decodeRecording: an m4a (which VS Code's webview cannot decode) is decoded by
+/// lilysharp/decodeAudio: an m4a (which VS Code's webview cannot decode) is decoded by
 /// Windows' Media Foundation into a float WAV whose seconds are a player's — the encoder's silence
 /// in front cut, as a browser and ffmpeg cut it, so the bar seconds Orecchiante writes fall where the
-/// sound is (docs/recording-design.md §1 5).
+/// sound is (docs/audio-design.md §1 5).
 /// </summary>
 /// <remarks>
-/// The fixtures (Fixtures/recording, made by ffmpeg 9.0.2: a quiet 220 Hz tone with a 2 ms click
+/// The fixtures (Fixtures/audio, made by ffmpeg 9.0.2: a quiet 220 Hz tone with a 2 ms click
 /// at exactly 0.5 s, stereo 44.1 kHz) put the click where ffmpeg plays it. Media Foundation alone
 /// puts it an AAC priming (2112 samples, 48 ms) or an mp3 frame and LAME's delay later. On
 /// another system than Windows the decoder says it reads such a file on Windows only.
 /// </remarks>
-public class RecordingDecoderTests
+public class AudioDecoderTests
 {
     private static string Fixture(string name)
     {
         var dir = AppContext.BaseDirectory;
         while (dir != null && !Directory.Exists(Path.Combine(dir, "LilySharp.Tests", "Fixtures")))
             dir = Path.GetDirectoryName(dir);
-        return Path.Combine(dir!, "LilySharp.Tests", "Fixtures", "recording", name);
+        return Path.Combine(dir!, "LilySharp.Tests", "Fixtures", "audio", name);
     }
 
     [Theory]
@@ -50,7 +50,7 @@ public class RecordingDecoderTests
     public void TheClick_IsWhereAPlayerPutsIt(string name)
     {
         var output = Path.Combine(Path.GetTempPath(), $"lys-decode-{Guid.NewGuid():N}.wav");
-        var response = LilySharpLanguageServer.DecodeRecording(new DecodeRecordingParams { Input = Fixture(name), Output = output });
+        var response = LilySharpLanguageServer.DecodeAudio(new DecodeAudioParams { Input = Fixture(name), Output = output });
         // (macOS decodes by AudioToolbox, Orecchiante's request 31: the same click, the same place)
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
         {
@@ -128,19 +128,19 @@ public class RecordingDecoderTests
     public void AnM4aWithNoEditList_IsCutByItsITunesNote()
     {
         // (Orecchiante REQUESTS #5: without it the bar seconds Orecchiante writes are 48 ms before the sound Lily# plays)
-        Assert.Equal(0x840, RecordingDecoder.Mp4Lead(ITunesFile(null), 44100));
+        Assert.Equal(0x840, AudioDecoder.Mp4Lead(ITunesFile(null), 44100));
     }
 
     [Fact]
     public void AnM4aWithAnEditList_GoesByItsEditList()
     {
-        Assert.Equal(1024, RecordingDecoder.Mp4Lead(ITunesFile(1024), 44100));
+        Assert.Equal(1024, AudioDecoder.Mp4Lead(ITunesFile(1024), 44100));
     }
 
     [Fact]
     public void AFileThatIsNotThere_SaysSo()
     {
-        var response = LilySharpLanguageServer.DecodeRecording(new DecodeRecordingParams { Input = Fixture("missing.m4a"), Output = Path.GetTempFileName() });
+        var response = LilySharpLanguageServer.DecodeAudio(new DecodeAudioParams { Input = Fixture("missing.m4a"), Output = Path.GetTempFileName() });
         Assert.False(response.Ok);
         Assert.NotNull(response.Error);
     }

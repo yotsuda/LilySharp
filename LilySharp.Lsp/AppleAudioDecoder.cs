@@ -22,7 +22,7 @@ using NAudio.Wave;
 namespace LilySharp.Lsp;
 
 /// <summary>
-/// <see cref="RecordingDecoder"/> on macOS: an m4a / mp4 / aac decoded by the system's AudioToolbox
+/// <see cref="AudioDecoder"/> on macOS: an m4a / mp4 / aac decoded by the system's AudioToolbox
 /// (ExtAudioFile; part of macOS, nothing to carry) into the float WAV the preview's webview reads.
 /// Orecchiante's request 31 (2026-11-27): Orecchiante converts an m4a on macOS — the iPhone's Voice
 /// Memos and Apple Music write m4a — and the preview could not play the recording beside the chart.
@@ -38,11 +38,11 @@ namespace LilySharp.Lsp;
 /// <para>
 /// ⚠️ NOT RUN ON A MAC BY LILY#: written on Windows (2026-11-27, no Mac at hand); Orecchiante's copy
 /// runs on its CI's macOS. AudioToolbox has no WMA decoder: a .wma is refused on macOS
-/// (<see cref="RecordingDecoder.MacInputs"/>).
+/// (<see cref="AudioDecoder.MacInputs"/>).
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("macos")]
-internal static class AppleRecordingDecoder
+internal static class AppleAudioDecoder
 {
     private const string Toolbox = "/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox";
     private const string Foundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";

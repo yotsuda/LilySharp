@@ -83,7 +83,7 @@ public class MixBlockTests
         Assert.Equal(new MixStrip(2.5, null), plan.Of(Part("bass")));
         Assert.Equal(new MixStrip(null, 1), plan.Of(new MixLine(MixLineKind.Chords, "harmony")));
         Assert.Equal(new MixStrip(0, null), plan.Of(new MixLine(MixLineKind.Voice, "melody")));
-        Assert.Equal(new MixStrip(-60, null), plan.Of(MixLine.Recording));
+        Assert.Equal(new MixStrip(-60, null), plan.Of(MixLine.Audio));
         Assert.Equal(new MixStrip(6, 0), plan.Of(MixLine.Score));
         Assert.Equal(["melody", "bass", "chords harmony", "voice melody", "audio", "score"],
             plan.Rows.Select(r => r.Key.ToString()));
@@ -541,7 +541,7 @@ public class MixBlockTests
 
     // The recording's row is `audio` (the mixer's AUDIO); an unknown line's message names it among the line words.
     [Fact]
-    public void TheRecordingsRow_IsAudio()
+    public void TheAudioRow_IsWrittenAudio()
     {
         Clean("mix m { audio volume -4dB pan 20R }\n" + Body + Score);
         var d = Assert.Single(All("mix m { flute volume -4dB }\n" + Body + Score));

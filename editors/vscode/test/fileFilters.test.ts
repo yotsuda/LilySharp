@@ -43,8 +43,8 @@ describe('the import pickers\' filters', () => {
         const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
         assert.match(src('omrImport.ts'), /filters: importFilters\('Scans and PDF', OMR_INPUT_EXTENSIONS\)/);
         assert.match(src('orecchiante.ts'), /filters: importFilters\('Audio', reader\.inputs\)/);
-        const recording = src('recording.ts');
-        assert.equal(recording.match(/filters: importFilters\('Audio', kinds\)/g)?.length, 2);
-        assert.doesNotMatch(recording, /filters: \{ (Recordings|Audio):/);
+        const audio = src('audio.ts');
+        assert.equal(audio.match(/filters: importFilters\('Audio', kinds\)/g)?.length, 2);
+        assert.doesNotMatch(audio, /filters: \{ (Recordings|Audio):/);
     });
 });

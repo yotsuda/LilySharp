@@ -22,7 +22,7 @@
 import { MixLevels, PracticeState, mixGain, mixPan } from './webview/playbackCore';
 
 /** The recording as a player plays with it (LinkApi.recording). */
-export interface LinkRecording {
+export interface LinkAudio {
     /** A WAV of the recording as the preview sounds it — its parts as switched and levelled in the mixer, its octave — at
      *  its own seconds (0 is the recording's start). Null while it is not heard (off, or silent): its bars still time the
      *  music. */
@@ -41,17 +41,17 @@ export interface LinkRecording {
 /** What the page's practice state says of the recording (the File aside), and the key its render is kept by; undefined
  *  when the music is not on the recording's bars — no recording, its bars not lined up with the score's, or the timing
  *  chosen is the score's own (Timing: Score). */
-export function recordingHeard(practice: PracticeState | null | undefined, levels: MixLevels | null | undefined):
-    (Omit<LinkRecording, 'File'> & { renderKey: string | null }) | undefined {
-    const rec = practice?.recording;
-    if (!rec || !rec.barsQ || rec.barsQ.length < 2) { return undefined; }
-    const row = levels?.recording;
-    const on = !rec.silent && rec.level > 0 && row?.on !== false;
+export function audioHeard(practice: PracticeState | null | undefined, levels: MixLevels | null | undefined):
+    (Omit<LinkAudio, 'File'> & { renderKey: string | null }) | undefined {
+    const audio = practice?.audio;
+    if (!audio || !audio.barsQ || audio.barsQ.length < 2) { return undefined; }
+    const row = levels?.audio;
+    const on = !audio.silent && audio.level > 0 && row?.on !== false;
     const gain = mixGain(row);
     return {
         On: on, Gain: gain, Volume: gain > 0 ? 20 * Math.log10(gain) : null, Pan: mixPan(row),
-        Bars: rec.barsQ.map(([q, t]) => ({ Q: q, T: t })),
-        renderKey: on ? rec.renderKey ?? null : null,
+        Bars: audio.barsQ.map(([q, t]) => ({ Q: q, T: t })),
+        renderKey: on ? audio.renderKey ?? null : null,
     };
 }
 

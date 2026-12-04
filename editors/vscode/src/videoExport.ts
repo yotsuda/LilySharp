@@ -67,7 +67,7 @@ export async function writeVideos(jobs: readonly AudioJob[], bankPath: string, f
         for (const job of jobs) {
             // As long as the sound runs, the sung voices included (a voice may outlast the notes).
             // …and the recording beside the chart, when one is mixed in (the preview plays on to its end).
-            const seconds = fileSeconds(job.Notes, job.Voices, undefined, job.Recording);
+            const seconds = fileSeconds(job.Notes, job.Voices, undefined, job.Audio);
             const frames = await drawFrames(job, seconds);
             if (frames.WorkDirectory) { folders.push(frames.WorkDirectory); }
             if (frames.Error || !frames.Frames || !frames.WorkDirectory) {
@@ -75,7 +75,7 @@ export async function writeVideos(jobs: readonly AudioJob[], bankPath: string, f
             }
             const wav = path.join(frames.WorkDirectory, 'sound.wav');
             // (`sound`: a DAW's own, recorded from the score's quarter 0 — link.ts DawPlayer.capture — in place of the synth's)
-            if (sound) { await sound(wav); } else { await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Recording: job.Recording, Mix: job.Mix }], bankPath, 'wav'); }
+            if (sound) { await sound(wav); } else { await renderAudioFiles([{ OutputPath: wav, Notes: job.Notes, Voices: job.Voices, Audio: job.Audio, Mix: job.Mix }], bankPath, 'wav'); }
             const lead = frames.Lead ?? 0;
             fs.mkdirSync(path.dirname(job.OutputPath), { recursive: true });
             const failure = await run(ffmpeg, videoArgs(frames.Frames, wav, job.OutputPath, lead, lead + seconds));

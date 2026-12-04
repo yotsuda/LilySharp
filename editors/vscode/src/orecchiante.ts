@@ -17,7 +17,7 @@
 // "Convert Audio to Lily# (.lys)… (Preview)" — Orecchiante is a Preview (owner's decision 2026-11-15;
 // Calamo's menu says "(Preview)" too since 2026-11-18): runs Orecchiante on a recording and opens the chart it writes,
 // with the file beside it (`x.orecchiante.json`) that the preview plays the recording by
-// (docs/recording-design.md §2). The menu shows on Windows whether or not Orecchiante is installed; run
+// (docs/audio-design.md §2). The menu shows on Windows whether or not Orecchiante is installed; run
 // without it, it offers to install it (owner's decision 2026-11-15). orecchianteCore.ts decides.
 
 import * as vscode from 'vscode';
@@ -30,8 +30,8 @@ import {
     LyricsList, LyricsSong, lyricsArgs, lyricsIdArgs, lyricsListArgs, lyricsOutcome, lyricsPathFor, lyricsQuestion,
     lyricsSearchStart, lyricsSongItem, parseLyricsList,
 } from './orecchianteCore';
-import { parseRecording, recordingPathFor } from './recordingCore';
-import { markJustConverted } from './recording';
+import { parseSidecar, sidecarPathFor } from './audioCore';
+import { markJustConverted } from './audio';
 import { importFilters } from './fileFilters';
 
 async function orecchianteExports(): Promise<unknown> {
@@ -157,16 +157,16 @@ function bundledLysc(context: vscode.ExtensionContext): string | undefined {
 
 /** Puts words the person chose (an `.lrc`, or a `.txt` a line a line) beside the recording as `<name>.lrc`,
  *  where the conversion reads them. False when it could not be written. */
-async function copyLyrics(recording: string, output: vscode.OutputChannel): Promise<boolean> {
+async function copyLyrics(audio: string, output: vscode.OutputChannel): Promise<boolean> {
     const picked = await vscode.window.showOpenDialog({
-        title: `Lily#: the words of ${path.basename(recording)}`, openLabel: 'Use These Words', canSelectMany: false,
-        defaultUri: vscode.Uri.file(path.dirname(recording)),
+        title: `Lily#: the words of ${path.basename(audio)}`, openLabel: 'Use These Words', canSelectMany: false,
+        defaultUri: vscode.Uri.file(path.dirname(audio)),
         filters: { 'Lyrics': ['lrc', 'txt'] },
     });
     if (!picked || picked.length === 0) {
         return false;
     }
-    const lrc = lyricsPathFor(recording);
+    const lrc = lyricsPathFor(audio);
     try {
         await fs.promises.copyFile(picked[0].fsPath, lrc);
         output.appendLine(`copied ${picked[0].fsPath} → ${lrc} (the conversion reads the words beside the recording)`);
@@ -184,9 +184,9 @@ async function copyLyrics(recording: string, output: vscode.OutputChannel): Prom
  * again by other words (chooseLyrics; Orecchiante's request 28). A file of their own may be chosen too.
  * False only when the person cancelled the conversion.
  */
-async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, recording: string,
+async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, audio: string,
     output: vscode.OutputChannel): Promise<boolean> {
-    const lrc = lyricsPathFor(recording);
+    const lrc = lyricsPathFor(audio);
     if (fs.existsSync(lrc)) {
         output.appendLine(`words beside the recording: ${lrc}`);
         return true;
@@ -195,7 +195,7 @@ async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion,
     if (setting.get<string>('fetchLyrics', 'ask') === 'never') {
         return true;
     }
-    const name = path.basename(recording);
+    const name = path.basename(audio);
     const fetch = 'Fetch Lyrics', file = 'Choose a File…', without = 'Without Lyrics', never = 'Never Ask';
     const answer = await vscode.window.showInformationMessage(
         lyricsQuestion(name), { modal: true }, fetch, file, without, never);
@@ -211,10 +211,10 @@ async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion,
         return true;
     }
     if (answer === file) {
-        await copyLyrics(recording, output);
+        await copyLyrics(audio, output);
         return true;
     }
-    const done = await askLRCLIB(reader, v, lyricsArgs(recording), `fetching the words of ${name} from LRCLIB`, output);
+    const done = await askLRCLIB(reader, v, lyricsArgs(audio), `fetching the words of ${name} from LRCLIB`, output);
     if (done === undefined) {
         return true;
     }
@@ -229,10 +229,10 @@ async function prepareLyrics(reader: OrecchianteLocation, v: OrecchianteVersion,
         if (choice === undefined) {
             return false;
         }
-        return choice === use ? true : chooseLyrics(reader, v, recording, output, 'choose another song', true);
+        return choice === use ? true : chooseLyrics(reader, v, audio, output, 'choose another song', true);
     }
     if (outcome.kind === 'notFound') {
-        return chooseLyrics(reader, v, recording, output, outcome.reason || 'LRCLIB has no lyrics for this song by its name and length');
+        return chooseLyrics(reader, v, audio, output, outcome.reason || 'LRCLIB has no lyrics for this song by its name and length');
     }
     sayNoLyrics(outcome, output);
     return true;
@@ -272,13 +272,13 @@ type LyricsPick = vscode.QuickPickItem & { song?: LyricsSong; act?: 'search' | '
  * same service the person agreed to at the first question. `replacing`: words fetched already lie beside the
  * recording (Choose Another…) — Without Lyrics takes them away. False only when the person stopped the conversion.
  */
-async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, recording: string,
+async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, audio: string,
     output: vscode.OutputChannel, why: string, replacing = false): Promise<boolean> {
-    const name = path.basename(recording);
+    const name = path.basename(audio);
     let query: string | undefined;
     let list: LyricsList | undefined;
     for (;;) {
-        const done = await askLRCLIB(reader, v, lyricsListArgs(recording, query),
+        const done = await askLRCLIB(reader, v, lyricsListArgs(audio, query),
             query ? `searching LRCLIB for “${query}”` : `listing the songs LRCLIB has for ${name}`, output);
         if (done === undefined) {
             return true;
@@ -311,13 +311,13 @@ async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, 
             }
             if (picked.act === 'without') {
                 if (replacing) {
-                    fs.rmSync(lyricsPathFor(recording), { force: true });
-                    output.appendLine(`removed ${lyricsPathFor(recording)} (without lyrics)`);
+                    fs.rmSync(lyricsPathFor(audio), { force: true });
+                    output.appendLine(`removed ${lyricsPathFor(audio)} (without lyrics)`);
                 }
                 return true;
             }
             if (picked.act === 'file') {
-                await copyLyrics(recording, output);
+                await copyLyrics(audio, output);
                 return true;
             }
             if (picked.act === 'search') {
@@ -333,13 +333,13 @@ async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, 
                 break;
             }
             const song = picked.song!;
-            const wrote = await askLRCLIB(reader, v, lyricsIdArgs(recording, song.id), `fetching the words of ${song.title} from LRCLIB`, output);
+            const wrote = await askLRCLIB(reader, v, lyricsIdArgs(audio, song.id), `fetching the words of ${song.title} from LRCLIB`, output);
             if (wrote === undefined) {
                 return true;
             }
             const outcome = lyricsOutcome(wrote.code, wrote.stderr);
             if (outcome.kind === 'found') {
-                void vscode.window.showInformationMessage(`Lily#: words from LRCLIB${outcome.entry ? `: ${outcome.entry}` : ''} — saved beside the recording as ${path.basename(lyricsPathFor(recording))}.`);
+                void vscode.window.showInformationMessage(`Lily#: words from LRCLIB${outcome.entry ? `: ${outcome.entry}` : ''} — saved beside the recording as ${path.basename(lyricsPathFor(audio))}.`);
                 return true;
             }
             if (outcome.kind === 'notFound') {
@@ -358,7 +358,7 @@ async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, 
  * first (offered when missing, before any file is chosen), its version asked, the folder asked
  * (the recording's offered first), the progress cancellable, the same failures.
  */
-export async function convertRecording(context: vscode.ExtensionContext, uri: vscode.Uri | undefined,
+export async function convertAudio(context: vscode.ExtensionContext, uri: vscode.Uri | undefined,
     output: vscode.OutputChannel, openPreview?: (chart: vscode.Uri) => Thenable<unknown>): Promise<void> {
     const reader = await findOrecchiante();
     if (!reader) {
@@ -396,15 +396,15 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
         void vscode.window.showErrorMessage(`Lily#: Orecchiante reads a recording on this computer (${inputs.join(', ')}).`);
         return;
     }
-    const recording = uri.fsPath;
+    const audio = uri.fsPath;
     // The folder is asked every time, the recording's offered first (owner's decision 2026-11-16,
     // Orecchiante's request 6: a chart and its file beside the recording was awkward to keep).
-    let chart = chartForConversion(recording);
+    let chart = chartForConversion(audio);
     for (;;) {
         const folder = await vscode.window.showOpenDialog({
             canSelectFiles: false, canSelectFolders: true, canSelectMany: false, openLabel: 'Write the Chart Here',
-            defaultUri: vscode.Uri.file(path.dirname(recording)),
-            title: `Lily#: where should the chart of ${path.basename(recording)} go?`,
+            defaultUri: vscode.Uri.file(path.dirname(audio)),
+            title: `Lily#: where should the chart of ${path.basename(audio)} go?`,
         });
         if (!folder || folder.length === 0) {
             return;
@@ -425,8 +425,8 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
         // of 2026-11-16; reading again around them is its D4, with format 2).
         let byHand = 0;
         try {
-            const rec = parseRecording(fs.readFileSync(recordingPathFor(chart), 'utf8'));
-            byHand = 'error' in rec ? 0 : rec.bars.filter(b => b.byHand).length;
+            const sidecar = parseSidecar(fs.readFileSync(sidecarPathFor(chart), 'utf8'));
+            byHand = 'error' in sidecar ? 0 : sidecar.bars.filter(b => b.byHand).length;
         } catch {
             // (no file beside it)
         }
@@ -442,17 +442,17 @@ export async function convertRecording(context: vscode.ExtensionContext, uri: vs
             return;
         }
     }
-    if (!await prepareLyrics(reader, v, recording, output)) {
+    if (!await prepareLyrics(reader, v, audio, output)) {
         return;
     }
-    const name = path.basename(recording);
+    const name = path.basename(audio);
     void noteOrecchiantePreview(context);
-    output.appendLine(`Orecchiante ${v.version}: orecchiante ${orecchianteArgs(recording, chart, replace).join(' ')}`);
+    output.appendLine(`Orecchiante ${v.version}: orecchiante ${orecchianteArgs(audio, chart, replace).join(' ')}`);
     let done: { code: number | null; stderr: string } | undefined;
     try {
         done = await vscode.window.withProgress(
             { location: vscode.ProgressLocation.Notification, title: `Lily#: reading ${name}`, cancellable: true },
-            (progress, token) => run(reader.path, orecchianteArgs(recording, chart, replace), output, progress, token, bundledLysc(context)));
+            (progress, token) => run(reader.path, orecchianteArgs(audio, chart, replace), output, progress, token, bundledLysc(context)));
     } catch (e) {
         void vscode.window.showErrorMessage(`Lily#: the Orecchiante reader could not start: ${(e as Error).message ?? e}`);
         return;

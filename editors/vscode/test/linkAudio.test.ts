@@ -18,34 +18,34 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { recordingHeard, wav16 } from '../src/linkRecording';
-import { PracticeState, RecordingAlong } from '../src/webview/playbackCore';
+import { audioHeard, wav16 } from '../src/linkAudio';
+import { PracticeState, AudioAlong } from '../src/webview/playbackCore';
 
 // Owner's report 2026-12-03: a chart with a recording, Suonatore playing it — the recording turned on in the mixer was not
 // heard, and the notes were on the score's tempo where the preview puts them on the recording's bars. The owner's decision:
 // "Suonatore plays to the recording".
 
 const bars: [number, number][] = [[0, 0.5], [4, 3.7], [8, 6.9]];
-const rec = (over: Partial<RecordingAlong> = {}): RecordingAlong => ({ bars: [], sound: { octave: 0 }, level: 1, barsQ: bars, renderKey: 'k1', ...over });
-const menu = (recording: RecordingAlong | null, over: Partial<PracticeState> = {}): PracticeState =>
-    ({ speed: 1, muted: [], click: false, countIn: false, recording, ...over });
+const audio = (over: Partial<AudioAlong> = {}): AudioAlong => ({ bars: [], sound: { octave: 0 }, level: 1, barsQ: bars, renderKey: 'k1', ...over });
+const menu = (audio: AudioAlong | null, over: Partial<PracticeState> = {}): PracticeState =>
+    ({ speed: 1, muted: [], click: false, countIn: false, audio, ...over });
 
 describe('the recording, for a player with no mixer of its own', () => {
     it('gives the bars that time the notes, and the recording heard at its fader', () => {
-        const r = recordingHeard(menu(rec()), null)!;
+        const r = audioHeard(menu(audio()), null)!;
         assert.deepEqual(r.Bars, [{ Q: 0, T: 0.5 }, { Q: 4, T: 3.7 }, { Q: 8, T: 6.9 }]);
         assert.equal(r.On, true);
         assert.equal(r.Gain, 1);
         assert.equal(r.renderKey, 'k1');
         // (its fader and place, the mix's audio row)
-        const quiet = recordingHeard(menu(rec()), { recording: { gain: 0.5, pan: -0.5 } })!;
+        const quiet = audioHeard(menu(audio()), { audio: { gain: 0.5, pan: -0.5 } })!;
         assert.equal(quiet.Gain, 0.5);
         assert.ok(Math.abs(quiet.Volume! + 6.0206) < 1e-3);
         assert.equal(quiet.Pan, -0.5);
     });
 
     it('still times the music when the recording is off or silent — it is a mute — but asks for no copy of it', () => {
-        for (const r of [recordingHeard(menu(rec({ level: 0, renderKey: null })), null)!, recordingHeard(menu(rec({ silent: true })), null)!]) {
+        for (const r of [audioHeard(menu(audio({ level: 0, renderKey: null })), null)!, audioHeard(menu(audio({ silent: true })), null)!]) {
             assert.equal(r.On, false);
             assert.equal(r.renderKey, null);
             assert.equal(r.Bars.length, 3);
@@ -53,9 +53,9 @@ describe('the recording, for a player with no mixer of its own', () => {
     });
 
     it('says nothing where the music is on the score\'s own tempo', () => {
-        assert.equal(recordingHeard(menu(null), null), undefined);
-        assert.equal(recordingHeard(menu(rec({ barsQ: null })), null), undefined);
-        assert.equal(recordingHeard(undefined, null), undefined);
+        assert.equal(audioHeard(menu(null), null), undefined);
+        assert.equal(audioHeard(menu(audio({ barsQ: null })), null), undefined);
+        assert.equal(audioHeard(undefined, null), undefined);
     });
 
     it('writes its copy as a 16-bit stereo WAV', () => {
@@ -71,10 +71,10 @@ describe('the recording, for a player with no mixer of its own', () => {
 
     it('is the link\'s own call, the page saying the bars in quarter notes and when the copy is to be made again', () => {
         const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
-        assert.match(src('link.ts'), /recording\(lys: vscode\.Uri, options\?: LinkSongOptions\): Promise<LinkRecording \| undefined>;/);
-        assert.match(src('extension.ts'), /renderRecording: lys => \{ const panel = previewPanels\.get\(lys\.toString\(\)\); return panel \? recordingRenderOf\(panel, 1\)/);
+        assert.match(src('link.ts'), /audio\(lys: vscode\.Uri, options\?: LinkSongOptions\): Promise<LinkAudio \| undefined>;/);
+        assert.match(src('extension.ts'), /renderAudioAsHeard: lys => \{ const panel = previewPanels\.get\(lys\.toString\(\)\); return panel \? audioRenderOf\(panel, 1\)/);
         const page = src('previewHtml.ts');
-        assert.match(page, /barsQ: recBarsQ\(\), renderKey: along \? JSON\.stringify\(\{ sound: recSound\(\), parts: recPartMix\(\), pans: recPartPans \}\) : null/);
-        assert.match(page, /const out = w\.score\.map\(\(s, i\) => \[at\(s\[0\]\), w\.rec\[i\]\[0\]\]\);/);
+        assert.match(page, /barsQ: audioBarsQ\(\), renderKey: along \? JSON\.stringify\(\{ sound: audioSound\(\), parts: audioPartMix\(\), pans: audioPartPans \}\) : null/);
+        assert.match(page, /const out = w\.score\.map\(\(s, i\) => \[at\(s\[0\]\), w\.audio\[i\]\[0\]\]\);/);
     });
 });

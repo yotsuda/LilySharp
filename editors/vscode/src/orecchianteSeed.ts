@@ -24,7 +24,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { LanguageClient } from 'vscode-languageclient/node';
-import { recordingPathFor, resolveAudio } from './recordingCore';
+import { sidecarPathFor, resolveAudio } from './audioCore';
 import {
     ORECCHIANTE_SEED_FOLDER_SETTING, SeedKind, SeedPart, SideBar, VoiceBars, caretBar, caretPhrase, groovesPlaying, itemsOf,
     orecchianteSeedDirName, orecchianteSeedOf, phraseItems, phrasesOf, seedPartOf, sideBarsOf, sideSectionLength,
@@ -61,7 +61,7 @@ async function voiceBarsOf(client: LanguageClient, doc: vscode.TextDocument, abs
 /** The file beside the chart, read: its raw items and bars, or undefined (none, or not readable). */
 function sideOf(doc: vscode.TextDocument): { path: string; text: string; raw: Record<string, unknown>; bars: SideBar[] } | undefined {
     if (doc.uri.scheme !== 'file') { return undefined; }
-    const p = recordingPathFor(doc.uri.fsPath);
+    const p = sidecarPathFor(doc.uri.fsPath);
     try {
         const open = vscode.workspace.textDocuments.find(d => d.uri.fsPath.toLowerCase() === p.toLowerCase());
         const text = open ? open.getText() : fs.readFileSync(p, 'utf8');
@@ -171,7 +171,7 @@ async function report(client: LanguageClient | undefined, output: vscode.OutputC
         { firstPlayed: first.bars[0], section: section ?? undefined, phrase: phraseInfo?.name }));
     const audio = typeof side.raw.audio === 'string' ? side.raw.audio : undefined;
     const record = orecchianteSeedOf(when, target.kind, part, items, note, {
-        lys: doc.uri.fsPath, sideFile: side.path, recording: audio ? resolveAudio(side.path, audio) : null,
+        lys: doc.uri.fsPath, sideFile: side.path, audio: audio ? resolveAudio(side.path, audio) : null,
         section, linedUp, ...(phraseInfo ? { phrase: phraseInfo } : {}),
     });
     try {

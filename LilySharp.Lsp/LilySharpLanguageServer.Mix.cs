@@ -211,7 +211,7 @@ public sealed partial class LilySharpLanguageServer
             if (!caret.Written.Contains(new MixLine(MixLineKind.Part, part))
                 // (a part named as a setting or a line's word cannot be a row)
                 && part is not (MixPlanReader.VolumeKey or MixPlanReader.PanKey or MixPlanReader.OnWord or MixPlanReader.OffWord or MixPlanReader.VoiceWord
-                    or MixPlanReader.ChordsWord or MixPlanReader.RecordingWord))
+                    or MixPlanReader.ChordsWord or MixPlanReader.AudioWord))
                 Line(part, CompletionItemKind.Reference, "Part — its instrument's line");
         if (parts.Count == 0 && !caret.Written.Contains(new MixLine(MixLineKind.Part, MixPlanReader.UnnamedPart)))
             Line(MixPlanReader.UnnamedPart, CompletionItemKind.Keyword, "The file's one part — its instrument's line");
@@ -220,8 +220,8 @@ public sealed partial class LilySharpLanguageServer
                 "A chord track's sound: chords NAME (chords alone: the unnamed track)");
         if (root.DescendantNodes<SingerDeclarationSyntax>().Any() || root.DescendantNodes<LyricsBlockSyntax>().Any())
             Line(MixPlanReader.VoiceWord, CompletionItemKind.Keyword, "The voice that sings a part: voice PART");
-        if (!caret.Written.Contains(MixLine.Recording))
-            Line(MixPlanReader.RecordingWord, CompletionItemKind.Keyword, "The recording beside the file (the mixer's AUDIO)");
+        if (!caret.Written.Contains(MixLine.Audio))
+            Line(MixPlanReader.AudioWord, CompletionItemKind.Keyword, "The recording beside the file (the mixer's AUDIO)");
         if (!caret.Written.Contains(MixLine.Score))
             Line(MixPlanReader.ScoreWord, CompletionItemKind.Keyword,
                 "The score's sound as a whole — its instruments and voices, everything but the recording (the mixer's SCORE)");
@@ -523,7 +523,7 @@ public sealed partial class LilySharpLanguageServer
             "**Line** `voice` — the voice that sings the file's one part.",
         MixLineKind.Voice => $"**Line** `voice {line.Name}` — the voice that sings the part `{line.Name}` "
             + $"(its instrument is the row `{line.Name}`).",
-        MixLineKind.Recording => "**Line** `audio` — the recording that plays beside the file (the mixer's AUDIO group).",
+        MixLineKind.Audio => "**Line** `audio` — the recording that plays beside the file (the mixer's AUDIO group).",
         _ => "**Line** `score` — the score's sound as a whole: its instruments and its singing voices, everything but "
             + "the recording (the mixer's SCORE group), on top of each line's own row. Heard in the preview and in an exported file.",
     };

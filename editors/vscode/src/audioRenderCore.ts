@@ -119,20 +119,20 @@ export interface VoiceTrack {
 /** How long the file runs with its voices: the notes' end or the last voice's, and the tail —
  *  or the recording's end, when one is mixed in (the preview plays on to it). */
 export function fileSeconds(notes: readonly PlaybackNote[], voices: readonly VoiceTrack[] | null | undefined,
-    sampleRate = WAV_SAMPLE_RATE, recording?: RecordingTrack | null): number {
+    sampleRate = WAV_SAMPLE_RATE, audio?: AudioTrack | null): number {
     let seconds = frameCount(notes, sampleRate) / sampleRate;
     for (const v of voices ?? []) { seconds = Math.max(seconds, v.at + v.duration + WAV_TAIL_S); }
-    if (recording) { seconds = Math.max(seconds, recording.at + recording.left.length / recording.sampleRate); }
+    if (audio) { seconds = Math.max(seconds, audio.at + audio.left.length / audio.sampleRate); }
     return seconds;
 }
 
 /**
- * The recording beside the chart, mixed into a file (docs/recording-design.md §7): its two
+ * The recording beside the chart, mixed into a file (docs/audio-design.md §7): its two
  * channels as the preview plays it — rendered by the preview's own player at the speed, pitch and
- * gain it sounds with (RecordingPlayer.render) — where its second 0 stands in the file (the
+ * gain it sounds with (AudioPlayer.render) — where its second 0 stands in the file (the
  * count-in's lead), and its gain against the synth's raw output.
  */
-export interface RecordingTrack {
+export interface AudioTrack {
     left: Float32Array; right: Float32Array; sampleRate: number; at: number; gain: number;
     /** Where the file's mix places it (−1 left to 1 right); 0, or absent, as recorded. */
     pan?: number;
@@ -148,7 +148,7 @@ export const PREVIEW_MASTER = 0.9;
  * to hold it, and the two arrays returned are the ones to use from here on; a negative `at` leaves
  * that much of its head out.
  */
-export function mixInStereo(left: Float32Array, right: Float32Array, track: RecordingTrack,
+export function mixInStereo(left: Float32Array, right: Float32Array, track: AudioTrack,
     sampleRate = WAV_SAMPLE_RATE): [Float32Array, Float32Array] {
     const start = Math.max(0, Math.round(track.at * sampleRate));
     const skip = track.at < 0 ? Math.min(track.left.length, Math.round(-track.at * track.sampleRate)) : 0;

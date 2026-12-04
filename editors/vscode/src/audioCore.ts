@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The recording beside a chart (docs/recording-design.md): the file `<stem>.orecchiante.json` next to
+// The recording beside a chart (docs/audio-design.md): the file `<stem>.orecchiante.json` next to
 // `<stem>.lys` says which recording goes with the chart and where in it every bar the chart plays
 // is. Orecchiante writes format 1 (C:\MyProj\Orecchiante\docs\SIDECAR.md); Lily# reads it and writes
 // format 2 — the same file, a person's hand on it allowed (`byHand` on a bar it set or confirmed).
@@ -24,7 +24,7 @@
 
 /** One bar the chart plays, in the recording: its first bar line and the next, in seconds from
  *  the recording's start. */
-export interface RecordingBar {
+export interface AudioBar {
     start: number;
     end: number;
     /** A person set or confirmed this bar's start (format 2). */
@@ -32,7 +32,7 @@ export interface RecordingBar {
 }
 
 /** The file beside a chart, as read. */
-export interface Recording {
+export interface AudioSidecar {
     /** The format's number as read: 1 (Orecchiante's reading) or 2. */
     format: number;
     /** The recording's file name, in the folder of the file beside it (no path). */
@@ -40,13 +40,13 @@ export interface Recording {
     /** The recording's length in seconds, when the file says it. */
     duration?: number;
     /** Every bar the chart plays, in the order played; a pickup is bars[0]. */
-    bars: RecordingBar[];
+    bars: AudioBar[];
     /** The first bar is a pickup (format 1 marks it `pickup`). */
     pickup: boolean;
     /** The recording in parts, each its own file (Orecchiante's `parts`, REQUESTS 16;
-     *  docs/recording-design.md §8): in the order written, as many as written, each found as
+     *  docs/audio-design.md §8): in the order written, as many as written, each found as
      *  `audio` is (resolveAudio). Absent when the file has none. */
-    parts?: RecordingPart[];
+    parts?: AudioPart[];
     /** The recording is not heard: its bars still time the score, its sound is left out of the
      *  preview, the export and the stems (`"silent": true`; docs/accompaniment-design.md — set when an
      *  accompaniment arranged over it is accepted, cleared when the musician turns it back on). */
@@ -57,17 +57,17 @@ export interface Recording {
 
 /** One part of the recording: its name (`drums`, `bass`, … — whatever the file says) and the way
  *  to its file as written. */
-export interface RecordingPart {
+export interface AudioPart {
     name: string;
     file: string;
 }
 
 /** The parts a file beside a chart names (its `parts`: an object of name to file, in order);
  *  undefined when it names none. An entry that is not a name and a file is left out. */
-export function partsOf(raw: Record<string, unknown>): RecordingPart[] | undefined {
+export function partsOf(raw: Record<string, unknown>): AudioPart[] | undefined {
     const p = raw.parts;
     if (!p || typeof p !== 'object' || Array.isArray(p)) { return undefined; }
-    const out: RecordingPart[] = [];
+    const out: AudioPart[] = [];
     for (const [name, file] of Object.entries(p as Record<string, unknown>)) {
         if (name.trim() !== '' && typeof file === 'string' && file.trim() !== '') { out.push({ name, file }); }
     }
@@ -109,31 +109,31 @@ export function rebasedParts(raw: Record<string, unknown>, fromFile: string, toF
 
 /** The highest format number this reader knows (SIDECAR.md "Changing the format": a reader
  *  refuses a number it does not know). */
-export const RECORDING_FORMAT = 2;
+export const SIDECAR_FORMAT = 2;
 
 /** The file beside <paramref name="lysPath"/>: same folder, same stem, `.orecchiante.json`. */
-export function recordingPathFor(lysPath: string): string {
+export function sidecarPathFor(lysPath: string): string {
     const dot = lysPath.lastIndexOf('.');
     const slash = Math.max(lysPath.lastIndexOf('/'), lysPath.lastIndexOf('\\'));
     const stem = dot > slash ? lysPath.slice(0, dot) : lysPath;
     return stem + '.orecchiante.json';
 }
 
-/** The chart a file beside a chart belongs to — `recordingPathFor`'s inverse; undefined for a
+/** The chart a file beside a chart belongs to — `sidecarPathFor`'s inverse; undefined for a
  *  name that is not `<stem>.orecchiante.json`. */
-export function chartPathFor(recordingPath: string): string | undefined {
-    return /\.orecchiante\.json$/i.test(recordingPath) ? recordingPath.replace(/\.orecchiante\.json$/i, '.lys') : undefined;
+export function chartPathFor(sidecarPath: string): string | undefined {
+    return /\.orecchiante\.json$/i.test(sidecarPath) ? sidecarPath.replace(/\.orecchiante\.json$/i, '.lys') : undefined;
 }
 
 /** The recording's own path, from the file beside the chart and the name it holds. */
-export function audioPathFor(recordingPath: string, audio: string): string {
-    const slash = Math.max(recordingPath.lastIndexOf('/'), recordingPath.lastIndexOf('\\'));
-    return recordingPath.slice(0, slash + 1) + audio;
+export function audioPathFor(sidecarPath: string, audio: string): string {
+    const slash = Math.max(sidecarPath.lastIndexOf('/'), sidecarPath.lastIndexOf('\\'));
+    return sidecarPath.slice(0, slash + 1) + audio;
 }
 
 /** The recordings the preview decodes itself (MEASURED in VS Code 1.146's webview, 2026-11-15:
  *  wav, mp3, flac, ogg), and the ones the language server decodes (an m4a: the webview has no AAC;
- *  docs/recording-design.md §1 5): on Windows by Media Foundation, on macOS by AudioToolbox, which
+ *  docs/audio-design.md §1 5): on Windows by Media Foundation, on macOS by AudioToolbox, which
  *  has no WMA (Orecchiante's request 31, 2026-11-27). */
 export const WEBVIEW_AUDIO = ['wav', 'mp3', 'flac', 'ogg'];
 export const WINDOWS_AUDIO = ['m4a', 'mp4', 'aac', 'wma'];
@@ -171,7 +171,7 @@ export function audioReader(name: string, platform: string): 'webview' | 'server
 /** The chart a recording is attached to, when it is right-clicked: the .lys of its own stem in
  *  its folder; else the chart open in the editor when it is in that folder; else the folder's one
  *  .lys. Undefined when the person has to choose (several, or none). Names are file names. */
-export function chartForRecording(audio: string, lysInFolder: readonly string[], activeLys?: string): string | undefined {
+export function chartForAudio(audio: string, lysInFolder: readonly string[], activeLys?: string): string | undefined {
     const stem = (n: string) => n.slice(0, n.lastIndexOf('.') >= 0 ? n.lastIndexOf('.') : n.length).toLowerCase();
     const own = lysInFolder.find(n => stem(n) === stem(audio));
     if (own) {
@@ -227,15 +227,15 @@ export function samePath(a: string, b: string): boolean {
 
 /** The recording a file beside a chart names, as a whole `/` path: its `audio` read from the
  *  file's own folder. */
-export function resolveAudio(recordingFile: string, audio: string): string {
+export function resolveAudio(sidecarFile: string, audio: string): string {
     const a = slashed(audio);
-    return collapse(isAbsolutePath(a) || a.startsWith('//') ? a : folderOf(recordingFile) + a);
+    return collapse(isAbsolutePath(a) || a.startsWith('//') ? a : folderOf(sidecarFile) + a);
 }
 
-/** What the file at `recordingFile` writes as `audio` for the recording at `audioPath`: its name
+/** What the file at `sidecarFile` writes as `audio` for the recording at `audioPath`: its name
  *  when beside it, the way to it from the file's folder, or — on another drive — its whole path. */
-export function audioRef(recordingFile: string, audioPath: string): string {
-    const fromPath = collapse(slashed(folderOf(recordingFile))), toPath = collapse(slashed(audioPath));
+export function audioRef(sidecarFile: string, audioPath: string): string {
+    const fromPath = collapse(slashed(folderOf(sidecarFile))), toPath = collapse(slashed(audioPath));
     const from = fromPath.split('/').filter(s => s !== '');
     const to = toPath.split('/').filter(s => s !== '');
     const name = to.pop() ?? '';
@@ -260,7 +260,7 @@ export function audioRef(recordingFile: string, audioPath: string): string {
  *  file along (its `audio` written anew when the folder changed, so it still finds the recording);
  *  a recording renamed or moved is named anew inside every file that names it. Paths in, the work
  *  out — `move` the file beside a chart, or `rename` the audio a file names. */
-export type RecordingRenameWork =
+export type AudioRenameWork =
     | { kind: 'move'; from: string; to: string; audio?: string }
     | { kind: 'rename'; file: string; audio: string }
     | { kind: 'moveChart'; from: string; to: string };
@@ -268,10 +268,10 @@ export type RecordingRenameWork =
 /** `candidates` are the files beside charts that may name a renamed recording — the folder's and,
  *  as `audio` may lead elsewhere since 2026-11-16, the workspace's. */
 export function workForRename(oldPath: string, newPath: string, exists: (path: string) => boolean,
-    namesAudio: (recordingPath: string) => string | undefined, candidates: readonly string[] = []): RecordingRenameWork[] {
-    const work: RecordingRenameWork[] = [];
+    namesAudio: (sidecarPath: string) => string | undefined, candidates: readonly string[] = []): AudioRenameWork[] {
+    const work: AudioRenameWork[] = [];
     if (extensionOf(oldPath) === 'lys' && extensionOf(newPath) === 'lys') {
-        const from = recordingPathFor(oldPath), to = recordingPathFor(newPath);
+        const from = sidecarPathFor(oldPath), to = sidecarPathFor(newPath);
         if (exists(from) && !exists(to)) {
             const audio = namesAudio(from);
             const moved = audio !== undefined && !samePath(folderOf(from), folderOf(to))
@@ -315,7 +315,7 @@ export function workForRename(oldPath: string, newPath: string, exists: (path: s
 
 /** A chart a copy may have come from (followCopies, recording.ts): the chart, the file beside it,
  *  and the recording that file names, as a whole path. */
-export interface CopySource { chart: string; recordingFile: string; audio: string }
+export interface CopySource { chart: string; sidecarFile: string; audio: string }
 
 /**
  * Which file beside a chart a copied chart takes along (owner's request 2026-11-16: a chart copied
@@ -328,7 +328,7 @@ export interface CopySource { chart: string; recordingFile: string; audio: strin
 export function sourceForCopy(newPath: string, sources: readonly CopySource[]): CopySource | 'ambiguous' | undefined {
     const seen = new Set<string>();
     const unique = sources.filter(s => {
-        const key = collapse(slashed(s.recordingFile)).toLowerCase();
+        const key = collapse(slashed(s.sidecarFile)).toLowerCase();
         if (seen.has(key) || samePath(s.chart, newPath)) { return false; }
         seen.add(key);
         return true;
@@ -346,8 +346,8 @@ export function sourceForCopy(newPath: string, sources: readonly CopySource[]): 
 /** The text of a file beside a chart copied from `fromFile` to `toFile`: the same, its `audio`
  *  written from the new place so it still finds the recording (a name beside the old chart becomes
  *  the way to it). A file that cannot be read is copied as it is. */
-export function copiedRecordingText(text: string, fromFile: string, toFile: string): string {
-    const r = parseRecording(text);
+export function copiedSidecarText(text: string, fromFile: string, toFile: string): string {
+    const r = parseSidecar(text);
     if ('error' in r) {
         return text;
     }
@@ -358,7 +358,7 @@ export function copiedRecordingText(text: string, fromFile: string, toFile: stri
     }
     r.audio = audio;
     r.raw = raw;
-    return serializeRecording(r);
+    return serializeSidecar(r);
 }
 
 function baseOf(p: string): string {
@@ -369,7 +369,7 @@ function baseOf(p: string): string {
 /** Why the file beside a chart cannot be used, in words for the user, and the line of the file
  *  it is about (1-based; an item missing is the object's, line 1 — the format number the first
  *  item's, where it is written — owner's request 2026-11-30: the line said, the file a link to it). */
-export interface RecordingError {
+export interface SidecarError {
     error: string;
     line?: number;
 }
@@ -440,7 +440,7 @@ export function jsonLineOf(text: string, path: readonly (string | number)[]): nu
 
 /** Reads the file beside a chart. An error says why it cannot be used, in words for the user, and
  *  the line it is about. */
-export function parseRecording(text: string): Recording | RecordingError {
+export function parseSidecar(text: string): AudioSidecar | SidecarError {
     let raw: unknown;
     try {
         raw = JSON.parse(text);
@@ -465,8 +465,8 @@ export function parseRecording(text: string): Recording | RecordingError {
     if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) {
         return { error: `"orecchiante" is not a format number`, line: lineOf('orecchiante') };
     }
-    if (format > RECORDING_FORMAT) {
-        return { error: `format ${format} is newer than this Lily# reads (${RECORDING_FORMAT}) — update Lily#`, line: lineOf('orecchiante') };
+    if (format > SIDECAR_FORMAT) {
+        return { error: `format ${format} is newer than this Lily# reads (${SIDECAR_FORMAT}) — update Lily#`, line: lineOf('orecchiante') };
     }
     // The file name beside the chart, the way to the recording from the chart's folder, or the
     // whole path (resolveAudio; Orecchiante's request 6).
@@ -476,7 +476,7 @@ export function parseRecording(text: string): Recording | RecordingError {
     if (!Array.isArray(o.bars)) {
         return { error: `"bars" is missing`, line: lineOf('bars') };
     }
-    const bars: RecordingBar[] = [];
+    const bars: AudioBar[] = [];
     for (let i = 0; i < o.bars.length; i++) {
         const b = o.bars[i] as Record<string, unknown>;
         if (!b || typeof b.start !== 'number' || typeof b.end !== 'number' || !(b.end > b.start)) {
@@ -502,25 +502,25 @@ export function parseRecording(text: string): Recording | RecordingError {
 }
 
 /** A new file beside a chart, for a recording a person attached (no bars yet: they are set by
- *  hand, docs/recording-design.md §1 6). */
-export function newRecording(audio: string, duration?: number): Recording {
-    return { format: RECORDING_FORMAT, audio, duration, bars: [], pickup: false, raw: {} };
+ *  hand, docs/audio-design.md §1 6). */
+export function newSidecar(audio: string, duration?: number): AudioSidecar {
+    return { format: SIDECAR_FORMAT, audio, duration, bars: [], pickup: false, raw: {} };
 }
 
 /** The file as Lily# writes it: format 2, the items it does not know kept as they were, each
  *  bar's own items kept and `byHand` set or cleared. */
-export function serializeRecording(rec: Recording): string {
-    const out: Record<string, unknown> = { ...rec.raw, orecchiante: RECORDING_FORMAT, audio: rec.audio };
-    if (rec.duration !== undefined) {
-        out.duration = rec.duration;
+export function serializeSidecar(sidecar: AudioSidecar): string {
+    const out: Record<string, unknown> = { ...sidecar.raw, orecchiante: SIDECAR_FORMAT, audio: sidecar.audio };
+    if (sidecar.duration !== undefined) {
+        out.duration = sidecar.duration;
     }
-    if (rec.silent) {
+    if (sidecar.silent) {
         out.silent = true;
     } else {
         delete out.silent;
     }
-    const rawBars = Array.isArray(rec.raw.bars) ? rec.raw.bars as Record<string, unknown>[] : [];
-    out.bars = rec.bars.map((b, i) => {
+    const rawBars = Array.isArray(sidecar.raw.bars) ? sidecar.raw.bars as Record<string, unknown>[] : [];
+    out.bars = sidecar.bars.map((b, i) => {
         const bar: Record<string, unknown> = { ...(rawBars[i] ?? { bar: i }), start: round(b.start), end: round(b.end) };
         if (b.byHand) {
             bar.byHand = true;
@@ -544,11 +544,11 @@ function round(s: number): number {
  * joined bar's beats), their chords one after the other. `bar` and `barOfSection` are numbered
  * again. The items this reader does not know stay as they were.
  */
-export function joinRecordingBars(rec: Recording, played: readonly number[]): Recording | { error: string } {
-    const raw: Record<string, unknown>[] = Array.isArray(rec.raw.bars) && rec.raw.bars.length === rec.bars.length
-        ? (rec.raw.bars as Record<string, unknown>[]).map(b => ({ ...b }))
-        : rec.bars.map((b, i) => ({ bar: i, start: b.start, end: b.end }));
-    const bars = rec.bars.map(b => ({ ...b }));
+export function joinAudioBars(sidecar: AudioSidecar, played: readonly number[]): AudioSidecar | { error: string } {
+    const raw: Record<string, unknown>[] = Array.isArray(sidecar.raw.bars) && sidecar.raw.bars.length === sidecar.bars.length
+        ? (sidecar.raw.bars as Record<string, unknown>[]).map(b => ({ ...b }))
+        : sidecar.bars.map((b, i) => ({ bar: i, start: b.start, end: b.end }));
+    const bars = sidecar.bars.map(b => ({ ...b }));
     const sectionPlay = raw.map(b => b.barOfSection);   // to tell a section played again from one played on
     for (const n of [...new Set(played)].sort((x, y) => y - x)) {
         if (!Number.isInteger(n) || n < 0 || n + 1 >= bars.length) {
@@ -573,7 +573,7 @@ export function joinRecordingBars(rec: Recording, played: readonly number[]): Re
     let inSection = 0;
     for (let i = 0; i < raw.length; i++) {
         if ('bar' in raw[i]) {
-            raw[i].bar = rec.pickup ? i : i + 1;
+            raw[i].bar = sidecar.pickup ? i : i + 1;
         }
         const again = i === 0 || raw[i].section !== raw[i - 1].section
             || (typeof sectionPlay[i] === 'number' && typeof sectionPlay[i - 1] === 'number' && (sectionPlay[i] as number) <= (sectionPlay[i - 1] as number));
@@ -582,13 +582,13 @@ export function joinRecordingBars(rec: Recording, played: readonly number[]): Re
             raw[i].barOfSection = inSection;
         }
     }
-    return { ...rec, bars, raw: { ...rec.raw, bars: raw } };
+    return { ...sidecar, bars, raw: { ...sidecar.raw, bars: raw } };
 }
 
-/** How the recording is played (docs/recording-design.md §1 3; owner's decisions 2026-11-19: the
+/** How the recording is played (docs/audio-design.md §1 3; owner's decisions 2026-11-19: the
  *  panel keeps the octave alone — its speed, semitones, cents and "pitch with speed" are gone, the
  *  tempo being the practice panel's; the file's `tuning` is not used, §3 2). */
-export interface RecordingSettings {
+export interface AudioSettings {
     /** The panel's: octaves up or down (a bass line heard an octave up). */
     octave: number;
     /** The semitones the chart's own transpose moves the music by (the file's top-level
@@ -598,10 +598,10 @@ export interface RecordingSettings {
     chart?: number;
 }
 
-export const RECORDING_DEFAULTS: RecordingSettings = { octave: 0 };
+export const AUDIO_DEFAULTS: AudioSettings = { octave: 0 };
 
 /** The settings' ranges. */
-export const RECORDING_LIMITS = {
+export const AUDIO_LIMITS = {
     octave: [-2, 2],
 } as const;
 
@@ -617,8 +617,8 @@ function clamp(x: number, [lo, hi]: readonly [number, number]): number {
  *  `tempo` is the practice panel's (§1 7: its slider works on the score and the recording, the
  *  recording's pitch kept): it is the rate. The octave and the chart's transpose move the pitch
  *  alone. */
-export function recordingPlan(s: RecordingSettings, tempo = 1): { engine: 'resample' | 'stretch'; rate: number; semitones: number; gain: number } {
-    const shift = clamp(s.octave, RECORDING_LIMITS.octave) * 12 + clamp(s.chart ?? 0, [-24, 24]);
+export function audioPlan(s: AudioSettings, tempo = 1): { engine: 'resample' | 'stretch'; rate: number; semitones: number; gain: number } {
+    const shift = clamp(s.octave, AUDIO_LIMITS.octave) * 12 + clamp(s.chart ?? 0, [-24, 24]);
     const rate = Number.isFinite(tempo) && tempo > 0 ? tempo : 1;
     if (shift === 0 && rate === 1) {
         return { engine: 'resample', rate: 1, semitones: 0, gain: 1 };
@@ -667,28 +667,28 @@ export function barAt(bars: readonly [number, number][], t: number): number {
 /** How the score's bars and the recording's line up: the same count, or which is longer.
  *  A chart a person changed by a bar no longer lines up (SIDECAR.md "After the chart is
  *  corrected": say so and do not play a bar that may be the wrong one). */
-export function lineUp(bars: readonly [number, number][], rec: Recording): { scoreBars: number; recordingBars: number; same: boolean } {
-    return { scoreBars: bars.length, recordingBars: rec.bars.length, same: bars.length === rec.bars.length };
+export function lineUp(bars: readonly [number, number][], sidecar: AudioSidecar): { scoreBars: number; audioBars: number; same: boolean } {
+    return { scoreBars: bars.length, audioBars: sidecar.bars.length, same: bars.length === sidecar.bars.length };
 }
 
 /** The recording's second for score time t: inside a bar the two go together in a straight line
  *  (SIDECAR.md, "Finding the seconds"). Null when the bar has no place in the recording. */
-export function recordingSecondAt(bars: readonly [number, number][], rec: Recording, t: number): number | null {
+export function audioSecondAt(bars: readonly [number, number][], sidecar: AudioSidecar, t: number): number | null {
     const n = barAt(bars, t);
-    if (n < 0 || n >= rec.bars.length) {
+    if (n < 0 || n >= sidecar.bars.length) {
         return null;
     }
     const [s0, s1] = bars[n];
-    const r = rec.bars[n];
+    const r = sidecar.bars[n];
     return r.start + (t - s0) / (s1 - s0) * (r.end - r.start);
 }
 
-/** The score time for the recording's second sec — the inverse of recordingSecondAt, for a
+/** The score time for the recording's second sec — the inverse of audioSecondAt, for a
  *  preview that follows the recording. Null outside the bars the recording places. */
-export function scoreTimeAt(bars: readonly [number, number][], rec: Recording, sec: number): number | null {
-    const count = Math.min(bars.length, rec.bars.length);
+export function scoreTimeAt(bars: readonly [number, number][], sidecar: AudioSidecar, sec: number): number | null {
+    const count = Math.min(bars.length, sidecar.bars.length);
     for (let n = 0; n < count; n++) {
-        const r = rec.bars[n];
+        const r = sidecar.bars[n];
         const last = n === count - 1;
         if (sec >= r.start - 1e-9 && (sec < r.end || (last && sec <= r.end + 1e-9))) {
             const [s0, s1] = bars[n];
@@ -699,7 +699,7 @@ export function scoreTimeAt(bars: readonly [number, number][], rec: Recording, s
 }
 
 /** The score's bars and the recording's, lined up bar for bar — what lets the score play with the
- *  recording (docs/recording-design.md §1 7: the score's notes moved, bar by bar, onto the
+ *  recording (docs/audio-design.md §1 7: the score's notes moved, bar by bar, onto the
  *  recording's seconds). Null when they cannot be: no bar placed yet (a recording only attached
  *  sounds alone). Every bar must move forward in both.
  *
@@ -710,30 +710,30 @@ export function scoreTimeAt(bars: readonly [number, number][], rec: Recording, s
  *  is putting that right. Past the shorter end the score goes on at its last bar's pace (carry). */
 export interface TimeWarp {
     score: [number, number][];
-    rec: [number, number][];
+    audio: [number, number][];
     /** The two counts when they differ — the score's bars and the recording's; absent when equal. */
-    counts?: { score: number; rec: number };
+    counts?: { score: number; audio: number };
 }
 
-export function timeWarp(beats: readonly ScoreBeat[] | null, scoreEnd: number | null, rec: Pick<Recording, 'bars'>): TimeWarp | null {
-    if (!beats || typeof scoreEnd !== 'number' || !(scoreEnd > 0) || rec.bars.length === 0) {
+export function timeWarp(beats: readonly ScoreBeat[] | null, scoreEnd: number | null, audio: Pick<AudioSidecar, 'bars'>): TimeWarp | null {
+    if (!beats || typeof scoreEnd !== 'number' || !(scoreEnd > 0) || audio.bars.length === 0) {
         return null;
     }
     const allScore = scoreBars(beats, scoreEnd);
-    const n = Math.min(allScore.length, rec.bars.length);
+    const n = Math.min(allScore.length, audio.bars.length);
     if (n === 0) {
         return null;
     }
     const score = allScore.slice(0, n);
-    const recBars = rec.bars.slice(0, n).map(b => [b.start, b.end] as [number, number]);
+    const audioBars = audio.bars.slice(0, n).map(b => [b.start, b.end] as [number, number]);
     for (let i = 0; i < n; i++) {
-        if (!(score[i][1] > score[i][0]) || !(recBars[i][1] > recBars[i][0])) {
+        if (!(score[i][1] > score[i][0]) || !(audioBars[i][1] > audioBars[i][0])) {
             return null;
         }
     }
-    return allScore.length === rec.bars.length
-        ? { score, rec: recBars }
-        : { score, rec: recBars, counts: { score: allScore.length, rec: rec.bars.length } };
+    return allScore.length === audio.bars.length
+        ? { score, audio: audioBars }
+        : { score, audio: audioBars, counts: { score: allScore.length, audio: audio.bars.length } };
 }
 
 /** Moves a time from one line of bars to the other: straight inside a bar; before the first bar
@@ -768,12 +768,12 @@ function carry(from: readonly [number, number][], to: readonly [number, number][
 
 /** The recording's second for score time t (any t: see carry). */
 export function warpTime(w: TimeWarp, t: number): number {
-    return carry(w.score, w.rec, t);
+    return carry(w.score, w.audio, t);
 }
 
 /** The score time for the recording's second sec — warpTime's inverse. */
 export function unwarpTime(w: TimeWarp, sec: number): number {
-    return carry(w.rec, w.score, sec);
+    return carry(w.audio, w.score, sec);
 }
 
 /** Notes (any object with a start T and a length D, in score seconds) on the recording's seconds:
@@ -799,5 +799,5 @@ export function warpKey(w: TimeWarp | null | undefined): string {
         return '';
     }
     const at = (pairs: [number, number][]) => pairs.map(([a, b]) => `${a.toFixed(4)}-${b.toFixed(4)}`).join(',');
-    return `${at(w.score)}|${at(w.rec)}`;
+    return `${at(w.score)}|${at(w.audio)}`;
 }

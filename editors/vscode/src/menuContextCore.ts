@@ -109,7 +109,7 @@ export function newScoreStarts(onWindows: boolean, omrFound: boolean, orecchiant
         { label: 'From music you have' },
     ];
     if (onWindows || orecchianteFound) {
-        starts.push({ command: 'lilysharp.convertRecording', label: 'Audio (MP3, WAV, …)…', description: 'Preview',
+        starts.push({ command: 'lilysharp.convertAudio', label: 'Audio (MP3, WAV, …)…', description: 'Preview',
             detail: 'A song written down by Orecchiante: chords, sung melody and words, bass, drums' });
     }
     if (onWindows || omrFound) {

@@ -32,7 +32,7 @@ import { SINGER_NAME, SINGER_LANGUAGE, onSingerGender, singValueChoices, singerG
 import { CANTORIA_OUTDATED_CONTEXT, CantoriaVoice, cantoriaIsOutdated, cantoriaTooOld, firstSongFor, galleryQuery, hasNvidiaGpu, newestInGallery } from './singerCore';
 import { Said, VoiceProblem, VoiceProblems, engineFailureProblem, unsingableProblem, engineProblem, failurePlace, noVocoderGuide, silentSyllableProblems, silentSyllablesNotice, singerFailureText, unsungSyllableNotice, unsungSyllableProblem, voiceOnWarp, voiceWho, wordsProblems } from './singerCore';
 import { tellVoiceSung } from './stemsEvents';
-import { TimeWarp, timeWarp, warpKey } from './recordingCore';
+import { TimeWarp, timeWarp, warpKey } from './audioCore';
 
 export interface SingingDeps {
     getClient: () => LanguageClient | undefined;
@@ -947,7 +947,7 @@ type PrepareReason = 'edit' | 'play' | 'speed';
 /** One voice to render for one preview; `mine` is the preview's postedVoices at the time (another map means the engine or the document changed). */
 interface PrepareJob {
     panel: vscode.WebviewPanel; voice: SungVoiceDto; speed: number; mine: Map<string, string>; key: string; letGo: AbortController;
-    /** What the voice's notes were moved onto (recordingCore.warpKey; '' for the score's own seconds). */
+    /** What the voice's notes were moved onto (audioCore.warpKey; '' for the score's own seconds). */
     warp: string;
 }
 
@@ -1033,7 +1033,7 @@ export async function prepareVoices(panel: vscode.WebviewPanel, uri: string, rea
     const speed = previewPractice.get(panel)?.speed ?? 1;
     // With the recording sounding with the score, the voices are sung on its seconds (Shosa's
     // request 4): the score's bars from its beats, lined up with the recording's.
-    const warp = await recordingWarpOf(panel, uri, client);
+    const warp = await audioWarpOf(panel, uri, client);
     if (!current()) { log('the preview turned meanwhile'); return; }
     const onWarp = (v: SungVoiceDto) => voiceOnWarp(v, warp);
     let posted = postedVoices.get(panel);
@@ -1121,13 +1121,13 @@ export async function prepareVoices(panel: vscode.WebviewPanel, uri: string, rea
  * answer: null, and the voice sung on the score's seconds sounds only when the recording is off
  * (the page compares warpKey).
  */
-async function recordingWarpOf(panel: vscode.WebviewPanel, uri: string, client: LanguageClient): Promise<TimeWarp | null> {
-    const rec = previewPractice.get(panel)?.recording;
-    if (!rec || rec.bars.length === 0) { return null; }
+async function audioWarpOf(panel: vscode.WebviewPanel, uri: string, client: LanguageClient): Promise<TimeWarp | null> {
+    const audio = previewPractice.get(panel)?.audio;
+    if (!audio || audio.bars.length === 0) { return null; }
     try {
         const pb = await client.sendRequest<{ Beats?: { T: number; A: boolean }[] | null; BarEnd?: number | null }>(
             'lilysharp/playback', { textDocument: { uri }, renderName: selectedRenders.get(uri) || null, soundingOnly: true });
-        return timeWarp(pb.Beats ?? null, pb.BarEnd ?? null, { bars: rec.bars.map(b => ({ start: b.start, end: b.end })) });
+        return timeWarp(pb.Beats ?? null, pb.BarEnd ?? null, { bars: audio.bars.map(b => ({ start: b.start, end: b.end })) });
     } catch (e) {
         outputChannel.appendLine(`singer: ${clockNow()} the score's bars for the recording could not be read: ${String(e)}`);
         return null;

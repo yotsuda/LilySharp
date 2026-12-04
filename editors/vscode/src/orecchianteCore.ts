@@ -112,14 +112,14 @@ export function parseOrecchianteVersion(stdout: string): OrecchianteVersion | un
 // can be searched (`--list [--query]`, `--id`; 0.18.0, Orecchiante's request 28).
 
 /** The call that lists the songs LRCLIB has: by the recording's title and artist, or by `query` alone. */
-export function lyricsListArgs(recording: string, query?: string): string[] {
+export function lyricsListArgs(audio: string, query?: string): string[] {
     const q = query?.trim();
-    return q ? ['lyrics', recording, '--list', '--query', q] : ['lyrics', recording, '--list'];
+    return q ? ['lyrics', audio, '--list', '--query', q] : ['lyrics', audio, '--list'];
 }
 
 /** The call that writes the song chosen from the list (over words already there: the person chose). */
-export function lyricsIdArgs(recording: string, id: number): string[] {
-    return ['lyrics', recording, '--id', String(id), '--force'];
+export function lyricsIdArgs(audio: string, id: number): string[] {
+    return ['lyrics', audio, '--id', String(id), '--force'];
 }
 
 /** A song of the list. */
@@ -168,11 +168,11 @@ function clock(seconds: number): string {
 
 /** How a song reads in the list: "title — artist", and "album · 3:28 (1 s shorter than the recording) · timed"
  *  — the length against the recording's, so a radio edit, a live take or a cover shows itself. */
-export function lyricsSongItem(song: LyricsSong, recordingSeconds?: number): { label: string; description: string } {
+export function lyricsSongItem(song: LyricsSong, audioSeconds?: number): { label: string; description: string } {
     const parts: string[] = [];
     if (song.album) { parts.push(song.album); }
     if (song.seconds !== undefined) {
-        const d = recordingSeconds === undefined ? undefined : Math.round(song.seconds - recordingSeconds);
+        const d = audioSeconds === undefined ? undefined : Math.round(song.seconds - audioSeconds);
         parts.push(clock(song.seconds) + (d === undefined ? '' : d === 0 ? ' (as long as the recording)'
             : ` (${Math.abs(d)} s ${d < 0 ? 'shorter' : 'longer'} than the recording)`));
     }
@@ -186,21 +186,21 @@ export function lyricsSearchStart(list: LyricsList | undefined): string {
 }
 
 /** The words the conversion reads: `<name>.lrc` beside the recording. */
-export function lyricsPathFor(recording: string): string {
-    const slash = Math.max(recording.lastIndexOf('/'), recording.lastIndexOf('\\'));
-    const dot = recording.lastIndexOf('.');
-    return (dot > slash ? recording.slice(0, dot) : recording) + '.lrc';
+export function lyricsPathFor(audio: string): string {
+    const slash = Math.max(audio.lastIndexOf('/'), audio.lastIndexOf('\\'));
+    const dot = audio.lastIndexOf('.');
+    return (dot > slash ? audio.slice(0, dot) : audio) + '.lrc';
 }
 
 /** The call that fetches the words by the recording's tags (or its file name). */
-export function lyricsArgs(recording: string): string[] {
-    return ['lyrics', recording];
+export function lyricsArgs(audio: string): string[] {
+    return ['lyrics', audio];
 }
 
 /** The question before the words are fetched: what is sent, and where, and which words go under the
  *  notes (Japanese and English, Orecchiante 0.18.0; its request 27). */
-export function lyricsQuestion(recordingName: string): string {
-    return `Fetch the words of ${recordingName} from LRCLIB, so the chart has lyrics under the sung line? `
+export function lyricsQuestion(audioName: string): string {
+    return `Fetch the words of ${audioName} from LRCLIB, so the chart has lyrics under the sung line? `
         + 'This sends the song\'s title, artist and length (from the recording\'s tags, or its file name) to lrclib.net, '
         + 'a free lyrics database; the recording itself does not leave this computer. '
         + 'For now the words are put under the notes only when they are Japanese or English.';
@@ -239,8 +239,8 @@ export function judgeOrecchiante(v: OrecchianteVersion):
 
 /** The call: the recording, the chart to write, and `--force` only when the person agreed to
  *  replace a chart already there (Lily# asks first; it does not read exit code 2 as "there"). */
-export function orecchianteArgs(recording: string, chart: string, replace: boolean): string[] {
-    return replace ? [recording, '-o', chart, '--force'] : [recording, '-o', chart];
+export function orecchianteArgs(audio: string, chart: string, replace: boolean): string[] {
+    return replace ? [audio, '-o', chart, '--force'] : [audio, '-o', chart];
 }
 
 /** The question before a chart already there is read again: it, and the bars a person placed by
@@ -267,10 +267,10 @@ export function besideChart(chart: string, exists: (p: string) => boolean): stri
 }
 
 /** The chart a recording is written to: beside it, its own name, `.lys`. */
-export function chartForConversion(recording: string): string {
-    const slash = Math.max(recording.lastIndexOf('/'), recording.lastIndexOf('\\'));
-    const dot = recording.lastIndexOf('.');
-    return (dot > slash ? recording.slice(0, dot) : recording) + '.lys';
+export function chartForConversion(audio: string): string {
+    const slash = Math.max(audio.lastIndexOf('/'), audio.lastIndexOf('\\'));
+    const dot = audio.lastIndexOf('.');
+    return (dot > slash ? audio.slice(0, dot) : audio) + '.lys';
 }
 
 /** What to tell the person when the reader did not write the chart, in the words Calamo's failures

@@ -52,7 +52,7 @@ tools\Session-Check.ps1 -End pNNN -DiffBase <開始時 HEAD>   # 終了の機械
 - ★ **Orecchiante（録音 → `.lys` のコード譜・旧名 Dettato、2026-11-20 改名）も同じ使い方の 1 枚**: `C:\MyProj\Orecchiante\docs\repro\REQUESTS.md`。拡張 `yotsuda.orecchiante`（床 0.18.0）・隣のファイル `<stem>.orecchiante.json`。以下の「Dettato」は旧名。Calamo の依頼との優先順はオーナーに聞く。
 - ★ **`C:\MyProj\Shosa\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-20〜・Shosa は Lily# の曲に合わせて踊る言語）。依頼 1〜5 は閉じた（1・4・5 は Shosa が `done`、2 は取り下げ、3 は `fixed`。§1.1 第1339）。6（`timeline` の `sung`）・7（サウンドフォントを替えると歌声が消える＝`5708accf3`・オーナーが確かめた）・8（`sung` の 4 つ目の `true`）も `done`（2026-11-27）＝open は 0。Shosa との約束は 2 つあり、形を変えるときはそれぞれの網も直す。
   - `lysc timeline`／`notes` の JSON: `SongReading.Protocol` と `CliSongReadingTests`。
-  - 拡張の exports の stems API（`stemsVersion: 1`）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
+  - 拡張の exports の stems API（`stemsVersion: 2`・2026-12-04 に録音の語を audio へ）: `docs/stems-api-design.md` と `stemsCore.test.ts`。
 - ★ **`C:\MyProj\Cantoria\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-11-22〜・Cantoria は Lily# の歌い手のエンジン）。1〜5 は done。**6（Lily# から）＝`cantoria.chooseUtauFolder` は Cantoria の 0.7.0 の次の版から**。オーナー決定（12-03）: その版が出たら最低版を上げ、walkthrough の `engine` と案内（`VOICE_SETUP_ACTIONS`・`noLanguageGuide` の en/zh/ko）に「Choose UTAU Voicebanks Folder…」をアルファベット順で（隠す処理なし）。他の 1 枚との優先順はオーナー決定（第1375）で「Cantoria を leftovers より先に」。
 - ★ **`C:\MyProj\Suonatore\docs\repro\REQUESTS.md` も同じ使い方の 1 枚**（2026-12-02〜・両向き: Lily# から＝1〜14 は done（12-03）、Suonatore から＝15 は Lily# が入れた（`fixed`＝Suonatore の確認待ち）・16 は done、Suonatore からの行もここ）。
 - 証明 ⑴ の道具は `LilySharp-Lab\tools\rerender-ls.ps1`（RULES §5.5 のコマンド一覧）。

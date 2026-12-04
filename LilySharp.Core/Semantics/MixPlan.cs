@@ -32,7 +32,7 @@ public enum MixLineKind
     /// <summary>The voice that sings a part (<c>voice melody volume +2dB</c>).</summary>
     Voice,
     /// <summary>The recording beside the file (<c>audio volume -4dB</c>).</summary>
-    Recording,
+    Audio,
     /// <summary>The score's sound as a whole — its instruments and its singing voices, everything
     /// but the recording — on top of each line's own row (<c>score volume -2dB</c>).</summary>
     Score,
@@ -46,7 +46,7 @@ public enum MixLineKind
 public readonly record struct MixLine(MixLineKind Kind, string Name)
 {
     /// <summary>The recording's line.</summary>
-    public static readonly MixLine Recording = new(MixLineKind.Recording, "");
+    public static readonly MixLine Audio = new(MixLineKind.Audio, "");
 
     /// <summary>The score's line: everything but the recording.</summary>
     public static readonly MixLine Score = new(MixLineKind.Score, "");
@@ -58,7 +58,7 @@ public readonly record struct MixLine(MixLineKind Kind, string Name)
         MixLineKind.Part => Name,
         MixLineKind.Chords => Name == SyntaxFacts.UnnamedChordsName ? MixPlanReader.ChordsWord : MixPlanReader.ChordsWord + " " + Name,
         MixLineKind.Voice => Name == SyntaxFacts.UnnamedPartName ? MixPlanReader.VoiceWord : MixPlanReader.VoiceWord + " " + Name,
-        MixLineKind.Recording => MixPlanReader.RecordingWord,
+        MixLineKind.Audio => MixPlanReader.AudioWord,
         _ => MixPlanReader.ScoreWord,
     };
 }
@@ -212,7 +212,7 @@ public static class MixPlanReader
     /// <summary>The line words that are not part names. The recording's is <c>audio</c>, as the
     /// mixer calls its group (a DAW's name for a track that plays a sound file); the score's is
     /// <c>score</c>, the mixer's SCORE group (a keyword: no part is named so).</summary>
-    public const string VoiceWord = "voice", ChordsWord = "chords", RecordingWord = "audio", ScoreWord = "score";
+    public const string VoiceWord = "voice", ChordsWord = "chords", AudioWord = "audio", ScoreWord = "score";
 
     /// <summary>The name of the unnamed part's line (its keyword, <c>part</c>), and of the
     /// unnamed chord track's (<c>chords</c>).</summary>
@@ -388,8 +388,8 @@ public static class MixPlanReader
                     line = MixLine.Score;
                     read?.Add(new MixWord(head.Text, head.Span, MixWordRole.LineWord, line));
                     break;
-                case RecordingWord:
-                    line = MixLine.Recording;
+                case AudioWord:
+                    line = MixLine.Audio;
                     read?.Add(new MixWord(head.Text, head.Span, MixWordRole.LineWord, line));
                     break;
                 case VoiceWord or ChordsWord:
@@ -434,7 +434,7 @@ public static class MixPlanReader
                     {
                         found.Add(new Problem(key.Span, DiagnosticCodes.MixRowBadWord,
                             $"'{line}' takes no '{key.Text}': on and off are a part's, a chord track's or a voice's. "
-                            + (line.Kind == MixLineKind.Recording
+                            + (line.Kind == MixLineKind.Audio
                                 ? "The recording is turned on in the preview's mixer."
                                 : "The score's lines are each turned on or off; score volume -60dB silences them all."), IsError: true));
                         read?.Add(new MixWord(key.Text, key.Span, MixWordRole.Switch, line, SwitchKey));
@@ -634,9 +634,8 @@ public static class MixPlanReader
     private const string ChordsTrackTail = " (chords)";
 
     /// <summary><see cref="TrackOf"/> read backwards — the line a mixer's strip is: a
-    /// <paramref name="kind"/> (<c>part</c>, <c>chords</c>, <c>voice</c>, <c>recording</c>,
-    /// <c>score</c>, as a playback's answer spells them — the line's kind, not the row's word:
-    /// the recording's row is written <c>audio</c>) and, for the first three, the track's
+    /// <paramref name="kind"/> (<c>part</c>, <c>chords</c>, <c>voice</c>, <c>audio</c>,
+    /// <c>score</c>, as a playback's answer spells them) and, for the first three, the track's
     /// name (a part's strip whose track ends in <c> (chords)</c> is that chord track's; none is
     /// the unnamed one's). Null for a kind no mix has.</summary>
     public static MixLine? LineOf(string? kind, string? track)
@@ -645,7 +644,7 @@ public static class MixPlanReader
         return kind switch
         {
             "score" => MixLine.Score,
-            "recording" => MixLine.Recording,
+            "audio" => MixLine.Audio,
             "voice" => new MixLine(MixLineKind.Voice, none ? SyntaxFacts.UnnamedPartName : track!),
             "chords" when none => new MixLine(MixLineKind.Chords, SyntaxFacts.UnnamedChordsName),
             "chords" => new MixLine(MixLineKind.Chords,

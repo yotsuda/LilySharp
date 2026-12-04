@@ -487,7 +487,7 @@ export const DECK_CSS = `
             background-color: #121315; color: #d8dde3; border: 1px solid #000; border-radius: 3px;
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
         }
-        #practicePanel .rec-status .rec-file { color: ${LED_BLUE}; }
+        #practicePanel .audio-status .audio-file { color: ${LED_BLUE}; }
         #practicePanel .flevel, #practicePanel .plevel, #practicePanel .tval, #tempoPanel .flevel {
             font-family: Consolas, 'Cascadia Mono', Menlo, monospace; color: ${LCD_TEXT}; opacity: 1;
             text-shadow: 0 0 4px rgba(79, 216, 255, 0.45);
@@ -515,15 +515,15 @@ export const DECK_CSS = `
            The recording's All without parts keeps its room, unseen; the Score's number is as wide
            as the dB ones. */
         #practicePanel .mgroup[data-fold] > .mhead > button.toggle:not(.mall) { flex: 1 1 0; min-width: 0; max-width: none; }
-        #practicePanel #recAllBtn[hidden] { display: inline-block; visibility: hidden; }
+        #practicePanel #audioAllBtn[hidden] { display: inline-block; visibility: hidden; }
         /* The recording's parts are always the separation's six — vocal, guitar, piano, other, bass,
            drums (owner, 2026-11-30): their buttons as wide as the longest of them, not the row's room. */
-        #practicePanel .rec-part-rows .pline button.pname { flex: 0 0 auto; width: 6em; min-width: 0; }
+        #practicePanel .audio-part-rows .pline button.pname { flex: 0 0 auto; width: 6em; min-width: 0; }
         /* …and the whole line at the row's right, its fader, number, knob and place under the heads'
            own (the same widths and gaps from the right edge), the name and S just before the fader
            (owner's request 2026-11-30: the names stood far from their faders): the room left over
            goes before the name. */
-        #practicePanel .rec-part-rows .pline button.pname { margin-left: auto; }
+        #practicePanel .audio-part-rows .pline button.pname { margin-left: auto; }
         /* The level's number: as wide as "-12dB", close to its fader and closer to the knob (owner's
            requests 2026-11-30: the gap between a fader and its knob was wide) — the row's 8px gaps
            drawn in to 3px and 2px. */
@@ -580,11 +580,11 @@ export const DECK_CSS = `
         #practicePanel .plbl { opacity: 1; padding-top: 0; font-weight: 600; }
         /* Octave's − and +: square keys, the sign in the middle of each (owner's requests 2026-11-30:
            as text, the font's own glyphs stood off the middle) — drawn, not typed. */
-        #practicePanel #recOctDown, #practicePanel #recOctUp {
+        #practicePanel #audioOctDown, #practicePanel #audioOctUp {
             display: inline-flex; align-items: center; justify-content: center;
             width: 24px; height: 22px; padding: 0; line-height: 0;
         }
-        #practicePanel #recOctDown svg, #practicePanel #recOctUp svg { width: 12px; height: 12px; display: block; }
+        #practicePanel #audioOctDown svg, #practicePanel #audioOctUp svg { width: 12px; height: 12px; display: block; }
         /* A fader: the cap in its slot, its scale under it — laid over the cap's travel, half a cap
            (6.5px) in from either end, so a mark is where the cap's centre line stands at that level. */
         #practicePanel input[type="range"].fader, #tempoPanel input[type="range"].fader {

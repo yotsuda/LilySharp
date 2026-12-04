@@ -34,8 +34,8 @@ import {
     nextVoiceEntry, soundStart, strikeKey, strikeKeys, voiceBadge, voiceBar, voiceEntryEarly, voiceRound, voiceBarShown, voiceCues, voiceProgress, voiceRowProgress, voiceStillSinging, withVoiceLead,
 } from './playbackCore';
 import { masterBus, panStage, scoreBus } from './masterBus';
-import { RecordingPlayer } from './recordingPlayer';
-import { RECORDING_DEFAULTS, RECORDING_LIMITS, barAt, recordingPlan, recordingSecondAt, scoreBars, scoreTimeAt, timeWarp, unwarpTime, warpKey, warpBeats, warpNotes, warpTime } from '../recordingCore';
+import { AudioPlayer } from './audioPlayer';
+import { AUDIO_DEFAULTS, AUDIO_LIMITS, barAt, audioPlan, audioSecondAt, scoreBars, scoreTimeAt, timeWarp, unwarpTime, warpKey, warpBeats, warpNotes, warpTime } from '../audioCore';
 
 export type SynthState = 'loading' | 'ready' | 'failed' | 'none';
 export interface SynthStatus { state: SynthState; detail?: string }
@@ -464,14 +464,14 @@ const api = {
     masterBus,
     panStage,
     scoreBus,       // (the score's sound set as one: the mix's `score` row)
-    // The recording beside a chart (docs/recording-design.md).
-    RecordingPlayer,
-    RECORDING_DEFAULTS,
-    RECORDING_LIMITS,
-    recordingPlan,
+    // The recording beside a chart (docs/audio-design.md).
+    AudioPlayer,
+    AUDIO_DEFAULTS,
+    AUDIO_LIMITS,
+    audioPlan,
     scoreBars,
     barAt,
-    recordingSecondAt,
+    audioSecondAt,
     scoreTimeAt,
     timeWarp,
     warpKey,

@@ -74,8 +74,8 @@ describe('the stems', () => {
     it('go in the score\'s order, a voice after its part, the recording last', () => {
         const s = (kind: Stem['kind'], name: string): Stem => ({ kind, name, file: name, at: 0 });
         const names = (list: Stem[]) => list.map(x => `${x.kind}:${x.name}`);
-        assert.deepEqual(names(inScoreOrder([s('part', 'bass'), s('part', 'prog (chords)'), s('recording', 'ito.mp3'), s('recordingPart', 'vocals')], ['prog', 'bass'])),
-            ['part:prog (chords)', 'part:bass', 'recording:ito.mp3', 'recordingPart:vocals']);
+        assert.deepEqual(names(inScoreOrder([s('part', 'bass'), s('part', 'prog (chords)'), s('audio', 'ito.mp3'), s('audioPart', 'vocals')], ['prog', 'bass'])),
+            ['part:prog (chords)', 'part:bass', 'audio:ito.mp3', 'audioPart:vocals']);
         // A voice after its part, its second voice after it; a part that only sings: its voice where the part stands.
         assert.deepEqual(names(inScoreOrder([s('voice', 'alto'), s('part', 'piano'), s('voice', 'melody#2'), s('part', 'melody'), s('voice', 'melody')], ['melody', 'alto', 'piano'])),
             ['part:melody', 'voice:melody', 'voice:melody#2', 'voice:alto', 'part:piano']);
@@ -86,7 +86,7 @@ describe('the stems', () => {
     });
 
     it('are on the extension\'s exports, with their version', () => {
-        assert.equal(STEMS_VERSION, 1);
+        assert.equal(STEMS_VERSION, 2);
         const ext = extensionSource() + fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stems.ts'), 'utf8');
         assert.match(ext, /\.\.\.stemsApi\(\{/);
         assert.match(ext, /stemsVersion: STEMS_VERSION,\s*renderStems:[\s\S]{0,200}onDidChangeStems: changed\.event,\s*writeAudio:/);

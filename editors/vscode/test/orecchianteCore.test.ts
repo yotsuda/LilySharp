@@ -147,7 +147,7 @@ describe('Orecchiante, the recording reader', () => {
 
     it('takes the recordings the Explorer offers it for — the same list as package.json\'s right-click', () => {
         const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
-        const item = pkg.contributes.menus['explorer/context'].find((m: { command: string }) => m.command === 'lilysharp.convertRecording');
+        const item = pkg.contributes.menus['explorer/context'].find((m: { command: string }) => m.command === 'lilysharp.convertAudio');
         assert.ok(item, 'the right-click item');
         for (const ext of ORECCHIANTE_INPUTS) {
             assert.match(item.when, new RegExp(`\\b${ext}\\b`), ext);
@@ -162,7 +162,7 @@ describe('Orecchiante, the recording reader', () => {
         const head = (when: string) => when.slice(0, when.indexOf('&&')).trim();
         assert.equal(head(item.when).replace('orecchianteAvailable', 'X'), head(omr.when).replace('omrAvailable', 'X'));
         const palette = pkg.contributes.menus.commandPalette;
-        const mine = palette.find((m: { command: string }) => m.command === 'lilysharp.convertRecording');
+        const mine = palette.find((m: { command: string }) => m.command === 'lilysharp.convertAudio');
         const theirs = palette.find((m: { command: string }) => m.command === 'lilysharp.importImage');
         assert.equal(mine.when.replace('orecchianteAvailable', 'X'), theirs.when.replace('omrAvailable', 'X'));
     });
@@ -171,7 +171,7 @@ describe('Orecchiante, the recording reader', () => {
         const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
         const palette = pkg.contributes.menus.commandPalette;
         assert.equal(palette.find((m: { command: string }) => m.command === 'lilysharp.newScoreMenu')?.when, 'false');
-        for (const c of ['lilysharp.newScore', 'lilysharp.composeWithAiInChat', 'lilysharp.importMusicXml', 'lilysharp.importImage', 'lilysharp.convertRecording']) {
+        for (const c of ['lilysharp.newScore', 'lilysharp.composeWithAiInChat', 'lilysharp.importMusicXml', 'lilysharp.importImage', 'lilysharp.convertAudio']) {
             assert.notEqual(palette.find((m: { command: string }) => m.command === c)?.when, 'false', c);
         }
     });
@@ -182,20 +182,20 @@ describe('Orecchiante, the recording reader', () => {
         assert.deepEqual(newFile, ['lilysharp.newScoreMenu']);
         const shown = (w: boolean, o: boolean, d: boolean) => newScoreStarts(w, o, d).map(s => s.command ?? `— ${s.label}`);
         const fresh = ['— Start fresh', 'lilysharp.newScore', 'lilysharp.composeWithAiInChat', '— From music you have'];
-        assert.deepEqual(shown(true, false, false), [...fresh, 'lilysharp.convertRecording', 'lilysharp.importImage', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown(true, false, false), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importImage', 'lilysharp.importMusicXml']);
         assert.deepEqual(shown(false, false, false), [...fresh, 'lilysharp.importMusicXml']);
         assert.deepEqual(shown(false, true, false), [...fresh, 'lilysharp.importImage', 'lilysharp.importMusicXml']);
-        assert.deepEqual(shown(false, false, true), [...fresh, 'lilysharp.convertRecording', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown(false, false, true), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importMusicXml']);
         // Blank first (Enter alone starts it) and the one that edits the template.
         const items = newScoreStarts(true, false, false).filter(s => s.command);
         assert.equal(items[0].command, 'lilysharp.newScore');
         assert.deepEqual(items.filter(s => s.template).map(s => s.command), ['lilysharp.newScore']);
         // The readers still in preview say so, as their palette titles do.
-        for (const s of items.filter(s => s.command === 'lilysharp.importImage' || s.command === 'lilysharp.convertRecording')) {
+        for (const s of items.filter(s => s.command === 'lilysharp.importImage' || s.command === 'lilysharp.convertAudio')) {
             assert.equal(s.description, 'Preview', s.label);
         }
         const titles = pkg.contributes.commands
-            .filter((c: { command: string }) => c.command === 'lilysharp.importImage' || c.command === 'lilysharp.convertRecording')
+            .filter((c: { command: string }) => c.command === 'lilysharp.importImage' || c.command === 'lilysharp.convertAudio')
             .map((c: { title: string }) => c.title);
         for (const t of titles) assert.match(t, /… \(Preview\)$/, t);
         const entry = pkg.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.newScoreMenu');

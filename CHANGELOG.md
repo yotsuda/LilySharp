@@ -4,6 +4,10 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
+## Unreleased
+
+- `[audio]` **The audio beside a chart is called Audio inside too.** The editor's commands `lilysharp.attachAudio` and `lilysharp.convertAudio` and its setting `lilysharp.audio.fetchLyrics` replace the `…Recording` / `recordings` names (an old name in a key binding or settings.json does nothing now); the language server's request is `lilysharp/decodeAudio`, and a mixer line's kind is `audio`. Companion extensions read the stems API as `stemsVersion: 2` and the link API as `linkVersion: 2`.
+
 ## 0.19.0
 
 - `[lang]` **A lyrics track always has a name: `lyrics words { … }`, placed by `lyrics words` in a score.** The unnamed `lyrics { … }` and a score's bare `lyrics` row are errors (LYS4089), and so is a track named `language`, `sings` or `singer` — those are the header's words (`lyrics words language japanese { … }`). A `singer` line with no `sings` sings the track its part names, else the file's only lyrics track; with several it is an error (LYS4042) asking for `sings NAME`. The unnamed part and chords are unchanged.

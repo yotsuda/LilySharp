@@ -53,7 +53,7 @@ Shosa の stems API（`stems-api-design.md`・`stemsVersion`）と同じく、�
 
 ```ts
 interface LilySharpLinkApi {
-  linkVersion: 1;
+  linkVersion: 2;
   /** 文書の score が鳴らすパート（DAW のトラックになるもの）: 名前・既定のチャンネル（midiChannel 込み）・GM の音色・歌うか。 */
   parts(uri: string, score?: string): Promise<LinkPart[]>;
   /** パート 1 つの写し: 四分音符の位置の音符（反復は演奏順に展開）、CC（ペダル・後で強弱やキースイッチ）、版。 */
@@ -68,6 +68,7 @@ interface LilySharpLinkApi {
 interface LinkNote { q: number; len: number; key: number; vel: number; ch: number; bend?: number }   // q・len は四分音符
 ```
 
+- **linkVersion 2（2026-12-04・オーナー決定「内部の識別子も直してしまいたい」＝画面の Audio に揃える）**: 録音の窓口 `recording(uri, { score? })` → `audio(uri, { score? })`、型 `LinkRecording` → `LinkAudio`、ミキサーの線の `Kind` `recording` → `audio`。形はほかに変えていない。旧名は受け付けない（Suonatore は 2 だけを読む）。
 - **L0 で実装した形（2026-11-29）**: 上の案を簡単にした＝`linkVersion: 1`・`song(uri, { score? })`（全パート＝score に無いものも・既定のミュート `Muted`・パートの一覧・各パートの音符
   `{ Q, Len, Key, Vel, Ch, Bend }`・ペダル・テンポ・拍子・マーカー・終わり・テンポの指紋 `TempoKey` を 1 回で）・`onDidChangeSong`（編集が 300 ms
   落ち着いたら・保存でも）。パートごとに分けて訊く形はやめた（1 曲の音符は多くて数万＝まとめて返してよい）。`follow` は L3 へ（プレビューに
@@ -125,12 +126,12 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
   - **録音のある譜面（2026-12-03・オーナーの決定「Suonatore が録音に合わせて鳴らす」）**: 報告「カブトムシでミキサーの Audio を
     オンにしても鳴らない」＝Suonatore が鳴らしている間、プレビューは自分の音（録音も）を出さず、Suonatore は録音を受け取らず
     譜面のテンポで鳴らしていた（プレビューと書き出しは、録音のある譜面を聞く聞かないにかかわらず録音の小節の上で鳴らす）。
-    窓口 `recording(uri, { score? })` → `{ File, On, Gain, Volume, Pan, Bars: [{ Q, T }] }`（`linkRecording.ts`）: `Bars` は譜面の
+    窓口 `audio(uri, { score? })` → `{ File, On, Gain, Volume, Pan, Bars: [{ Q, T }] }`（`linkAudio.ts`）: `Bars` は譜面の
     小節線の Q と録音の秒（n 番目の小節が n 番目に・最後は両方にある最後の小節の終わり。間は直線、外はその小節の速さ＝`carry`）、
     `File` はプレビューの録音プレーヤーが今の鳴らし方（オクターブ・パートのスイッチと音量と位置）で描いた WAV（自分の速さ・
-    `recordingRenderOf`、書き出しと同じ道）。描き直すのは `renderKey` が変わったときだけ。録音が聞こえない（オフ・silent）ときも
+    `audioRenderOf`、書き出しと同じ道）。描き直すのは `renderKey` が変わったときだけ。録音が聞こえない（オフ・silent）ときも
     `Bars` は返す（スイッチはミュート）、`File` は null。Timing: Score・小節が合わない・録音が無いときは undefined＝譜面のテンポ。
-    ページは `practiceState.recording` に `barsQ`（`warpNow` の小節を `qOfSeconds` で Q に）と `renderKey` を足す。変わったことは
+    ページは `practiceState.audio` に `barsQ`（`warpNow` の小節を `qOfSeconds` で Q に）と `renderKey` を足す。変わったことは
     `onDidChangeHeard` で知らせる。歌声は Suonatore が `renderStems` を録音込みで頼めば録音の秒の上で来る。Suonatore 側は依頼 11。
   - **パートごとに準備ができ次第 VST へ（同日・オーナーの決定「① と ② の両方」・伸ばしている音は「鳴らし終えてから渡す」）**:
     Suonatore の問い 7 の答え（`Suonatore/docs/repro/lilysharp-reply-2026-12-02-per-part-switch.md`）を受けて依頼 8。Suonatore は

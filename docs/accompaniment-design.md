@@ -46,14 +46,14 @@ beside the score shows the parts to play, and the musician accepts them or not.
 
 | Where | Before | Silent |
 |---|---|---|
-| The file beside the chart (`recordingCore.ts`) | — | `"silent": true`, read into `Recording.silent`, written back with the rest as it was; heard again, the item is removed |
-| The preview (`previewHtml.ts`) | the recording off: the score on its own written seconds | `recSilent`: not heard, and the score still on the recording's bars (`recTimesOnly` → `warpNow`); the button says `(silent)` and turns it on (→ `recordingSilent` → `setRecordingSilent(false)`) |
-| The practice state sent to the extension | `recording` only while it sounds | also while silent: its bars, `level: 0`, `silent: true` — the voices are sung on its bars (`recordingWarpOf`) |
+| The file beside the chart (`audioCore.ts`) | — | `"silent": true`, read into `Recording.silent`, written back with the rest as it was; heard again, the item is removed |
+| The preview (`previewHtml.ts`) | the recording off: the score on its own written seconds | `audioSilent`: not heard, and the score still on the recording's bars (`audioTimesOnly` → `warpNow`); the button says `(silent)` and turns it on (→ `audioSilent` → `setAudioSilent(false)`) |
+| The practice state sent to the extension | `recording` only while it sounds | also while silent: its bars, `level: 0`, `silent: true` — the voices are sung on its bars (`audioWarpOf`) |
 | The exports (`recordedExportPlan`) | mixed in while it sounds | the notes on its seconds, `recording: null`; the message says it is not in the file |
 | The stems (`stems.ts`) | `recording` and `recordingPart` stems, `timeline: 'recording'` | `timeline: 'recording'`, no recording stems, a note saying why |
 
 When an arranged proposal is accepted (`proposeScore`: the score was asked for by Arrange an
-Accompaniment…, and the change adds parts, `addedParts`), `setRecordingSilent(true)` writes the file.
+Accompaniment…, and the change adds parts, `addedParts`), `setAudioSilent(true)` writes the file.
 The preview hears of it through the file's watcher, which only covers files inside the workspace.
 
 ## Checked
@@ -68,7 +68,7 @@ The preview hears of it through the file's watcher, which only covers files insi
   - `lilysharp_writePart` adds a piano. The candidate panel's Accept writes it in, and the file beside
     the chart then says `"silent": true` (bars and `tempoBpm` kept), and the message is shown.
   - The preview is sent `silent`, and the page answers with its bars, `level: 0`, `silent: true`.
-  - The page's `recordingSilent` makes the file forget it.
+  - The page's `audioSilent` makes the file forget it.
 
 ## Not done yet
 

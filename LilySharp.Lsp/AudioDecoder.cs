@@ -24,7 +24,7 @@ namespace LilySharp.Lsp;
 /// <summary>
 /// A recording the preview's webview cannot decode itself — an m4a / mp4 / aac (VS Code's Chromium
 /// has no AAC decoder: MEASURED 2026-11-15 in VS Code 1.146, Lab sessions/p1283/stretch/vscode-e2e) —
-/// decoded by Windows' Media Foundation into a float WAV the webview reads (docs/recording-design.md
+/// decoded by Windows' Media Foundation into a float WAV the webview reads (docs/audio-design.md
 /// §1 5, owner's decision 2026-11-15: Windows only; elsewhere such a file is not taken).
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ namespace LilySharp.Lsp;
 /// reading below is Orecchiante's own (src/Orecchiante/Audio.cs, the same author, Apache-2.0), kept to its
 /// channels instead of averaged.
 /// </remarks>
-internal static class RecordingDecoder
+internal static class AudioDecoder
 {
     /// <summary>The kinds of file this decodes on Windows, by extension.</summary>
     public static readonly string[] Inputs = ["m4a", "mp4", "aac", "wma"];
@@ -44,12 +44,12 @@ internal static class RecordingDecoder
 
     /// <summary>Decodes <paramref name="input"/> into a 32-bit float WAV at <paramref name="output"/>,
     /// its own rate and channels, the encoder's lead cut: Windows' Media Foundation, or macOS's
-    /// AudioToolbox (<see cref="AppleRecordingDecoder"/>, Orecchiante's request 31). InvalidDataException
+    /// AudioToolbox (<see cref="AppleAudioDecoder"/>, Orecchiante's request 31). InvalidDataException
     /// says why not, in words for the user.</summary>
     public static (int Rate, int Channels, double Seconds) DecodeToWav(string input, string output)
     {
         if (OperatingSystem.IsMacOS())
-            return AppleRecordingDecoder.DecodeToWav(input, output);
+            return AppleAudioDecoder.DecodeToWav(input, output);
         if (!OperatingSystem.IsWindows())
             throw new InvalidDataException("this kind of recording is read on Windows and macOS only — use a wav, mp3, flac or ogg");
         return DecodeOnWindows(input, output);

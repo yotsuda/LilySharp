@@ -20,8 +20,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vm from 'node:vm';
 import { PLAY_RECORDING_TOO, accompanimentRequest, addedParts, declaredParts, silencedMessage } from '../src/accompanimentCore';
-import { parseRecording, serializeRecording } from '../src/recordingCore';
-import { recordedExportPlan } from '../src/recordingExportCore';
+import { parseSidecar, serializeSidecar } from '../src/audioCore';
+import { recordedExportPlan } from '../src/audioExportCore';
 import type { PlaybackBeat, PlaybackNote, PracticeState } from '../src/webview/playbackCore';
 
 const root = path.join(__dirname, '..', '..');
@@ -66,7 +66,7 @@ describe('Arrange an Accompaniment', () => {
         assert.match(pkg, /"command": "lilysharp\.arrangeAccompaniment",\s*"category": "Lily#",\s*"icon": "\$\(comment-discussion\)",\s*"title": "Arrange an Accompaniment…"/);
         const transform = read('src', 'aiTransform.ts');
         assert.match(transform, /registerCommand\('lilysharp\.arrangeAccompaniment'/);
-        assert.match(transform, /if \(arranging\.has\(arrangedFor\) && addedParts\(current, text\)\.length > 0\) \{\s*arranging\.delete\(arrangedFor\);\s*void silenceRecordingUnder\(currentUri\(uri\)\);/);
+        assert.match(transform, /if \(arranging\.has\(arrangedFor\) && addedParts\(current, text\)\.length > 0\) \{\s*arranging\.delete\(arrangedFor\);\s*void silenceAudioUnder\(currentUri\(uri\)\);/);
         assert.match(silencedMessage('Band.lys'), /^Lily#: Band\.lys has its own accompaniment now, so its recording is silent/);
         assert.equal(PLAY_RECORDING_TOO, 'Play the Audio Too');
     });
@@ -76,29 +76,29 @@ describe('a silent recording', () => {
     const file = JSON.stringify({ orecchiante: 2, audio: 'band.mp3', bars: [{ bar: 0, start: 1, end: 3, section: 'A' }, { bar: 1, start: 3, end: 5 }], tempoBpm: 120 });
 
     it('is "silent" in the file beside the chart, the rest kept', () => {
-        const rec = parseRecording(file);
-        assert.ok(!('error' in rec));
-        assert.equal(rec.silent, undefined);
-        rec.silent = true;
-        const written = serializeRecording(rec);
-        const again = parseRecording(written);
+        const sidecar = parseSidecar(file);
+        assert.ok(!('error' in sidecar));
+        assert.equal(sidecar.silent, undefined);
+        sidecar.silent = true;
+        const written = serializeSidecar(sidecar);
+        const again = parseSidecar(written);
         assert.ok(!('error' in again));
         assert.equal(again.silent, true);
         assert.equal(JSON.parse(written).tempoBpm, 120);
         assert.equal(JSON.parse(written).bars[0].section, 'A');
         again.silent = false;
-        assert.equal(JSON.parse(serializeRecording(again)).silent, undefined, 'heard again: the item goes');
+        assert.equal(JSON.parse(serializeSidecar(again)).silent, undefined, 'heard again: the item goes');
     });
 
     it('times an export by its bars, and is not mixed in', () => {
         const notes: PlaybackNote[] = [{ T: 0, D: 0.5, P: 62 } as PlaybackNote, { T: 2, D: 0.5, P: 60 } as PlaybackNote];
         const beats: PlaybackBeat[] = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((t, i) => ({ T: t, A: i % 4 === 0 } as PlaybackBeat));
         const practice = (silent: boolean): PracticeState => ({ speed: 1, muted: [], click: false, countIn: false,
-            recording: { bars: [{ start: 1, end: 3 }, { start: 3, end: 5 }], sound: { octave: 0 }, level: silent ? 0 : 1, ...(silent ? { silent: true } : {}) } });
+            audio: { bars: [{ start: 1, end: 3 }, { start: 3, end: 5 }], sound: { octave: 0 }, level: silent ? 0 : 1, ...(silent ? { silent: true } : {}) } });
         const heard = recordedExportPlan(notes, null, beats, 4, practice(false));
         const silent = recordedExportPlan(notes, null, beats, 4, practice(true));
-        assert.ok(heard.recording, 'heard: mixed in');
-        assert.equal(silent.recording, null, 'silent: not mixed in');
+        assert.ok(heard.audio, 'heard: mixed in');
+        assert.equal(silent.audio, null, 'silent: not mixed in');
         // …and the notes on the recording's seconds all the same: bar 2 starts at its second 3.
         assert.deepEqual(silent.notes.map(n => n.T), heard.notes.map(n => n.T));
         assert.equal(silent.notes[1].T - silent.notes[0].T, 2);
@@ -106,30 +106,30 @@ describe('a silent recording', () => {
 
     it('is turned on again from the mixer, and said in the export\'s message and the stems', () => {
         const page = read('src', 'previewHtml.ts');
-        assert.match(page, /if \(recOn && recSilent\) \{\s*recSilent = false;\s*if \(recording\) vscode\.postMessage\(\{ type: 'recordingSilent', chart: recording\.chart, silent: false \}\);/);
-        assert.match(page, /if \(!\(recordingAlong\(\) \|\| recTimesOnly\(\)\) \|\| !window\.LysSynth\.timeWarp\) return null;/);
-        assert.match(read('src', 'extension.ts'), /message\.type === 'recordingSilent'[\s\S]{0,300}setRecordingSilent\(chart\.fsPath, message\.silent === true\)/);
+        assert.match(page, /if \(audioOn && audioSilent\) \{\s*audioSilent = false;\s*if \(sidecar\) vscode\.postMessage\(\{ type: 'audioSilent', chart: sidecar\.chart, silent: false \}\);/);
+        assert.match(page, /if \(!\(audioAlong\(\) \|\| audioTimesOnly\(\)\) \|\| !window\.LysSynth\.timeWarp\) return null;/);
+        assert.match(read('src', 'extension.ts'), /message\.type === 'audioSilent'[\s\S]{0,300}setAudioSilent\(chart\.fsPath, message\.silent === true\)/);
         assert.match(read('src', 'exportPreview.ts'), /The recording is not heard, so it is not in the file \(the score plays on its bars\)/);
-        assert.match(read('src', 'stems.ts'), /const heard = !!\(warp && recording && !recording\.silent\);/);
+        assert.match(read('src', 'stems.ts'), /const heard = !!\(warp && audio && !audio\.silent\);/);
     });
 
     // Owner's decision 2026-12-02: turned off in the mixer while playing, the voices were sung again for the score's own
     // seconds. A recording beside the chart times the score whether it is heard or not: off is a mute, as silent is.
     it('times the score on its bars when it is turned off too, so that nothing is sung again', () => {
         const page = read('src', 'previewHtml.ts');
-        assert.match(page, /function recTimesOnly\(\) \{\s*return !!\(recording && !recording\.error && recording\.bars\.length > 0 && !recordingAlong\(\) && recSettings\.timing !== 'score'\);/);
+        assert.match(page, /function audioTimesOnly\(\) \{\s*return !!\(sidecar && !sidecar\.error && sidecar\.bars\.length > 0 && !audioAlong\(\) && audioSettings\.timing !== 'score'\);/);
     });
 
     // Owner's request 2026-12-02: with none of the recording heard, the score's timing chosen in the tempo panel —
     // Recording (its bars) or Score (its own tempo); while it is heard, the choice waits.
     it('lets the tempo panel choose the timing while none of the recording is heard, and keeps it', () => {
         const page = read('src', 'previewHtml.ts');
-        assert.match(page, /<div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing<\/span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingRec" class="toggle" aria-pressed="true">Recording<\/button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score<\/button>/);
-        assert.match(page, /const heard = recordingAlong\(\);\s*const score = !heard && recSettings\.timing === 'score';/);
-        assert.match(page, /rec\.disabled = heard; sc\.disabled = heard;/);
-        assert.match(page, /if \(!recording \|\| recordingAlong\(\) \|\| recSettings\.timing === timing\) return;\s*recSettings\.timing = timing;\s*vscode\.postMessage\(\{ type: 'recordingSettings'[^\n]*\n\s*practiceChanged\(practice\.speed\);/);
-        assert.match(page, /timing: m\.settings && m\.settings\.timing === 'score' \? 'score' : 'recording' \};/);
-        const glue = read('src', 'recording.ts');
+        assert.match(page, /<div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing<\/span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio<\/button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score<\/button>/);
+        assert.match(page, /const heard = audioAlong\(\);\s*const score = !heard && audioSettings\.timing === 'score';/);
+        assert.match(page, /audioBtn\.disabled = heard; sc\.disabled = heard;/);
+        assert.match(page, /if \(!sidecar \|\| audioAlong\(\) \|\| audioSettings\.timing === timing\) return;\s*audioSettings\.timing = timing;\s*vscode\.postMessage\(\{ type: 'audioSettings'[^\n]*\n\s*practiceChanged\(practice\.speed\);/);
+        assert.match(page, /timing: m\.settings && m\.settings\.timing === 'score' \? 'score' : 'audio' \};/);
+        const glue = read('src', 'audio.ts');
         assert.match(glue, /\.\.\.\(s\.timing === 'score' \? \{ timing: 'score' \} : \{\}\)/);
     });
 
@@ -141,24 +141,24 @@ describe('a silent recording', () => {
         // (the page's script as the template string writes it: `\\'` is `\'` in the page)
         const body = page.slice(at, page.indexOf('\n        }', at) + '\n        }'.length).replace(/\\\\/g, '\\');
         const row = { hidden: true };
-        const keys = { timingRec: { setAttribute() { /* */ }, disabled: false, title: '' }, timingScore: { setAttribute() { /* */ }, disabled: false, title: '' } };
+        const keys = { timingAudio: { setAttribute() { /* */ }, disabled: false, title: '' }, timingScore: { setAttribute() { /* */ }, disabled: false, title: '' } };
         const context = vm.createContext({
             document: { getElementById: (id: string) => id === 'timingRow' ? row : (keys as Record<string, unknown>)[id] },
-            recording: null as unknown, recSettings: { timing: 'recording' }, recordingAlong: () => false,
+            sidecar: null as unknown, audioSettings: { timing: 'audio' }, audioAlong: () => false,
         });
         new vm.Script(body).runInContext(context);
         const show = () => { new vm.Script('showTiming()').runInContext(context); return row.hidden; };
-        context.recording = { bars: [{ start: 0, end: 2 }], error: null };
+        context.sidecar = { bars: [{ start: 0, end: 2 }], error: null };
         assert.equal(show(), false, 'a recording, its bars placed');
-        context.recording = null;
+        context.sidecar = null;
         assert.equal(show(), true, 'none: hidden again');
-        context.recording = { bars: [], error: null };
+        context.sidecar = { bars: [], error: null };
         assert.equal(show(), true, 'no bars placed yet');
-        context.recording = { bars: [{ start: 0, end: 2 }], error: 'not JSON' };
+        context.sidecar = { bars: [{ start: 0, end: 2 }], error: 'not JSON' };
         assert.equal(show(), true, 'a file beside the chart that cannot be read');
         // …and hidden is hidden: the mixer's rows are flex boxes, which beat the attribute's own display: none.
         assert.match(page, /\.mixer-panel \.mhead \{ display: flex;[^}]*\}\s*\/\*[\s\S]*?\*\/\s*\.mixer-panel \.mhead\[hidden\] \{ display: none; \}/);
         // A chart with none: the page is told so (m.none), and the row goes with the recording.
-        assert.match(page, /if \(m\.none\) \{[\s\S]{0,500}?recording = null;[\s\S]{0,400}?showTiming\(\);[\s\S]{0,200}?return;/);
+        assert.match(page, /if \(m\.none\) \{[\s\S]{0,500}?sidecar = null;[\s\S]{0,450}?showTiming\(\);[\s\S]{0,200}?return;/);
     });
 });

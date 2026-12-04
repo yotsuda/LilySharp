@@ -50,8 +50,8 @@ import { withTodoMark } from './omrAiFixCore';
 import { namesChords, songPartName, songRequest, songWordsName } from './songOverChordsCore';
 import { offerDanceNext } from './songToDance';
 import { PLAY_RECORDING_TOO, accompanimentRequest, addedParts, declaredParts, silencedMessage } from './accompanimentCore';
-import { setRecordingSilent } from './recording';
-import { recordingPathFor } from './recordingCore';
+import { setAudioSilent } from './audio';
+import { sidecarPathFor } from './audioCore';
 import { gaveASong } from './songToDanceCore';
 import { markFactsOf, sideFileOf } from './omrScanCore';
 import { textFontFaceCss, textFontsRoot } from './scoreFonts';
@@ -421,7 +421,7 @@ async function showProposal(deps: AiTransformDeps, show: AiToolShow): Promise<st
     const arrangedFor = arrangingKey(currentUri(uri));
     if (arranging.has(arrangedFor) && addedParts(current, text).length > 0) {
         arranging.delete(arrangedFor);
-        void silenceRecordingUnder(currentUri(uri));
+        void silenceAudioUnder(currentUri(uri));
     }
     return show.Written;
 }
@@ -2876,12 +2876,12 @@ async function runArrangeAccompaniment(uri?: vscode.Uri): Promise<void> {
     await vscode.window.showTextDocument(doc, { preview: false });
     const text = doc.getText();
     const chords = namesChords(text);
-    const recording = doc.uri.scheme === 'file' && fs.existsSync(recordingPathFor(doc.uri.fsPath));
+    const audio = doc.uri.scheme === 'file' && fs.existsSync(sidecarPathFor(doc.uri.fsPath));
     const request = await vscode.window.showInputBox({
         title: 'Lily# — Arrange an Accompaniment',
         prompt: (chords ? '' : 'This score names no chords: the AI reads the harmony its parts play. ')
             + 'What should play? The instruments and the style — or leave it empty for a band (piano, bass, drums) in the song\'s style. '
-            + (recording ? 'Accepted, it plays in place of the recording. ' : '')
+            + (audio ? 'Accepted, it plays in place of the recording. ' : '')
             + 'Copilot\'s chat adds the parts to this score; pick a strong model in its model menu.',
         placeHolder: 'e.g. an acoustic guitar and a soft piano, a ballad / a funk band with a clavinet',
         ignoreFocusOut: true,
@@ -2891,7 +2891,7 @@ async function runArrangeAccompaniment(uri?: vscode.Uri): Promise<void> {
     }
     const file = doc.uri.scheme === 'file' ? doc.uri.fsPath : doc.uri.toString();
     arranging.add(arrangingKey(doc.uri));
-    const query = accompanimentRequest(file, declaredParts(text), request, chords, recording);
+    const query = accompanimentRequest(file, declaredParts(text), request, chords, audio);
     try {
         await vscode.commands.executeCommand('workbench.action.chat.open', { query, mode: 'agent' });
     } catch {
@@ -2905,16 +2905,16 @@ async function runArrangeAccompaniment(uri?: vscode.Uri): Promise<void> {
 
 /** After an accepted arrangement: the recording beside the score goes silent, and it is said, with
  *  the way to hear it again (docs/accompaniment-design.md). Nothing when the score has none. */
-async function silenceRecordingUnder(uri: vscode.Uri): Promise<void> {
-    if (uri.scheme !== 'file' || !fs.existsSync(recordingPathFor(uri.fsPath))) {
+async function silenceAudioUnder(uri: vscode.Uri): Promise<void> {
+    if (uri.scheme !== 'file' || !fs.existsSync(sidecarPathFor(uri.fsPath))) {
         return;
     }
-    if (!await setRecordingSilent(uri.fsPath, true)) {
+    if (!await setAudioSilent(uri.fsPath, true)) {
         return;
     }
     const chosen = await vscode.window.showInformationMessage(silencedMessage(path.basename(uri.fsPath)), PLAY_RECORDING_TOO);
     if (chosen === PLAY_RECORDING_TOO) {
-        await setRecordingSilent(uri.fsPath, false);
+        await setAudioSilent(uri.fsPath, false);
     }
 }
 

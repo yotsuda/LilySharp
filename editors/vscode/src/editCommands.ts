@@ -27,7 +27,7 @@ import { reviewPointsOf } from './reviewCore';
 import { rewriteIsStale } from './previewCore';
 import { SplitSectionsChoice, modalText, splitChoiceItems } from './splitSectionsCore';
 import { sameDocumentUri } from './shapeItemCore';
-import { joinRecordingBars, parseRecording, recordingPathFor, serializeRecording } from './recordingCore';
+import { joinAudioBars, parseSidecar, sidecarPathFor, serializeSidecar } from './audioCore';
 
 export interface EditCommandsDeps {
     /** The server's client; undefined until the first score starts it. */
@@ -84,7 +84,7 @@ export function registerEditCommands(context: vscode.ExtensionContext, deps: Edi
         // edit across the two files): written to the disk as well, where the preview reads it.
         vscode.workspace.onDidChangeTextDocument(e => {
             if ((e.reason === vscode.TextDocumentChangeReason.Undo || e.reason === vscode.TextDocumentChangeReason.Redo)
-                && joinedRecordings.has(e.document.uri.toString()) && e.document.isDirty) {
+                && joinedSidecars.has(e.document.uri.toString()) && e.document.isDirty) {
                 void e.document.save();
             }
         }),
@@ -616,7 +616,7 @@ async function joinSections(uriArg?: string, sections?: string[], caption?: stri
 }
 
 /** The files beside a chart Join Bars in Pairs has written (their undo is saved too). */
-const joinedRecordings = new Set<string>();
+const joinedSidecars = new Set<string>();
 
 /**
  * Join Bars in Pairs (Orecchiante's request 21, owner's decisions 2026-11-21,
@@ -656,40 +656,40 @@ async function joinBars(uriArg?: string, startArg?: number, endArg?: number) {
             return;
         }
         // The file beside the chart, as the editor has it if open.
-        let recordingText: string | undefined;
-        let recordingUri: vscode.Uri | undefined;
+        let sidecarText: string | undefined;
+        let sidecarUri: vscode.Uri | undefined;
         if (doc.uri.scheme === 'file') {
-            recordingUri = vscode.Uri.file(recordingPathFor(doc.uri.fsPath));
-            const open = vscode.workspace.textDocuments.find(d => d.uri.fsPath.toLowerCase() === recordingUri!.fsPath.toLowerCase());
+            sidecarUri = vscode.Uri.file(sidecarPathFor(doc.uri.fsPath));
+            const open = vscode.workspace.textDocuments.find(d => d.uri.fsPath.toLowerCase() === sidecarUri!.fsPath.toLowerCase());
             try {
-                recordingText = open ? open.getText() : Buffer.from(await vscode.workspace.fs.readFile(recordingUri)).toString('utf8');
+                sidecarText = open ? open.getText() : Buffer.from(await vscode.workspace.fs.readFile(sidecarUri)).toString('utf8');
             } catch {
-                recordingText = undefined;   // (no file beside the chart)
+                sidecarText = undefined;   // (no file beside the chart)
             }
         }
         let joinedText: string | undefined;
         let note = '';
-        if (recordingText !== undefined && recordingUri) {
-            const rec = parseRecording(recordingText);
-            const name = recordingUri.fsPath.split(/[\\/]/).pop();
-            if ('error' in rec) {
-                note = `; ${name} was left alone (${rec.error})`;
-            } else if (rec.bars.length !== response.BarsPlayed) {
+        if (sidecarText !== undefined && sidecarUri) {
+            const sidecar = parseSidecar(sidecarText);
+            const name = sidecarUri.fsPath.split(/[\\/]/).pop();
+            if ('error' in sidecar) {
+                note = `; ${name} was left alone (${sidecar.error})`;
+            } else if (sidecar.bars.length !== response.BarsPlayed) {
                 const chartOnly = 'Join the Chart Only';
                 const choice = await vscode.window.showWarningMessage(
-                    `The chart plays ${response.BarsPlayed} bars and ${name} has ${rec.bars.length}, so which of its bars to join cannot be told. Join the chart's bars and leave ${name} as it is?`,
+                    `The chart plays ${response.BarsPlayed} bars and ${name} has ${sidecar.bars.length}, so which of its bars to join cannot be told. Join the chart's bars and leave ${name} as it is?`,
                     { modal: true }, chartOnly);
                 if (choice !== chartOnly) {
                     return;
                 }
                 note = `; ${name} was left as it is`;
             } else {
-                const joined = joinRecordingBars(rec, response.Played ?? []);
+                const joined = joinAudioBars(sidecar, response.Played ?? []);
                 if ('error' in joined) {
                     await vscode.window.showWarningMessage(`Lily#: ${name}: ${joined.error} — nothing was done.`, { modal: true });
                     return;
                 }
-                joinedText = serializeRecording(joined);
+                joinedText = serializeSidecar(joined);
                 note = `; ${name} too`;
             }
         }
@@ -699,17 +699,17 @@ async function joinBars(uriArg?: string, startArg?: number, endArg?: number) {
         }
         const edit = new vscode.WorkspaceEdit();
         edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), response.NewText);
-        if (joinedText !== undefined && recordingUri) {
-            const target = await vscode.workspace.openTextDocument(recordingUri);
-            edit.replace(recordingUri, new vscode.Range(target.positionAt(0), target.positionAt(target.getText().length)), joinedText);
+        if (joinedText !== undefined && sidecarUri) {
+            const target = await vscode.workspace.openTextDocument(sidecarUri);
+            edit.replace(sidecarUri, new vscode.Range(target.positionAt(0), target.positionAt(target.getText().length)), joinedText);
         }
         if (!await vscode.workspace.applyEdit(edit)) {
             vscode.window.showWarningMessage('Lily#: the bars could not be joined (the edit was refused).');
             return;
         }
-        if (joinedText !== undefined && recordingUri) {
-            joinedRecordings.add(recordingUri.toString());
-            await vscode.workspace.textDocuments.find(d => d.uri.toString() === recordingUri!.toString())?.save();
+        if (joinedText !== undefined && sidecarUri) {
+            joinedSidecars.add(sidecarUri.toString());
+            await vscode.workspace.textDocuments.find(d => d.uri.toString() === sidecarUri!.toString())?.save();
         }
         vscode.window.setStatusBarMessage(`Lily#: ${(response.Plan ?? 'joined').replace(/\.$/, '')}${note}.`, 8000);
     } catch (err) {

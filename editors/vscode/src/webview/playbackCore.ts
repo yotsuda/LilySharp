@@ -101,7 +101,7 @@ export interface MixLine {
 export interface MixLevels {
     parts?: Readonly<Record<string, MixLine>>;
     voices?: Readonly<Record<string, MixLine>>;
-    recording?: MixLine;
+    audio?: MixLine;
     score?: MixLine;
 }
 
@@ -115,7 +115,7 @@ export interface PlaybackMix {
  *  none of its rows names a line this score sounds. */
 export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null {
     const parts: Record<string, MixLine> = {}, voices: Record<string, MixLine> = {};
-    const out: { parts?: Record<string, MixLine>; voices?: Record<string, MixLine>; recording?: MixLine; score?: MixLine } = {};
+    const out: { parts?: Record<string, MixLine>; voices?: Record<string, MixLine>; audio?: MixLine; score?: MixLine } = {};
     for (const l of mix?.Lines ?? []) {
         const line: MixLine = {};
         if (typeof l.Gain === 'number' && Number.isFinite(l.Gain)) { line.gain = Math.max(0, l.Gain); }
@@ -124,10 +124,10 @@ export function mixLevels(mix: PlaybackMix | null | undefined): MixLevels | null
         if (line.gain === undefined && line.pan === undefined && line.on === undefined) { continue; }
         if ((l.Kind === 'part' || l.Kind === 'chords') && l.Track) { parts[l.Track] = line; out.parts = parts; }
         else if (l.Kind === 'voice' && l.Track) { voices[l.Track] = line; out.voices = voices; }
-        else if (l.Kind === 'recording') { out.recording = line; }
+        else if (l.Kind === 'audio') { out.audio = line; }
         else if (l.Kind === 'score') { out.score = line; }
     }
-    return out.parts || out.voices || out.recording || out.score ? out : null;
+    return out.parts || out.voices || out.audio || out.score ? out : null;
 }
 
 /** `mixLevels` read backwards: a mix by line as the server would answer it — the mixer's faders
@@ -142,7 +142,7 @@ export function mixOfLevels(levels: MixLevels | null | undefined): PlaybackMix {
     };
     for (const [track, line] of Object.entries(levels?.parts ?? {})) { add('part', track, line); }
     for (const [track, line] of Object.entries(levels?.voices ?? {})) { add('voice', track, line); }
-    add('recording', null, levels?.recording);
+    add('audio', null, levels?.audio);
     add('score', null, levels?.score);
     return { Name: null, Lines: lines };
 }
@@ -821,16 +821,16 @@ export interface PracticeState extends Practice {
      *  an export does not lay the switches on again. */
     mixSwitched?: boolean;
     /** The recording beside the chart, while it sounds with the score (on and loaded; the
-     *  practice menu's Recording line, docs/recording-design.md §1 7): the bars placed in it, how
-     *  the panel plays it (RecordingSettings with the chart's transpose) and its fader — the
+     *  practice menu's Recording line, docs/audio-design.md §1 7): the bars placed in it, how
+     *  the panel plays it (AudioSettings with the chart's transpose) and its fader — the
      *  exports mix it in as Play sounds it (§7, owner's report 2026-11-16). */
-    recording?: RecordingAlong | null;
+    audio?: AudioAlong | null;
 }
 
 /** What a page says of the recording it sounds with the score (PracticeState.recording). */
-export interface RecordingAlong {
+export interface AudioAlong {
     bars: readonly { start: number; end: number }[];
-    sound: { octave: number; tuning?: number; chart?: number };     // (recordingCore's RecordingSettings)
+    sound: { octave: number; tuning?: number; chart?: number };     // (audioCore's AudioSettings)
     level: number;
     /** The recording silent (its file's "silent", docs/accompaniment-design.md): its bars time the
      *  score and the voices, its sound is not mixed in. */

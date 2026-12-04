@@ -19,7 +19,7 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { Recording, joinRecordingBars, parseRecording, serializeRecording } from '../src/recordingCore';
+import { AudioSidecar, joinAudioBars, parseSidecar, serializeSidecar } from '../src/audioCore';
 
 function bar(n: number, start: number, section: string, ofSection: number, extra: Record<string, unknown> = {}) {
     const end = start + 1;
@@ -39,18 +39,18 @@ const FILE = JSON.stringify({
     ],
 });
 
-function ok(text: string): Recording {
-    const r = parseRecording(text);
+function ok(text: string): AudioSidecar {
+    const r = parseSidecar(text);
     assert.ok(!('error' in r), 'error' in r ? r.error : '');
-    return r as Recording;
+    return r as AudioSidecar;
 }
 
-describe('joinRecordingBars', () => {
+describe('joinAudioBars', () => {
     it('joins each pair: the first start, the second end, the beats one in two, the chords in a row', () => {
         // A's two pairs, each time A is played (the language server's Played).
-        const joined = joinRecordingBars(ok(FILE), [0, 2, 6, 8]);
+        const joined = joinAudioBars(ok(FILE), [0, 2, 6, 8]);
         assert.ok(!('error' in joined));
-        const r = joined as Recording;
+        const r = joined as AudioSidecar;
         assert.deepEqual(r.bars.map(b => [b.start, b.end]), [[0, 2], [2, 4], [4, 5], [5, 6], [6, 8], [8, 10]]);
         const raw = r.raw.bars as Record<string, unknown>[];
         assert.deepEqual(raw[0].beats, [0, 0.5, 1, 1.5]);
@@ -62,8 +62,8 @@ describe('joinRecordingBars', () => {
     });
 
     it('writes format 2 and keeps what it does not know', () => {
-        const r = joinRecordingBars(ok(FILE), [0]) as Recording;
-        const back = JSON.parse(serializeRecording(r));
+        const r = joinAudioBars(ok(FILE), [0]) as AudioSidecar;
+        const back = JSON.parse(serializeSidecar(r));
         assert.equal(back.orecchiante, 2);
         assert.equal(back.tuning, -12);
         assert.equal(back.bars.length, 9);
@@ -81,7 +81,7 @@ describe('joinRecordingBars', () => {
                 { bar: 3, start: 2.5, end: 3.5, section: 'A', barOfSection: 3 },
             ],
         });
-        const r = joinRecordingBars(ok(text), [2]) as Recording;
+        const r = joinAudioBars(ok(text), [2]) as AudioSidecar;
         assert.deepEqual(r.bars, [{ start: 0, end: 0.5 }, { start: 0.5, end: 1.5, byHand: true }, { start: 1.5, end: 3.5, byHand: true }]);
         assert.deepEqual((r.raw.bars as Record<string, unknown>[]).map(b => b.bar), [0, 1, 2]);
     });
@@ -91,12 +91,12 @@ describe('joinRecordingBars', () => {
             orecchiante: 1, audio: 'x.wav',
             bars: [bar(1, 0, 'A', 1), bar(2, 1, 'A', 2), bar(3, 2, 'A', 1), bar(4, 3, 'A', 2)],
         });
-        const r = joinRecordingBars(ok(text), [0, 2]) as Recording;
+        const r = joinAudioBars(ok(text), [0, 2]) as AudioSidecar;
         assert.deepEqual((r.raw.bars as Record<string, unknown>[]).map(b => b.barOfSection), [1, 1]);
     });
 
     it('refuses a pair the file does not have', () => {
-        const r = joinRecordingBars(ok(FILE), [9]);
+        const r = joinAudioBars(ok(FILE), [9]);
         assert.ok('error' in r);
     });
 });

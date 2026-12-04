@@ -20,7 +20,7 @@
 // sings on the recording's bars — its seconds the recording's, so the file goes beside the song —
 // and, asked for, at the preview's speed after its count-in, as the WAV or MP3 it exports plays.
 
-import { TimeWarp } from './recordingCore';
+import { TimeWarp } from './audioCore';
 import { PlaybackBeat, PracticeState, countIn } from './webview/playbackCore';
 
 /** Whether the preview plays the score other than as written in time: another speed, or a count-in
@@ -40,7 +40,7 @@ export function lrcTimeline(warp: TimeWarp | null, practice: PracticeState | nul
     beats: readonly PlaybackBeat[] | null, practised: boolean): number[][] | null {
     // The recording's bars: each bar line of the score at the recording's second.
     let points: number[][] = warp
-        ? [...warp.score.map((b, i) => [b[0], warp.rec[i][0]]), [warp.score[warp.score.length - 1][1], warp.rec[warp.rec.length - 1][1]]]
+        ? [...warp.score.map((b, i) => [b[0], warp.audio[i][0]]), [warp.score[warp.score.length - 1][1], warp.audio[warp.audio.length - 1][1]]]
         : [[0, 0], [1, 1]];
     if (practised && practice) {
         const speed = practice.speed > 0 ? practice.speed : 1;

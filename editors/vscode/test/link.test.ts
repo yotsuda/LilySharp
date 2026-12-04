@@ -26,7 +26,7 @@ describe('the link on the exports', () => {
     const link = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'link.ts'), 'utf8');
 
     it('is spread into what activate returns, beside the stems', () => {
-        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*(?:\/\/[^\n]*\n\s*)?starterChanged: \(\) => \{[^\n]*\},\s*(?:\/\/[^\n]*\n\s*)?shownScore: lys => [^\n]*,\s*(?:\/\/[^\n]*\n\s*)?renderRecording: lys => [^\n]*,\s*(?:\/\/[^\n]*\n\s*)?practiceFor: \(lys, score\) => \{[\s\S]{0,300}?previewPractice\.get\(panel\) : undefined;\s*\},\s*\}\),/);
+        assert.match(extensionSource(), /\.\.\.linkApi\(\{\s*context, getClient: \(\) => \(clientReady \? client : undefined\), whenReady: ensureClientReady,\s*postToPreview: \(lys, message\) => void previewPanels\.get\(lys\.toString\(\)\)\?\.webview\.postMessage\(message\),\s*soundFont: \(\) => previewSoundFontPath\(context\.extensionUri\),\s*(?:\/\/[^\n]*\n\s*)?starterChanged: \(\) => \{[^\n]*\},\s*(?:\/\/[^\n]*\n\s*)?shownScore: lys => [^\n]*,\s*(?:\/\/[^\n]*\n\s*)?renderAudioAsHeard: lys => [^\n]*,\s*(?:\/\/[^\n]*\n\s*)?practiceFor: \(lys, score\) => \{[\s\S]{0,300}?previewPractice\.get\(panel\) : undefined;\s*\},\s*\}\),/);
     });
 
     it('gives the preview\'s sound font, so that a DAW plays the score with the same sound', () => {
@@ -43,7 +43,7 @@ describe('the link on the exports', () => {
     });
 
     it('carries its version, the song and its change, and asks the server for the song', () => {
-        assert.match(link, /export const LINK_VERSION = 1;/);
+        assert.match(link, /export const LINK_VERSION = 2;/);
         assert.match(link, /linkVersion: LINK_VERSION,\s*song: \(lys, options\) => songOf\(deps, lys, options \?\? \{\}\),\s*onDidChangeSong: changed\.event,/);
         assert.match(link, /client\.sendRequest<LinkSong>\('lilysharp\/link\/song', \{/);
         // The open document as it stands, else the file on the disk; the score as asked (every part goes).

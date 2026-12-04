@@ -602,9 +602,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* One line a part: the toggle, then its fader (owner's request 2026-11-09). */
         .practice-panel .parts .pline { display: flex; align-items: center; gap: 8px; }
         .practice-panel .parts .pline button { flex: 1 1 auto; min-width: 0; }
-        /* The recording's parts under its line (docs/recording-design.md §8). */
-        .practice-panel .rec-part-rows { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-        .practice-panel .rec-part-rows:empty { display: none; }
+        /* The recording's parts under its line (docs/audio-design.md §8). */
+        .practice-panel .audio-part-rows { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+        .practice-panel .audio-part-rows:empty { display: none; }
         /* The mixer (docs/transport-mixer-design.md §1 1-2): two groups, each with its head (its name, all
            on or off, its fader), then a line a part: the name, M, S, the fader. A line not heard (muted, or
            others soloed) is dimmed. */
@@ -630,8 +630,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /* The recording's octave, under its group's head (folded too): the number between its − and +. */
         .mixer-panel .moctrow { padding-left: 1.5em; align-items: center; }
         .mixer-panel .moctrow .tempo { gap: 4px; }
-        .mixer-panel #recOctValue { width: auto; min-width: 1.6em; text-align: center; }
-        .mixer-panel #recPartsRow { margin-bottom: 4px; }
+        .mixer-panel #audioOctValue { width: auto; min-width: 1.6em; text-align: center; }
+        .mixer-panel #audioPartsRow { margin-bottom: 4px; }
         .mixer-panel .mbody > .presets { padding-left: 1.5em; margin-top: 6px; }
         .mixer-panel .mbody > .presets .plbl { display: none; }
         /* Each group folded by its name (§6): the head stays, the body goes — out of sight and out of
@@ -696,15 +696,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         .vst-row-bar[hidden] { display: none; }
         .vst-row-bar > span { display: block; height: 100%; width: 35%; background: #0078d7; animation: vst-sweep 1.4s ease-in-out infinite; }
         :root.theme-dark .vst-row-bar > span { background: #4fa3ff; }
-        /* The recording's panel (docs/recording-design.md): its file name and what it is doing. */
-        .practice-panel .rec-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .practice-panel .rec-silent { font-style: italic; opacity: 0.8; }
+        /* The recording's panel (docs/audio-design.md): its file name and what it is doing. */
+        .practice-panel .audio-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .practice-panel .audio-silent { font-style: italic; opacity: 0.8; }
         /* As wide as the panel, never wider (width 0, at least all of it: the panel's own width is
            its rows', the status wraps inside it — owner's report 2026-11-30: held to 300px it broke
            a file's name in two); the file's name, a link, in one piece. */
-        .practice-panel .rec-status { font-size: 11px; opacity: .8; padding-top: 4px; width: 0; min-width: 100%; }
-        .practice-panel .rec-status .rec-file { white-space: nowrap; color: var(--vscode-textLink-foreground, #3794ff); text-decoration: underline; cursor: pointer; }
-        .practice-panel .rec-status:empty { display: none; }
+        .practice-panel .audio-status { font-size: 11px; opacity: .8; padding-top: 4px; width: 0; min-width: 100%; }
+        .practice-panel .audio-status .audio-file { white-space: nowrap; color: var(--vscode-textLink-foreground, #3794ff); text-decoration: underline; cursor: pointer; }
+        .practice-panel .audio-status:empty { display: none; }
         .practice-panel input[type="range"]:disabled { opacity: .4; }
         .range-panel table { border-collapse: collapse; }
         .range-panel th { text-align: left; font-weight: 600; opacity: 0.75; padding: 2px 8px; }
@@ -825,7 +825,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             <div class="mhead mtempo"><span class="mtitle mlabel">Tempo</span><input type="range" id="tempoSlider" class="fader" min="50" max="200" step="5" value="100" aria-label="Tempo"><span id="tempoValue" class="flevel">100%</span><button type="button" id="countInBtn" class="toggle picto" aria-pressed="false" aria-label="Count-in" title="Count-in: one bar of clicks before the music starts"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="1.9" cy="8" r="1.25"/><circle cx="5.2" cy="8" r="1.25"/><circle cx="8.5" cy="8" r="1.25"/><path d="M11 3.6c0-.45.5-.72.88-.47l3.6 4.4c.3.27.3.67 0 .94l-3.6 4.4c-.38.25-.88-.02-.88-.47z"/></svg></button><button type="button" id="clickBtn" class="toggle picto" aria-pressed="false" aria-label="Metronome" title="Metronome: a click on every beat, the bar's first louder"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.6 14.8 6.3 1.4h3.4l2.7 13.4zM7.3 3 5.9 10.2h4.2L8.7 3z"/><path d="M7.7 11.2 12.4 3.9l1 .65-4.7 7.3z"/></svg></button></div>
             <!-- With a recording beside the chart and none of it heard: the score on the recording's bars, or on its
                  own tempo (owner's request 2026-12-02). Shown by showTiming. -->
-            <div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingRec" class="toggle" aria-pressed="true">Recording</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
+            <div class="mhead mtiming" id="timingRow" hidden><span class="mlabel">Timing</span><span class="seg" role="group" aria-label="Timing"><button type="button" id="timingAudio" class="toggle" aria-pressed="true">Audio</button><button type="button" id="timingScore" class="toggle" aria-pressed="false">Score</button></span></div>
         </div>
     </div>
     <!-- The mixer (docs/transport-mixer-design.md §6; owner's decision 2026-11-17): a group a heading; Score and
@@ -855,16 +855,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 <div class="prow presets"><span class="plbl"></span><span class="tempo"><button type="button" id="partsReset" title="The parts the selected score plays">As scored</button></span></div>
             </div>
         </div>
-        <div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>
-            <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true" title="The recording beside the chart — the mix's audio row">Audio</button><button type="button" id="recOnBtn" class="toggle rec-name" aria-pressed="false"><span id="recName"></span><span id="recSilentNote" class="rec-silent" hidden> (silent)</span></button><button type="button" id="recAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the recording on — or every one off" hidden>All</button><input type="range" id="recLevelSlider" class="fader db" min="0" max="1000" step="1" value="820"><span id="recLevelValue" class="flevel"></span></div>
+        <div class="mgroup" id="mixAudioGroup" data-fold="audio" hidden>
+            <div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true" title="The recording beside the chart — the mix's audio row">Audio</button><button type="button" id="audioOnBtn" class="toggle audio-name" aria-pressed="false"><span id="audioName"></span><span id="audioSilentNote" class="audio-silent" hidden> (silent)</span></button><button type="button" id="audioAllBtn" class="toggle mall" aria-pressed="true" title="Every part of the recording on — or every one off" hidden>All</button><input type="range" id="audioLevelSlider" class="fader db" min="0" max="1000" step="1" value="820"><span id="audioLevelValue" class="flevel"></span></div>
             <div class="mbody">
-                <div id="recPartsRow" hidden><span id="recPartsRows" class="parts rec-part-rows"></span></div>
+                <div id="audioPartsRow" hidden><span id="audioPartsRows" class="parts audio-part-rows"></span></div>
             </div>
             <!-- (outside the fold: Recording folded hides its parts; its octave and its status stay — owner's
                  request 2026-11-17. The octave alone is left of Speed and pitch — owner's decision 2026-11-19:
                  the tempo is the Tempo group's, and the file's own tuning is not used.) -->
-            <div class="prow moctrow" id="recOctRow"><span class="plbl">Octave</span><span class="tempo"><button type="button" id="recOctDown" title="An octave down" aria-label="An octave down"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8"/></svg></button><span id="recOctValue" class="tval">0</span><button type="button" id="recOctUp" title="An octave up" aria-label="An octave up"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg></button></span></div>
-            <div id="recStatus" class="rec-status" role="status"></div>
+            <div class="prow moctrow" id="audioOctRow"><span class="plbl">Octave</span><span class="tempo"><button type="button" id="audioOctDown" title="An octave down" aria-label="An octave down"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8"/></svg></button><span id="audioOctValue" class="tval">0</span><button type="button" id="audioOctUp" title="An octave up" aria-label="An octave up"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg></button></span></div>
+            <div id="audioStatus" class="audio-status" role="status"></div>
         </div>
     </div>
     <div id="aiStrip" class="ai-strip" role="status" hidden></div>
@@ -2562,11 +2562,11 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function rebuildAudio(why) {
             audioRebuiltAt = Date.now();
             vscode.postMessage({ type: 'webviewPerf', text: 'AudioContext would not run (' + why + '): replaced' });
-            const old = audioCtx, oldRec = recPlayer;
-            if (oldRec) { oldRec.stop(); }
-            audioCtx = null; sfSynth = null; voiceOut = null; recPlayer = null;
+            const old = audioCtx, oldAudio = audioPlayer;
+            if (oldAudio) { oldAudio.stop(); }
+            audioCtx = null; sfSynth = null; voiceOut = null; audioPlayer = null;
             try { soundFontSynth(); } catch (e) { vscode.postMessage({ type: 'synthStatus', state: 'failed', detail: String(e) }); }
-            if (oldRec) { const rec = recordingPlayer(); if (rec) { rec.adopt(oldRec); } }
+            if (oldAudio) { const player = ensureAudioPlayer(); if (player) { player.adopt(oldAudio); } }
             if (old) { old.close().catch(() => { /* already closed */ }); }
             audio();
         }
@@ -3379,7 +3379,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
 
         // Paused (docs/transport-mixer-design.md §1 3): what played and where, to go on from —
-        // { notes, at, origin, countFix, loop, seconds } of the score's list, or { recAt } of the
+        // { notes, at, origin, countFix, loop, seconds } of the score's list, or { audioAt } of the
         // recording playing alone. Stop is live while paused; nothing sounds.
         var paused = null;
         var playOrigin = undefined;     // the origin startPlayback was last given (a stretch's start, or 0)
@@ -3459,7 +3459,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 return basis.warp && window.LysSynth && window.LysSynth.unwarpTime
                     ? window.LysSynth.unwarpTime(basis.warp, u) : u;
             }
-            if (recPlayer && recPlayer.playing) return recPlayer.position();
+            if (audioPlayer && audioPlayer.playing) return audioPlayer.position();
             return null;
         }
         function showPosition() {
@@ -3533,7 +3533,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function stopPlayback() {
             playGeneration++;   // a Play waiting for the sound font is off
             stopVoices();
-            if (recPlayer) recPlayer.stop();   // the recording (docs/recording-design.md) gives way too
+            if (audioPlayer) audioPlayer.stop();   // the recording (docs/audio-design.md) gives way too
             clearTimeout(playEndTimer);
             playEndTimer = null;
             clearInterval(playheadTimer);
@@ -3584,7 +3584,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // Stop or another Play in the meantime cancel the wait.
         let playGeneration = 0;
         // origin: given by the score's own Play (and its changes and loop rounds) — the score's
-        // played time the list's 0 is — and then the recording sounds with it (startRecordingAlong).
+        // played time the list's 0 is — and then the recording sounds with it (startAudioAlong).
         /** The score's beats on the time of the list a MIDI output is handed — what the server
          *  counts the DAW's clock and song position from (owner's request 2026-11-28): the beats as
          *  the list is timed (a recording's pace, the practice tempo), less where a stretch starts
@@ -3621,7 +3621,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // silence): the part's button is the instrument's, the voice is its own toggle's.
             notes = notes || [];
             // (the recording with the score sounds even with every part off: the recording alone, in time)
-            const voiced = sungTracks().size > 0 || (origin !== undefined && !!(playBasis && playBasis.warp) && recordingAlong());
+            const voiced = sungTracks().size > 0 || (origin !== undefined && !!(playBasis && playBasis.warp) && audioAlong());
             if (notes.length === 0 && !voiced) { return; }
             // Seek = re-schedule from the offset; notes already past it are
             // dropped (mid-note tails too — re-striking half a note reads
@@ -3699,8 +3699,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             }
             // The sung parts' voices, in the instruments' place, from the same clock.
             startVoices(ctx, t0, offset, pre);
-            // The recording beside the chart, from the same clock (docs/recording-design.md §1 7).
-            if (origin !== undefined) end = Math.max(end, startRecordingAlong(t0, offset, origin, !!loopList));
+            // The recording beside the chart, from the same clock (docs/audio-design.md §1 7).
+            if (origin !== undefined) end = Math.max(end, startAudioAlong(t0, offset, origin, !!loopList));
             // A loop's rounds end where they were laid out to, notes or none (the recording alone goes round too).
             if (loopList && loopRound > 0) end = Math.max(end, (loopRound + loopGap) * loopRoundCount);
             playOrigin = origin;    // (a pause goes on from the same list, the same origin)
@@ -4489,7 +4489,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // With the recording loaded and lined up, the bar plays WITH it: the recording's bar and
             // this part's notes, bar line to bar line (owner's decision 2026-11-17, Orecchiante request 17:
             // a chord is judged against the recording, as Transcribe! lets one).
-            if (recordingAlong() && playBasis && playBasis.warp) {
+            if (audioAlong() && playBasis && playBasis.warp) {
                 const sp = playedSpeed();
                 let from = minT, to = -1;
                 for (const b of playedBeats() || []) {
@@ -4690,8 +4690,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 if (!dawStartTried) { dawStartTried = true; vscode.postMessage({ type: 'dawStart' }); }
             }
             // The recording on but not loaded: the score plays alone this time (and says why).
-            if (recOn && recording && !recording.ready) {
-                flashInfo(recording.error || 'The recording is not loaded yet: the score alone', 4000);
+            if (audioOn && sidecar && !sidecar.ready) {
+                flashInfo(sidecar.error || 'The recording is not loaded yet: the score alone', 4000);
             }
             // Always from the A flag (docs/transport-mixer-design.md §1 3; owner's decisions
             // 2026-11-17) — stopped, playing or paused alike: the bars A to B with A-B on, else
@@ -4714,7 +4714,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             handOverToPlayer = false;
             // Stopped where a Stop left it: back to the A flag — the header's place and the view
             // (owner's decision 2026-11-30, as a DAW's Stop pressed again).
-            if (!playUiOn && !paused && !(recPlayer && recPlayer.playing)) {
+            if (!playUiOn && !paused && !(audioPlayer && audioPlayer.playing)) {
                 if (stoppedAt) { stoppedAt = null; setPlayUi(false); askStoppedPosition(); showPosition(); showAFlag(); }
                 return;
             }
@@ -4727,7 +4727,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             loopList = null;
             paused = null;
             stopPlayback();
-            if (recPlayer && recPlayer.playing) { recPlayer.stop(); }
+            if (audioPlayer && audioPlayer.playing) { audioPlayer.stop(); }
             stoppedAt = { bar: typeof bar === 'number' ? bar : -1, seconds: typeof seconds === 'number' && isFinite(seconds) ? seconds : null };
             setPlayUi(false);
         });
@@ -4747,8 +4747,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (paused) {
                 const p = paused;
                 paused = null;
-                if (p.recAt !== undefined) {
-                    if (!playRecordingFrom(p.recAt)) setPlayUi(false);
+                if (p.audioAt !== undefined) {
+                    if (!playAudioFrom(p.audioAt)) setPlayUi(false);
                     return;
                 }
                 loopList = p.loop;
@@ -4765,10 +4765,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 stopPlayback();
                 paused = p;
                 setPlayUi(false);
-            } else if (recPlayer && recPlayer.playing) {
-                const at = recPlayer.position();
-                recPlayer.stop();
-                paused = { recAt: at || 0, seconds: at };
+            } else if (audioPlayer && audioPlayer.playing) {
+                const at = audioPlayer.position();
+                audioPlayer.stop();
+                paused = { audioAt: at || 0, seconds: at };
                 setPlayUi(false);
             }
         });
@@ -5431,13 +5431,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // decision 2026-11-20) and faded; the score's group all on or off at once (its fader and
         // pan are the mix's score row: mixControls). What sounds is eff(): the menu's own state
         // with the solo applied — the lines themselves show their own.
-        var solo = new Set();          // 'part:NAME', 'voice:KEY', 'rec:PART'
+        var solo = new Set();          // 'part:NAME', 'voice:KEY', 'audio:PART'
         // The Master's fader and pan (owner's decision 2026-12-01): the listener's, as the tempo —
         // written in no mix, Reset Listening puts them back to 0dB and the middle. Everything the page
         // sounds goes through it (LysSynth.masterBus); no export takes it. A gain (0..2) and -1 .. 1.
         var masterLevel = 1, masterPan = 0;
         // The score group on (owner's request 2026-11-18): off, none of its lines sounds, each line's
-        // own on/off kept — on again, the lines turned on sound. (The recording's is recOn.)
+        // own on/off kept — on again, the lines turned on sound. (The recording's is audioOn.)
         var scoreOn = true;
         // The score's All pressed in (owner's decision 2026-11-20): every part and voice the score
         // sounds is heard, the lines' own on/off — the parts one is after — left as they are, so All
@@ -5445,8 +5445,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // had to be made again.) The parts the score leaves out (extra), the voices it does not
         // sing and the sung parts' instruments are not its: they stay as their lines say.
         var scoreAll = false;
-        // The recording's All, the same (its parts' own on/off, recPartsOff, kept).
-        var recAllOn = false;
+        // The recording's All, the same (its parts' own on/off, audioPartsOff, kept).
+        var audioAllOn = false;
         // What a line's button says of Shift+click (owner's decision 2026-11-20): it keeps that line
         // alone. Shift, as the B flag's on the score — it was Alt, which Windows' VS Code may take
         // for the menu bar (owner's decision the same day).
@@ -5468,12 +5468,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (typeof solo === 'undefined' || !solo) return false;
             if (solo.size > 0 || masterLevel !== 1 || masterPan !== 0 || !scoreOn || scoreAll) return true;
             if (typeof mixInfo !== 'undefined' && mixInfo && (mixTried() || (mixless() && (tempMixDiffers() || !linesAsScored())))) return true;
-            return !!recording && (recOn || recAllOn || recPartsOff.length > 0 || Object.keys(recPartLevels).length > 0
-                || Object.keys(recPartPans).length > 0 || recSettings.octave !== 0);
+            return !!sidecar && (audioOn || audioAllOn || audioPartsOff.length > 0 || Object.keys(audioPartLevels).length > 0
+                || Object.keys(audioPartPans).length > 0 || audioSettings.octave !== 0);
         }
         /** The mixer's key and Reset Listening, painted by the rule. One place, called wherever the
          *  panel is drawn again (showMixerHead — from showPractice, refreshMixer, the octave's
-         *  recChanged — and the Master's faders). */
+         *  audioChanged — and the Master's faders). */
         function paintPracticeBtn() {
             const changed = listeningChanged();
             document.getElementById('practiceBtn').setAttribute('aria-pressed', String(changed));
@@ -5489,12 +5489,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // silences the score's other lines only — the recording sounds as its own group says — and
         // one soloed in the recording its other parts only. (Until then a solo in either group
         // silenced everything of both but the lines soloed.)
-        function recSoloed() { for (const k of solo) { if (k.startsWith('rec:')) return true; } return false; }
-        function scoreSoloed() { for (const k of solo) { if (!k.startsWith('rec:')) return true; } return false; }
+        function audioSoloed() { for (const k of solo) { if (k.startsWith('audio:')) return true; } return false; }
+        function scoreSoloed() { for (const k of solo) { if (!k.startsWith('audio:')) return true; } return false; }
         function eff() {
             // (the score's solo only: scoreSoloed, written out — the tests run eff on its own)
             let any = false;
-            for (const k of solo) { if (!k.startsWith('rec:')) { any = true; break; } }
+            for (const k of solo) { if (!k.startsWith('audio:')) { any = true; break; } }
             if (!any && scoreOn && !scoreAll) return practice;
             const heard = k => !any || solo.has(k);
             const parts = (rawParts || (lastPartsMessage && (lastPartsMessage.parts || []).concat(lastPartsMessage.extra || [])) || []).filter(Boolean);
@@ -5539,21 +5539,21 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!key) return;
             if (solo.has(key)) solo.delete(key); else solo.add(key);
             refreshMixer();
-            if (recPlayer) recPlayer.setLevel(recHeard());
-            recReplayIfSwitched();
+            if (audioPlayer) audioPlayer.setLevel(audioHeard());
+            audioReplayIfSwitched();
             practiceChanged(practice.speed);
         }
         function refreshMixer() {
             for (const refresh of partRefreshers) refresh();
-            renderRecParts();
-            showRecording();
+            renderAudioParts();
+            showAudio();
             showPractice();
             showMixerHead();
         }
         /** The groups' heads (owner's request 2026-11-18: two buttons each): the group's on/off — the
          *  lines turned on sound, or none does, their own on/off kept — and All, pressed in while
          *  every line of the group is heard, their own on/off kept (owner's decision 2026-11-20:
-         *  scoreAll / recAll); then the group's fader. */
+         *  scoreAll / audioAll); then the group's fader. */
         function showMixerHead() {
             const all = document.getElementById('scoreAllBtn');
             all.setAttribute('aria-pressed', String(scoreAll));
@@ -5566,16 +5566,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // (the Master: the listener's — its fader and knob as they stand)
             if (typeof showMaster === 'function') showMaster();
             // The recording's: its file's name is its on/off; All only when it has parts.
-            document.getElementById('recOnBtn').setAttribute('aria-pressed', String(!!recOn));
-            document.getElementById('recOnBtn').title = recOn ? 'The recording sounds with the score — press to silence it, each part\\'s own on or off kept'
-                : recSilent ? 'The recording is silent: the score\\'s own accompaniment plays, on the recording\\'s bars. Press to hear the recording too'
+            document.getElementById('audioOnBtn').setAttribute('aria-pressed', String(!!audioOn));
+            document.getElementById('audioOnBtn').title = audioOn ? 'The recording sounds with the score — press to silence it, each part\\'s own on or off kept'
+                : audioSilent ? 'The recording is silent: the score\\'s own accompaniment plays, on the recording\\'s bars. Press to hear the recording too'
                 : 'Press to sound the recording with the score: the parts of it turned on';
-            document.getElementById('recSilentNote').hidden = !recSilent;
-            const recParts = (recording && recording.parts) || [];
-            const recAll = document.getElementById('recAllBtn');
-            recAll.hidden = recParts.length === 0;
-            recAll.setAttribute('aria-pressed', String(recAllOn));
-            recAll.title = recAllOn ? 'Every part of the recording sounds — press to hear only the parts turned on below again'
+            document.getElementById('audioSilentNote').hidden = !audioSilent;
+            const audioParts = (sidecar && sidecar.parts) || [];
+            const audioAll = document.getElementById('audioAllBtn');
+            audioAll.hidden = audioParts.length === 0;
+            audioAll.setAttribute('aria-pressed', String(audioAllOn));
+            audioAll.title = audioAllOn ? 'Every part of the recording sounds — press to hear only the parts turned on below again'
                 : 'Press to hear every part of the recording; the parts turned on below are kept for when it is let go';
             // (what is heard against the file: listeningChanged)
             paintPracticeBtn();
@@ -5613,8 +5613,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         function voiceLevel(key) { return mixGainOf(voiceMixOf(key)); }
         /** What the recording's player is told: the Audio fader, the mix's "audio" row. A solo in the
          *  score's group does not silence it (each group's own solo — owner's decision 2026-11-20);
-         *  its own parts' solo is recPartMix's. */
-        function recHeard() { return mixGainOf(rawMix && rawMix.recording); }
+         *  its own parts' solo is audioPartMix's. */
+        function audioHeard() { return mixGainOf(rawMix && rawMix.audio); }
         /** A new answer's mix: kept, and told to what sounds now. */
         function takeMix(mix) {
             serverMix = mix || {};
@@ -5631,7 +5631,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const moved = row => !!row && ((typeof row.gain === 'number' && dbOfGain(row.gain) !== 0)
                 || (typeof row.pan === 'number' && Math.round(row.pan * 100) !== 0));
             return Object.values(tempMix.parts || {}).some(moved) || Object.values(tempMix.voices || {}).some(moved)
-                || moved(tempMix.recording) || moved(tempMix.score);
+                || moved(tempMix.audio) || moved(tempMix.score);
         }
         /** What the strips are of: the listener's own with no mix heard, else the answer's. */
         function settleMix() {
@@ -5739,7 +5739,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             };
             for (const t of Object.keys(tempMix.parts || {})) add('part', t, tempMix.parts[t]);
             for (const t of Object.keys(tempMix.voices || {})) add('voice', t, tempMix.voices[t]);
-            add('recording', null, tempMix.recording);
+            add('audio', null, tempMix.audio);
             add('score', null, tempMix.score);
             // …and each line turned on or off, where it is not as the score has it (the listener's
             // lists, while no mix is heard: Save keeps them as the mix's "on" / "off").
@@ -5817,7 +5817,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /** rawMix's entry for a line (kind: part, voice, recording, score), made when asked. */
         function mixSlot(kind, track, make) {
             if (!rawMix) { if (!make) return null; rawMix = mixless() ? tempMix : {}; }
-            if (kind === 'recording' || kind === 'score') {
+            if (kind === 'audio' || kind === 'score') {
                 if (!rawMix[kind] && make) rawMix[kind] = {};
                 return rawMix[kind] || null;
             }
@@ -5831,7 +5831,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const slot = mixSlot(kind, track, true);
             if (gain !== null) slot.gain = gain;
             if (pan !== null) slot.pan = pan;
-            if (audioCtx && (kind === 'score' || kind === 'recording')) tellMix();
+            if (audioCtx && (kind === 'score' || kind === 'audio')) tellMix();
             liveLevels();
         }
         /** …and let go: written into the mix heard. */
@@ -6040,9 +6040,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // With the recording, the RECORDING's seconds stand (owner's decision 2026-11-20, Shosa's
             // request 3; it was the score's written pace, warpFit): the recording plays at the
             // practice tempo alone — at 100 % untouched — and the notes follow it bar by bar.
-            // recTempo is what the player is handed.
-            const recTempo = practice.speed;
-            playBasis = { warp, recTempo, speed: warp ? window.LysSynth.recordingPlan(recSound(), recTempo).rate : practice.speed };
+            // audioTempo is what the player is handed.
+            const audioTempo = practice.speed;
+            playBasis = { warp, audioTempo, speed: warp ? window.LysSynth.audioPlan(audioSound(), audioTempo).rate : practice.speed };
             const timed = warp ? window.LysSynth.warpNotes(notes, warp) : notes;
             // The parts turned off stay in the list, marked Z: nothing sounds them, and they still say
             // where the music is — a loop's round, the A-B window, and the bar lit while only the
@@ -6107,14 +6107,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         // The exports play as the menu does, the loop aside (owner's request 2026-11-07): the
         // extension keeps this page's menu for them (previewPractice) — and the recording, while it
-        // sounds with the score (docs/recording-design.md §7: its bars, the panel and its fader).
+        // sounds with the score (docs/audio-design.md §7: its bars, the panel and its fader).
         function postPracticeState() {
-            // (as Play has it, recordingAlong: on, one of its parts soloed, or its All pressed in — an
+            // (as Play has it, audioAlong: on, one of its parts soloed, or its All pressed in — an
             // export of the score with the recording's vocals soloed and its button out had no recording,
             // owner's report 2026-11-20)
-            const along = recordingAlong() && !recording.error;
-            // (silent: its bars time the exports and the voices, its sound is not mixed in — recTimesOnly)
-            const timesOnly = !along && recTimesOnly();
+            const along = audioAlong() && !sidecar.error;
+            // (silent: its bars time the exports and the voices, its sound is not mixed in — audioTimesOnly)
+            const timesOnly = !along && audioTimesOnly();
             // (following the DAW: a part turned on or off here lights, or stops lighting, at once)
             if (dawFollow && rawNotes) followAlong(dawNotes(), 0, dawClock, true);
             const e = eff();    // (the exports sound as the mixer does: the solo, the group's fader)
@@ -6125,30 +6125,30 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 mixName: mixChoice,     // (the mix heard in place of the score's own: the exports sound it too)
                 mixSwitched: !mixless(),    // (…whose lines' on and off are in the lists above already: settleSwitches)
                 mixNow: mixless() && tempMixMoved() ? JSON.parse(JSON.stringify(tempMix)) : null,   // (…and, with none heard, the strips as they stand)
-                recording: along || timesOnly ? { bars: recording.bars.map(b => ({ start: b.start, end: b.end })), sound: recSound(), level: along ? 1 : 0,   // (its fader is the mix's audio row, which the exports read)
+                audio: along || timesOnly ? { bars: sidecar.bars.map(b => ({ start: b.start, end: b.end })), sound: audioSound(), level: along ? 1 : 0,   // (its fader is the mix's audio row, which the exports read)
                     ...(timesOnly ? { silent: true } : {}),
                     // (for a player with no mixer of its own — Suonatore's — the music on the recording's bars, and when its
                     // copy of the recording is to be made again: LinkApi.recording, owner's decision 2026-12-03)
-                    barsQ: recBarsQ(), renderKey: along ? JSON.stringify({ sound: recSound(), parts: recPartMix(), pans: recPartPans }) : null } : null } });
+                    barsQ: audioBarsQ(), renderKey: along ? JSON.stringify({ sound: audioSound(), parts: audioPartMix(), pans: audioPartPans }) : null } : null } });
         }
         /** The score's bar lines in quarter notes, and the recording's second at each (warpNow's bars; the last entry the end
          *  of the last bar both have) — null where the music is not on the recording's bars. */
-        function recBarsQ() {
+        function audioBarsQ() {
             const w = warpNow();
             if (!w || !rawBeats || rawBeats.length < 2 || typeof rawBeats[0].Q !== 'number') return null;
             const at = (t) => Math.round(qOfSeconds(rawBeats, t) * 1e6) / 1e6;
-            const out = w.score.map((s, i) => [at(s[0]), w.rec[i][0]]);
+            const out = w.score.map((s, i) => [at(s[0]), w.audio[i][0]]);
             const n = w.score.length - 1;
-            out.push([at(w.score[n][1]), w.rec[n][1]]);
+            out.push([at(w.score[n][1]), w.audio[n][1]]);
             return out;
         }
-        /** The recording rendered whole for an export (recordingPlayer.render), sent back in pieces
+        /** The recording rendered whole for an export (audioPlayer.render), sent back in pieces
          *  of ten seconds (a song's two channels are tens of megabytes). */
-        async function renderRecordingFor(m) {
-            const send = (extra) => vscode.postMessage(Object.assign({ type: 'recordingRendered', id: m.id }, extra));
+        async function renderAudioFor(m) {
+            const send = (extra) => vscode.postMessage(Object.assign({ type: 'audioRendered', id: m.id }, extra));
             try {
-                const player = recordingAlong() ? recPlayer : null;
-                const out = player ? await player.render(recSound(), m.tempo) : null;
+                const player = audioAlong() ? audioPlayer : null;
+                const out = player ? await player.render(audioSound(), m.tempo) : null;
                 if (!out) { send({ error: 'the recording is not loaded' }); return; }
                 const piece = out.sampleRate * 10;
                 const pieces = Math.max(1, Math.ceil(out.left.length / piece));
@@ -6270,9 +6270,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (typeof voicePlaces !== 'undefined') {
                 for (const [key, stages] of voicePlaces) { for (const s of stages) s.set(mixPanOf(voiceMixOf(key))); }
             }
-            if (typeof recPlayer !== 'undefined' && recPlayer) {
-                recPlayer.setLevel(recHeard());
-                if (recPlayer.setPan) recPlayer.setPan(mixPanOf(rawMix && rawMix.recording));
+            if (typeof audioPlayer !== 'undefined' && audioPlayer) {
+                audioPlayer.setLevel(audioHeard());
+                if (audioPlayer.setPan) audioPlayer.setPan(mixPanOf(rawMix && rawMix.audio));
             }
             const L = typeof window !== 'undefined' && window.LysSynth;
             if (L && L.scoreBus && audioCtx) {
@@ -6522,7 +6522,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // The file's own folds, as last left; a file whose panel opens for the first time opens
             // with every group folded (owner's requests 2026-11-17).
             applyFolds();
-            if (recording) showRecording();
+            if (sidecar) showAudio();
             requestParts();
         });
         // It closes as the Range panel does, by its × and its button, and stays open beside the
@@ -6662,66 +6662,66 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             clampPanel(rangePanel); clampPanel(tempoPanel); clampPanel(practicePanel);
         });
 
-        // ---- The recording beside the chart (docs/recording-design.md) ----------------------
-        // The extension sends 'recording' when the chart has a file beside it (or no longer has):
+        // ---- The recording beside the chart (docs/audio-design.md) ----------------------
+        // The extension sends 'audio' when the chart has a file beside it (or no longer has):
         // its bars and its sound. The recording is a group of the practice panel (its head: on/off
-        // and its fader — docs/recording-design.md §1 7). On, Play sounds it with the score
-        // through LysSynth.RecordingPlayer (resampled, or stretched by Signalsmith Stretch), on the
+        // and its fader — docs/audio-design.md §1 7). On, Play sounds it with the score
+        // through LysSynth.AudioPlayer (resampled, or stretched by Signalsmith Stretch), on the
         // score's clock: the score's notes are moved bar by bar onto the recording's seconds
         // (timeWarp), so the score plays as the recording does, and a bar clicked or the bars
         // selected play from there in both. A recording whose bars are not placed (only attached),
         // or whose bar count differs from the score's, plays alone.
         // (var: stopPlayback and Play, defined above, reach them before this line has run.)
-        var recording = null;      // { chart, name, bars, pickup, ready, error }
-        var recPlayer = null;
-        var recOn = false;
+        var sidecar = null;      // { chart, name, bars, pickup, ready, error }
+        var audioPlayer = null;
+        var audioOn = false;
         // The recording silent (its file's "silent": an accompaniment arranged over it was accepted —
         // docs/accompaniment-design.md): not heard, its bars still time the score. Its button
         // turns it on again, and the file forgets "silent".
-        var recSilent = false;
-        // (its fader is the mix's audio row: mixControls('recording') — recHeard)
-        // The recording's parts (Orecchiante's parts, docs/recording-design.md §8): the ones turned off,
+        var audioSilent = false;
+        // (its fader is the mix's audio row: mixControls('audio') — audioHeard)
+        // The recording's parts (Orecchiante's parts, docs/audio-design.md §8): the ones turned off,
         // and the faders not at 100% — the page's own, as the score's parts are (not kept).
-        var recPartsOff = [];
-        var recPartLevels = {};
+        var audioPartsOff = [];
+        var audioPartLevels = {};
         // …and their places, by name (owner's request 2026-11-30): -1 left .. 1 right while off the middle.
-        var recPartPans = {};
+        var audioPartPans = {};
         // The panel's own setting: the octave (owner's decision 2026-11-19 — the speed, the
         // semitones, the cents and "pitch with speed" are gone), kept per recording by the extension.
-        let recSettings = { octave: 0, timing: 'recording' };
-        const recOnBtn = document.getElementById('recOnBtn');
-        const recLevelSlider = document.getElementById('recLevelSlider');
+        let audioSettings = { octave: 0, timing: 'audio' };
+        const audioOnBtn = document.getElementById('audioOnBtn');
+        const audioLevelSlider = document.getElementById('audioLevelSlider');
         // The chart's own transpose (the file's top-level transpose and the drawn score's, in
         // semitones — owner's decision 2026-11-16): the recording, made in the chart's written key,
         // follows it on top of the panel's octave. The extension says it with each picture.
         var chartShift = 0;
         /** What the recording is played with: the panel's octave and the chart's transpose. */
-        function recSound() { return { octave: recSettings.octave, chart: chartShift }; }
-        function recordingPlayer() {
+        function audioSound() { return { octave: audioSettings.octave, chart: chartShift }; }
+        function ensureAudioPlayer() {
             const cfg = window.lysSynthConfig;
-            if (!recPlayer && window.LysSynth && cfg && cfg.stretch) {
-                recPlayer = new window.LysSynth.RecordingPlayer(audioContext(), cfg.stretch);
+            if (!audioPlayer && window.LysSynth && cfg && cfg.stretch) {
+                audioPlayer = new window.LysSynth.AudioPlayer(audioContext(), cfg.stretch);
                 // (alone, its end is the playback's; with the score, the score's end is)
-                recPlayer.onEnded = () => { if (!playClock) setPlayUi(false); };
+                audioPlayer.onEnded = () => { if (!playClock) setPlayUi(false); };
                 // (where the file's mix places it: "audio pan …")
-                if (recPlayer.setPan) recPlayer.setPan(mixPanOf(rawMix && rawMix.recording));
+                if (audioPlayer.setPan) audioPlayer.setPan(mixPanOf(rawMix && rawMix.audio));
             }
-            return recPlayer;
+            return audioPlayer;
         }
         /** The recording's status line. An error about the file beside the chart names it with the
          *  line as a link that opens it there (owner's request 2026-11-30); the name never breaks. */
-        function recStatus(text, at) {
-            const el = document.getElementById('recStatus');
+        function audioStatus(text, at) {
+            const el = document.getElementById('audioStatus');
             el.textContent = '';
             if (at && at.name) {
                 const link = document.createElement('a');
                 link.href = '#';
-                link.className = 'rec-file';
+                link.className = 'audio-file';
                 link.textContent = at.name;
                 link.title = 'Open it at line ' + at.line;
                 link.addEventListener('click', e => {
                     e.preventDefault();
-                    vscode.postMessage({ type: 'openRecordingFile', line: at.line });
+                    vscode.postMessage({ type: 'openAudioFile', line: at.line });
                 });
                 el.append(link, ': ' + (at.says || ''));
                 return;
@@ -6729,86 +6729,86 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             el.textContent = text || '';
         }
         function signed(n) { return n > 0 ? '+' + n : String(n); }
-        function showRecording() {
-            document.getElementById('recOctValue').textContent = signed(recSettings.octave);
+        function showAudio() {
+            document.getElementById('audioOctValue').textContent = signed(audioSettings.octave);
             // (the score's transpose has no control here: said on the row)
-            document.getElementById('recOctRow').title = chartShift !== 0
+            document.getElementById('audioOctRow').title = chartShift !== 0
                 ? 'The recording follows the score\\'s transpose (' + signed(chartShift) + ' semitones)' : '';
             showMixerHead();
             showTiming();
-            // (its fader and pan are the mix's "recording" row: mixControls draws them — showMix)
-            if (recPlayer) recPlayer.setLevel(recHeard());
+            // (its fader and pan are the mix's "audio" row: mixControls draws them — showMix)
+            if (audioPlayer) audioPlayer.setLevel(audioHeard());
             postPracticeState();    // (the exports mix the recording in as it sounds now)
         }
         /** Each part's level for the player: 0 off, else its fader (§8). */
-        function recPartMix() {
+        function audioPartMix() {
             const out = {};
             // (soloed lines: the parts not soloed silent)
             // …and a soloed part sounds though it is off (S is "listen to this", owner's decision 2026-11-17)
-            const soloParts = recSoloed();
-            for (const name of (recording && recording.parts) || [])
-                // (All pressed in: every part heard, its own on/off kept — recAllOn)
-                out[name] = (soloParts ? !solo.has('rec:' + name) : recPartsOff.includes(name) && !recAllOn) ? 0 : levelIn(recPartLevels, name);
+            const soloParts = audioSoloed();
+            for (const name of (sidecar && sidecar.parts) || [])
+                // (All pressed in: every part heard, its own on/off kept — audioAllOn)
+                out[name] = (soloParts ? !solo.has('audio:' + name) : audioPartsOff.includes(name) && !audioAllOn) ? 0 : levelIn(audioPartLevels, name);
             return out;
         }
         /** A part turned on or off, or its fader moved: between parts the gains change at once;
          *  from the recording to its parts (or back) what plays goes on from here (§8). */
-        function applyRecParts() {
-            renderRecParts();
+        function applyAudioParts() {
+            renderAudioParts();
             showPractice();
-            recReplayIfSwitched();
+            audioReplayIfSwitched();
         }
         /** The parts' levels to the player; when that switches what sounds (the recording ⇄ its
          *  parts), what plays goes on from here. */
-        function recReplayIfSwitched() {
-            if (!recPlayer) return;
-            if (!recPlayer.setPartLevels(recPartMix(), recPartPans)) return;
+        function audioReplayIfSwitched() {
+            if (!audioPlayer) return;
+            if (!audioPlayer.setPartLevels(audioPartMix(), audioPartPans)) return;
             if (playClock && playBasis && playBasis.warp) practiceChanged(practice.speed);
-            else if (recPlayer.playing) void recPlayer.update(recSound());
+            else if (audioPlayer.playing) void audioPlayer.update(audioSound());
         }
         /** The parts' lines under the panel's Recording line: a toggle and a fader each, in the
          *  order sent (shownPartOrder), greyed until loaded. */
-        function renderRecParts() {
-            const names = (recording && recording.parts) || [];
-            const loaded = (recording && recording.partsLoaded) || null;
-            document.getElementById('recPartsRow').hidden = names.length === 0;
-            const box = document.getElementById('recPartsRows');
+        function renderAudioParts() {
+            const names = (sidecar && sidecar.parts) || [];
+            const loaded = (sidecar && sidecar.partsLoaded) || null;
+            document.getElementById('audioPartsRow').hidden = names.length === 0;
+            const box = document.getElementById('audioPartsRows');
             box.textContent = '';
-            for (const name of names) box.appendChild(recPartLine(name, !!loaded && loaded.includes(name)));
+            for (const name of names) box.appendChild(audioPartLine(name, !!loaded && loaded.includes(name)));
         }
-        function recPartLine(name, ready) {
+        function audioPartLine(name, ready) {
             const line = document.createElement('span');
-            line.className = 'pline rec-part';
+            line.className = 'pline audio-part';
             const b = document.createElement('button');
             b.type = 'button';
             b.textContent = name;
-            b.dataset.recPart = name;
+            b.dataset.audioPart = name;
             b.disabled = !ready;
             b.title = ready ? 'The recording\\'s ' + name + ' (a part of it): on or off\\n' + ONLY_THIS_HINT
-                : (recording && recording.partsError && recording.partsError[name]) || 'The recording\\'s parts are loading';
+                : (sidecar && sidecar.partsError && sidecar.partsError[name]) || 'The recording\\'s parts are loading';
             b.classList.add('pname');
             // (its own on/off, kept while the recording is off: the line is dimmed then)
-            const on = !recPartsOff.includes(name);
+            const on = !audioPartsOff.includes(name);
             b.setAttribute('aria-pressed', String(on));
             // M and S, as the score's lines (the mixer, §1 2).
             // (its name mutes it: no M — owner's decision 2026-11-17)
             const sBtn = mixerSmall('S', 'Solo: of the recording, only the parts soloed sound (the score as it is)');
-            sBtn.setAttribute('aria-pressed', String(solo.has('rec:' + name)));
+            sBtn.setAttribute('aria-pressed', String(solo.has('audio:' + name)));
             sBtn.disabled = !ready;
-            line.classList.toggle('unheard', (!on && !recAllOn) || (!recOn && !recAllOn && !solo.has('rec:' + name)) || (recSoloed() && !solo.has('rec:' + name)));
+            line.classList.toggle('unheard', (!on && !audioAllOn) || (!audioOn && !audioAllOn && !solo.has('audio:' + name)) || (audioSoloed() && !solo.has('audio:' + name)));
             const mute = (e) => {
-                recAllOn = false;   // (pressed while All is in: All goes out, as the score's lines)
+                audioAllOn = false;   // (pressed while All is in: All goes out, as the score's lines)
                 // Shift+click: this part alone (as the score's lines — owner's decision 2026-11-20).
-                if (e && e.shiftKey) recPartsOff = ((recording && recording.parts) || []).filter(n => n !== name);
-                else recPartsOff = recPartsOff.includes(name) ? recPartsOff.filter(n => n !== name) : recPartsOff.concat([name]);
-                applyRecParts();
+                if (e && e.shiftKey) audioPartsOff = ((sidecar && sidecar.parts) || []).filter(n => n !== name);
+                else audioPartsOff = audioPartsOff.includes(name) ? audioPartsOff.filter(n => n !== name) : audioPartsOff.concat([name]);
+                applyAudioParts();
                 showMixerHead();
             };
             b.addEventListener('click', mute);
             noShiftSelect(b);
-            sBtn.addEventListener('click', () => toggleSolo('rec:' + name));
+            sBtn.addEventListener('click', () => toggleSolo('audio:' + name));
             // In dB on the mix's faders' law (owner's request 2026-11-30: it said %, the lines beside it
-            // dB): the level kept is still a gain (recPartLevels), 0dB none kept, +6dB its 200 %.
+            // dB): the level kept is still a gain (audioPartLevels), 0dB none kept, +6dB its 200 %.
             const fader = document.createElement('input');
             fader.type = 'range'; fader.min = '0'; fader.max = String(FADER_TOP); fader.step = '1';
             fader.className = 'fader db';
@@ -6822,26 +6822,26 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 fader.setAttribute('aria-label', name + ' volume ' + sayDb(db));
                 num.textContent = faderNumber(db);
             };
-            fader.value = String(placeOfDb(dbOfGain(levelIn(recPartLevels, name))));
+            fader.value = String(placeOfDb(dbOfGain(levelIn(audioPartLevels, name))));
             say();
             const keep = () => {
                 const db = dbOfPlace(fader.value);
-                if (db === 0) delete recPartLevels[name]; else recPartLevels[name] = gainOfDb(db);
+                if (db === 0) delete audioPartLevels[name]; else audioPartLevels[name] = gainOfDb(db);
             };
             // While it is dragged the parts' gains follow (the lines are not drawn again: this one is in the hand).
             fader.addEventListener('input', () => {
                 keep();
                 say();
-                recReplayIfSwitched();
+                audioReplayIfSwitched();
             });
             fader.addEventListener('change', () => {
                 keep();
-                applyRecParts();
+                applyAudioParts();
             });
             resetOnDoubleClick(fader, () => { fader.value = String(placeOfDb(0)); fader.dispatchEvent(new Event('change')); });
             // Its place (owner's request 2026-11-30): a knob, as the score's lines have — the page's
-            // own, as the fader (recPartPans). Off the middle, the parts play in place of the
-            // recording itself, as a fader off 0dB makes them (recordingPlayer usesParts).
+            // own, as the fader (audioPartPans). Off the middle, the parts play in place of the
+            // recording itself, as a fader off 0dB makes them (audioPlayer usesParts).
             const pan = document.createElement('input');
             pan.type = 'range'; pan.min = '-100'; pan.max = '100'; pan.step = '1';
             pan.className = 'pan';
@@ -6856,14 +6856,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 panNum.textContent = place === 'C' ? '' : place;
                 paintKnob(knob, pan.value);
             };
-            pan.value = String(Math.round((typeof recPartPans[name] === 'number' ? recPartPans[name] : 0) * 100));
+            pan.value = String(Math.round((typeof audioPartPans[name] === 'number' ? audioPartPans[name] : 0) * 100));
             sayPlace();
             const keepPlace = () => {
                 const v = Math.max(-1, Math.min(1, Number(pan.value) / 100));
-                if (v === 0) delete recPartPans[name]; else recPartPans[name] = v;
+                if (v === 0) delete audioPartPans[name]; else audioPartPans[name] = v;
             };
-            pan.addEventListener('input', () => { keepPlace(); sayPlace(); recReplayIfSwitched(); });
-            pan.addEventListener('change', () => { keepPlace(); applyRecParts(); });
+            pan.addEventListener('input', () => { keepPlace(); sayPlace(); audioReplayIfSwitched(); });
+            pan.addEventListener('change', () => { keepPlace(); applyAudioParts(); });
             resetOnDoubleClick(pan, () => { pan.value = '0'; pan.dispatchEvent(new Event('change')); });
             dragKnob(pan);
             line.appendChild(b);
@@ -6874,67 +6874,67 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             line.appendChild(panNum);
             return line;
         }
-        function recChanged() {
+        function audioChanged() {
             // Kept for this recording, for the next time it is opened (recording.ts).
-            if (recording) vscode.postMessage({ type: 'recordingSettings', chart: recording.chart, name: recording.name, settings: recSettings });
-            recApply();
+            if (sidecar) vscode.postMessage({ type: 'audioSettings', chart: sidecar.chart, name: sidecar.name, settings: audioSettings });
+            audioApply();
             showMixerHead();    // (the mixer's key and Reset Listening: the octave is the listener's)
         }
         /** The sound follows the panel's settings and the chart's transpose as they are now. */
-        function recApply() {
-            showRecording();
+        function audioApply() {
+            showAudio();
             // With the score, the score follows the recording's speed: both start again from here.
             if (playClock && playBasis && playBasis.warp) { practiceChanged(practice.speed); return; }
-            if (recPlayer && recPlayer.playing) void recPlayer.update(recSound());
+            if (audioPlayer && audioPlayer.playing) void audioPlayer.update(audioSound());
         }
         /** Whether the recording sounds with the next Play: on, and loaded. */
-        function recordingAlong() {
+        function audioAlong() {
             // (on — or one of its parts soloed: a soloed line is heard with its group off, owner's decision 2026-11-17)
             // (…or its All pressed in: All sounds every part whatever the group's button says — 2026-11-20)
-            return !!((recOn || recSoloed() || (recAllOn && recording && (recording.parts || []).length > 0)) && recording && recording.ready && recordingPlayer());
+            return !!((audioOn || audioSoloed() || (audioAllOn && sidecar && (sidecar.parts || []).length > 0)) && sidecar && sidecar.ready && ensureAudioPlayer());
         }
         /** The score's bars on the recording's (LysSynth.timeWarp), or null: the recording off or
          *  not loaded, or the two not lined up. */
         function warpNow() {
-            if (!(recordingAlong() || recTimesOnly()) || !window.LysSynth.timeWarp) return null;
-            return window.LysSynth.timeWarp(rawBeats, rawBarEnd, recording);
+            if (!(audioAlong() || audioTimesOnly()) || !window.LysSynth.timeWarp) return null;
+            return window.LysSynth.timeWarp(rawBeats, rawBarEnd, sidecar);
         }
-        /** The recording not heard — off, or silent (recSilent) — its bars timing the score all the same: a chart with a
+        /** The recording not heard — off, or silent (audioSilent) — its bars timing the score all the same: a chart with a
          *  recording beside it plays on the recording's bars, heard or not (owner's decision 2026-12-02: turned off in the
          *  mixer while playing, the voices were sung again for the score's own seconds — the switch is a mute). */
-        function recTimesOnly() {
-            return !!(recording && !recording.error && recording.bars.length > 0 && !recordingAlong() && recSettings.timing !== 'score');
+        function audioTimesOnly() {
+            return !!(sidecar && !sidecar.error && sidecar.bars.length > 0 && !audioAlong() && audioSettings.timing !== 'score');
         }
         /** The Timing row of the tempo panel (owner's request 2026-12-02): with a recording beside the chart, its bars placed —
          *  Recording or Score, chosen while none of it is heard; while it is heard, the score is on its bars and the choice waits. */
         function showTiming() {
             const row = document.getElementById('timingRow');
-            const shown = !!(recording && !recording.error && recording.bars.length > 0);
+            const shown = !!(sidecar && !sidecar.error && sidecar.bars.length > 0);
             row.hidden = !shown;
             if (!shown) return;
-            const heard = recordingAlong();
-            const score = !heard && recSettings.timing === 'score';
-            const rec = document.getElementById('timingRec'), sc = document.getElementById('timingScore');
-            rec.setAttribute('aria-pressed', String(!score));
+            const heard = audioAlong();
+            const score = !heard && audioSettings.timing === 'score';
+            const audioBtn = document.getElementById('timingAudio'), sc = document.getElementById('timingScore');
+            audioBtn.setAttribute('aria-pressed', String(!score));
             sc.setAttribute('aria-pressed', String(score));
-            rec.disabled = heard; sc.disabled = heard;
+            audioBtn.disabled = heard; sc.disabled = heard;
             const why = heard ? 'The recording is heard: the score plays on its bars. Turn the recording off in the mixer to choose' : '';
-            rec.title = why || 'The score plays on the recording\\'s bars, the recording heard or not';
+            audioBtn.title = why || 'The score plays on the recording\\'s bars, the recording heard or not';
             sc.title = why || 'The score plays at its own tempo while the recording is not heard — the voices are sung again for it';
         }
         /** Timing chosen: kept for this recording, and what plays goes on from here on it. */
         function chooseTiming(timing) {
-            if (!recording || recordingAlong() || recSettings.timing === timing) return;
-            recSettings.timing = timing;
-            vscode.postMessage({ type: 'recordingSettings', chart: recording.chart, name: recording.name, settings: recSettings });
+            if (!sidecar || audioAlong() || audioSettings.timing === timing) return;
+            audioSettings.timing = timing;
+            vscode.postMessage({ type: 'audioSettings', chart: sidecar.chart, name: sidecar.name, settings: audioSettings });
             practiceChanged(practice.speed);
         }
         /** Why the recording plays alone (warpNow null while it is on), in words. */
-        function recAloneReason() {
-            if (!recording || recording.bars.length === 0) return 'No bars are placed in the recording yet: it plays alone';
+        function audioAloneReason() {
+            if (!sidecar || sidecar.bars.length === 0) return 'No bars are placed in the recording yet: it plays alone';
             const score = rawBeats && typeof rawBarEnd === 'number' && window.LysSynth.scoreBars
                 ? window.LysSynth.scoreBars(rawBeats, rawBarEnd).length : 0;
-            return 'The score plays ' + score + ' bars and the recording places ' + recording.bars.length + ': it plays alone';
+            return 'The score plays ' + score + ' bars and the recording places ' + sidecar.bars.length + ': it plays alone';
         }
         /** The recording with the score, from the score's clock: \`t0\` is the context time the
          *  list's \`offset\` sounds at, \`origin\` the score's played time the list's 0 is (a stretch's
@@ -6942,19 +6942,19 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
          *  (the notes were moved onto its seconds), so it starts from there; in a count-in that
          *  begins before the recording's 0 it waits. Looping, it loops the stretch's seconds.
          *  Returns where it ends, in the list's time (0 when it does not play). */
-        function startRecordingAlong(t0, offset, origin, looping) {
+        function startAudioAlong(t0, offset, origin, looping) {
             const w = playBasis && playBasis.warp;
-            if (!w || !recordingAlong()) return 0;
+            if (!w || !audioAlong()) return 0;
             const k = playBasis.speed;
             const p0 = origin + offset - countInFix;
             let sec = p0 * k, at = t0;
             if (sec < 0) { at = t0 - p0; sec = 0; }
             // A count-in before each round (loopGap): the recording goes on through it as through the
             // first one — the seconds before the stretch, silence where they are before its 0
-            // (RecordingPlayer: a loop may begin before the recording does).
-            recPlayer.presetLoop(looping ? { from: (origin - loopGap) * k, to: (origin + loopRound) * k } : null);
-            recPlayer.setLevel(recHeard());
-            void recPlayer.play(sec, recSound(), { tempo: playBasis.recTempo ?? practice.speed, at });
+            // (AudioPlayer: a loop may begin before the recording does).
+            audioPlayer.presetLoop(looping ? { from: (origin - loopGap) * k, to: (origin + loopRound) * k } : null);
+            audioPlayer.setLevel(audioHeard());
+            void audioPlayer.play(sec, audioSound(), { tempo: playBasis.audioTempo ?? practice.speed, at });
             if (looping) return 0;
             // A bar heard with the recording (Alt+M): the recording stops with the bar.
             if (playSpan) return playSpan + countInFix;
@@ -6962,136 +6962,136 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             // not at the recording's end (owner's report 2026-11-17: Repeat off, the recording went
             // on past B, and nothing lit, the score's notes over).
             if (lastSpan) return loopRound + countInFix;
-            return recPlayer.duration / k - origin + countInFix;
+            return audioPlayer.duration / k - origin + countInFix;
         }
-        function setRecording(m) {
+        function setAudio(m) {
             if (m.none) {
-                if (recPlayer) recPlayer.unload();
-                const had = !!recording;
-                recording = null;
-                recOn = false;
-                recSilent = false;
-                recAllOn = false;
-                document.getElementById('mixRecGroup').hidden = true;   // (the mixer's recording group: §1 1)
+                if (audioPlayer) audioPlayer.unload();
+                const had = !!sidecar;
+                sidecar = null;
+                audioOn = false;
+                audioSilent = false;
+                audioAllOn = false;
+                document.getElementById('mixAudioGroup').hidden = true;   // (the mixer's recording group: §1 1)
                 // (…and the tempo panel's Timing row, the recording's: a chart with none showed the last chart's —
                 // owner's report 2026-12-02)
                 showTiming();
                 if (had && lastPartsMessage) renderParts(lastPartsMessage);
                 return;
             }
-            const same = recording && recording.chart === m.chart && recording.name === m.name;
-            const fresh = !recording;
-            const before = recording;
-            recording = { chart: m.chart, name: m.name || '', bars: m.bars || [], pickup: !!m.pickup, ready: same ? recording.ready : false, error: m.error || null, errorAt: m.errorAt || null,
-                // Its parts by name (§8); loaded when recordingParts comes (after the sound).
+            const same = sidecar && sidecar.chart === m.chart && sidecar.name === m.name;
+            const fresh = !sidecar;
+            const before = sidecar;
+            sidecar = { chart: m.chart, name: m.name || '', bars: m.bars || [], pickup: !!m.pickup, ready: same ? sidecar.ready : false, error: m.error || null, errorAt: m.errorAt || null,
+                // Its parts by name (§8); loaded when audioParts comes (after the sound).
                 parts: Array.isArray(m.parts) ? m.parts : [], partsLoaded: same ? before.partsLoaded : null, partsError: same ? before.partsError : null };
             // Another recording: its own octave, as kept the last time (recording.ts), else as recorded.
             if (!same) {
                 const kept = m.settings && typeof m.settings === 'object' ? Number(m.settings.octave) : 0;
-                recSettings = { octave: Number.isFinite(kept) ? Math.max(-2, Math.min(2, Math.round(kept))) : 0,
-                    timing: m.settings && m.settings.timing === 'score' ? 'score' : 'recording' };
+                audioSettings = { octave: Number.isFinite(kept) ? Math.max(-2, Math.min(2, Math.round(kept))) : 0,
+                    timing: m.settings && m.settings.timing === 'score' ? 'score' : 'audio' };
             }
-            if (!same) { recPartsOff = []; recPartLevels = {}; recPartPans = {}; recAllOn = false; }
+            if (!same) { audioPartsOff = []; audioPartLevels = {}; audioPartPans = {}; audioAllOn = false; }
             // A chart just made from this recording starts with it on: Play sounds it (owner's
             // request 2026-11-16; the extension says so once, recording.ts justConverted).
-            if (m.turnOn) recOn = true;
+            if (m.turnOn) audioOn = true;
             // Silent, as its file says (an accompaniment over it accepted): off, its bars still the clock.
-            recSilent = !!m.silent;
-            if (recSilent) recOn = false;
-            document.getElementById('mixRecGroup').hidden = false;
+            audioSilent = !!m.silent;
+            if (audioSilent) audioOn = false;
+            document.getElementById('mixAudioGroup').hidden = false;
             if (fresh && lastPartsMessage) renderParts(lastPartsMessage);
-            document.getElementById('recName').textContent = recording.name;
-            document.getElementById('recName').title = recording.name;
+            document.getElementById('audioName').textContent = sidecar.name;
+            document.getElementById('audioName').title = sidecar.name;
             // (said only when something is to be said — owner's request 2026-11-19: "4:15 — 118 bars
             // placed" took a line of the panel; the bars are in the header, showBarInfo)
-            const barsSaid = recording.bars.length > 0 ? '' : 'No bars placed yet: the recording plays alone';
+            const barsSaid = sidecar.bars.length > 0 ? '' : 'No bars placed yet: the recording plays alone';
             if (m.error) {
-                recording.ready = false;
-                recStatus(m.error, m.errorAt);
+                sidecar.ready = false;
+                audioStatus(m.error, m.errorAt);
             } else if (m.preparing) {
-                recStatus('Decoding the recording…');
+                audioStatus('Decoding the recording…');
             } else if (m.bytes) {
-                const player = recordingPlayer();
-                if (!player) { recStatus('The preview\\'s sound is not ready'); return; }
-                recStatus('Loading…');
+                const player = ensureAudioPlayer();
+                if (!player) { audioStatus('The preview\\'s sound is not ready'); return; }
+                audioStatus('Loading…');
                 // (kept: the parts are loaded once the sound is, which drops any before it — §8)
-                recording.loading = player.load(m.bytes);
-                recording.loading.then(seconds => {
-                    if (!recording || recording.chart !== m.chart) return;
-                    recording.ready = true;
+                sidecar.loading = player.load(m.bytes);
+                sidecar.loading.then(seconds => {
+                    if (!sidecar || sidecar.chart !== m.chart) return;
+                    sidecar.ready = true;
                     postPracticeState();
-                    recStatus(barsSaid);
+                    audioStatus(barsSaid);
                 }, err => {
-                    if (recording) recording.ready = false;
-                    recStatus('The recording cannot be decoded: ' + (err && err.message || err));
+                    if (sidecar) sidecar.ready = false;
+                    audioStatus('The recording cannot be decoded: ' + (err && err.message || err));
                 });
             } else {
-                recStatus(barsSaid);
+                audioStatus(barsSaid);
             }
-            showRecording();
+            showAudio();
         }
-        /** The recording's parts (recordingParts, §8), decoded into the player once the recording
+        /** The recording's parts (audioParts, §8), decoded into the player once the recording
          *  itself is in; their lines then turn live, and a part that cannot be used says why. */
-        async function loadRecordingParts(m) {
-            const rec = recording;
-            if (!rec || rec.chart !== m.chart || rec.name !== m.name) return;
-            const player = recordingPlayer();
+        async function loadAudioParts(m) {
+            const was = sidecar;
+            if (!was || was.chart !== m.chart || was.name !== m.name) return;
+            const player = ensureAudioPlayer();
             if (!player) return;
-            try { if (rec.loading) await rec.loading; } catch (e) { return; }
-            if (recording !== rec) return;
+            try { if (was.loading) await was.loading; } catch (e) { return; }
+            if (sidecar !== was) return;
             const list = (m.parts || []).filter(p => p.bytes);
             const errors = {};
             for (const p of m.parts || []) if (p.error) errors[p.name] = p.error;
-            // (decoded when first played — RecordingPlayer.ensureParts; a part that will not decode is said then)
-            rec.partsLoaded = player.loadParts(list).slice();
-            rec.partsError = errors;
+            // (decoded when first played — AudioPlayer.ensureParts; a part that will not decode is said then)
+            was.partsLoaded = player.loadParts(list).slice();
+            was.partsError = errors;
             player.onPartsDecoded = failed => {
-                if (recording !== rec) return;
+                if (sidecar !== was) return;
                 for (const f of failed) { const i = f.indexOf(':'); errors[f.slice(0, i)] = 'Cannot be decoded:' + f.slice(i + 1); }
-                rec.partsLoaded = player.partsLoaded.slice();
-                renderRecParts();
-                sayRecPartErrors(errors);
+                was.partsLoaded = player.partsLoaded.slice();
+                renderAudioParts();
+                sayAudioPartErrors(errors);
                 // The recording played on while they were decoded: now the parts, from here.
-                recReplayIfSwitched();
+                audioReplayIfSwitched();
             };
-            player.setPartLevels(recPartMix(), recPartPans);
-            renderRecParts();
-            sayRecPartErrors(errors);
+            player.setPartLevels(audioPartMix(), audioPartPans);
+            renderAudioParts();
+            sayAudioPartErrors(errors);
         }
-        function sayRecPartErrors(errors) {
+        function sayAudioPartErrors(errors) {
             const bad = Object.keys(errors);
-            if (bad.length > 0) recStatus('Parts not usable: ' + bad.map(n => n + ' (' + errors[n] + ')').join(', '));
+            if (bad.length > 0) audioStatus('Parts not usable: ' + bad.map(n => n + ' (' + errors[n] + ')').join(', '));
         }
         /** Plays the recording alone from its second \`sec\` (its bars not lined up with the score's). */
-        function playRecordingFrom(sec) {
-            const player = recordingPlayer();
-            if (!player || !recording || !recording.ready) return false;
+        function playAudioFrom(sec) {
+            const player = ensureAudioPlayer();
+            if (!player || !sidecar || !sidecar.ready) return false;
             stopPlayback();
             audio();   // resumes the page's context (and says so when the browser holds it)
             setPlayUi(true);
             player.presetLoop(null);
-            player.setLevel(recHeard());
-            void player.play(sec, recSound(), { tempo: practice.speed });
+            player.setLevel(audioHeard());
+            void player.play(sec, audioSound(), { tempo: practice.speed });
             return true;
         }
         /** The recording on or off (its group's head button). While playing, what plays goes on
          *  from the same place with the recording or without it. */
-        function flipRecording() {
+        function flipAudio() {
             // (its parts' own on/off as they are: owner's request 2026-11-18)
-            recOn = !recOn;
+            audioOn = !audioOn;
             // Silent until now: heard again, and its file forgets "silent" (recording.ts).
-            if (recOn && recSilent) {
-                recSilent = false;
-                if (recording) vscode.postMessage({ type: 'recordingSilent', chart: recording.chart, silent: false });
+            if (audioOn && audioSilent) {
+                audioSilent = false;
+                if (sidecar) vscode.postMessage({ type: 'audioSilent', chart: sidecar.chart, silent: false });
             }
-            renderRecParts();
-            if (recOn && recording && !recording.ready) {
-                recStatus(recording.error || 'The recording is still loading — it sounds from the next Play once it is ready', recording.errorAt);
+            renderAudioParts();
+            if (audioOn && sidecar && !sidecar.ready) {
+                audioStatus(sidecar.error || 'The recording is still loading — it sounds from the next Play once it is ready', sidecar.errorAt);
             }
-            showRecording();
-            if (!playClock && recPlayer && recPlayer.playing) {
+            showAudio();
+            if (!playClock && audioPlayer && audioPlayer.playing) {
                 // (the recording playing alone)
-                recPlayer.stop();
+                audioPlayer.stop();
                 setPlayUi(false);
                 return;
             }
@@ -7099,22 +7099,22 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         }
         /** The recording on but not lined up with the score (playBasis has no warp): it plays alone
          *  from its start, and says why. False when the score is to play. */
-        function recordingAlone() {
-            if (playBasis && playBasis.warp && playBasis.warp.counts) recCountsDiffer(playBasis.warp.counts);
-            if (!recordingAlong() || (playBasis && playBasis.warp)) return false;
-            const why = recAloneReason();
-            recStatus(why);
+        function audioAlone() {
+            if (playBasis && playBasis.warp && playBasis.warp.counts) audioCountsDiffer(playBasis.warp.counts);
+            if (!audioAlong() || (playBasis && playBasis.warp)) return false;
+            const why = audioAloneReason();
+            audioStatus(why);
             flashInfo(why, 5000);
-            playRecordingFrom(0);
+            playAudioFrom(0);
             return true;
         }
         /** The score and the recording a bar apart or more (Orecchiante's request 11, the owner
          *  2026-11-16): they still play together as far as the shorter goes, and the panel says so. */
-        function recCountsDiffer(counts) {
-            const n = Math.min(counts.score, counts.rec);
-            const why = 'The score plays ' + counts.score + ' bars and the recording places ' + counts.rec
+        function audioCountsDiffer(counts) {
+            const n = Math.min(counts.score, counts.audio);
+            const why = 'The score plays ' + counts.score + ' bars and the recording places ' + counts.audio
                 + ': they play together to bar ' + n + ' — past a bar added or taken out they are a bar apart';
-            recStatus(why);
+            audioStatus(why);
             flashInfo(why, 5000);
         }
         /**
@@ -7145,15 +7145,15 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             slider.addEventListener('pointerup', () => { setTimeout(() => { slider.__resetting = false; }, 0); });
             slider.addEventListener('dblclick', e => e.preventDefault());
         }
-        recOnBtn.addEventListener('click', flipRecording);
-        // The recording's All, as the score's (owner's decision 2026-11-20; recAllOn): pressed in,
+        audioOnBtn.addEventListener('click', flipAudio);
+        // The recording's All, as the score's (owner's decision 2026-11-20; audioAllOn): pressed in,
         // every part of it heard; let go, the parts turned on below again — never rewritten by it.
-        document.getElementById('recAllBtn').addEventListener('click', () => {
-            recAllOn = !recAllOn;
-            applyRecParts();
+        document.getElementById('audioAllBtn').addEventListener('click', () => {
+            audioAllOn = !audioAllOn;
+            applyAudioParts();
             showMixerHead();
             // (the recording's button out: All brings the recording in or takes it out — what plays is planned again)
-            if (!recOn) { showRecording(); practiceChanged(practice.speed); }
+            if (!audioOn) { showAudio(); practiceChanged(practice.speed); }
         });
         // The mixer's group heads (§1 2). The recording's: its on/off and All (above), its fader. (No group
         // solo: the other group's on/off released does it.)
@@ -7221,9 +7221,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         {
             const score = mixControls('score', '', 'Score', document.getElementById('scoreLevelSlider'), document.getElementById('scoreLevelValue'));
             score.num.after(score.pan, score.panNum);
-            const rec = mixControls('recording', '', 'Audio', recLevelSlider, document.getElementById('recLevelValue'));
-            rec.num.after(rec.pan, rec.panNum);
-            mixRefreshers.push(score.refresh, rec.refresh);
+            const audioRow = mixControls('audio', '', 'Audio', audioLevelSlider, document.getElementById('audioLevelValue'));
+            audioRow.num.after(audioRow.pan, audioRow.panNum);
+            mixRefreshers.push(score.refresh, audioRow.refresh);
             showMix();
         }
         // The mix heard: the list's choice — the score's own again, or another of the file's as a trial.
@@ -7241,10 +7241,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             const none = mixless();
             vscode.postMessage({ type: 'mixEdit', action: 'save', mixName: none ? MIX_DEFAULT : mixChoice, strips: none ? tempStrips() : null });
         });
-        document.getElementById('timingRec').addEventListener('click', () => chooseTiming('recording'));
+        document.getElementById('timingAudio').addEventListener('click', () => chooseTiming('audio'));
         document.getElementById('timingScore').addEventListener('click', () => chooseTiming('score'));
-        document.getElementById('recOctDown').addEventListener('click', () => { recSettings.octave = Math.max(-2, recSettings.octave - 1); recChanged(); });
-        document.getElementById('recOctUp').addEventListener('click', () => { recSettings.octave = Math.min(2, recSettings.octave + 1); recChanged(); });
+        document.getElementById('audioOctDown').addEventListener('click', () => { audioSettings.octave = Math.max(-2, audioSettings.octave - 1); audioChanged(); });
+        document.getElementById('audioOctUp').addEventListener('click', () => { audioSettings.octave = Math.min(2, audioSettings.octave + 1); audioChanged(); });
         // The slider says its value as it moves and sets the tempo where it is let go: a
         // playback restarts once, not at every step of a drag.
         function setSpeed(percent) {
@@ -7278,7 +7278,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // and lines' on/off are the file's (written at once: Ctrl+Z undoes them), and stay; so do the
         // tempo, Count-in and Metronome (their own panel and key), Repeat and the A-B flags.
         function resetListening() {
-            const recWasOn = recOn;
+            const audioWasOn = audioOn;
             const tried = mixTried();
             solo.clear();
             masterLevel = 1;                // (the Master's: the listener's, 0dB …)
@@ -7294,22 +7294,22 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (tried) mixChosen(); else { settleMix(); showMix(); }
             // The recording: off (a page starts with it off), its All out, its parts all on at 0dB in
             // the middle, its octave as recorded (kept per recording, as the − + keep it).
-            recOn = false;
-            recAllOn = false;
-            recPartsOff = [];
-            for (const k of Object.keys(recPartLevels)) delete recPartLevels[k];
-            for (const k of Object.keys(recPartPans)) delete recPartPans[k];
-            if (recording && recSettings.octave !== 0) { recSettings.octave = 0; recChanged(); }
+            audioOn = false;
+            audioAllOn = false;
+            audioPartsOff = [];
+            for (const k of Object.keys(audioPartLevels)) delete audioPartLevels[k];
+            for (const k of Object.keys(audioPartPans)) delete audioPartPans[k];
+            if (sidecar && audioSettings.octave !== 0) { audioSettings.octave = 0; audioChanged(); }
             tellMix();
             refreshMixer();
-            if (recPlayer) { recPlayer.setLevel(recHeard()); recPlayer.setPartLevels(recPartMix(), recPartPans); }
-            // The recording playing alone, now off: it stops, as its own button stops it (flipRecording).
-            if (recWasOn && !playClock && recPlayer && recPlayer.playing) {
-                recPlayer.stop();
+            if (audioPlayer) { audioPlayer.setLevel(audioHeard()); audioPlayer.setPartLevels(audioPartMix(), audioPartPans); }
+            // The recording playing alone, now off: it stops, as its own button stops it (flipAudio).
+            if (audioWasOn && !playClock && audioPlayer && audioPlayer.playing) {
+                audioPlayer.stop();
                 setPlayUi(false);
                 return;
             }
-            recReplayIfSwitched();
+            audioReplayIfSwitched();
             practiceChanged(practice.speed);
         }
         document.getElementById('resetListening').addEventListener('click', resetListening);
@@ -7746,20 +7746,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 case 'voiceLinesChanged':
                     if (!practicePanel.hidden) requestParts();
                     break;
-                case 'recording':
-                    setRecording(message);
-                    showRecording();
-                    renderRecParts();
+                case 'audio':
+                    setAudio(message);
+                    showAudio();
+                    renderAudioParts();
                     break;
-                case 'recordingParts':
-                    void loadRecordingParts(message);
+                case 'audioParts':
+                    void loadAudioParts(message);
                     break;
-                case 'renderRecording':
-                    void renderRecordingFor(message);
+                case 'renderAudioAsHeard':
+                    void renderAudioFor(message);
                     break;
                 case 'chartTranspose': {
                     const n = Number(message.semitones) || 0;
-                    if (n !== chartShift) { chartShift = n; recApply(); }
+                    if (n !== chartShift) { chartShift = n; audioApply(); }
                     break;
                 }
                 // The extension's word on a mix written (mixEdit): a mix saved is then the one heard —
@@ -8024,7 +8024,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             // (looped lays the count-in before every round out itself, the first one too)
                             const rounds = looped(list);
                             voicePlan = loopVoicePlan();
-                            if (recordingAlone()) break;
+                            if (audioAlone()) break;
                             // The whole score round and round from the A flag (docs/transport-mixer-design.md
                             // §1 3; owner's report 2026-11-17: stopped, A moved by a click, Play went from the
                             // top with Repeat on): the first round from A's bar — its own count-in before
@@ -8053,7 +8053,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             break;
                         }
                         voicePlan = { pieces: spanPieces, rounds: 1 };
-                        if (recordingAlone()) break;
+                        if (audioAlone()) break;
                         const c = counted(list, 0, spanStart);
                         if (c) { startPlayback(c.notes, 0, false, false, c.lead, spanStart); loopEntry = c.lead; }
                         else startPlayback(list, 0, false, false, 0, spanStart);
@@ -8073,7 +8073,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                             startAt = barStartIn(playbackNotes, (playedBeats() || []).map(b => ({ T: b.T / speed, A: b.A })), pendingStartBar);
                         }
                         pendingStartBar = -1;
-                        if (recordingAlone()) break;
+                        if (audioAlone()) break;
                         const c = counted(playbackNotes, startAt, 0);
                         if (c) { startPlayback(c.notes, 0, false, false, c.lead - startAt, 0); loopEntry = c.lead; }
                         else startPlayback(playbackNotes, startAt, false, false, 0, 0);

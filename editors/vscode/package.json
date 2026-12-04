@@ -587,11 +587,11 @@
         }
       },
       {
-        "id": "lilysharp.recordings",
+        "id": "lilysharp.audio",
         "title": "Audio",
         "order": 6,
         "properties": {
-          "lilysharp.recordings.fetchLyrics": {
+          "lilysharp.audio.fetchLyrics": {
             "order": 1,
             "type": "string",
             "enum": ["ask", "never"],
@@ -673,11 +673,11 @@
             "completionEvents": [ "onCommand:lilysharp.downloadVoice" ]
           },
           {
-            "id": "recording",
+            "id": "audio",
             "title": "Write a song down from a recording",
-            "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score (.lys)…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertRecording)\n[New Score…](command:lilysharp.newScoreMenu)",
+            "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score (.lys)…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertAudio)\n[New Score…](command:lilysharp.newScoreMenu)",
             "media": { "markdown": "walkthrough/start.md" },
-            "completionEvents": [ "onCommand:lilysharp.convertRecording", "onCommand:lilysharp.newScoreMenu" ]
+            "completionEvents": [ "onCommand:lilysharp.convertAudio", "onCommand:lilysharp.newScoreMenu" ]
           },
           {
             "id": "compose",
@@ -1006,7 +1006,7 @@
         "title": "Import MusicXML, MIDI or ABC…"
       },
       {
-        "command": "lilysharp.attachRecording",
+        "command": "lilysharp.attachAudio",
         "category": "Lily#",
         "title": "Attach Audio…"
       },
@@ -1016,7 +1016,7 @@
         "title": "Convert Image/PDF to Lily# (.lys)… (Preview)"
       },
       {
-        "command": "lilysharp.convertRecording",
+        "command": "lilysharp.convertAudio",
         "category": "Lily#",
         "title": "Convert Audio to Lily# (.lys)… (Preview)"
       },
@@ -1475,7 +1475,7 @@
           "command": "lilysharp.importMusicXml"
         },
         {
-          "command": "lilysharp.attachRecording",
+          "command": "lilysharp.attachAudio",
           "when": "editorLangId == lilysharp"
         },
         {
@@ -1483,7 +1483,7 @@
           "when": "lilysharp.omrAvailable || isWindows"
         },
         {
-          "command": "lilysharp.convertRecording",
+          "command": "lilysharp.convertAudio",
           "when": "lilysharp.orecchianteAvailable || isWindows"
         },
         {
@@ -1673,7 +1673,7 @@
       ],
       "explorer/context": [
         {
-          "command": "lilysharp.attachRecording",
+          "command": "lilysharp.attachAudio",
           "when": "resourceExtname =~ /^\\.(wav|mp3|flac|ogg)$/i || (isWindows || isMac) && resourceExtname =~ /^\\.(m4a|mp4|aac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i",
           "group": "7_modification"
         },
@@ -1688,7 +1688,7 @@
           "group": "7_modification"
         },
         {
-          "command": "lilysharp.convertRecording",
+          "command": "lilysharp.convertAudio",
           "when": "(lilysharp.orecchianteAvailable || isWindows) && (resourceExtname =~ /^\\.(wav|mp3|m4a|mp4|aac|flac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i)",
           "group": "7_modification"
         },

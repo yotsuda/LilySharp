@@ -35,12 +35,12 @@ import { registerUsingLinks } from './usingLinks';
 import { registerCaretInfo } from './caretInfo';
 import { registerExportBatch } from './exportBatch';
 import { OmrImportDeps, importFromImage } from './omrImport';
-import { DecodeResult, attachRecording, followCopies, followRenames, keepRecordingSettings, sendNoRecording, sendRecording, setRecordingSilent, useRecordingSettingsStore } from './recording';
+import { DecodeResult, attachAudio, followCopies, followRenames, keepAudioSettings, sendNoAudio, sendAudio, setAudioSilent, useAudioSettingsStore } from './audio';
 import { TimedNote, soundingOf, soundingPartsOf, soundingWait, startSecondsAt } from './playbackStart';
-import { convertRecording, findOrecchiante, registerOrecchianteContext } from './orecchiante';
+import { convertAudio, findOrecchiante, registerOrecchianteContext } from './orecchiante';
 import { registerOrecchianteReport } from './orecchianteSeed';
 import { newScoreStarts } from './menuContextCore';
-import { recordingPathFor } from './recordingCore';
+import { sidecarPathFor } from './audioCore';
 import { findOmr, registerOmrContexts } from './omrReader';
 import { OmrScanDeps, hasScan, previewHoversBar, previewReady, previewShowsBar, registerScanFollow, scanBarAt, scanColumnOf, scanSideOf, scanThresholdOf, showScan } from './omrScan';
 import { registerOmrAiFix } from './omrAiFix';
@@ -65,7 +65,7 @@ import { useSoundFontLog, rememberSoundFont, wavSoundFont, chooseSoundFont, prev
 import { fontGainFor, useFontLevelCache } from './fontLevel';
 import { gainOfDb } from './fontLevelCore';
 import { useMidiOutHost, midiOutputSetting, midiClockSetting, midiOutRequest, reportMidiOutError, chooseMidiOutput } from './midiOut';
-import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, recordingRenderOf, recordingRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
+import { useExportHost, openInDefaultApp, exportPreview, practisedJobs, audioRenderOf, audioRendered, recordJobs, singJobs, drawFramesFor, videoFfmpeg } from './exportPreview';
 import { useAiEntryHost, askAiInChat, noteSelectionEnd } from './aiEntry';
 import { useMusicXmlImportHost, importMusicXml } from './musicXmlImport';
 import { NEW_SCORE_TEMPLATE, newScoreTemplateUri, uriExists, newScoreTemplate, newScoreTitleRange, applyScoreTemplate } from './newScore';
@@ -614,7 +614,7 @@ export function activate(context: vscode.ExtensionContext) {
     // The models that refused as VS Code's own, remembered from an earlier session (modelClient).
     rememberRefusalsIn(context.globalState);
     // The recording panel's settings, kept per chart and recording (recording.ts).
-    useRecordingSettingsStore(context.workspaceState);
+    useAudioSettingsStore(context.workspaceState);
     // The preview's sound font and the MIDI output (soundFont.ts, midiOut.ts): what they say
     // goes to the output channel, and the MIDI output asks the server.
     useSoundFontLog(outputChannel);
@@ -1063,19 +1063,19 @@ export function activate(context: vscode.ExtensionContext) {
             outputChannel.appendLine('importMusicXml command triggered');
             importMusicXml(context, uri);
         }),
-        // The recording beside a chart (docs/recording-design.md): attached by a file beside the
+        // The recording beside a chart (docs/audio-design.md): attached by a file beside the
         // chart, never by the .lys; renames keep the two together.
-        vscode.commands.registerCommand('lilysharp.attachRecording', (uri?: vscode.Uri) =>
-            attachRecording(uri instanceof vscode.Uri ? uri : undefined)),
+        vscode.commands.registerCommand('lilysharp.attachAudio', (uri?: vscode.Uri) =>
+            attachAudio(uri instanceof vscode.Uri ? uri : undefined)),
         // Orecchiante writes the chart (and the file beside it) from a recording; without it the
         // command offers its extension (owner's decision 2026-11-15).
-        vscode.commands.registerCommand('lilysharp.convertRecording', (uri?: vscode.Uri) =>
-            convertRecording(context, uri instanceof vscode.Uri ? uri : undefined, outputChannel,
+        vscode.commands.registerCommand('lilysharp.convertAudio', (uri?: vscode.Uri) =>
+            convertAudio(context, uri instanceof vscode.Uri ? uri : undefined, outputChannel,
                 () => vscode.commands.executeCommand('lilysharp.openPreviewToSide'))),
         followRenames(),
         // …and a chart copied (or saved under another name) takes it along (owner's request 2026-11-16).
         followCopies(),
-        watchRecordings(context),
+        watchSidecars(context),
         // Audition: sound the note under the caret (held: the keybinding re-fires on
         // key-repeat, and the webview sustains until the repeats stop) or play the
         // whole measure the caret is in. The preview webview is the synth.
@@ -1263,7 +1263,7 @@ export function activate(context: vscode.ExtensionContext) {
         practisedJobs: (jobs, uri) => practisedJobs(jobs, uri ? practiceFor(uri) : undefined),
         // The sung voices, as the preview's Export mixes them (owner's report 2026-11-09, session
         // 1153: the Explorer's Export as MP4 carried no voice).
-        // …and the recording beside the chart, as the preview showing it sounds it (recording-design §7).
+        // …and the recording beside the chart, as the preview showing it sounds it (audio-design §7).
         singJobs: async (jobs, source, uri) => recordJobs(await singJobs(jobs, source, uri ? practiceFor(uri) : undefined), uri),
         practiceSummary: uri => uri ? practiceSummary(practiceFor(uri)) : '',
     });
@@ -1497,7 +1497,7 @@ export function activate(context: vscode.ExtensionContext) {
         // for another extension to mix (docs/stems-api-design.md; Shosa's mixer, owner 2026-11-20).
         ...stemsApi({
             context, getClient: () => (clientReady ? client : undefined), whenReady: ensureClientReady,
-            outputChannel, decode: decodeRecordingOnServer,
+            outputChannel, decode: decodeAudioOnServer,
         }),
         // The song a DAW plays — every part in quarter notes, the tempo map — for the extension that
         // links Lily# to a DAW (docs/daw-link-design.md §4; owner's goal 2026-11-28, DAW-led playback).
@@ -1510,7 +1510,7 @@ export function activate(context: vscode.ExtensionContext) {
             // The score the preview shows, for a player that plays as it does (LinkApi.shownScore).
             shownScore: lys => previewPanels.has(lys.toString()) ? (selectedRenders.get(lys.toString()) || '') : undefined,
             // The recording as the preview sounds it, for a player that plays to it (LinkApi.recording): at its own speed.
-            renderRecording: lys => { const panel = previewPanels.get(lys.toString()); return panel ? recordingRenderOf(panel, 1) : Promise.resolve({ error: 'no preview shows the file' }); },
+            renderAudioAsHeard: lys => { const panel = previewPanels.get(lys.toString()); return panel ? audioRenderOf(panel, 1) : Promise.resolve({ error: 'no preview shows the file' }); },
             // What the preview hears, for Suonatore's own player (LinkApi.heard): its mixer, where it shows that score.
             practiceFor: (lys, score) => {
                 const panel = previewPanels.get(lys.toString());
@@ -1911,9 +1911,9 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 }
                 return;
             }
-            if (message.type === 'recordingRendered') {
+            if (message.type === 'audioRendered') {
                 // A piece of the recording an export asked the page to render (recordJobs).
-                recordingRendered(message);
+                audioRendered(message);
                 return;
             }
             if (message.type === 'mixEdit') {
@@ -1935,7 +1935,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 const onBefore = (was?.voicesOn ?? []).join('\n'), onNow = (now.voicesOn ?? []).join('\n');
                 // …and on the recording's seconds while it sounds with the score (Shosa's request
                 // 4): turned on or off, or a bar line moved in it, the voice is sung again.
-                const barsOf = (p: PracticeState | undefined) => p?.recording ? JSON.stringify(p.recording.bars) : '';
+                const barsOf = (p: PracticeState | undefined) => p?.audio ? JSON.stringify(p.audio.bars) : '';
                 if (now.speed !== was?.speed || barsOf(now) !== barsOf(was)) { void prepareVoices(panel, uri, 'speed'); }
                 else if (onNow !== onBefore) { void prepareVoices(panel, uri, 'play'); }
                 return;
@@ -1945,17 +1945,17 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                 return;
             }
             // The recording panel's settings changed: kept for this recording (recording.ts).
-            if (message.type === 'recordingSettings') {
+            if (message.type === 'audioSettings') {
                 if (typeof message.chart === 'string' && typeof message.name === 'string') {
-                    keepRecordingSettings(message.chart, message.name, message.settings);
+                    keepAudioSettings(message.chart, message.name, message.settings);
                 }
                 return;
             }
             // A silent recording turned on in the mixer: its file forgets "silent" (docs/accompaniment-design.md).
-            if (message.type === 'recordingSilent') {
+            if (message.type === 'audioSilent') {
                 if (typeof message.chart === 'string') {
                     const chart = vscode.Uri.parse(message.chart);
-                    if (chart.scheme === 'file') { void setRecordingSilent(chart.fsPath, message.silent === true); }
+                    if (chart.scheme === 'file') { void setAudioSilent(chart.fsPath, message.silent === true); }
                 }
                 return;
             }
@@ -2248,13 +2248,13 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
                     );
                     vscode.window.showTextDocument(targetEditor.document, targetEditor.viewColumn);
                 }
-            } else if (message.type === 'openRecordingFile') {
+            } else if (message.type === 'openAudioFile') {
                 // The mixer's error about the file beside the chart, its name clicked: that file,
                 // at the line the error is about (owner's request 2026-11-30). The file is the
                 // chart's own, worked out here — not a path the page hands over.
                 const chart = vscode.Uri.parse(uri);
                 if (chart.scheme === 'file') {
-                    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(recordingPathFor(chart.fsPath)));
+                    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(sidecarPathFor(chart.fsPath)));
                     const line = Math.max(0, Math.min(doc.lineCount - 1, (Number(message.line) || 1) - 1));
                     // The whole line selected, in the middle of the editor: a caret alone at a line's
                     // start near the top did not show that it went anywhere (owner's report 2026-11-30).
@@ -2330,26 +2330,26 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
     updatePreviewContent(document, panel, context);
 }
 
-/** An m4a the preview cannot decode, decoded by the language server (Windows; recording-design §1 5). */
-async function decodeRecordingOnServer(input: string, output: string): Promise<DecodeResult> {
+/** An m4a the preview cannot decode, decoded by the language server (Windows; audio-design §1 5). */
+async function decodeAudioOnServer(input: string, output: string): Promise<DecodeResult> {
     if (!clientReady) {
         await Promise.race([clientReadyPromise, new Promise(r => setTimeout(r, 15000))]);
     }
     if (!clientReady) {
         return { Ok: false, Error: 'the language server is not running' };
     }
-    return client.sendRequest<DecodeResult>('lilysharp/decodeRecording', { Input: input, Output: output });
+    return client.sendRequest<DecodeResult>('lilysharp/decodeAudio', { Input: input, Output: output });
 }
 
 /** A file beside a chart written or removed (Attach Recording…, the bar marks, Orecchiante): the
  *  chart's open preview hears of it at once. */
-function watchRecordings(context: vscode.ExtensionContext): vscode.Disposable {
+function watchSidecars(context: vscode.ExtensionContext): vscode.Disposable {
     const watcher = vscode.workspace.createFileSystemWatcher('**/*.orecchiante.json');
     const changed = (file: vscode.Uri) => {
         for (const [uri, panel] of previewPanels) {
             const chart = vscode.Uri.parse(uri);
-            if (chart.scheme === 'file' && recordingPathFor(chart.fsPath).toLowerCase() === file.fsPath.toLowerCase()) {
-                void sendRecording(panel, chart, context.globalStorageUri, decodeRecordingOnServer);
+            if (chart.scheme === 'file' && sidecarPathFor(chart.fsPath).toLowerCase() === file.fsPath.toLowerCase()) {
+                void sendAudio(panel, chart, context.globalStorageUri, decodeAudioOnServer);
             }
         }
     };
@@ -2435,12 +2435,12 @@ async function updatePreviewContent(
         followVoices(panel, uri);
         // The chords of the text, for Select Chord on a member right-clicked (owner's request 2026-10-27).
         void panel.webview.postMessage({ type: 'chordSpans', spans: chordSpans(document.getText()) });
-        // The recording beside the chart (docs/recording-design.md): sent when it or the chart changed.
+        // The recording beside the chart (docs/audio-design.md): sent when it or the chart changed.
         // A document with no file (untitled) has none: said, or the last chart's stays (owner's report 2026-11-20).
         if (document.uri.scheme === 'file') {
-            void sendRecording(panel, document.uri, context.globalStorageUri, decodeRecordingOnServer);
+            void sendAudio(panel, document.uri, context.globalStorageUri, decodeAudioOnServer);
         } else {
-            sendNoRecording(panel, document.uri);
+            sendNoAudio(panel, document.uri);
         }
     };
     // Wait for client to be ready if not already

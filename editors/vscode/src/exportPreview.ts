@@ -29,7 +29,7 @@ import * as os from 'os';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderAudioFiles, writeMixFile } from './audioRender';
 import { PREVIEW_MASTER, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, decodeWavChannels } from './audioRenderCore';
-import { recordedExportPlan } from './recordingExportCore';
+import { recordedExportPlan } from './audioExportCore';
 import { PlaybackBeat, PracticeState, VOICE_LEAD_S, mixGain, mixLevels, mixOfLevels, mixPan, practiceSummary, underMixSwitches, soundStart, voiceMix } from './webview/playbackCore';
 import { DrawFrames, FramesAnswer, ffmpegRuns, writeVideos } from './videoExport';
 import { ffmpegMissing, ffmpegProgram } from './videoExportCore';
@@ -37,7 +37,7 @@ import { renderer, tellUnsingable } from './singing';
 import { wavSoundFont } from './soundFont';
 import { leftToTheInstrument, SungVoiceDto, sungKey, unsingableReason, voiceOnWarp } from './singerCore';
 import { engineProblem, singerFailureText } from './singerCore';
-import { TimeWarp, timeWarp } from './recordingCore';
+import { TimeWarp, timeWarp } from './audioCore';
 import { lrcTimeline, practiceChangesTime } from './lrcCore';
 import { dawPlayerOf } from './link';
 
@@ -400,7 +400,7 @@ export async function exportPreview(
             const practised = soundFont ? practiceSummary(practice) : '';
             const through = soundFont ? ` (played through ${path.basename(soundFont)}${practised ? ', ' + practised : ''})` : '';
             // A recording not heard — off in the mixer, or silent (docs/accompaniment-design.md) — is said: on its bars, not in the file.
-            const silent = soundFont && practice?.recording?.silent
+            const silent = soundFont && practice?.audio?.silent
                 ? ' The recording is not heard, so it is not in the file (the score plays on its bars): turn it on in the preview\'s mixer to have it in.' : '';
             const choice = await vscode.window.showInformationMessage(
                 `Exported to ${response.OutputPath}${through}.${silent}`, openAction, revealAction);
@@ -460,12 +460,12 @@ async function exportLrc(client: LanguageClient, uri: string, renderName: string
         // A chart with a recording beside it sings on the recording's bars: its seconds are the recording's.
         let warp: TimeWarp | null = null;
         let beats: PlaybackBeat[] | null = null;
-        if (practice?.recording || practised) {
+        if (practice?.audio || practised) {
             const pb = await client.sendRequest<{ Beats?: PlaybackBeat[] | null; BarEnd?: number | null }>(
                 'lilysharp/playback', { textDocument: { uri }, renderName, soundingOnly: true });
             beats = pb.Beats ?? null;
-            const rec = practice?.recording;
-            if (rec) { warp = timeWarp(beats, pb.BarEnd ?? null, { bars: rec.bars.map(b => ({ start: b.start, end: b.end })) }); }
+            const audio = practice?.audio;
+            if (audio) { warp = timeWarp(beats, pb.BarEnd ?? null, { bars: audio.bars.map(b => ({ start: b.start, end: b.end })) }); }
         }
         const answer = await client.sendRequest<ExportResponse>('lilysharp/export', {
             textDocument: { uri }, format: 'lrc', outputPath, renderName,
@@ -486,27 +486,27 @@ async function exportLrc(client: LanguageClient, uri: string, renderName: string
 export function practisedJobs(jobs: readonly AudioJob[], practice: PracticeState | undefined): AudioJob[] {
     return jobs.map(job => {
         // With the recording the page sounds with the score: the notes on its seconds, and how it
-        // plays (docs/recording-design.md §7); recordJobs renders it once the voices are in.
+        // plays (docs/audio-design.md §7); recordJobs renders it once the voices are in.
         const plan = recordedExportPlan(job.Notes, job.Parts ?? null, job.Beats ?? null, job.BarEnd, practice, job.Extra ?? null, mixLevels(job.Mix));
-        if (practice?.recording && !practice.recording.silent && !plan.recording) {
-            outputChannel.appendLine(`recording: export: its bars do not line up with ${path.basename(job.OutputPath)}'s; written without it`
-                + ` (the score ends at ${job.BarEnd ?? '?'} s, ${job.Beats?.length ?? 0} beats; the recording places ${practice.recording.bars.length} bars)`);
+        if (practice?.audio && !practice.audio.silent && !plan.audio) {
+            outputChannel.appendLine(`audio: export: its bars do not line up with ${path.basename(job.OutputPath)}'s; written without it`
+                + ` (the score ends at ${job.BarEnd ?? '?'} s, ${job.Beats?.length ?? 0} beats; the recording places ${practice.audio.bars.length} bars)`);
         }
-        return { ...job, Notes: plan.notes, Lead: plan.lead, RecordingPlay: plan.recording };
+        return { ...job, Notes: plan.notes, Lead: plan.lead, AudioPlay: plan.audio };
     });
 }
 
-/** The renders of the recording a page was asked for (renderRecording), by request id: the
+/** The renders of the recording a page was asked for (renderAudioAsHeard), by request id: the
  *  pieces as they arrive, and what to call once the last has. */
-const recordingRenders = new Map<number, { left: Float32Array[]; right: Float32Array[]; done: (r: { left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }) => void }>();
-let recordingRenderId = 0;
+const audioRenders = new Map<number, { left: Float32Array[]; right: Float32Array[]; done: (r: { left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }) => void }>();
+let audioRenderId = 0;
 
-/** A piece of a recording render from a page (recordingRendered). */
-export function recordingRendered(message: { id: number; error?: string; index?: number; pieces?: number; length?: number; sampleRate?: number; left?: unknown; right?: unknown }): void {
-    const render = recordingRenders.get(message.id);
+/** A piece of a recording render from a page (audioRendered). */
+export function audioRendered(message: { id: number; error?: string; index?: number; pieces?: number; length?: number; sampleRate?: number; left?: unknown; right?: unknown }): void {
+    const render = audioRenders.get(message.id);
     if (!render) { return; }
     if (message.error) {
-        recordingRenders.delete(message.id);
+        audioRenders.delete(message.id);
         render.done({ error: message.error });
         return;
     }
@@ -514,7 +514,7 @@ export function recordingRendered(message: { id: number; error?: string; index?:
     render.right[message.index ?? 0] = floats(message.right);
     const pieces = message.pieces ?? 1;
     if (render.left.filter(p => p).length < pieces) { return; }
-    recordingRenders.delete(message.id);
+    audioRenders.delete(message.id);
     const join = (parts: Float32Array[]) => {
         const all = new Float32Array(message.length ?? parts.reduce((n, p) => n + p.length, 0));
         let at = 0;
@@ -532,47 +532,47 @@ export function recordingRendered(message: { id: number; error?: string; index?:
     }
 }
 
-/** The recording as the preview `panel` sounds it, rendered whole by its own player at `tempo` (recordingPlayer.render):
+/** The recording as the preview `panel` sounds it, rendered whole by its own player at `tempo` (audioPlayer.render):
  *  for an export (recordJobs) and for a player with no mixer of its own (LinkApi.recording). */
-export function recordingRenderOf(panel: vscode.WebviewPanel, tempo: number): Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }> {
-    const id = ++recordingRenderId;
+export function audioRenderOf(panel: vscode.WebviewPanel, tempo: number): Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | { error: string }> {
+    const id = ++audioRenderId;
     return new Promise(resolve => {
-        recordingRenders.set(id, { left: [], right: [], done: resolve });
-        void panel.webview.postMessage({ type: 'renderRecording', id, tempo });
+        audioRenders.set(id, { left: [], right: [], done: resolve });
+        void panel.webview.postMessage({ type: 'renderAudioAsHeard', id, tempo });
         // A page that never answers (closed while rendering): give up after a long while.
-        setTimeout(() => { if (recordingRenders.delete(id)) { resolve({ error: 'the preview did not answer' }); } }, 10 * 60 * 1000);
+        setTimeout(() => { if (audioRenders.delete(id)) { resolve({ error: 'the preview did not answer' }); } }, 10 * 60 * 1000);
     });
 }
 
 /**
- * The recording beside the chart, mixed into each job that plays with it (RecordingPlay): the
+ * The recording beside the chart, mixed into each job that plays with it (AudioPlay): the
  * preview showing `uri` renders it whole with its own player, as it sounds with the score
- * (recordingPlayer.render), from the count-in's lead on (docs/recording-design.md §7). A page that
+ * (audioPlayer.render), from the count-in's lead on (docs/audio-design.md §7). A page that
  * cannot (closed meanwhile, the recording gone): the file without it, said in the output channel.
  */
 export async function recordJobs(jobs: readonly AudioJob[], uri: string | undefined): Promise<AudioJob[]> {
     const panel = uri ? previewPanels.get(uri) : undefined;
     const out: AudioJob[] = [];
     for (const job of jobs) {
-        const play = job.RecordingPlay;
+        const play = job.AudioPlay;
         if (!play) { out.push(job); continue; }
         if (!panel) {
-            outputChannel.appendLine(`recording: export: no preview shows ${uri ?? 'the file'}; ${path.basename(job.OutputPath)} is written without the recording`);
+            outputChannel.appendLine(`audio: export: no preview shows ${uri ?? 'the file'}; ${path.basename(job.OutputPath)} is written without the recording`);
             out.push(job);
             continue;
         }
-        const rendered = await recordingRenderOf(panel, play.tempo);
+        const rendered = await audioRenderOf(panel, play.tempo);
         if ('error' in rendered) {
-            outputChannel.appendLine(`recording: export: ${path.basename(job.OutputPath)} is written without the recording: ${rendered.error}`);
+            outputChannel.appendLine(`audio: export: ${path.basename(job.OutputPath)} is written without the recording: ${rendered.error}`);
             out.push(job);
             continue;
         }
-        outputChannel.appendLine(`recording: export: ${path.basename(job.OutputPath)} with the recording (${(rendered.left.length / rendered.sampleRate).toFixed(1)} s, tempo ×${play.tempo.toFixed(3)})`);
-        out.push({ ...job, Recording: {
+        outputChannel.appendLine(`audio: export: ${path.basename(job.OutputPath)} with the recording (${(rendered.left.length / rendered.sampleRate).toFixed(1)} s, tempo ×${play.tempo.toFixed(3)})`);
+        out.push({ ...job, Audio: {
             left: rendered.left, right: rendered.right, sampleRate: rendered.sampleRate,
             // (under its fader, the mix's row for the recording: its volume and its place)
-            at: job.Lead ?? 0, gain: play.level * mixGain(mixLevels(job.Mix)?.recording) / PREVIEW_MASTER,
-            pan: mixPan(mixLevels(job.Mix)?.recording),
+            at: job.Lead ?? 0, gain: play.level * mixGain(mixLevels(job.Mix)?.audio) / PREVIEW_MASTER,
+            pan: mixPan(mixLevels(job.Mix)?.audio),
         } });
     }
     return out;
@@ -638,10 +638,10 @@ export async function singJobs(jobs: readonly AudioJob[], source: { textDocument
             const nobody = unsingable.get(key);
             if (nobody !== undefined) { tellUnsingable(key, nobody); notSung.add(key); continue; }
             try {
-                // With the recording mixed in (practisedJobs gave the job its RecordingPlay), the
+                // With the recording mixed in (practisedJobs gave the job its AudioPlay), the
                 // voice on the recording's seconds, as the score's notes are (Shosa's request 4).
-                const warp = job.RecordingPlay && practice?.recording
-                    ? timeWarp(job.Beats ?? null, job.BarEnd ?? null, { bars: practice.recording.bars.map(b => ({ start: b.start, end: b.end })) }) : null;
+                const warp = job.AudioPlay && practice?.audio
+                    ? timeWarp(job.Beats ?? null, job.BarEnd ?? null, { bars: practice.audio.bars.map(b => ({ start: b.start, end: b.end })) }) : null;
                 const { rendered } = await engine.render(voiceOnWarp(voice, warp), speed);
                 const v = await rendered;
                 // The WAV begins VOICE_LEAD_S before the score's 0 (the first consonant's room).

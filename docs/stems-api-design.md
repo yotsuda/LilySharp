@@ -11,7 +11,8 @@ Shosa の依頼 3・4 の続き（`C:\MyProj\Shosa\docs\repro\REQUESTS.md`）。
 - そのため Lily# の拡張は、.lys の音を**混ぜる前の 1 本ずつ**で渡す API を exports に出す。混ぜるのは Shosa。
   ミキサーを動かすたびに Lily# が作り直すと待たされるため。
 - 書き出したファイルの名前を隣のファイルに書く案（`mix`）は取り下げた。
-- 録音は伸ばさない（2026-11-20、recording-design.md §5）。速さはいつも 1.0。
+- 録音は伸ばさない（2026-11-20、audio-design.md §5）。速さはいつも 1.0。
+- **stemsVersion 2（2026-12-04・オーナー決定「内部の識別子も直してしまいたい」＝画面の Audio に揃える）**: `withoutRecording` → `withoutAudio`、`timeline` と `kind` の `'recording'` → `'audio'`、`'recordingPart'` → `'audioPart'`。形はほかに変えていない。旧名は受け付けない（ユーザーが少ないうちに揃えた）。
 
 ## 形（案）
 
@@ -19,8 +20,8 @@ Shosa の依頼 3・4 の続き（`C:\MyProj\Shosa\docs\repro\REQUESTS.md`）。
 
 ```ts
 interface LilySharpStemsApi {
-  /** 版。形を変えたら上げる（Shosa は 1 だけを読む）。 */
-  stemsVersion: 1;
+  /** 版。形を変えたら上げる（Shosa・Bamen・Suonatore は 2 だけを読む）。 */
+  stemsVersion: 2;
   /** .lys の音を 1 本ずつ。開いているエディタの中身（保存前でも）があればそれ、なければディスクの中身から作る。 */
   renderStems(lys: vscode.Uri, options?: StemsOptions): Promise<Stems>;
   /** その .lys の音が変わりうるとき（文字を打ち終えて PREPARE_IDLE_MS 休んだとき、
@@ -34,27 +35,27 @@ interface StemsOptions {
   /** どの score か（`score 名`）。省略すると最初の score（プレビューと同じ）。 */
   score?: string;
   /** 隣に録音があっても使わない。既定は false ＝ 使う。 */
-  withoutRecording?: boolean;
+  withoutAudio?: boolean;
   signal?: AbortSignal;
   /** 歌声を作るのに時間がかかるとき（数十秒から数分）の進み具合。 */
   onProgress?(p: { stem: string; done: number; total: number }): void;
 }
 
 interface Stems {
-  /** 時間の軸。'recording' なら全部の音が録音の秒の上にある（録音の 0 秒が 0）。
+  /** 時間の軸。'audio' なら全部の音が録音の秒の上にある（録音の 0 秒が 0）。
    *  'score' なら楽譜の秒（書いたテンポ）の上にある（`lysc timeline` と同じ秒）。 */
-  timeline: 'recording' | 'score';
+  timeline: 'audio' | 'score';
   stems: Stem[];
   /** 作れなかったもの（歌える声が無い、録音が見つからない、など）。音は残りだけで鳴る。 */
   notes: string[];
 }
 
 interface Stem {
-  kind: 'part' | 'voice' | 'recording' | 'recordingPart';
-  /** ミキサーの行の名前。part と voice は楽譜の名前、recordingPart は隣のファイルの parts の名前。 */
+  kind: 'part' | 'voice' | 'audio' | 'audioPart';
+  /** ミキサーの行の名前。part と voice は楽譜の名前、audioPart は隣のファイルの parts の名前。 */
   name: string;
   /** 音のファイル（WAV、FLAC、MP3 など。webview の decodeAudioData で読める形）の絶対パス。
-   *  part と voice は Lily# の保存場所（globalStorageUri）。recording と recordingPart は元のファイル。 */
+   *  part と voice は Lily# の保存場所（globalStorageUri）。audio と audioPart は元のファイル。 */
   file: string;
   /** そのファイルの標本 0 が鳴る時刻（timeline の秒）。負もある（歌声は子音のために 0.3 秒前から始まる）。 */
   at: number;
@@ -69,11 +70,11 @@ interface Stem {
   - 歌うだけのパート（歌声が代わりに鳴るもの）は出さない。歌える声が無ければ楽器で出し、`notes` にそう書く（プレビューと同じ）。
   - メトロノームと Count-in は出さない。
 - **voice**: 歌声ごとの Cantoria の WAV。プレビューと同じ鍵なので、プレビューで一度歌ったものはすぐ返る。
-- **recording / recordingPart**: 隣のファイルの `audio` と `parts` を、そのまま返す（手を加えない）。
+- **audio / audioPart**: 隣のファイルの `audio` と `parts` を、そのまま返す（手を加えない）。
   - m4a は、Lily# が Windows か macOS で復号して置いた WAV を返す。
-  - Shosa は `recording`（元の録音）か `recordingPart`（分けたパート）のどちらかを鳴らす。
-    Lily# のプレビューと同じ規則にするなら、パートが全部オンで 100% のときは元の録音、そうでなければパートの和（recording-design.md §8）。
-  - 隣のファイルが `"silent": true`（伴奏を Accept した曲・accompaniment-design.md）なら、この 2 つは出さない。`timeline` は `'recording'` のまま（part と voice は録音の秒の上）で、`notes` に理由を書く（2026-11-26）。
+  - Shosa は `audio`（元の録音）か `audioPart`（分けたパート）のどちらかを鳴らす。
+    Lily# のプレビューと同じ規則にするなら、パートが全部オンで 100% のときは元の録音、そうでなければパートの和（audio-design.md §8）。
+  - 隣のファイルが `"silent": true`（伴奏を Accept した曲・accompaniment-design.md）なら、この 2 つは出さない。`timeline` は `'audio'` のまま（part と voice は録音の秒の上）で、`notes` に理由を書く（2026-11-26）。
 - **時刻**: 録音を使うときは、part と voice を録音の小節の秒へ移して描く（`timeWarp`、依頼 4 と同じ）。
   小節の数が合わない、小節を打っていない録音は、`timeline: 'score'` にして録音を外し、`notes` に理由を書く。
 - **置き場所と寿命**: part と voice は内容の鍵（notes・SoundFont・声・warp）で保存場所に置き、同じ鍵なら描き直さない。
@@ -87,7 +88,7 @@ interface Stem {
 ## オーナーの答え（2026-11-20）
 
 1. **パートごとに 1 本。**
-2. **録音は Lily# と同じ規則**: パートが全部オンで 100% なら元の録音、そうでなければ分けたパートの和（recording-design.md §8）。
+2. **録音は Lily# と同じ規則**: パートが全部オンで 100% なら元の録音、そうでなければ分けたパートの和（audio-design.md §8）。
    Shosa のミキサーもこれに従う。
 3. **最終的に作るべきものを作れるように**（オーナー: 「FLAC はなじみがない。mp3 の方がなじみがある」）。
    決めた形（オーナー了承 2026-11-20「その形で進めて」）:
@@ -118,7 +119,7 @@ interface Stem {
   `singJobs` が最初の子音のためにファイルを後ろへずらした分（`Lead`）は、各 Stem の `at` から引く（時間の軸の 0 は動かさない）。
   パートの WAV は音と SoundFont の鍵（`stemFileName`）で `globalStorage/stems` に置き、同じなら描き直さない。
 - **実物の VS Code で確かめた**（Lab `sessions/p1339/stems-e2e`、`--extensionTestsPath` の `run.js`）:
-  - 録音つき（小節 1.0／3.0／5.5／7.5／10.0 s）: `timeline: 'recording'`。ベースの音の出だしが 1.0／4.245／4.865／5.49／6.485／6.985／7.485 s
+  - 録音つき（小節 1.0／3.0／5.5／7.5／10.0 s）: `timeline: 'audio'`。ベースの音の出だしが 1.0／4.245／4.865／5.49／6.485／6.985／7.485 s
     （5 ms 刻みの検出。拍は 1.0・3.625 系列・5.5・6.0・6.5・7.0・7.5）。歌声（neutrino/AKANE、8.7 s で歌った）は `at: -0.30` で、音節が
     0.895（1.0 の「さ」の子音）／1.46／2.495／2.995／4.235／6.48／6.99 s ＝録音の小節に付いて行く。メロディの楽器は声に替わって外れる。
   - 録音なし（morning-light）: `timeline: 'score'`、3 パート。2 回目はパートを描き直さない（1.4 s → 26 ms）。

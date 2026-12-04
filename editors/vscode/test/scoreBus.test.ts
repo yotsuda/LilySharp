@@ -75,7 +75,7 @@ describe('the score\'s bus', () => {
     it('carries the synth and the voices, not the recording', () => {
         const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
         assert.match(src('webview/previewSynth.ts'), /limiter\.connect\(scoreBus\(ctx\)\.input\);/);
-        assert.match(src('webview/recordingPlayer.ts'), /panStage\(ctx, masterBus\(ctx\)\.input\)/);
+        assert.match(src('webview/audioPlayer.ts'), /panStage\(ctx, masterBus\(ctx\)\.input\)/);
         assert.match(src('plainTones.ts'), /window\.LysSynth\.scoreBus\(ctx\)\.input/);
     });
 
@@ -84,9 +84,9 @@ describe('the score\'s bus', () => {
     it('is the exports\' too: on the score\'s sound, before the recording', () => {
         const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
         const render = src('audioRender.ts');
-        assert.match(render, /for \(const voice of job\.Voices \?\? \[\]\) \{[\s\S]*?\}\s*[\s\S]{0,200}const score = mixLevels\(job\.Mix\)\?\.score;\s*setFile\(left, right, mixGain\(score\), mixPan\(score\)\);\s*[\s\S]{0,200}if \(job\.Recording\) \{\s*\[left, right\] = mixInStereo\(/);
+        assert.match(render, /for \(const voice of job\.Voices \?\? \[\]\) \{[\s\S]*?\}\s*[\s\S]{0,200}const score = mixLevels\(job\.Mix\)\?\.score;\s*setFile\(left, right, mixGain\(score\), mixPan\(score\)\);\s*[\s\S]{0,200}if \(job\.Audio\) \{\s*\[left, right\] = mixInStereo\(/);
         assert.doesNotMatch(render, /master|ScorePan/);
-        assert.match(src('videoExport.ts'), /Recording: job\.Recording, Mix: job\.Mix \}\]/);
+        assert.match(src('videoExport.ts'), /Audio: job\.Audio, Mix: job\.Mix \}\]/);
         assert.doesNotMatch(src('exportPreview.ts'), /scorePan|ScorePan/);
     });
 });

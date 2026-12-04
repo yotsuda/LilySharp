@@ -59,7 +59,7 @@ namespace LilySharp.Core.Editing;
 /// <para>
 /// The rewrite is checked before it is offered: it parses, no error is new, and every note
 /// plays in the bar it played in, the joined bars' notes at half their offset and length.
-/// <see cref="Result.Played"/> names, for the file beside a chart (docs/recording-design.md),
+/// <see cref="Result.Played"/> names, for the file beside a chart (docs/audio-design.md),
 /// the bar played first of every pair, each time the form plays it — counted from the score's
 /// first bar played, a pickup being one.
 /// </para>
@@ -518,7 +518,7 @@ public static class BarJoiner
     // ---- where the pairs are played ----------------------------------------------------------
 
     /// <summary>The bars the score plays, as their first ticks (a pickup being one: the first
-    /// accent after tick 0 makes a bar of what is before it — recordingCore.ts' scoreBars).</summary>
+    /// accent after tick 0 makes a bar of what is before it — audioCore.ts' scoreBars).</summary>
     internal static List<int> BarStarts(MidiFile midi)
     {
         var beats = MetronomeBeats.Of(midi, midi.TicksPerQuarterNote, out int barEnd);

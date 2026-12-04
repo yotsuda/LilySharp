@@ -26,7 +26,7 @@ describe('the strips of no mix, as a mix an export reads', () => {
         const strips: MixLevels = {
             parts: { bass: { gain: 0.5, pan: -0.2 }, 'harmony (chords)': { pan: 1 } },
             voices: { melody: { gain: 0.25 } },
-            recording: { gain: 2 },
+            audio: { gain: 2 },
             score: { pan: 0.1 },
         };
         assert.deepEqual(mixLevels(mixOfLevels(strips)), strips);

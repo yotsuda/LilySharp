@@ -38,7 +38,7 @@ describe('an LRC\'s seconds', () => {
     });
 
     it('are the recording\'s on a chart played on its bars', () => {
-        const warp = { score: [[0, 2], [2, 4]] as [number, number][], rec: [[1, 3], [3, 6]] as [number, number][] };
+        const warp = { score: [[0, 2], [2, 4]] as [number, number][], audio: [[1, 3], [3, 6]] as [number, number][] };
         assert.deepEqual(lrcTimeline(warp, menu(1), beats, false), [[0, 1], [2, 3], [4, 6]]);
         assert.deepEqual(lrcTimeline(warp, menu(0.5), beats, true), [[0, 2], [2, 6], [4, 12]]);
     });

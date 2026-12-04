@@ -529,7 +529,7 @@ public class MixEditorWordsTests
         // …the line rule exactly the lines that are words (a part's name is the writer's)…
         string lines = Assert.Single(rules, r => r.Contains("(voice|", StringComparison.Ordinal));
         Assert.Equal(
-            new[] { MixPlanReader.VoiceWord, MixPlanReader.ChordsWord, MixPlanReader.RecordingWord, MixPlanReader.ScoreWord }
+            new[] { MixPlanReader.VoiceWord, MixPlanReader.ChordsWord, MixPlanReader.AudioWord, MixPlanReader.ScoreWord }
                 .OrderBy(s => s, StringComparer.Ordinal),
             Words(lines).OrderBy(s => s, StringComparer.Ordinal));
         // …and each setting's own rule takes the values the reader takes, and no other.
@@ -543,7 +543,7 @@ public class MixEditorWordsTests
             Assert.Equal(Codes($"mix m {{ melody pan {value} }}\n" + file).Length == 0,
                 Regex.Match($"pan {value}", pan) is { Success: true } m && m.Groups[2].Value == value);
         // None of these words is reserved: only a rule that knows it is inside the block may paint them.
-        foreach (string word in MixPlanReader.Settings.Append(MixPlanReader.RecordingWord)
+        foreach (string word in MixPlanReader.Settings.Append(MixPlanReader.AudioWord)
                      .Append(MixPlanReader.Keyword))
             Assert.Equal(SyntaxKind.Identifier, new LilySharp.Core.Parser.Lexer(word).ScanAllTokens().First().Kind);
     }

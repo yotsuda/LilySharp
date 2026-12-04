@@ -14,17 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The recording beside a chart, played in the preview (docs/recording-design.md §4): from a
+// The recording beside a chart, played in the preview (docs/audio-design.md §4): from a
 // second, in a loop, slower or faster with its pitch kept, its pitch moved by octaves, semitones
 // and cents — or pitch and speed together, as a tape's speed is set right. The plan is
-// recordingCore's (recordingPlan); this is the sound.
+// audioCore's (audioPlan); this is the sound.
 //
 // Resampling is the plain buffer source (no stretcher: nothing of the sound is lost);
 // stretching is Signalsmith Stretch's Web release (MIT, out/synth/SignalsmithStretch.mjs),
 // imported by its webview URL. Both go through a gain and a limiter.
 /// <reference lib="dom" />
 
-import { RecordingSettings, recordingPlan } from '../recordingCore';
+import { AudioSettings, audioPlan } from '../audioCore';
 import { PanStage, masterBus, panStage } from './masterBus';
 
 /** How far Chromium's DynamicsCompressorNode holds its input back (its fixed look-ahead):
@@ -62,7 +62,7 @@ async function importStretch(url: string): Promise<StretchFactory> {
     }
 }
 
-export class RecordingPlayer {
+export class AudioPlayer {
     private buffer: AudioBuffer | null = null;
     private stretchFactory: Promise<StretchFactory> | null = null;
     private stretch: StretchNode | null = null;
@@ -71,7 +71,7 @@ export class RecordingPlayer {
     /** A loop's later rounds, each its own source, when the loop begins before the recording (play). */
     private rounds: AudioBufferSourceNode[] = [];
     private readonly gain: GainNode;
-    /** The fader's level (the practice menu's Recording line, docs/recording-design.md §1 7). */
+    /** The fader's level (the practice menu's Recording line, docs/audio-design.md §1 7). */
     private readonly level: GainNode;
     /** Its place between the speakers, behind the fader (the file's mix; masterBus.panStage). */
     private readonly place: PanStage;
@@ -85,7 +85,7 @@ export class RecordingPlayer {
     /** Called when the recording plays to its end (not on a stop). */
     onEnded: (() => void) | null = null;
 
-    // The recording's parts (Orecchiante's `parts`, docs/recording-design.md §8): ONE buffer, channel i
+    // The recording's parts (Orecchiante's `parts`, docs/audio-design.md §8): ONE buffer, channel i
     // part i, played through one stretcher (or one resampling source) of that many channels, so
     // the parts keep together to the sample; each channel then has its own gain, and they add up
     // in the recording's gain. Played only when a part is off or not at 100% (partLevels): all of
@@ -164,7 +164,7 @@ export class RecordingPlayer {
             : (bytes.buffer as ArrayBuffer).slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         this.buffer = await this.ctx.decodeAudioData(copy);
         this.stretchHas = null;
-        this.dropParts();   // (another recording's parts come after it, recordingParts)
+        this.dropParts();   // (another recording's parts come after it, audioParts)
         return this.buffer.duration;
     }
 
@@ -178,7 +178,7 @@ export class RecordingPlayer {
     /** Takes over another player's recording, parts and fader — the page's AudioContext was
      *  replaced (previewHtml rebuildAudio). AudioBuffers belong to no context; the nodes (the
      *  stretchers, the parts' gains) are the old context's and stay behind, built anew here. */
-    adopt(from: RecordingPlayer): void {
+    adopt(from: AudioPlayer): void {
         this.unload();
         this.buffer = from.buffer;
         this.partSources = from.partSources.slice();
@@ -331,7 +331,7 @@ export class RecordingPlayer {
     }
 
     /** Plays in a loop between two seconds, or straight on (null). Takes effect at once. */
-    setLoop(loop: { from: number; to: number } | null, settings: RecordingSettings): void {
+    setLoop(loop: { from: number; to: number } | null, settings: AudioSettings): void {
         this.loop = loop && loop.to > loop.from + 0.05 ? loop : null;
         if (this.anchor) {
             const at = this.position() ?? 0;
@@ -362,7 +362,7 @@ export class RecordingPlayer {
      *  menu's `tempo`, and at the context time `at` when given (with the score: the score's own
      *  clock, so the two stay together; a stretcher not ready by then starts late, and the
      *  second it starts from moves on by as much). */
-    async play(from: number, settings: RecordingSettings, when: { tempo?: number; at?: number } = {}): Promise<void> {
+    async play(from: number, settings: AudioSettings, when: { tempo?: number; at?: number } = {}): Promise<void> {
         const buffer = this.buffer;
         if (!buffer) {
             return;
@@ -370,7 +370,7 @@ export class RecordingPlayer {
         this.stopSound();
         const generation = ++this.generation;
         this.tempo = when.tempo ?? 1;
-        const plan = recordingPlan(settings, this.tempo);
+        const plan = audioPlan(settings, this.tempo);
         let sec = Math.min(Math.max(0, from), Math.max(0, buffer.duration - 0.01));
         // The context time it starts at, and the second it then starts from.
         const startAt = (soonest: number): number => {
@@ -455,7 +455,7 @@ export class RecordingPlayer {
     /**
      * The whole recording as {@link play} sounds it from its second 0 at the practice menu's
      * `tempo` — the same engine, rate, shift, gain and limiter, the fader left out — rendered
-     * offline, for an export to mix in (docs/recording-design.md §7). Null when nothing is
+     * offline, for an export to mix in (docs/audio-design.md §7). Null when nothing is
      * loaded. The stretcher is started a little ahead (`pad`) so its latency is spent before the
      * recording's 0, and that much is cut off the front: the result's frame 0 is the recording's
      * second 0.
@@ -465,13 +465,13 @@ export class RecordingPlayer {
      * 44.1 kHz played 48/44.1 slow — MEASURED 2026-11-16 (Lab sessions/p1286/e2e): the clicks of
      * a recording to be played at ×1.125 landed as at ×1.034. The export resamples (mixInStereo).
      */
-    async render(settings: RecordingSettings, tempo: number): Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | null> {
+    async render(settings: AudioSettings, tempo: number): Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | null> {
         const buffer = this.buffer;
         if (!buffer) {
             return null;
         }
         const sampleRate = buffer.sampleRate;
-        const plan = recordingPlan(settings, tempo);
+        const plan = audioPlan(settings, tempo);
         const stretched = plan.engine !== 'resample';
         const pad = stretched ? 0.5 : 0;
         const frames = Math.ceil((buffer.duration / plan.rate + pad + 0.25) * sampleRate);
@@ -542,7 +542,7 @@ export class RecordingPlayer {
     }
 
     /** The panel changed while playing: go on from the second now sounding. */
-    async update(settings: RecordingSettings): Promise<void> {
+    async update(settings: AudioSettings): Promise<void> {
         const at = this.position();
         if (at !== null) {
             await this.play(at, settings, { tempo: this.tempo });

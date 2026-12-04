@@ -16,10 +16,10 @@
 
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { recordedExportPlan } from '../src/recordingExportCore';
+import { recordedExportPlan } from '../src/audioExportCore';
 import { PlaybackBeat, PlaybackNote, PracticeState, exportPlan } from '../src/webview/playbackCore';
-import { RecordingTrack, WAV_TAIL_S, fileSeconds, mixInStereo } from '../src/audioRenderCore';
-import { RECORDING_DEFAULTS } from '../src/recordingCore';
+import { AudioTrack, WAV_TAIL_S, fileSeconds, mixInStereo } from '../src/audioRenderCore';
+import { AUDIO_DEFAULTS } from '../src/audioCore';
 
 // Two bars of 4/4 at 120: a bar a second, beats every half second.
 const BEATS: PlaybackBeat[] = [0, 0.5, 1, 1.5].map(t => ({ T: t, A: t === 0 || t === 1 }));
@@ -27,22 +27,22 @@ const note = (t: number): PlaybackNote => ({ T: t, D: 0.5, P: 60, V: 100, S: 0, 
 const NOTES = [note(0), note(1)];
 const PRACTICE: PracticeState = { speed: 1, muted: [], click: false, countIn: false };
 // The recording: a second of intro, then each bar two seconds — the band played at half the speed written.
-const ALONG = { bars: [{ start: 1, end: 3 }, { start: 3, end: 5 }], sound: { ...RECORDING_DEFAULTS }, level: 1 };
+const ALONG = { bars: [{ start: 1, end: 3 }, { start: 3, end: 5 }], sound: { ...AUDIO_DEFAULTS }, level: 1 };
 
 describe('an export with the recording beside the chart', () => {
     it('is exportPlan itself when no recording sounds with the score', () => {
         const plan = recordedExportPlan(NOTES, null, BEATS, 2, PRACTICE);
         assert.deepEqual(plan.notes, exportPlan(NOTES, null, BEATS, PRACTICE).notes);
-        assert.equal(plan.recording, null);
+        assert.equal(plan.audio, null);
     });
 
     it('moves the notes onto the recording at its rate, its second 0 at the file\'s 0', () => {
-        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, recording: ALONG });
+        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, audio: ALONG });
         // The recording's seconds stand (owner's decision 2026-11-20, Shosa's request 3): it plays
         // untouched though the band played at half the speed written, so bar 1 sounds at its
         // second 1 and bar 2 at its second 3, each note as long as the band played it.
-        assert.ok(plan.recording);
-        assert.equal(plan.recording.tempo, 1);
+        assert.ok(plan.audio);
+        assert.equal(plan.audio.tempo, 1);
         assert.equal(plan.lead, 0);
         const music = plan.notes.filter(n => n.C !== 9);
         assert.deepEqual(music.map(n => +n.T.toFixed(6)), [1, 3]);
@@ -53,36 +53,36 @@ describe('an export with the recording beside the chart', () => {
         // A chart at 120 over a band at 121: the recording is not stretched to the chart's pace
         // (it was, by 120/121: a file 0.07 % long, a dance on its seconds 245 ms off at the end).
         const bar = 2 * 120 / 121;
-        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, recording: { ...ALONG, bars: [{ start: 1, end: 1 + bar }, { start: 1 + bar, end: 1 + 2 * bar }] } });
-        assert.ok(plan.recording);
-        assert.equal(plan.recording.tempo, 1);
+        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, audio: { ...ALONG, bars: [{ start: 1, end: 1 + bar }, { start: 1 + bar, end: 1 + 2 * bar }] } });
+        assert.ok(plan.audio);
+        assert.equal(plan.audio.tempo, 1);
         assert.deepEqual(plan.notes.filter(n => n.C !== 9).map(n => +n.T.toFixed(9)), [1, +(1 + bar).toFixed(9)]);
     });
 
     it('keeps the count-in before both: the notes and the recording start after the lead', () => {
-        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, countIn: true, recording: ALONG });
-        assert.ok(plan.recording);
+        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, countIn: true, audio: ALONG });
+        assert.ok(plan.audio);
         assert.ok(plan.lead > 0, `lead ${plan.lead}`);
         const music = plan.notes.filter(n => n.C !== 9);
         assert.deepEqual(music.map(n => +(n.T - plan.lead).toFixed(6)), [1, 3]);
     });
 
     it('follows the practice tempo', () => {
-        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, speed: 0.5, recording: ALONG });
-        assert.ok(plan.recording);
-        assert.equal(plan.recording.tempo, 0.5);
+        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, speed: 0.5, audio: ALONG });
+        assert.ok(plan.audio);
+        assert.equal(plan.audio.tempo, 0.5);
         assert.deepEqual(plan.notes.map(n => +n.T.toFixed(6)), [2, 6]);
     });
 
     it('leaves the recording out when no bar is placed in it', () => {
-        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, recording: { ...ALONG, bars: [] } });
-        assert.equal(plan.recording, null);
+        const plan = recordedExportPlan(NOTES, null, BEATS, 2, { ...PRACTICE, audio: { ...ALONG, bars: [] } });
+        assert.equal(plan.audio, null);
         assert.deepEqual(plan.notes, exportPlan(NOTES, null, BEATS, PRACTICE).notes);
     });
 });
 
 describe('the recording mixed into a file', () => {
-    const track = (at: number, gain = 1): RecordingTrack => ({
+    const track = (at: number, gain = 1): AudioTrack => ({
         left: Float32Array.from([0.1, 0.2, 0.3, 0.4]), right: Float32Array.from([-0.1, -0.2, -0.3, -0.4]),
         sampleRate: 4, at, gain,
     });

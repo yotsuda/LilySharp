@@ -2,6 +2,10 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
+## Unreleased
+
+- `[audio]` **The audio beside a chart is called Audio inside the extension too, so two command IDs and a setting have new names.** `lilysharp.attachRecording` is now `lilysharp.attachAudio`, `lilysharp.convertRecording` is `lilysharp.convertAudio`, and the setting `lilysharp.recordings.fetchLyrics` is `lilysharp.audio.fetchLyrics`: a key binding or a settings.json line with an old name does nothing now. The tempo panel's Timing reads **Audio | Score**, and copying a chart offers **No audio**. For companion extensions, the stems API is `stemsVersion: 2` (`withoutAudio`, and `'audio'` / `'audioPart'` as the timeline and the stem kinds) and the link API is `linkVersion: 2` (`audio()`, `LinkAudio`, and a mixer line of kind `audio`); the old names are not read.
+
 ## 0.19.0
 
 - `[language]` **A lyrics track always has a name**: the `lyrics` snippet writes `lyrics words { … }` (the placeholder was `verse`), and an unnamed `lyrics { … }`, a bare `lyrics` row in a score or a track named `language`, `sings` or `singer` is an error saying to name it.

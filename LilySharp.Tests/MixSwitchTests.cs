@@ -106,12 +106,12 @@ public class MixSwitchTests
     [InlineData("audio off", "The recording is turned on in the preview's mixer")]
     [InlineData("score off", "The score's lines are each turned on or off")]
     [InlineData("score volume -2dB on", "'score' takes no 'on'")]
-    public void TheRecordingAndTheScore_TakeNoSwitch(string rows, string says)
+    public void TheAudioAndTheScore_TakeNoSwitch(string rows, string says)
     {
         Assert.Contains(Said(Mix(rows)), s => s.StartsWith(DiagnosticCodes.MixRowBadWord) && s.Contains(says));
         var plan = PlanOf(Mix(rows));
         Assert.Null(plan.Of(MixLine.Score).On);
-        Assert.Null(plan.Of(MixLine.Recording).On);
+        Assert.Null(plan.Of(MixLine.Audio).On);
     }
 
     [Fact]

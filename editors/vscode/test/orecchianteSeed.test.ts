@@ -172,7 +172,7 @@ describe('Report to Orecchiante', () => {
         assert.equal(orecchianteSeedDirName(when, 'x.lys', 'phrase', 'drums', { phrase: 'hatsA' }), '20261123-153012-x-hatsA-drums');
         const items = itemsOf(text, bass, 'bass', side);
         const seed = orecchianteSeedOf(when, 'section', 'bass', items, ' ok ', {
-            lys: 'C:\\m\\x.lys', sideFile: 'C:\\m\\x.orecchiante.json', recording: 'F:/Music/x.mp3', section: 'A', linedUp: true,
+            lys: 'C:\\m\\x.lys', sideFile: 'C:\\m\\x.orecchiante.json', audio: 'F:/Music/x.mp3', section: 'A', linedUp: true,
         });
         assert.equal(seed.seed, 1);
         assert.equal(seed.note, 'ok');

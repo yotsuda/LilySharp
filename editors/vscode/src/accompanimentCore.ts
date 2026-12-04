@@ -32,12 +32,12 @@ export function addedParts(before: string, after: string): string[] {
 
 /** What the chat is handed: the score, the parts it has (they stay), whether a recording plays
  *  under it, where the guide is, and the musician's request — or, with none, the default band. */
-export function accompanimentRequest(file: string, parts: readonly string[], request: string, chords: boolean, recording: boolean): string {
+export function accompanimentRequest(file: string, parts: readonly string[], request: string, chords: boolean, audio: boolean): string {
     const asked = request.trim();
     return `Arrange an accompaniment for the Lily# score ${file}: add accompanying parts to THIS file, written from its `
         + `${chords ? 'chords' : 'harmony'}, over the music that is there, which stays as it is.\n`
         + (parts.length > 0 ? `The parts it has stay as they are: ${parts.join(', ')}. Add only the instruments it does not have.\n` : '')
-        + (recording ? 'The score was read from a recording: the accompaniment plays in its place, on its bars.\n' : '')
+        + (audio ? 'The score was read from a recording: the accompaniment plays in its place, on its bars.\n' : '')
         + 'First read how: lilysharp_readGuide, topic "accompaniment".\n'
         + (asked.length > 0 ? `The request: ${asked}`
             : 'No request was given: a band (piano, bass and drums), in the style the score\'s tempo, chords and title suggest.');

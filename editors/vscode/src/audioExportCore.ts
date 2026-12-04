@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The WAV, MP3 and MP4 exports with the recording beside the chart (docs/recording-design.md §7,
+// The WAV, MP3 and MP4 exports with the recording beside the chart (docs/audio-design.md §7,
 // owner's report 2026-11-16: the MP4 carried the score's sound alone while Play sounded the
 // recording with it). The timing is the preview's practiced() (extension.ts): the score's notes
 // and beats moved bar by bar onto the recording's seconds (timeWarp), and the list divided by the
@@ -24,14 +24,14 @@
 //
 // No vscode here: the extension and the tests share it.
 
-import { recordingPlan, timeWarp, warpBeats, warpNotes } from './recordingCore';
-import { MixLevels, PlaybackBeat, PlaybackNote, PracticeState, RecordingAlong, exportPlan } from './webview/playbackCore';
+import { audioPlan, timeWarp, warpBeats, warpNotes } from './audioCore';
+import { MixLevels, PlaybackBeat, PlaybackNote, PracticeState, AudioAlong, exportPlan } from './webview/playbackCore';
 
 /** How the recording plays in an export: the tempo its player is handed (the practice tempo —
- *  RecordingPlayer.play's `tempo`), its panel's settings, and its fader. */
-export interface RecordingPlay {
+ *  AudioPlayer.play's `tempo`), its panel's settings, and its fader. */
+export interface AudioPlay {
     tempo: number;
-    sound: RecordingAlong['sound'];
+    sound: AudioAlong['sound'];
     level: number;
 }
 
@@ -45,15 +45,15 @@ export function recordedExportPlan(notes: readonly PlaybackNote[], parts: readon
     beats: readonly PlaybackBeat[] | null, barEnd: number | null | undefined,
     practice: PracticeState | null | undefined, extra: readonly string[] | null = null,
     mix: MixLevels | null = null,
-): { notes: PlaybackNote[]; lead: number; recording: RecordingPlay | null } {
-    const rec = practice?.recording;
-    const warp = practice && rec && beats ? timeWarp(beats, barEnd ?? null, { bars: rec.bars.map(b => ({ start: b.start, end: b.end })) }) : null;
-    if (!practice || !rec || !beats || !warp) {
-        return { ...exportPlan(notes, parts, beats, practice, extra, mix), recording: null };
+): { notes: PlaybackNote[]; lead: number; audio: AudioPlay | null } {
+    const audio = practice?.audio;
+    const warp = practice && audio && beats ? timeWarp(beats, barEnd ?? null, { bars: audio.bars.map(b => ({ start: b.start, end: b.end })) }) : null;
+    if (!practice || !audio || !beats || !warp) {
+        return { ...exportPlan(notes, parts, beats, practice, extra, mix), audio: null };
     }
     const tempo = practice.speed;
-    const speed = recordingPlan(rec.sound, tempo).rate;
+    const speed = audioPlan(audio.sound, tempo).rate;
     const plan = exportPlan(warpNotes(notes, warp), parts, warpBeats(beats, warp), { ...practice, speed }, extra, mix);
     // Silent (docs/accompaniment-design.md): on the recording's seconds, the recording not mixed in.
-    return { ...plan, recording: rec.silent ? null : { tempo, sound: rec.sound, level: rec.level } };
+    return { ...plan, audio: audio.silent ? null : { tempo, sound: audio.sound, level: audio.level } };
 }

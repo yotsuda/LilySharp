@@ -223,7 +223,7 @@ public class PlaybackExport
     public PlaybackBeat[] Beats { get; set; } = [];
     /// <summary>Where the music's last bar ends (<see cref="PlaybackResponse.BarEnd"/>): with the
     /// beats, the score's bars that a recording beside the chart lines up with — the editor mixes
-    /// the recording in as the preview plays it (docs/recording-design.md §7).</summary>
+    /// the recording in as the preview plays it (docs/audio-design.md §7).</summary>
     public double BarEnd { get; set; }
     /// <summary>The names the score's rows show, top to bottom (<see cref="PlaybackResponse.Rows"/>).</summary>
     public string[] Rows { get; set; } = [];

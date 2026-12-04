@@ -623,7 +623,7 @@ describe('the preview\'s panels are dragged, and kept where they can be taken ba
         assert.match(source, /fitPanelHeight\(tempoPanel\);\s*if \(tempoPanel\.dataset\.moved\) clampPanel\(tempoPanel\);/);
         assert.match(source, /fitPanelHeight\(rangePanel\);\s*if \(rangePanel\.dataset\.moved\)/);
         assert.match(source, /panel\.style\.maxHeight = Math\.max\(160, window\.innerHeight - under - 12\) \+ 'px';/);
-        assert.doesNotMatch(source, /recPanel/);   // (one panel: the mixer is in the practice panel, §6)
+        assert.doesNotMatch(source, /audioPanel/);   // (one panel: the mixer is in the practice panel, §6)
         // Opened again, a moved panel stays where it was put.
         assert.match(source, /if \(rangePanel\.dataset\.moved\) clampPanel\(rangePanel\);/);
         assert.match(source, /if \(practicePanel\.dataset\.moved\) clampPanel\(practicePanel\);/);
@@ -880,8 +880,8 @@ describe('the mixer\'s score group turned off', () => {
     });
     // Each group's own solo (owner's decision 2026-11-20): a recording part soloed leaves the score as it is.
     it('is not touched by a solo in the recording\'s group', () => {
-        assert.equal((pageFunction('eff', scope(true, ['rec:Vocals'])) as Eff)(), practice);
-        const e = (pageFunction('eff', scope(true, ['rec:Vocals', 'part:gtr'])) as Eff)();
+        assert.equal((pageFunction('eff', scope(true, ['audio:Vocals'])) as Eff)(), practice);
+        const e = (pageFunction('eff', scope(true, ['audio:Vocals', 'part:gtr'])) as Eff)();
         assert.deepEqual([...e.muted], ['bass']);
         assert.deepEqual([...e.voicesOff], ['lead']);
     });
@@ -920,9 +920,9 @@ describe('the mixer\'s All pressed in', () => {
     it('is a toggle that rewrites no line, and a line pressed while it is in lets it go', () => {
         const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'previewHtml.ts'), 'utf8');
         assert.match(html, /document\.getElementById\('scoreAllBtn'\)\.addEventListener\('click', \(\) => \{\s*scoreAll = !scoreAll;\s*refreshMixer\(\);/);
-        assert.match(html, /document\.getElementById\('recAllBtn'\)\.addEventListener\('click', \(\) => \{\s*recAllOn = !recAllOn;\s*applyRecParts\(\);/);
+        assert.match(html, /document\.getElementById\('audioAllBtn'\)\.addEventListener\('click', \(\) => \{\s*audioAllOn = !audioAllOn;\s*applyAudioParts\(\);/);
         assert.match(html, /if \(scoreAll\) \{ scoreAll = false; flip\(\); writeSwitches\(\); refreshMixer\(\);/);
-        assert.match(html, /const mute = \(e\) => \{\s*recAllOn = false;/);
+        assert.match(html, /const mute = \(e\) => \{\s*audioAllOn = false;/);
         assert.match(html, /all\.setAttribute\('aria-pressed', String\(scoreAll\)\);/);
     });
     // Shift+click on a line keeps it alone (owner's decisions 2026-11-20: it was Alt+click, then
@@ -937,7 +937,7 @@ describe('the mixer\'s All pressed in', () => {
         assert.equal((html.match(/b\.addEventListener\('click', mute\);\s*noShiftSelect\(b\);/g) || []).length, 2);
         assert.match(html, /practice\.muted = practice\.muted\.filter\(n => !mine\.has\(n\)\)\.concat\(parts\.filter\(n => !sungOnly\.has\(n\)\)\);/);
         assert.match(html, /practice\.voicesOff = practice\.voicesOff\.filter\(k => !myVoices\.has\(k\)\)\.concat\(voices\.filter\(k => inScore\.has\(k\)\)\);/);
-        assert.match(html, /if \(e && e\.shiftKey\) recPartsOff = \(\(recording && recording\.parts\) \|\| \[\]\)\.filter\(n => n !== name\);/);
+        assert.match(html, /if \(e && e\.shiftKey\) audioPartsOff = \(\(sidecar && sidecar\.parts\) \|\| \[\]\)\.filter\(n => n !== name\);/);
         assert.match(html, /const hint = \(title \? title \+ '\\\\n' : ''\) \+ ONLY_THIS_HINT;/);
     });
 });

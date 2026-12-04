@@ -150,7 +150,7 @@ function copyStretcher() {
     // A file of the processor this one replaced (spessasynth_lib's, until session 1423) left in a
     // developer's out/ would be packaged: 400 KB nothing loads.
     fs.rmSync(path.join(outDir, 'spessasynth_processor.min.js'), { force: true });
-    // The recording's time-stretcher (docs/recording-design.md §1 4: Signalsmith Stretch, MIT):
+    // The recording's time-stretcher (docs/audio-design.md §1 4: Signalsmith Stretch, MIT):
     // its Web release is one ES module that builds its own AudioWorklet from its own source, so it
     // ships unmodified and the page imports it by webview URI — bundling (minifying) it could
     // break the worklet it makes of itself.

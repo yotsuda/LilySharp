@@ -26,9 +26,9 @@ import { SoundBankLoader, SpessaSynthProcessor, audioToWav } from 'spessasynth_c
 import { Mp3Encoder } from '@breezystack/lamejs';
 import { PlaybackBeat, PlaybackMix, PlaybackNote, mixGain, mixLevels, mixPan } from './webview/playbackCore';
 import {
-    MP3_KBPS, OfflineSynth, RecordingTrack, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, encodeMp3, fileLevel, mixIn, mixInStereo, renderNotes, setFile,
+    MP3_KBPS, OfflineSynth, AudioTrack, VoiceTrack, WAV_SAMPLE_RATE, decodeWav, encodeMp3, fileLevel, mixIn, mixInStereo, renderNotes, setFile,
 } from './audioRenderCore';
-import type { RecordingPlay } from './recordingExportCore';
+import type { AudioPlay } from './audioExportCore';
 import { fontGainFor } from './fontLevel';
 import { gainOfDb } from './fontLevelCore';
 
@@ -61,10 +61,10 @@ export interface AudioJob {
     /** The names the score's rows show, top to bottom (PlaybackExport.Rows): the stems' order. */
     Rows?: string[] | null;
     /** How the recording beside the chart plays in this file, when the preview sounds it with the
-     *  score and its bars line up (recordedExportPlan; docs/recording-design.md §7). */
-    RecordingPlay?: RecordingPlay | null;
+     *  score and its bars line up (recordedExportPlan; docs/audio-design.md §7). */
+    AudioPlay?: AudioPlay | null;
     /** That recording as rendered for the file (the preview's player, offline), mixed in. */
-    Recording?: RecordingTrack | null;
+    Audio?: AudioTrack | null;
 }
 
 /** The sound formats the editor renders itself. */
@@ -114,9 +114,9 @@ export async function renderAudioFiles(jobs: readonly AudioJob[], bankPath: stri
         // preview's score bus; the recording comes in after it.
         const score = mixLevels(job.Mix)?.score;
         setFile(left, right, mixGain(score), mixPan(score));
-        // The recording beside the chart, as Play sounds it with the score (recording-design §7).
-        if (job.Recording) {
-            [left, right] = mixInStereo(left, right, job.Recording, WAV_SAMPLE_RATE);
+        // The recording beside the chart, as Play sounds it with the score (audio-design §7).
+        if (job.Audio) {
+            [left, right] = mixInStereo(left, right, job.Audio, WAV_SAMPLE_RATE);
         }
         fileLevel(left, right);
         const data = format === 'mp3'

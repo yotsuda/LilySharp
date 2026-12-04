@@ -31,7 +31,7 @@
 
 | 経路 | シンセ | 場所 | 音色 | 混ぜる所 |
 |---|---|---|---|---|
-| プレビューの再生 | spessasynth_lib（AudioWorklet） | webview | sf2・sf3・DLS | Web Audio のノード（`previewSynth.ts`・`recordingPlayer.ts`・`previewHtml.ts`） |
+| プレビューの再生 | spessasynth_lib（AudioWorklet） | webview | sf2・sf3・DLS | Web Audio のノード（`previewSynth.ts`・`audioPlayer.ts`・`previewHtml.ts`） |
 | エディタの WAV／MP3／MP4・ステム | spessasynth_core（上と同じ中身） | 拡張ホスト（Node）・オフライン | 同上 | `audioRenderCore.ts` の `mixIn`／`mixInStereo` |
 | `lysc wav` | MeltySynth（C#） | Core `Audio/WavRenderer.cs` | sf2 だけ | `WavRenderer` |
 | MIDI 出力 | なし（OS のポート） | 言語サーバーのスレッド | 相手次第 | なし |
@@ -374,7 +374,7 @@ mix stage {
 - **刻み**: **1 目盛り＝1 dB**（ステップキーの 1 押しと同じ・`NoteStepper.MixVolumeSmallStep`）。位置 0＝無音（`-60dB`）、1＝`-40dB`（`MixVolumeQuietest`＝ステップキーの下限と同じ）、…、41＝`0dB`、47＝`+6dB`（`FADER_TOP`）。0dB が上から 6 目盛り目＝卓のフェーダーの「ユニティが上の方」の形。`dbOfPlace`／`placeOfDb`（`previewHtml.ts`）。
 - **なぜ 1 dB で一様か**（Claude の判断）: ステップキーと同じ格子にすると、テキストで押した値とフェーダーで引いた値が同じ目盛りに乗る。テキストに書かれる値も整数 dB になる（% の頃は `-2.9dB` のような値が書かれた）。卓の多くは −20dB より下を詰めるが、−40〜−20dB に行程の 45 % を使っても、伴奏を下げる用途には使える範囲（−20dB は 10 %）。細かくしたいときはテキストに小数で書ける（`-3.5dB`＝つまみは隣の目盛り、数字は `-3.5dB`）。
 - テキストの値が目盛りのあいだ（小数）や −40dB より下（`-52dB`）なら、つまみは近い目盛り（音のある一番下は 1）に立ち、数字はテキストの値（`shownDb`）。つまみを動かした時から目盛りの値になる。
-- ダブルクリックは `0dB`（位置 41）。矢印キーは 1 dB。録音の行のフェーダー（ページの HTML の `recLevelSlider`）も同じ目盛り（`max="47" value="41"`）。
+- ダブルクリックは `0dB`（位置 41）。矢印キーは 1 dB。録音の行のフェーダー（ページの HTML の `audioLevelSlider`）も同じ目盛り（`max="47" value="41"`）。
 - **変えていないもの**: Listen 側のフェーダー（Score のグループの `scoreLevel`・録音のパートの行）は聴く人の音量で、mix ではない＝今までどおり 0〜200 %。
 
 **確かめ**: TS `previewLiveLevels.test.ts`（全目盛りの往復・目盛りのあいだと下限より下・HTML の目盛り・`refresh` と入力の形）・`mixWriteCore.test.ts`・`mixSwitch.test.ts`。**未**: 実物のミキサーで引いた人はいない（`MANUAL-CHECKS`）。
@@ -403,7 +403,7 @@ mix stage {
 - **フェーダーの法則**（§4.14 の「1 目盛り＝1 dB で一様」を改めた）: 「dB の目盛りが等間隔に並んでいるのは違和感がある」。卓の法則 `FADER_LAW`＝位置 0 が無音、4% が −40dB、16% が −30、26% が −24、37% が −18、50% が −12、65% が −6、**82% が 0dB**、100% が +6dB、点のあいだは dB で一様。位置は 0〜1000（`FADER_TOP`）で、読むのは近い整数 dB＝テキストに書く値は前どおり整数 dB。矢印キーは 1 押し 1 dB・PageUp/Down は 6 dB（`stepFaderByDb`）。目盛りの刻みと数字は同じ表から描く（-inf・−30・−24・−18・−12・−6・0・+6、−40 と ±3 は刻みだけ・狭いと −24・−18 の数字を落とす。左端は最初 ∞ だったが小さくて読めず `-inf` に。`-inf` は溝の左端より 3px 左＝目盛りの絵は溝の中しか描けないので、dB のフェーダーの入力を左へ 4px 広げて同じだけ margin で戻し、その入力の背景に描く。これで −30 の数字も入った。`+6` も同じく溝の右端より 3px 右＝入力を右へも 4px 広げて margin で戻し、その背景に描く）。ページの表と `previewDeck.ts` の表が同じことは `previewLiveLevels.test.ts` が見る。
 - **dB にした Listen 側のフェーダー**: 録音のパートの行と Score のグループのフェーダー（§4.14 の「変えていないもの」は終わり）。持つ値は前どおり gain（0dB＝1・+6dB≒200%）＝前に動かした値はそのまま dB で読める。テンポは % のまま（上限は 150% → 200%・同日のオーナー要望・刻み 25% ごと・数字は 50・100・150・200）。
 - **Score のグループのパン**（⚠️ 2026-12-01 から mix の `score` の行＝§4.19）: score の音（楽器と歌声）をまとめて置く。ページの音の道に **score の母線**（`masterBus.ts` の `scoreBus`）を足し、シンセ・歌声・オシレーターはそこを通ってマスターへ、録音は通らない。母線は 2 チャンネルを `panGains` で掛ける＝バランス（各行の位置は保ったまま寄る）。書き出しは楽器と歌声を描いた後・録音を混ぜる前に同じ掛け算（今は `score` の行の音量も＝`setFile`）。MIDI 出力と DAW の再生では効かない（チャンネルごとのパンしか無い）。
-- **録音のパートのパン**（`recPartPans`・今は Listen 側）: パートは 1 本ずつモノラル（`decodeParts`）＝本当のパン。再生も書き出し（`RecordingPlayer.render`）もパートごとに `panStage`。中央でなければ、フェーダーが 0dB でないときと同じく録音の代わりにパートを鳴らす（`usesParts`）。→ 保存は §4.17 の案。
+- **録音のパートのパン**（`audioPartPans`・今は Listen 側）: パートは 1 本ずつモノラル（`decodeParts`）＝本当のパン。再生も書き出し（`AudioPlayer.render`）もパートごとに `panStage`。中央でなければ、フェーダーが 0dB でないときと同じく録音の代わりにパートを鳴らす（`usesParts`）。→ 保存は §4.17 の案。
 - **Score のグループのフェーダーを保存しない理由**（⚠️ 2026-12-01 にオーナーが改めた＝§4.19。以下はその前の考え。§7 の 5 の控え・オーナーも同意 2026-11-30）: mix には各パートの音量がすでに書かれている＝グループの音量も書くと同じ音量に書き方が 2 つできる。グループのフェーダーとパンは「録音を聴くために楽譜を一時的に下げる・寄せる」その場の道具。
 - **部品をそろえる**（同じ日の続き・オーナー「同じ物理スイッチの部品で組み立てられたような印象に」）: フェーダーはどれも 148px（テンポも）・同じ絵。各行の右に「フェーダー 148・数字 34（動かしている間も出る・無音は `-inf`＝`-∞` は小さくて読めなかった）・つまみ 28・パンの値 29」の列（252px。数字を 28px に詰めたらつまみが近すぎた＝戻した）を置き、MIX の行もその列を取る（`.mcol`）＝Save／Duplicate の左端は下のフェーダーの左端。**落ち着いた形（同日の最後）**: TEMPO と MASTER の名前は左の列（グループ名と同じ）、フェーダーはそのすぐ右（Play と同じ x・二つのフェーダーがそろう）、TEMPO の行はフェーダーと % の右に Count-in・Metronome（絵のキー）。余白の整え（同日の最後）: Count-in・Metronome は行の右端へ（Metronome の右端＝下の行のパンの値の右端）、MIX の一覧はその手前まで伸び、Save／Duplicate は 2 つのキーの 80px の欄の頭＝Count-in の左端。フェーダーの横の dB と % は左寄せでフェーダーの側に（5px あけ、つまみまでは残りの幅）＝「つまみの数字に見える」を直した。つまみはフェーダーの右からパネルの縁までの真ん中（実測でフェーダーの端 724・縁 858 → 中央 791 に合わせ、行の中の位置から 10px 右に描く＝`.knob { left: 10px }`、数字とパンの値は動かさない）。MASTER のつまみもフェーダーとの間隔はほかの行と同じ。以下は途中で試した形の控え: TEMPO の行は左から Count-in・Metronome（字でなく絵のキー＝メトロノームはヘッダのミキサーのボタンが昔着ていた絵・`0cad1415e`、Count-in は拍の点が再生の三角へ続く絵。名前は `aria-label` とツールチップ）。2 つのキーは下の行のボタン（Play）と同じ x から）、名前 TEMPO はフェーダーのすぐ左（MASTER も同じくフェーダーのすぐ左・右端が TEMPO とそろう。数字と TEMPO を溝の線の高さに上げる案は試して戻した＝パンの値と高さがずれて見える。行の中央のまま（卓のフェーダーの銘板のように）、その後に列のフェーダー（オーナー指定・いくつかの並びを試した末。左のグループ名の列から TEMPO だけ外れる）。
 - **並び**: Score と Recording の見出しは列をそろえる（Play と録音の名前は同じ幅・All・フェーダー・数字・つまみ。パートの無い録音の All は見えないまま場所を取る）。録音のパートは名前が決まった 6 つ（vocal・guitar・piano・other・bass・drums）＝名前のボタンは固定幅、行の余りは名前の前に置き、フェーダーから右は見出しの列の下。
@@ -444,8 +444,8 @@ mix practice {
 
 ミキサーのグループ名 RECORDING が長く、名前の欄が他の行の余白を広げていた。オーナー案は REC、Claude は AUDIO を推した（REC は DAW では録音待機の赤いボタン＝Lily# は録音しない。Cubase は音声ファイルを鳴らすトラックをオーディオトラックと呼ぶ・5 文字で SCORE・TEMPO とそろう）→ AUDIO に決定。続けてオーナー「mix のテキストに書く語も audio に変えちゃう方が良いのでは」＝画面とテキストの名前をそろえる。
 
-- **行の語は `audio`**（`MixPlanReader.RecordingWord`）。`recording` は**読まない**（移行も別名も無し＝ユーザーはまだ少なく後方互換はコストと考えない、の方針どおり。書けば「その名前の part は無い」LYS9201）。補完・ホバー（`**Line** \`audio\``）・色（tmLanguage）・LYS9201 の文・`GRAMMAR.md` §2.7・`GRAMMAR_FOR_LLM`・`SYNTAX_REFERENCE`・site・両 CHANGELOG を替えた。`audio` という名前の part は行にできない（`part audio` と書く・`recording` だった頃と同じ）。
-- **変えていないもの**: 線の種類（`MixLineKind.Recording`）と、ページ・拡張・サーバーのあいだで線を言う語（`mixEdit` の `kind: 'recording'`・`MixPlanReader.LineOf("recording", …)`・`Mix.Lines` の Kind）＝内側の約束で、ユーザーは見ない。録音そのもの（隣のファイル・`recording.ts`・CHANGELOG の「the recording」）の呼び名も今のまま。
+- **行の語は `audio`**（`MixPlanReader.AudioWord`）。`recording` は**読まない**（移行も別名も無し＝ユーザーはまだ少なく後方互換はコストと考えない、の方針どおり。書けば「その名前の part は無い」LYS9201）。補完・ホバー（`**Line** \`audio\``）・色（tmLanguage）・LYS9201 の文・`GRAMMAR.md` §2.7・`GRAMMAR_FOR_LLM`・`SYNTAX_REFERENCE`・site・両 CHANGELOG を替えた。`audio` という名前の part は行にできない（`part audio` と書く・`recording` だった頃と同じ）。
+- **変えていないもの**（当時）: 線の種類と、ページ・拡張・サーバーのあいだで線を言う語＝内側の約束。→ **2026-12-04（オーナー決定「内部の識別子も直してしまいたい」）に `audio` にそろえた**: `MixLineKind.Audio`・`MixLine.Audio`・`mixEdit` の `kind: 'audio'`・`MixPlanReader.LineOf("audio", …)`・`Mix.Lines` の Kind `audio`。録音そのもの（隣のファイル・`audio.ts`）も同じ（`audio-design.md` 冒頭）。CHANGELOG の「the recording」は英文としてそのまま。
 - 名前の欄は一番長い MASTER に合わせた（8.4em → 6.6em）。ミキサーの幅は 550px → 532px。
 
 **確かめ**: C# `MixEditorWordsTests`・`MixBlockTests`・`MixEditorTests`・`MixSwitchTests`・`StepRequestTests`（綴りを `audio` に）＝Mix と StepRequest の 574 本が緑。TS `previewRanges.test.ts`・`previewLiveLevels.test.ts`（グループ名とラベル）。
@@ -506,7 +506,7 @@ mix practice {
        - どのブロックか: 試聴中の名前つき mix → それ。score の中の項目が**自分で書いている**設定はその上書きの行。それ以外は項目が指す名前つきの mix、名前なしの項目ならファイルの既定（既定が無ければ項目自身のブロック）。mix が 1 つも無ければ名前なしの `mix { }` を最初の `score` の上に作る（score が無ければ末尾）。
        - ブロックのどこか: その線でその設定を書いている**最後の**行（効いている行）の値を置き換える。行はあるが設定が無ければ行の最後の語の後ろへ。行が無ければ `}` の前に 1 行（複数行のブロックでは上の行の字下げで自分の行に、1 行のブロックでは `}` の前に空白 2 つあけて）。
        - 値の綴りは `SpellVolume`／`SpellPan`（小数 1 桁・`C`）。読めなかった値（`volume loud`）は置き換え、値の無いキーには値を足す。閉じていないブロックと、`using` で読んだファイルにある mix は断る（文を返す）。改行はファイルのもの。
-     - 残り（ページと拡張・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`recHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、フェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。拡張はページの頼みを `lilysharp/mixEdit` に渡して `WorkspaceEdit` を当てる（型は `editCommands.ts` の `spreadRepeatSigns`。`Version` が今の文書と違えば当てない）。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。**Use in This Score**（score に `mix NAME` を書く編集）はまだ無い。
+     - 残り（ページと拡張・未着手）: ページが持つ mix は `previewHtml.ts` の `rawMix`（`takeMix`）で、音は `partLevel`／`voiceLevel`／`audioHeard`／`tellMix` の 4 か所を通る＝フェーダーが mix を書くようになったら、フェーダーの値（`practice.levels`）と mix の gain の掛け算を「mix だけ」に替える所もここ。拡張はページの頼みを `lilysharp/mixEdit` に渡して `WorkspaceEdit` を当てる（型は `editCommands.ts` の `spreadRepeatSigns`。`Version` が今の文書と違えば当てない）。`Mix.Names`・`Mix.Own`・`Mix.Name` は拡張が受け取って捨てている（`extension.ts` の `mixLevels(pb.Mix)`）＝選択欄にはこれをページへ渡す。試聴は頼みに `mixName`（`requestPlayback` と書き出しの 2 つ。書き出しは `ExportParams` にまだ無い）。**Use in This Score**（score に `mix NAME` を書く編集）はまだ無い。
      - ✅ **ページと拡張（第1418）＝§4.5**。上の「残り」は選択欄の使用数の表示を除いて済み。`lilysharp/mixEdit` には `action`（`set`／`use`／`new`）が付いた。
   4. ✅ エディタの言葉（第1419・形は §4.6）: 補完（`mix` の中の行・設定・値、score の中の `mix NAME`）・色・ホバー。SYNTAX_REFERENCE・GRAMMAR_FOR_LLM・両 CHANGELOG・site（`manual-body.html` の Mix の節・`editor-body.html` のパネルの表）もここで書いた。
   5. ✅ CLI の `--mix NAME` と、`lysc wav` をエディタの音にする（第1421・オーナー決定 2026-11-28・形は §4.7）。
@@ -559,7 +559,7 @@ mix practice {
 **自前の Worklet の形**
 
 - spessasynth_lib の出力は 16 本で固定（`_outputCount = 16`）、Worklet のプロセッサのクラスは外に出ていない＝継いで直す道は無い。core（`SpessaSynthProcessor`）を自前のプロセッサで包む。lib のプロセッサ自身が同じ core を Worklet の中で回している（sf3 の復号も）ので、動く環境であることは分かっている。
-- 歌声と録音は Web Audio のノードで `masterBus` に入る（`previewHtml.ts` の `voicePlaced`・`RecordingPlayer` の `place`）＝自前の Worklet のノードの入力に 1 本ずつ繋げば、同じストリップを通せる（伸縮や予約の仕組みは今のまま）。
+- 歌声と録音は Web Audio のノードで `masterBus` に入る（`previewHtml.ts` の `voicePlaced`・`AudioPlayer` の `place`）＝自前の Worklet のノードの入力に 1 本ずつ繋げば、同じストリップを通せる（伸縮や予約の仕組みは今のまま）。
 
 ### 8.2 信号の流れ
 
@@ -641,7 +641,7 @@ mix stage {
 | 6a ✅ | **自前の Worklet（音を変えない）**: core と mixCore を 1 つのプロセッサに。`PreviewSynth` は自前の約束で話す（音の時刻つきのイベント・サウンドフォントのバイト列・線の gain／pan）。lib は外す | ヘッドレスの Edge で前後の音を比べる（Lab `p1414/browser`・`p1416/browser` の項目が全部同じ値）・実物の VS Code |
 | 6b | **mixCore にトーン・コンプ・室・送り**（純粋な TS と網）。書き出し（`renderNotes`・`mixIn`）と `lysc wav` が通す。書き出しは送りを曲の長さの 1 本に溜めて最後に室を通す（歌声と録音の送りも同じ 1 本に足す） | 網（インパルス応答の秒・トーンの周波数特性・コンプの静特性）・本物のシンセの書き出しの実測 |
 | 6c | **文法と答え**: `MixPlanReader` に 6 つの語と `room` の行、`Mix.Lines[]` に値、`Mix.Room`。`MixEditor`・補完・ホバー・色。画面のつまみ | `MixBlockTests` ほか・毒・実物の VS Code |
-| 6d | **プレビューの歌声と録音を Worklet の入力へ**（`voicePlaced`・`RecordingPlayer.place` の行き先を替える）。`masterBus` の音量とパンも mixCore へ | ヘッドレスの Edge・耳 |
+| 6d | **プレビューの歌声と録音を Worklet の入力へ**（`voicePlaced`・`AudioPlayer.place` の行き先を替える）。`masterBus` の音量とパンも mixCore へ | ヘッドレスの Edge・耳 |
 
 - 6a と 6b は文法に依らない＝訊かずに着手できる。6c は §7 の 10〜12 の答えの後。既定の音（§7 の 13）は 6b の実装が入ってから本物の曲でもう一度聴ける。
 - **入ったもの（第1423）＝6a**: プレビューのシンセは自前の Worklet になった。`synthProcessor.ts`（殻＝core を音声スレッドの時計で作る・`out/synth/lys-synth-processor.js`）、`synthEngine.ts`（DOM も core も持たない部分＝頼みの型・MIDI のバイト列・頼みを core に渡して 1 ブロックを描く。全チャンネルを自分の線に描き `mixBlock` で足す）、`synthLink.ts`（ページ側の窓口）。出力はステレオ 1 本。フェーダーとパンはまだシンセのチャンネルの gain と pan（ストリップは全部 unity）＝音は変えていない。spessasynth_lib は依存から外した（ページ側のスクリプトは 424 KB → 75 KB）。

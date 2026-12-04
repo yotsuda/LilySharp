@@ -18,18 +18,18 @@ using StreamJsonRpc;
 
 namespace LilySharp.Lsp;
 
-/// <summary>Parameters for lilysharp/decodeRecording: the recording beside a chart, and where the
+/// <summary>Parameters for lilysharp/decodeAudio: the recording beside a chart, and where the
 /// editor wants its decoded samples (its own storage — never beside the chart,
-/// docs/recording-design.md §1 5).</summary>
-public class DecodeRecordingParams
+/// docs/audio-design.md §1 5).</summary>
+public class DecodeAudioParams
 {
     public string Input { get; set; } = "";
     public string Output { get; set; } = "";
 }
 
-/// <summary>What lilysharp/decodeRecording did: the float WAV's rate, channels and length, or why
+/// <summary>What lilysharp/decodeAudio did: the float WAV's rate, channels and length, or why
 /// it could not (<see cref="Error"/>, in words for the user).</summary>
-public class DecodeRecordingResponse
+public class DecodeAudioResponse
 {
     public bool Ok { get; set; }
     public string? Error { get; set; }
@@ -42,32 +42,32 @@ public sealed partial class LilySharpLanguageServer
 {
     /// <summary>
     /// Decodes a recording the preview's webview cannot (an m4a: VS Code's Chromium has no AAC)
-    /// with Windows' Media Foundation or macOS's AudioToolbox (<see cref="RecordingDecoder"/>; macOS
+    /// with Windows' Media Foundation or macOS's AudioToolbox (<see cref="AudioDecoder"/>; macOS
     /// from Orecchiante's request 31, 2026-11-27, without a WMA). Elsewhere it says so (owner's
-    /// decision 2026-11-15, docs/recording-design.md §1 5).
+    /// decision 2026-11-15, docs/audio-design.md §1 5).
     /// </summary>
-    [JsonRpcMethod("lilysharp/decodeRecording", UseSingleObjectParameterDeserialization = true)]
-    public Task<DecodeRecordingResponse> DecodeRecordingAsync(DecodeRecordingParams @params, CancellationToken token)
-        => OffDispatch(() => DecodeRecording(@params), token);
+    [JsonRpcMethod("lilysharp/decodeAudio", UseSingleObjectParameterDeserialization = true)]
+    public Task<DecodeAudioResponse> DecodeAudioAsync(DecodeAudioParams @params, CancellationToken token)
+        => OffDispatch(() => DecodeAudio(@params), token);
 
-    public static DecodeRecordingResponse DecodeRecording(DecodeRecordingParams @params)
+    public static DecodeAudioResponse DecodeAudio(DecodeAudioParams @params)
     {
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
-            return new DecodeRecordingResponse { Error = "this kind of recording is read on Windows and macOS only — use a wav, mp3, flac or ogg" };
+            return new DecodeAudioResponse { Error = "this kind of recording is read on Windows and macOS only — use a wav, mp3, flac or ogg" };
         if (OperatingSystem.IsMacOS() && Path.GetExtension(@params.Input).Equals(".wma", StringComparison.OrdinalIgnoreCase))
-            return new DecodeRecordingResponse { Error = "a .wma recording is read on Windows only — use a wav, mp3, flac, ogg or m4a" };
+            return new DecodeAudioResponse { Error = "a .wma recording is read on Windows only — use a wav, mp3, flac, ogg or m4a" };
         if (!File.Exists(@params.Input))
-            return new DecodeRecordingResponse { Error = $"no such file: {@params.Input}" };
+            return new DecodeAudioResponse { Error = $"no such file: {@params.Input}" };
         if (string.IsNullOrEmpty(@params.Output))
-            return new DecodeRecordingResponse { Error = "no place to write the decoded recording" };
+            return new DecodeAudioResponse { Error = "no place to write the decoded recording" };
         try
         {
-            var (rate, channels, seconds) = RecordingDecoder.DecodeToWav(@params.Input, @params.Output);
-            return new DecodeRecordingResponse { Ok = true, Rate = rate, Channels = channels, Seconds = seconds };
+            var (rate, channels, seconds) = AudioDecoder.DecodeToWav(@params.Input, @params.Output);
+            return new DecodeAudioResponse { Ok = true, Rate = rate, Channels = channels, Seconds = seconds };
         }
         catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            return new DecodeRecordingResponse { Error = e.Message };
+            return new DecodeAudioResponse { Error = e.Message };
         }
     }
 }

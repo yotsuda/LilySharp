@@ -133,10 +133,10 @@ ships with the binaries.
 signalsmith-stretch is the Web Audio release (WASM and AudioWorklet) of Signalsmith Stretch
 (<https://github.com/Signalsmith-Audio/signalsmith-stretch>, its `web/` folder; npm 1.3.2). It
 stretches and pitch-shifts a recording the preview plays beside a chart
-(`docs/recording-design.md`) and ships unmodified as `out/synth/SignalsmithStretch.mjs`.
+(`docs/audio-design.md`) and ships unmodified as `out/synth/SignalsmithStretch.mjs`.
 NAudio decodes, on Windows, a recording the preview cannot decode itself (an m4a), through
-Windows' Media Foundation (`LilySharp.Lsp/RecordingDecoder.cs`), and on macOS writes the samples
-macOS's own AudioToolbox decodes (`LilySharp.Lsp/AppleRecordingDecoder.cs`).
+Windows' Media Foundation (`LilySharp.Lsp/AudioDecoder.cs`), and on macOS writes the samples
+macOS's own AudioToolbox decodes (`LilySharp.Lsp/AppleAudioDecoder.cs`).
 
 spessasynth_core is the preview's SoundFont synthesizer (`docs/playback-design.md`): it is
 bundled, unmodified, into the preview's AudioWorklet processor

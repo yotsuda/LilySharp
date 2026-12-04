@@ -7,7 +7,7 @@ Orecchiante の依頼 21（`C:\MyProj\Orecchiante\docs\repro\lilysharp-requests-
 
 Orecchiante は曲によって小節を本当の半分の長さで読む（オーナーの物差し 141 曲中 11 曲）。その 11 曲ではオーナーの直しの 75%（507 本）が「余分な小節線を 1 本おきに消す」作業で、半分で読むのは曲全体ではなく区間ごと（正しく読めた区間と入れ替わる）。
 
-手でまとめると困るのは手間だけではない。録音を楽譜に合わせる仕組み（`recordingCore.ts` の `timeWarp`）は、楽譜が鳴らす小節の数と隣のファイル（`<stem>.orecchiante.json`）の `bars[]` の数が同じときだけ働く（`lineUp`）。1 本消した時点で数が合わなくなり、録音を聴きながら直す機能が黙って切れる（SIDECAR.md「After the chart is corrected」: 揃え直す仕組みは無い）。
+手でまとめると困るのは手間だけではない。録音を楽譜に合わせる仕組み（`audioCore.ts` の `timeWarp`）は、楽譜が鳴らす小節の数と隣のファイル（`<stem>.orecchiante.json`）の `bars[]` の数が同じときだけ働く（`lineUp`）。1 本消した時点で数が合わなくなり、録音を聴きながら直す機能が黙って切れる（SIDECAR.md「After the chart is corrected」: 揃え直す仕組みは無い）。
 
 ⇒ **`.lys` の和音の行と隣のファイルの `bars[]` を、1 つの操作で一緒にまとめる。**
 
@@ -72,11 +72,11 @@ Orecchiante は曲によって小節を本当の半分の長さで読む（オ�
    - `byHand` は n のもの（印が言うのは小節の頭で、頭は n のまま）。n+1 の頭は消える。
    - `bar` と `barOfSection` は振り直す（`bar` は全体で、`barOfSection` はその section の回の中で）。
    - `pickup` と `time` を持つ小節は §2 の規則で範囲に入らない。
-3. 書く形は形式 2（`serializeRecording`）。知らない項目はそのまま残す。
+3. 書く形は形式 2（`serializeSidecar`）。知らない項目はそのまま残す。
 4. 前提: 書き換える前に、楽譜と隣のファイルの小節の数が同じであること（`lineUp` の `same`）。
    - 合っていなければ、`.lys` だけまとめるか止めるかをモーダルで訊く（隣のファイルは触らない）。
    - 隣のファイルが無ければ `.lys` だけまとめる（録音の無い譜でも使える操作）。
-5. 1 つの操作として当てる: `.lys` と隣のファイルを 1 つの WorkspaceEdit に入れ、隣のファイルはその場で保存する。Ctrl+Z では VS Code が 2 つのファイルをまとめて戻すかを訊く。この操作が書いた隣のファイルは、Undo／Redo で変わったらその場で保存する（プレビューはディスクの隣のファイルを読み、保存を `watchRecordings` が拾って送り直す）。
+5. 1 つの操作として当てる: `.lys` と隣のファイルを 1 つの WorkspaceEdit に入れ、隣のファイルはその場で保存する。Ctrl+Z では VS Code が 2 つのファイルをまとめて戻すかを訊く。この操作が書いた隣のファイルは、Undo／Redo で変わったらその場で保存する（プレビューはディスクの隣のファイルを読み、保存を `watchSidecars` が拾って送り直す）。
 
 ## 4. テンポ
 
@@ -98,7 +98,7 @@ Lily# は録音があれば録音の秒で鳴らすので、書いたテンポ�
 |---|---|---|
 | J1 | Core `Editing/BarJoiner.cs`: 範囲の決め方・スロットの書き換え・断る規則・書き換えた後の確かめ・テンポ（§4）・組の鳴る位置 n | 網（`BarJoinerTests`）と毒 |
 | J2 | LSP `lilysharp/joinBars` とコードアクション | 網 |
-| J3 | 拡張: 隣のファイルの書き換え（純粋な TS・`recordingCore.ts` に `joinedBars`）・1 つの WorkspaceEdit・録音の読み手が開いた文を読む・プレビューへ送り直す | `editors/vscode/test` の網＋`--extensionTestsPath` で実物 |
+| J3 | 拡張: 隣のファイルの書き換え（純粋な TS・`audioCore.ts` に `joinedBars`）・1 つの WorkspaceEdit・録音の読み手が開いた文を読む・プレビューへ送り直す | `editors/vscode/test` の網＋`--extensionTestsPath` で実物 |
 | J4 | GRAMMAR／エディタの文書・CHANGELOG 2 つ・`MANUAL-CHECKS`・Orecchiante の REQUESTS 21 への返事 | — |
 
 ## 6. 作らないもの
@@ -117,7 +117,7 @@ Lily# は録音があれば録音の秒で鳴らすので、書いたテンポ�
 
 - Core `LilySharp.Core/Editing/BarJoiner.cs`（`Join`・`Offers`）。網は `LilySharp.Tests/BarJoinerTests.cs`（16 本・LSP の電球と `lilysharp/joinBars` を含む）。毒 10 / 10 赤（Lab `sessions/p1342/poisons.ps1`）。
 - LSP `lilysharp/joinBars`（`JoinBarsParams`／`JoinBarsResponse`: `Played`＝組の 1 小節目が鳴る位置・`BarsPlayed`＝書き換える前に鳴る小節の数）とコードアクション「Join Bars in Pairs…」（`lilysharp.joinBars`）。
-- 拡張 `editCommands.ts` の `joinBars`、隣のファイルは `recordingCore.ts` の `joinRecordingBars`（網 `test/joinRecordingBars.test.ts`）。実物の VS Code の試験は Lab `sessions/p1342/vscode-e2e`（13 項目）。
+- 拡張 `editCommands.ts` の `joinBars`、隣のファイルは `audioCore.ts` の `joinAudioBars`（網 `test/joinAudioBars.test.ts`）。実物の VS Code の試験は Lab `sessions/p1342/vscode-e2e`（13 項目）。
 - 鳴る位置 n は、範囲の和音の音が鳴り始める小節から読む（`%` は前の小節の和音の位置で鳴るので、`%` の分だけずれた候補を落とす）。score の無い譜は和音の行が鳴らないので断る（score を足すよう言う）。
 - 書き換えた後の確かめ: すべての音が同じ小節で鳴り、組の音は位置と長さが半分（1 tick の誤差まで）。小節の数が組の数だけ減ること。
 - 未確認（`MANUAL-CHECKS`「Join Bars in Pairs」）: Ctrl+Z で 2 つのファイルが戻ること・プレビューで録音と小節の頭がそろうこと。

@@ -32,8 +32,8 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { AudioFormat, AudioJob, renderPartSound, writeMixFile } from './audioRender';
 import { WAV_SAMPLE_RATE } from './audioRenderCore';
 import { practisedJobs, singJobs } from './exportPreview';
-import { DecodeResult, decodedRecording, fileStamp } from './recording';
-import { RECORDING_DEFAULTS, audioReader, parseRecording, recordingPathFor, resolveAudio, timeWarp } from './recordingCore';
+import { DecodeResult, decodedAudio, fileStamp } from './audio';
+import { AUDIO_DEFAULTS, audioReader, parseSidecar, sidecarPathFor, resolveAudio, timeWarp } from './audioCore';
 import { PREPARE_IDLE_MS } from './singerCore';
 import { renderer } from './singing';
 import { onVoiceSung } from './stemsEvents';
@@ -54,7 +54,7 @@ export interface StemsOptions {
     /** Which score (`score NAME`); the first when absent, as the preview. */
     score?: string;
     /** Leave the recording beside the chart out. */
-    withoutRecording?: boolean;
+    withoutAudio?: boolean;
     /** The voices alone: no part is rendered through the sound font (a DAW's Suonatore plays the parts
      *  itself and takes the voices as audio — docs/daw-link-design.md §1). */
     voicesOnly?: boolean;
@@ -143,18 +143,18 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
     stopped();
     const notes: string[] = [];
     // The recording beside the chart, and the score's bars lined up with its own.
-    const recording = options.withoutRecording || lys.scheme !== 'file' ? undefined : await recordingOf(lys, deps, notes);
+    const audio = options.withoutAudio || lys.scheme !== 'file' ? undefined : await audioOf(lys, deps, notes);
     stopped();
-    const warp = recording && recording.bars.length > 0 ? timeWarp(job.Beats ?? null, job.BarEnd ?? null, { bars: recording.bars }) : null;
-    if (recording && !warp) {
-        notes.push(recording.bars.length === 0
-            ? `${recording.name}: no bars are placed in it yet — the stems are on the score's seconds, without the recording`
-            : `${recording.name}: its bars do not line up with the score's — the stems are on the score's seconds, without the recording`);
+    const warp = audio && audio.bars.length > 0 ? timeWarp(job.Beats ?? null, job.BarEnd ?? null, { bars: audio.bars }) : null;
+    if (audio && !warp) {
+        notes.push(audio.bars.length === 0
+            ? `${audio.name}: no bars are placed in it yet — the stems are on the score's seconds, without the recording`
+            : `${audio.name}: its bars do not line up with the score's — the stems are on the score's seconds, without the recording`);
     }
     // As the WAV export with the recording does: a practice state that sounds the score as written
     // and the recording with it (speed 1, no count-in), so the notes and the voices go onto its seconds.
-    const practice: PracticeState | undefined = warp && recording
-        ? { speed: 1, muted: [], click: false, countIn: false, recording: { bars: recording.bars, sound: { ...RECORDING_DEFAULTS }, level: 1 } }
+    const practice: PracticeState | undefined = warp && audio
+        ? { speed: 1, muted: [], click: false, countIn: false, audio: { bars: audio.bars, sound: { ...AUDIO_DEFAULTS }, level: 1 } }
         : undefined;
     const [sung] = await singJobs(practisedJobs([job], practice), source, practice);
     stopped();
@@ -167,11 +167,11 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
     const parts = options.voicesOnly ? [] : notesByPart(sung.Notes, sung.Parts);
     const voices = sung.Voices ?? [];
     // Silent (its file's "silent", docs/accompaniment-design.md): the stems on its seconds, it not among them.
-    const heard = !!(warp && recording && !recording.silent);
-    if (warp && recording?.silent) {
-        notes.push(`${recording.name} is silent (the score's own accompaniment plays): the stems are on its seconds, without it`);
+    const heard = !!(warp && audio && !audio.silent);
+    if (warp && audio?.silent) {
+        notes.push(`${audio.name} is silent (the score's own accompaniment plays): the stems are on its seconds, without it`);
     }
-    const total = parts.length + voices.length + (heard && recording ? 1 + recording.parts.length : 0);
+    const total = parts.length + voices.length + (heard && audio ? 1 + audio.parts.length : 0);
     let done = 0;
     const stems: Stem[] = [];
     const made = (stem: Stem) => { stems.push(stem); options.onProgress?.({ stem: stem.name, done: ++done, total }); };
@@ -193,42 +193,42 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
         const why = (await renderer()) ? 'no voice could be sung for it (the output channel says why)' : 'no singing engine is installed (Cantoria)';
         for (const name of unsung) { notes.push(`${name}: ${why} — its instrument plays it`); }
     }
-    if (heard && recording) {
-        made({ kind: 'recording', name: recording.name, file: recording.file, at: 0 });
-        for (const p of recording.parts) { made({ kind: 'recordingPart', name: p.name, file: p.file, at: 0 }); }
+    if (heard && audio) {
+        made({ kind: 'audio', name: audio.name, file: audio.file, at: 0 });
+        for (const p of audio.parts) { made({ kind: 'audioPart', name: p.name, file: p.file, at: 0 }); }
     }
-    log(`${stems.length} stems on the ${warp ? 'recording' : 'score'}'s seconds${notes.length ? '; ' + notes.join('; ') : ''}`);
+    log(`${stems.length} stems on the ${warp ? 'audio' : 'score'}'s seconds${notes.length ? '; ' + notes.join('; ') : ''}`);
     // In the order the page stacks them (Shosa's request 5): the score's rows, a voice after its part.
-    return { timeline: warp && recording ? 'recording' : 'score', stems: inScoreOrder(stems, job.Rows), notes };
+    return { timeline: warp && audio ? 'audio' : 'score', stems: inScoreOrder(stems, job.Rows), notes };
 }
 
 /** The recording beside the chart as the stems hand it out: its file (an m4a as the WAV the server
  *  decoded, on Windows), its parts' files, and its bars; undefined with none, a reason in `notes`
  *  when it cannot be used. */
-async function recordingOf(lys: vscode.Uri, deps: StemsDeps, notes: string[]): Promise<{ name: string; file: string; bars: { start: number; end: number }[]; parts: { name: string; file: string }[]; silent: boolean } | undefined> {
-    const beside = recordingPathFor(lys.fsPath);
+async function audioOf(lys: vscode.Uri, deps: StemsDeps, notes: string[]): Promise<{ name: string; file: string; bars: { start: number; end: number }[]; parts: { name: string; file: string }[]; silent: boolean } | undefined> {
+    const beside = sidecarPathFor(lys.fsPath);
     let text: string;
     try { text = fs.readFileSync(beside, 'utf8'); } catch { return undefined; }
-    const rec = parseRecording(text);
-    if ('error' in rec) { notes.push(`${path.basename(beside)}: ${rec.error}`); return undefined; }
-    const audio = vscode.Uri.file(path.normalize(resolveAudio(beside, rec.audio)));
+    const sidecar = parseSidecar(text);
+    if ('error' in sidecar) { notes.push(`${path.basename(beside)}: ${sidecar.error}`); return undefined; }
+    const audio = vscode.Uri.file(path.normalize(resolveAudio(beside, sidecar.audio)));
     const name = path.basename(audio.fsPath);
     const stamp = await fileStamp(audio);
     if (!stamp) { notes.push(`${name} cannot be found (${audio.fsPath})`); return undefined; }
-    const how = audioReader(rec.audio, platform);
+    const how = audioReader(sidecar.audio, platform);
     if (typeof how === 'object') { notes.push(how.refused); return undefined; }
     let file = audio.fsPath;
     if (how === 'server') {
-        const decoded = await decodedRecording(audio, stamp, vscode.Uri.joinPath(deps.context.globalStorageUri), deps.decode);
+        const decoded = await decodedAudio(audio, stamp, vscode.Uri.joinPath(deps.context.globalStorageUri), deps.decode);
         if ('error' in decoded) { notes.push(`${name}: ${decoded.error}`); return undefined; }
         file = decoded.file.fsPath;
     }
     const parts: { name: string; file: string }[] = [];
-    for (const p of rec.parts ?? []) {
+    for (const p of sidecar.parts ?? []) {
         const f = path.normalize(resolveAudio(beside, p.file));
         if (!fs.existsSync(f)) { notes.push(`the recording's part ${p.name}: ${p.file} cannot be found`); continue; }
         if (audioReader(p.file, '') !== 'webview') { notes.push(`the recording's part ${p.name}: ${path.basename(f)} is not a wav, mp3, flac or ogg`); continue; }
         parts.push({ name: p.name, file: f });
     }
-    return { name, file, bars: rec.bars.map(b => ({ start: b.start, end: b.end })), parts, silent: rec.silent === true };
+    return { name, file, bars: sidecar.bars.map(b => ({ start: b.start, end: b.end })), parts, silent: sidecar.silent === true };
 }

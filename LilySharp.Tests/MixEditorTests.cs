@@ -115,7 +115,7 @@ public class MixEditorTests
         // (owner's request 2026-12-01).
         Assert.StartsWith("mix m {\n  melody volume -3dB\n  bass volume +1dB pan 10R\n}\n", Write(doc, Part("bass"), 1, null));
         string audio = "mix m {\n  audio pan 27R\n}\n" + Body + Score;
-        Assert.StartsWith("mix m {\n  audio volume -6dB pan 27R\n}\n", Write(audio, new MixLine(MixLineKind.Recording, ""), -6, null));
+        Assert.StartsWith("mix m {\n  audio volume -6dB pan 27R\n}\n", Write(audio, new MixLine(MixLineKind.Audio, ""), -6, null));
         // (a row written by hand in the other order keeps it: values are rewritten where they stand)
         string byHand = "mix m {\n  bass pan 10R volume +1dB\n}\n" + Body + Score;
         Assert.StartsWith("mix m {\n  bass pan 20R volume -2dB\n}\n", Write(byHand, Part("bass"), -2, 0.2));
@@ -147,17 +147,17 @@ public class MixEditorTests
         string doc = "mix m {\n  melody volume -3dB\n}\n" + Body + Score;
         Assert.Contains("\n  chords harmony volume -6dB\n}", Write(doc, new MixLine(MixLineKind.Chords, "harmony"), -6, null));
         Assert.Contains("\n  voice melody pan 10L\n}", Write(doc, new MixLine(MixLineKind.Voice, "melody"), null, -0.1));
-        // (the recording's row is written `audio`; its kind in a strip is "recording")
-        Assert.Contains("\n  audio volume +3dB\n}", Write(doc, MixLine.Recording, 3, null));
+        // (the recording's row is written `audio`, and its kind in a strip is "audio" too)
+        Assert.Contains("\n  audio volume +3dB\n}", Write(doc, MixLine.Audio, 3, null));
         Assert.Contains("\n  score volume -1.5dB pan 2R\n}", Write(doc, MixLine.Score, -1.5, 0.02));
         // …and a preview's strip names its line by kind and track (the playback's own spelling).
         Assert.Equal(new MixLine(MixLineKind.Chords, "harmony"), MixPlanReader.LineOf("part", "harmony (chords)"));
         Assert.Equal(Part("melody"), MixPlanReader.LineOf("part", "melody"));
         Assert.Equal(new MixLine(MixLineKind.Voice, "melody"), MixPlanReader.LineOf("voice", "melody"));
-        Assert.Equal(MixLine.Recording, MixPlanReader.LineOf("recording", null));
+        Assert.Equal(MixLine.Audio, MixPlanReader.LineOf("audio", null));
         Assert.Equal(MixLine.Score, MixPlanReader.LineOf("score", ""));
         Assert.Null(MixPlanReader.LineOf("reverb", "melody"));
-        foreach (var line in new[] { Part("melody"), new MixLine(MixLineKind.Chords, "harmony"), new MixLine(MixLineKind.Voice, "bass"), MixLine.Recording, MixLine.Score })
+        foreach (var line in new[] { Part("melody"), new MixLine(MixLineKind.Chords, "harmony"), new MixLine(MixLineKind.Voice, "bass"), MixLine.Audio, MixLine.Score })
             Assert.Equal(line, MixPlanReader.LineOf(line.Kind.ToString().ToLowerInvariant(), MixPlanReader.TrackOf(line)));
     }
 

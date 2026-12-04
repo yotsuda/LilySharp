@@ -25,9 +25,9 @@ import { createHash } from 'crypto';
 import { PlaybackNote } from './webview/playbackCore';
 
 /** The shape's version: raised when it changes (a reader reads the ones it knows). */
-export const STEMS_VERSION = 1;
+export const STEMS_VERSION = 2;
 
-export type StemKind = 'part' | 'voice' | 'recording' | 'recordingPart';
+export type StemKind = 'part' | 'voice' | 'audio' | 'audioPart';
 
 export interface Stem {
     kind: StemKind;
@@ -41,9 +41,9 @@ export interface Stem {
 }
 
 export interface Stems {
-    /** 'recording': every stem on the recording's seconds (its second 0 is 0); 'score': on the score's,
+    /** 'audio': every stem on the recording's seconds (its second 0 is 0); 'score': on the score's,
      *  at its written tempo (the seconds `lysc timeline` gives). */
-    timeline: 'recording' | 'score';
+    timeline: 'audio' | 'score';
     stems: Stem[];
     /** What could not be made, in words (no voice can sing a line, the recording is missing, …):
      *  the rest sounds without it. */
@@ -93,7 +93,7 @@ export function inScoreOrder(stems: readonly Stem[], rows: readonly string[] | n
     // (a part no row names keeps its place among such parts, and its voices go with it)
     const given = (base: string, i: number) => { const p = stems.findIndex(x => x.kind === 'part' && x.name === base); return p >= 0 ? p : i; };
     const keyed = stems.map((s, i) => {
-        const recorded = s.kind === 'recording' || s.kind === 'recordingPart';
+        const recorded = s.kind === 'audio' || s.kind === 'audioPart';
         const base = s.kind === 'voice' ? s.name.split('#')[0] : s.name;
         const row = recorded ? undefined : rowOf(base);
         return { s, group: recorded ? 2 : row === undefined ? 1 : 0, row: row ?? (recorded ? 0 : given(base, i)),

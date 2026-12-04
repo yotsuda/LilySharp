@@ -66,7 +66,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /getElementById\('tempoClose'\)\.addEventListener\('click', closeTempo\);/);
         // The panel holds the four controls; the mixer holds none of them, its first group the mix.
         const tempoPanel = html.slice(html.indexOf('<div id="tempoPanel"'), html.indexOf('<div id="practicePanel"'));
-        const mixer = html.slice(html.indexOf('<div id="practicePanel"'), html.indexOf('id="recStatus"'));
+        const mixer = html.slice(html.indexOf('<div id="practicePanel"'), html.indexOf('id="audioStatus"'));
         assert.ok(tempoPanel.length > 0 && mixer.length > 0);
         for (const id of ['tempoSlider', 'tempoValue', 'countInBtn', 'clickBtn']) {
             assert.match(tempoPanel, new RegExp(`id="${id}"`), id);
@@ -117,7 +117,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /const c = loopRound > 0 \? counted\(\[\], 0, spanStart\) : null;\s*loopGap = c && c\.lead > 0 \? c\.lead : 0;/);
         // ...and the voice follows the stretch and its rounds (docs/singing-design.md §5).
         // (The recording beside a chart, on but not lined up with the score, plays alone instead.)
-        assert.match(html, /if \(loopOn\) \{[^\n]*\n[^\n]*\n\s*const rounds = looped\(list\);\s*voicePlan = loopVoicePlan\(\);\s*if \(recordingAlone\(\)\) break;/);
+        assert.match(html, /if \(loopOn\) \{[^\n]*\n[^\n]*\n\s*const rounds = looped\(list\);\s*voicePlan = loopVoicePlan\(\);\s*if \(audioAlone\(\)\) break;/);
         assert.match(html, /\s*startPlayback\(rounds, 0, false, false, loopGap, spanStart\);\s*break;/);
         // Repeat on, A-B off: the first round from the A flag, its own count-in before it (owner's
         // report 2026-11-17: it started from the top); nothing sung before A, the header at A meanwhile.
@@ -126,7 +126,7 @@ describe('the preview\'s Range panel', () => {
         assert.match(html, /const from = Math\.max\(listTime, voicePlan\.entry \|\| 0\);/);
         assert.match(html, /if \(lt < loopEntry\) return \{ tau: Math\.max\(0, loopEntry - countInFix\), counting: null \};/);
         assert.match(html, /function loopVoicePlan\(\) \{ return \{ pieces: spanPieces, rounds: loopRoundCount, gap: loopGap \}; \}/);
-        assert.match(html, /voicePlan = \{ pieces: spanPieces, rounds: 1 \};\s*if \(recordingAlone\(\)\) break;\s*const c = counted\(list, 0, spanStart\);/);
+        assert.match(html, /voicePlan = \{ pieces: spanPieces, rounds: 1 \};\s*if \(audioAlone\(\)\) break;\s*const c = counted\(list, 0, spanStart\);/);
         assert.match(html, /else startPlayback\(list, 0, false, false, 0, spanStart\);/);
         // The practice menu's count-in (owner's choice 2026-10-26): a toggle beside the metronome,
         // and a Play of the whole score or from a note counts in too; a tempo change, the loop's
@@ -212,7 +212,7 @@ describe('the preview\'s Range panel', () => {
         // Stop stops THERE — the header keeps the bar and the time — and, stopped there, goes back to
         // the A flag; Play goes back to it too (owner's decision 2026-11-30: Stop went back at once).
         const stop = html.slice(html.indexOf("getElementById('stopBtn').addEventListener('click'"), html.indexOf("getElementById('rewindBtn')"));
-        assert.match(stop, /if \(!playUiOn && !paused && !\(recPlayer && recPlayer\.playing\)\) \{\s*if \(stoppedAt\) \{ stoppedAt = null; setPlayUi\(false\); askStoppedPosition\(\); showPosition\(\); showAFlag\(\); \}\s*return;\s*\}/);
+        assert.match(stop, /if \(!playUiOn && !paused && !\(audioPlayer && audioPlayer\.playing\)\) \{\s*if \(stoppedAt\) \{ stoppedAt = null; setPlayUi\(false\); askStoppedPosition\(\); showPosition\(\); showAFlag\(\); \}\s*return;\s*\}/);
         assert.match(stop, /stoppedAt = \{ bar: typeof bar === 'number' \? bar : -1, seconds: [^}]*\};\s*setPlayUi\(false\);/);
         assert.match(html, /stopBtn\.disabled = !playing && !paused && !stoppedAt;/);
         assert.match(html, /if \(playingNow\(\) \|\| paused \|\| stoppedAt\) return;/);
@@ -221,13 +221,13 @@ describe('the preview\'s Range panel', () => {
         // A soloed line is heard though muted — its own mute, its group's All off (owner's decision
         // 2026-11-17: S is "listen to this").
         assert.match(html, /out\.muted = own\.muted\.filter\(n => !solo\.has\('part:' \+ n\)\)/);
-        assert.match(html, /out\[name\] = \(soloParts \? !solo\.has\('rec:' \+ name\) : recPartsOff\.includes\(name\) && !recAllOn\) \? 0 : levelIn\(recPartLevels, name\);/);
+        assert.match(html, /out\[name\] = \(soloParts \? !solo\.has\('audio:' \+ name\) : audioPartsOff\.includes\(name\) && !audioAllOn\) \? 0 : levelIn\(audioPartLevels, name\);/);
         // …and its All pressed in sounds it with its button out (owner's request 2026-11-20).
-        assert.match(html, /return !!\(\(recOn \|\| recSoloed\(\) \|\| \(recAllOn && recording && \(recording\.parts \|\| \[\]\)\.length > 0\)\) && recording && recording\.ready && recordingPlayer\(\)\);/);
+        assert.match(html, /return !!\(\(audioOn \|\| audioSoloed\(\) \|\| \(audioAllOn && sidecar && \(sidecar\.parts \|\| \[\]\)\.length > 0\)\) && sidecar && sidecar\.ready && ensureAudioPlayer\(\)\);/);
         // The exports take the recording as Play does: a part soloed with the group's button out is
         // in the export too (owner's report 2026-11-20: the vocals soloed, the MP3 had none).
         const posted = html.slice(html.indexOf('function postPracticeState()'));
-        assert.match(posted.slice(0, 400), /const along = recordingAlong\(\) && !recording\.error;/);
+        assert.match(posted.slice(0, 400), /const along = audioAlong\(\) && !sidecar\.error;/);
         // The practice panel's folds are kept per file; a file's first opening has every group folded
         // (owner's requests 2026-11-17).
         assert.match(html, /practiceBtn\.setAttribute\('aria-expanded', 'true'\);[\s\S]{0,300}applyFolds\(\);/);
@@ -298,7 +298,7 @@ describe('the preview\'s Range panel', () => {
         };
         const context = vm.createContext({
             playClock: () => 3, playOffset: 1, countInFix: 0, lastSpan: undefined, spanStart: 0, loopList: null, loopRound: 0, loopGap: 0, loopEntry: 0,
-            playBasis: { warp: null, speed: 0.5 }, practice: { speed: 0.5 }, recPlayer: null,
+            playBasis: { warp: null, speed: 0.5 }, practice: { speed: 0.5 }, audioPlayer: null,
             window: { LysSynth: { unwarpTime: (_w: unknown, u: number) => u * 10, loopPlace } },
         });
         new vm.Script(fn('playbackScoreSeconds') + '\n' + fn('placeNow')).runInContext(context);
@@ -331,7 +331,7 @@ describe('the preview\'s Range panel', () => {
         run('lastSpan = undefined; loopList = null; playClock = () => 2; playBasis = { warp: {}, speed: 1 }');
         assert.equal(run('playbackScoreSeconds()'), 20);
         // The recording alone: its own second.
-        run('playClock = null; recPlayer = { playing: true, position: () => 42 }');
+        run('playClock = null; audioPlayer = { playing: true, position: () => 42 }');
         assert.equal(run('playbackScoreSeconds()'), 42);
     });
 
@@ -341,8 +341,8 @@ describe('the preview\'s Range panel', () => {
     it('starts a chart just made from its recording with the recording on, once', () => {
         const src = (name: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', name), 'utf8');
         assert.match(src('orecchiante.ts'), /markJustConverted\(chart\);\s*const doc = await vscode\.workspace\.openTextDocument\(chart\);/);
-        assert.match(src('recording.ts'), /const turnOn = justConverted\.delete\(chartKey\(chart\.fsPath\)\);\s*post\(\{ \.\.\.base, bytes: new Uint8Array\(bytes\), \.\.\.\(turnOn \? \{ turnOn: true \} : \{\}\) \}\);/);
-        assert.match(html, /if \(m\.turnOn\) recOn = true;/);
+        assert.match(src('audio.ts'), /const turnOn = justConverted\.delete\(chartKey\(chart\.fsPath\)\);\s*post\(\{ \.\.\.base, bytes: new Uint8Array\(bytes\), \.\.\.\(turnOn \? \{ turnOn: true \} : \{\}\) \}\);/);
+        assert.match(html, /if \(m\.turnOn\) audioOn = true;/);
     });
 
     // A system taller than the view (a big band zoomed in; owner's report 2026-11-16: the view
@@ -429,18 +429,18 @@ describe('the preview\'s Range panel', () => {
     });
 
     // The recording beside a chart sounds with the score (owner's decision 2026-11-16,
-    // docs/recording-design.md §1 7): a line of the practice menu's Parts and the recording panel's
+    // docs/audio-design.md §1 7): a line of the practice menu's Parts and the recording panel's
     // top line; no waveform button in the toolbar.
     // The recording follows the chart's own transpose (owner's decision 2026-11-16), on top of the
     // panel's octave; the octave is kept per recording. (Owner's decisions 2026-11-19: Speed and
     // pitch is gone but for the octave, and the file's tuning is not used — no button turns the
-    // recording to A = 440, docs/recording-design.md §3 2.)
+    // recording to A = 440, docs/audio-design.md §3 2.)
     it('plays the recording moved by the chart\'s transpose, and keeps the panel\'s octave', () => {
-        assert.match(html, /function recSound\(\) \{ return \{ octave: recSettings\.octave, chart: chartShift \}; \}/);
-        assert.match(html, /let recSettings = \{ octave: 0, timing: 'recording' \};/);
-        const glue = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'recording.ts'), 'utf8');
-        assert.match(html, /<div class="prow moctrow" id="recOctRow"><span class="plbl">Octave<\/span>/);
-        assert.doesNotMatch(html, /recSpeedSlider|recSemiSlider|recCentSlider|recLinkBtn|recChartRow|recReset|recSummary|id="recSettings"|<details|recTuneBtn|recTuning/);
+        assert.match(html, /function audioSound\(\) \{ return \{ octave: audioSettings\.octave, chart: chartShift \}; \}/);
+        assert.match(html, /let audioSettings = \{ octave: 0, timing: 'audio' \};/);
+        const glue = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'audio.ts'), 'utf8');
+        assert.match(html, /<div class="prow moctrow" id="audioOctRow"><span class="plbl">Octave<\/span>/);
+        assert.doesNotMatch(html, /audioSpeedSlider|audioSemiSlider|audioCentSlider|audioLinkBtn|audioChartRow|audioReset|audioSummary|id="audioSettings"|<details|audioTuneBtn|audioTuning/);
         assert.doesNotMatch(glue, /tuning/);
         // The chart shown last decides what the page hears of a recording (owner's report 2026-11-19:
         // a chart with none, shown after one with a recording, kept that recording in its panel — its
@@ -450,22 +450,22 @@ describe('the preview\'s Range panel', () => {
         assert.match(glue, /const key = [^\n]*\n\s*if \(sendTurns\.get\(panel\) !== turn\) \{\s*return;[^\n]*\n\s*\}\s*if \(!force && sentKeys\.get\(panel\) === key\)/);
         // An untitled score (File > New File > Lily# Score) has no recording, and says so — the last
         // chart's stayed in the panel (owner's report 2026-11-20); a send still on its way gives way.
-        assert.match(glue, /export function sendNoRecording\(panel: vscode\.WebviewPanel, doc: vscode\.Uri\): void \{\s*sendTurns\.set\(panel, \(sendTurns\.get\(panel\) \?\? 0\) \+ 1\);/);
-        assert.match(glue, /postMessage\(\{ type: 'recording', chart: doc\.toString\(\), none: true \}\)/);
+        assert.match(glue, /export function sendNoAudio\(panel: vscode\.WebviewPanel, doc: vscode\.Uri\): void \{\s*sendTurns\.set\(panel, \(sendTurns\.get\(panel\) \?\? 0\) \+ 1\);/);
+        assert.match(glue, /postMessage\(\{ type: 'audio', chart: doc\.toString\(\), none: true \}\)/);
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
-        assert.match(ext, /if \(document\.uri\.scheme === 'file'\) \{\s*void sendRecording\(panel, document\.uri, [^\n]*\n\s*\} else \{\s*sendNoRecording\(panel, document\.uri\);\s*\}/);
+        assert.match(ext, /if \(document\.uri\.scheme === 'file'\) \{\s*void sendAudio\(panel, document\.uri, [^\n]*\n\s*\} else \{\s*sendNoAudio\(panel, document\.uri\);\s*\}/);
         // The recording's octave lights the mixer's key with the panel closed (owner's report
-        // 2026-11-27): recChanged draws the head again, which paints the key (listeningChanged).
-        assert.match(html, /recApply\(\);\s*showMixerHead\(\);/);
+        // 2026-11-27): audioChanged draws the head again, which paints the key (listeningChanged).
+        assert.match(html, /audioApply\(\);\s*showMixerHead\(\);/);
         assert.doesNotMatch(html, /fadersReset|Faders 100%<\/button>/);
-        assert.doesNotMatch(html, /\.play\(sec, recSettings,|recPlayer\.update\(recSettings\)|recordingPlan\(recSettings/);
-        assert.match(html, /case 'chartTranspose': \{\s*const n = Number\(message\.semitones\) \|\| 0;\s*if \(n !== chartShift\) \{ chartShift = n; recApply\(\); \}/);
+        assert.doesNotMatch(html, /\.play\(sec, audioSettings,|audioPlayer\.update\(audioSettings\)|audioPlan\(audioSettings/);
+        assert.match(html, /case 'chartTranspose': \{\s*const n = Number\(message\.semitones\) \|\| 0;\s*if \(n !== chartShift\) \{ chartShift = n; audioApply\(\); \}/);
         assert.match(extension, /panel\.webview\.postMessage\(\{ type: 'chartTranspose', semitones: response\.ChartTranspose \?\? 0 \}\);/);
-        assert.match(html, /vscode\.postMessage\(\{ type: 'recordingSettings', chart: recording\.chart, name: recording\.name, settings: recSettings \}\);/);
+        assert.match(html, /vscode\.postMessage\(\{ type: 'audioSettings', chart: sidecar\.chart, name: sidecar\.name, settings: audioSettings \}\);/);
         assert.match(html, /const kept = m\.settings && typeof m\.settings === 'object' \? Number\(m\.settings\.octave\) : 0;/);
         // (the octave and the timing, each only where it is not the default; nothing kept when both are)
         assert.match(glue, /const kept = \{ \.\.\.\(s\.octave !== 0 \? \{ octave: s\.octave \} : \{\}\), \.\.\.\(s\.timing === 'score' \? \{ timing: 'score' \} : \{\}\) \};\s*void settingsStore\.update\(settingsKey\(chart, audio\), Object\.keys\(kept\)\.length > 0 \? kept : undefined\);/);
-        assert.match(extension, /keepRecordingSettings\(message\.chart, message\.name, message\.settings\);/);
+        assert.match(extension, /keepAudioSettings\(message\.chart, message\.name, message\.settings\);/);
     });
 
     // Owner's decision 2026-12-01: Reset All is Reset Listening, under one rule — the mixer's key lit
@@ -489,13 +489,13 @@ describe('the preview\'s Range panel', () => {
                 MIX_DEFAULT: '(Default)', mixChoice: null as string | null, mixInfo: { name: null, own: null as string | null, names: [] as string[] },
                 tempMix: {} as Record<string, unknown>,
                 practice: { speed: 1, click: false, countIn: false, muted: [] as string[], extraOn: [] as string[], voicesOff: [] as string[], voicesOn: [] as string[], instrumentsOn: [] as string[] },
-                recording: null as unknown, recOn: false, recAllOn: false, recPartsOff: [] as string[],
-                recPartLevels: {} as Record<string, number>, recPartPans: {} as Record<string, number>, recSettings: { octave: 0 },
-                recPlayer: null, playClock: null,
+                sidecar: null as unknown, audioOn: false, audioAllOn: false, audioPartsOff: [] as string[],
+                audioPartLevels: {} as Record<string, number>, audioPartPans: {} as Record<string, number>, audioSettings: { octave: 0 },
+                audioPlayer: null, playClock: null,
                 mixChosen: () => { calls.push('mixChosen'); }, settleMix: () => { calls.push('settleMix'); }, showMix: () => { calls.push('showMix'); },
-                recChanged: () => { calls.push('recChanged'); }, tellMix: () => { calls.push('tellMix'); }, refreshMixer: () => { calls.push('refreshMixer'); },
-                recReplayIfSwitched: () => { calls.push('recReplayIfSwitched'); }, practiceChanged: () => { calls.push('practiceChanged'); },
-                setPlayUi: () => { /* */ }, recHeard: () => 1, recPartMix: () => ({}),
+                audioChanged: () => { calls.push('audioChanged'); }, tellMix: () => { calls.push('tellMix'); }, refreshMixer: () => { calls.push('refreshMixer'); },
+                audioReplayIfSwitched: () => { calls.push('audioReplayIfSwitched'); }, practiceChanged: () => { calls.push('practiceChanged'); },
+                setPlayUi: () => { /* */ }, audioHeard: () => 1, audioPartMix: () => ({}),
                 MIX_MIN_DB: -60, MIX_MAX_DB: 6, Math,
             });
             new vm.Script([
@@ -567,7 +567,7 @@ describe('the preview\'s Range panel', () => {
             // The listener's own: the Master, the solo, the Score's Play and All.
             for (const [code, undo, what] of [
                 ['masterLevel = 0.5', 'masterLevel = 1', 'the Master moved'], ['masterPan = 0.2', 'masterPan = 0', 'the Master\'s pan'],
-                ['solo.add("part:bass")', 'solo.clear()', 'a solo'], ['solo.add("rec:vocal")', 'solo.clear()', 'a solo in the recording'],
+                ['solo.add("part:bass")', 'solo.clear()', 'a solo'], ['solo.add("audio:vocal")', 'solo.clear()', 'a solo in the recording'],
                 ['scoreOn = false', 'scoreOn = true', 'the Score\'s Play let go'], ['scoreAll = true', 'scoreAll = false', 'the Score\'s All pressed in'],
             ]) {
                 p.run(code);
@@ -576,15 +576,15 @@ describe('the preview\'s Range panel', () => {
                 assert.equal(p.changed(), false, what + ', undone');
             }
             // The recording's: on, All, its parts, its octave — only while there is one.
-            p.context.recPartsOff = ['vocal'];
+            p.context.audioPartsOff = ['vocal'];
             assert.equal(p.changed(), false, 'no recording: nothing of one is heard');
-            p.context.recording = { parts: ['vocal'] };
+            p.context.sidecar = { parts: ['vocal'] };
             assert.equal(p.changed(), true, 'a part of it off');
-            p.context.recPartsOff = [];
+            p.context.audioPartsOff = [];
             for (const [code, undo, what] of [
-                ['recOn = true', 'recOn = false', 'the recording on'], ['recAllOn = true', 'recAllOn = false', 'its All'],
-                ['recPartLevels.vocal = 0.5', 'delete recPartLevels.vocal', 'a part\'s fader'], ['recPartPans.vocal = -1', 'delete recPartPans.vocal', 'a part\'s pan'],
-                ['recSettings.octave = 1', 'recSettings.octave = 0', 'its octave'],
+                ['audioOn = true', 'audioOn = false', 'the recording on'], ['audioAllOn = true', 'audioAllOn = false', 'its All'],
+                ['audioPartLevels.vocal = 0.5', 'delete audioPartLevels.vocal', 'a part\'s fader'], ['audioPartPans.vocal = -1', 'delete audioPartPans.vocal', 'a part\'s pan'],
+                ['audioSettings.octave = 1', 'audioSettings.octave = 0', 'its octave'],
             ]) {
                 p.run(code);
                 assert.equal(p.changed(), true, what);
@@ -600,10 +600,10 @@ describe('the preview\'s Range panel', () => {
             const p = page();
             p.context.mixInfo = { name: 'stage', own: null, names: ['stage'] };
             p.context.mixChoice = 'stage';      // (a trial over the score's (Default))
-            p.context.recording = { parts: ['vocal', 'drums'] };
+            p.context.sidecar = { parts: ['vocal', 'drums'] };
             p.run(`solo.add("part:bass"); masterLevel = 2; masterPan = -0.5; scoreOn = false; scoreAll = true;
                 tempMix.parts = { bass: { gain: 0.25 } }; practice.muted = ["bass"]; practice.voicesOn = ["alto"];
-                recOn = true; recAllOn = true; recPartsOff = ["drums"]; recPartLevels.vocal = 0.5; recPartPans.vocal = 0.4; recSettings.octave = -1`);
+                audioOn = true; audioAllOn = true; audioPartsOff = ["drums"]; audioPartLevels.vocal = 0.5; audioPartPans.vocal = 0.4; audioSettings.octave = -1`);
             assert.equal(p.changed(), true);
             p.run('resetListening()');
             assert.equal(p.changed(), false, 'what is heard is what the file says');
@@ -613,10 +613,10 @@ describe('the preview\'s Range panel', () => {
             assert.deepEqual([p.context.masterLevel, p.context.masterPan, p.context.scoreOn, p.context.scoreAll], [1, 0, true, false]);
             assert.equal(p.run('JSON.stringify(tempMix)'), '{}');
             assert.equal(p.run('JSON.stringify([practice.muted, practice.voicesOn])'), '[[],[]]', 'no mix heard after it: the lines as scored');
-            assert.deepEqual([p.context.recOn, p.context.recAllOn, p.run('recPartsOff.length'), p.run('Object.keys(recPartLevels).length'), p.run('Object.keys(recPartPans).length'), p.context.recSettings.octave],
+            assert.deepEqual([p.context.audioOn, p.context.audioAllOn, p.run('audioPartsOff.length'), p.run('Object.keys(audioPartLevels).length'), p.run('Object.keys(audioPartPans).length'), p.context.audioSettings.octave],
                 [false, false, 0, 0, 0, 0]);
-            assert.ok(p.calls.includes('recChanged'), 'the octave kept per recording, as the − + keep it');
-            assert.deepEqual(p.calls.slice(-3), ['refreshMixer', 'recReplayIfSwitched', 'practiceChanged']);
+            assert.ok(p.calls.includes('audioChanged'), 'the octave kept per recording, as the − + keep it');
+            assert.deepEqual(p.calls.slice(-3), ['refreshMixer', 'audioReplayIfSwitched', 'practiceChanged']);
             assert.equal(p.run('practice.speed'), 1);
 
             // The score's own named mix heard, nothing tried: its lines are the file's and stay; the
@@ -633,25 +633,25 @@ describe('the preview\'s Range panel', () => {
     });
 
     it('sounds the recording with the score, from the score\'s clock', () => {
-        assert.doesNotMatch(html, /id="recBtn"/);
-        assert.match(html, /<div class="mgroup" id="mixRecGroup"[^>]*>[\s\S]{0,300}<button type="button" id="recOnBtn"[^>]*>[\s\S]{0,300}<input type="range" id="recLevelSlider" class="fader db"/);   // (the mixer's recording group head: §1 2)
+        assert.doesNotMatch(html, /id="audioBtn"/);
+        assert.match(html, /<div class="mgroup" id="mixAudioGroup"[^>]*>[\s\S]{0,300}<button type="button" id="audioOnBtn"[^>]*>[\s\S]{0,300}<input type="range" id="audioLevelSlider" class="fader db"/);   // (the mixer's recording group head: §1 2)
         // The recording is the mixer's own group (docs/transport-mixer-design.md §1 1-2): its head holds its
         // on/off, its solo and its fader — no longer a line among the score's parts.
         assert.doesNotMatch(html, /toggle\('Recording', /);
-        assert.match(html, /<div class="mgroup" id="mixRecGroup" data-fold="rec" hidden>\s*<div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true"[^>]*>Audio<\/button><button type="button" id="recOnBtn"[^>]*><span id="recName"><\/span><span id="recSilentNote" class="rec-silent" hidden> \(silent\)<\/span><\/button><button type="button" id="recAllBtn"[^>]*>All<\/button><input type="range" id="recLevelSlider"/);
+        assert.match(html, /<div class="mgroup" id="mixAudioGroup" data-fold="audio" hidden>\s*<div class="mhead"><button type="button" class="mfold mtitle" aria-expanded="true"[^>]*>Audio<\/button><button type="button" id="audioOnBtn"[^>]*><span id="audioName"><\/span><span id="audioSilentNote" class="audio-silent" hidden> \(silent\)<\/span><\/button><button type="button" id="audioAllBtn"[^>]*>All<\/button><input type="range" id="audioLevelSlider"/);
         // Each group's head has two buttons (owner's request 2026-11-18): its on/off, which keeps the
         // lines' own on/off, and All.
         assert.match(html, /<button type="button" id="scoreOnBtn"[^>]*>Play<\/button><button type="button" id="scoreAllBtn"[^>]*>All<\/button><input type="range" id="scoreLevelSlider"/);
-        assert.match(html, /function flipRecording\(\) \{\s*(\/\/[^\n]*\s*)*recOn = !recOn;\s*(\/\/[^\n]*\s*)*(if \(recOn && recSilent\) \{[\s\S]*?\}\);\s*\}\s*)?renderRecParts\(\);/);
-        assert.match(html, /const on = !recPartsOff\.includes\(name\);/);
+        assert.match(html, /function flipAudio\(\) \{\s*(\/\/[^\n]*\s*)*audioOn = !audioOn;\s*(\/\/[^\n]*\s*)*(if \(audioOn && audioSilent\) \{[\s\S]*?\}\);\s*\}\s*)?renderAudioParts\(\);/);
+        assert.match(html, /const on = !audioPartsOff\.includes\(name\);/);
         // Each group's own solo (owner's decision 2026-11-20): a score line soloed leaves the recording sounding.
-        // (the recording's fader is the mix's audio row: its player told the row alone — recHeard)
-        assert.match(html, /function recHeard\(\) \{ return mixGainOf\(rawMix && rawMix\.recording\); \}/);
+        // (the recording's fader is the mix's audio row: its player told the row alone — audioHeard)
+        assert.match(html, /function audioHeard\(\) \{ return mixGainOf\(rawMix && rawMix\.audio\); \}/);
         assert.match(html, /\(scoreSoloed\(\) && !solo\.has\(soloKey\)\)\);/);
-        assert.match(html, /\(recSoloed\(\) && !solo\.has\('rec:' \+ name\)\)\);/);
+        assert.match(html, /\(audioSoloed\(\) && !solo\.has\('audio:' \+ name\)\)\);/);
         assert.doesNotMatch(html, /solo\.size > 0 && !/);
-        assert.doesNotMatch(html, /recLevels|recLevel\(\)/);
-        assert.match(html, /if \(origin !== undefined\) end = Math\.max\(end, startRecordingAlong\(t0, offset, origin, !!loopList\)\);/);
+        assert.doesNotMatch(html, /audioLevels|audioLevel\(\)/);
+        assert.match(html, /if \(origin !== undefined\) end = Math\.max\(end, startAudioAlong\(t0, offset, origin, !!loopList\)\);/);
         assert.match(html, /const timed = warp \? window\.LysSynth\.warpNotes\(notes, warp\) : notes;/);
         // Only the answer to the latest request plays (owner's report 2026-11-17: A-B flags moved
         // while it played, a first answer took the span and a second played the whole score past B).
@@ -696,13 +696,13 @@ describe('the preview\'s Range panel', () => {
         // parts' instruments stand in (the list sounding had left them out to its end).
         assert.match(html, /const sang = voiceSources\.length > 0;\s+stopVoices\(\); voices\.clear\(\); voiceStates\.clear\(\);\s+sungNow = null;\s+if \(sang && playingNow\(\)\) resumeHere\(\);/);
         // Its start: the list's offset in the score's played time (count-in aside) times the speed.
-        const at = html.indexOf('function startRecordingAlong(');
+        const at = html.indexOf('function startAudioAlong(');
         const body = html.slice(at, html.indexOf('\n        }', at) + '\n        }'.length);
         const plays: unknown[] = [];
         const context = vm.createContext({
-            playBasis: { warp: {}, speed: 0.5 }, countInFix: 0, loopRound: 4, loopGap: 0, lastSpan: undefined as unknown, playSpan: 0, recSettings: {}, recSound: () => ({}), practice: { speed: 0.5 },
-            recordingAlong: () => true, recHeard: () => 1,
-            recPlayer: {
+            playBasis: { warp: {}, speed: 0.5 }, countInFix: 0, loopRound: 4, loopGap: 0, lastSpan: undefined as unknown, playSpan: 0, audioSettings: {}, audioSound: () => ({}), practice: { speed: 0.5 },
+            audioAlong: () => true, audioHeard: () => 1,
+            audioPlayer: {
                 duration: 60, loop: null as unknown,
                 presetLoop(l: unknown) { this.loop = l; }, setLevel() { /* */ },
                 play(sec: number, _s: unknown, when: unknown) { plays.push([sec, when, this.loop]); },
@@ -711,42 +711,42 @@ describe('the preview\'s Range panel', () => {
         new vm.Script(body).runInContext(context);
         const run = (code: string) => new vm.Script(code).runInContext(context);
         // The whole score from its 10th second at half speed: the recording from its 5th.
-        assert.equal(run('startRecordingAlong(100, 10, 0, false)'), 120);
+        assert.equal(run('startAudioAlong(100, 10, 0, false)'), 120);
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [5, { tempo: 0.5, at: 100 }, null]);
         // A count-in of 2 s before the recording's 0: it waits for it.
         run('countInFix = 3');
-        run('startRecordingAlong(100, 1, 0, false)');
+        run('startAudioAlong(100, 1, 0, false)');
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [0, { tempo: 0.5, at: 102 }, null]);
         // A stretch from played time 8, looping: the loop is its seconds.
         run('countInFix = 0');
-        assert.equal(run('startRecordingAlong(100, 0, 8, true)'), 0);
+        assert.equal(run('startAudioAlong(100, 0, 8, true)'), 0);
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [4, { tempo: 0.5, at: 100 }, { from: 4, to: 6 }]);
         // A count-in of 1 s before each round: the recording goes on through it, as through the
         // first — the loop takes in the second before the stretch.
         run('countInFix = 1; loopGap = 1');
-        run('startRecordingAlong(100, 0, 8, true)');
+        run('startAudioAlong(100, 0, 8, true)');
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [3.5, { tempo: 0.5, at: 100 }, { from: 3.5, to: 6 }]);
         // …and from the score's 0, the loop begins before the recording does (silence there).
         run('countInFix = 2; loopGap = 2');
-        run('startRecordingAlong(100, 0, 0, true)');
+        run('startAudioAlong(100, 0, 0, true)');
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [0, { tempo: 0.5, at: 102 }, { from: -1, to: 2 }]);
         run('countInFix = 0; loopGap = 0');
         // The A-B bars once (owner's report 2026-11-17): it ends with the stretch, not at the
         // recording's end — Repeat off, the recording went on past B.
         run('lastSpan = { ab: [4, 7] }');
-        assert.equal(run('startRecordingAlong(100, 0, 8, false)'), 4);
+        assert.equal(run('startAudioAlong(100, 0, 8, false)'), 4);
         // A bar heard with the recording (Alt+M, owner's decision 2026-11-17): it ends with the bar.
         run('lastSpan = undefined; playSpan = 1.5');
-        assert.equal(run('startRecordingAlong(100, 0, 8, false)'), 1.5);
+        assert.equal(run('startAudioAlong(100, 0, 8, false)'), 1.5);
         assert.deepEqual(JSON.parse(JSON.stringify(plays.pop())), [4, { tempo: 0.5, at: 100 }, null]);
         run('playSpan = 0; lastSpan = { ab: [4, 7] }');
         run('countInFix = 2');
-        assert.equal(run('startRecordingAlong(100, 0, 8, false)'), 6);
+        assert.equal(run('startAudioAlong(100, 0, 8, false)'), 6);
         run('countInFix = 0; lastSpan = undefined');
         plays.length = 0;
         // Not lined up: nothing.
         run('playBasis = { warp: null, speed: 1 }');
-        assert.equal(run('startRecordingAlong(100, 0, 0, false)'), 0);
+        assert.equal(run('startAudioAlong(100, 0, 0, false)'), 0);
         assert.equal(plays.length, 0);
     });
 

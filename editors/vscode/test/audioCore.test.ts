@@ -17,10 +17,10 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import {
-    RECORDING_DEFAULTS, Recording, ScoreBeat, audioPathFor, recordingPlan, audioReader, barAt, chartForRecording, lineUp, newRecording, parseRecording,
-    CopySource, chartPathFor, copiedRecordingText, rebasedParts, shownPartOrder, sourceForCopy,
-    audioRef, jsonLineOf, recordingPathFor, recordingSecondAt, resolveAudio, samePath, scoreBars, scoreTimeAt, serializeRecording, timeWarp, unwarpTime, warpBeats, warpNotes, warpTime, workForRename,
-} from '../src/recordingCore';
+    AUDIO_DEFAULTS, AudioSidecar, ScoreBeat, audioPathFor, audioPlan, audioReader, barAt, chartForAudio, lineUp, newSidecar, parseSidecar,
+    CopySource, chartPathFor, copiedSidecarText, rebasedParts, shownPartOrder, sourceForCopy,
+    audioRef, jsonLineOf, sidecarPathFor, audioSecondAt, resolveAudio, samePath, scoreBars, scoreTimeAt, serializeSidecar, timeWarp, unwarpTime, warpBeats, warpNotes, warpTime, workForRename,
+} from '../src/audioCore';
 
 // Orecchiante's own example (SIDECAR.md), cut to its first bars.
 const FORMAT1 = JSON.stringify({
@@ -33,10 +33,10 @@ const FORMAT1 = JSON.stringify({
     ],
 });
 
-function ok(text: string): Recording {
-    const r = parseRecording(text);
+function ok(text: string): AudioSidecar {
+    const r = parseSidecar(text);
     assert.ok(!('error' in r), 'error' in r ? r.error : '');
-    return r as Recording;
+    return r as AudioSidecar;
 }
 
 /** 4/4 at 120: a beat is 0.5 s, a bar 2 s. `pickupBeats` beats before the first full bar. */
@@ -55,8 +55,8 @@ function beats(bars: number, pickupBeats = 0): ScoreBeat[] {
 
 describe('the file beside a chart', () => {
     it('is the chart\'s stem with .orecchiante.json, and names the recording in its own folder', () => {
-        assert.equal(recordingPathFor('C:\\songs\\My Song.lys'), 'C:\\songs\\My Song.orecchiante.json');
-        assert.equal(recordingPathFor('/a.b/song'), '/a.b/song.orecchiante.json');
+        assert.equal(sidecarPathFor('C:\\songs\\My Song.lys'), 'C:\\songs\\My Song.orecchiante.json');
+        assert.equal(sidecarPathFor('/a.b/song'), '/a.b/song.orecchiante.json');
         assert.equal(audioPathFor('C:\\songs\\My Song.orecchiante.json', 'take 1.m4a'), 'C:\\songs\\take 1.m4a');
     });
 
@@ -70,14 +70,14 @@ describe('the file beside a chart', () => {
     });
 
     it('refuses a file with no format number', () => {
-        assert.deepEqual(parseRecording(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] })), { error: 'no "orecchiante" format number', line: 1 });
-        assert.deepEqual(parseRecording(JSON.stringify({}, null, 2)), { error: 'no "orecchiante" format number', line: 1 });
+        assert.deepEqual(parseSidecar(JSON.stringify({ audio: 'x.wav', bars: [{ start: 0, end: 2 }] })), { error: 'no "orecchiante" format number', line: 1 });
+        assert.deepEqual(parseSidecar(JSON.stringify({}, null, 2)), { error: 'no "orecchiante" format number', line: 1 });
         assert.equal(ok(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 0, end: 2 }] })).pickup, false);
     });
 
     // Owner's request 2026-11-30: the mixer names the line the error is about.
     it('says the line an error is about', () => {
-        const lineOf = (o: unknown) => (parseRecording(JSON.stringify(o, null, 2)) as { line?: number }).line;
+        const lineOf = (o: unknown) => (parseSidecar(JSON.stringify(o, null, 2)) as { line?: number }).line;
         assert.equal(lineOf({ dettato: 2, audio: 'x.wav', bars: [] }), 2);   // missing: where it is written, the first item
         assert.equal(lineOf({ orecchiante: 2, bars: [] }), 1);               // another item missing: the object's line
         assert.equal(lineOf({ audio: 'x.wav', orecchiante: 'two', bars: [] }), 3);
@@ -85,7 +85,7 @@ describe('the file beside a chart', () => {
         assert.equal(lineOf({ orecchiante: 2, duration: 1, audio: '', bars: [] }), 4);
         // bars[1] begins at its `{`: "bars": [ on line 4, bar 0 on lines 5-8, bar 1 on line 9.
         assert.equal(lineOf({ orecchiante: 2, audio: 'x.wav', bars: [{ start: 2, end: 4 }, { start: 1, end: 2 }] }), 9);
-        assert.equal((parseRecording('{\n  "orecchiante": 2,\n  "audio": "x.wav"\n  "bars": []\n}') as { line?: number }).line, 4);
+        assert.equal((parseSidecar('{\n  "orecchiante": 2,\n  "audio": "x.wav"\n  "bars": []\n}') as { line?: number }).line, 4);
     });
 
     it('finds an item of a JSON text by its path', () => {
@@ -99,19 +99,19 @@ describe('the file beside a chart', () => {
     });
 
     it('refuses a newer format, an empty audio, and bars out of order', () => {
-        assert.match((parseRecording(JSON.stringify({ orecchiante: 3, audio: 'x.wav', bars: [] })) as { error: string }).error, /newer/);
-        assert.match((parseRecording(JSON.stringify({ orecchiante: 1, audio: ' ', bars: [] })) as { error: string }).error, /name the recording/);
+        assert.match((parseSidecar(JSON.stringify({ orecchiante: 3, audio: 'x.wav', bars: [] })) as { error: string }).error, /newer/);
+        assert.match((parseSidecar(JSON.stringify({ orecchiante: 1, audio: ' ', bars: [] })) as { error: string }).error, /name the recording/);
         // A way to the recording is read (Orecchiante's request 6, 2026-11-16).
         assert.equal(ok(JSON.stringify({ orecchiante: 1, audio: '../Music/x.mp3', bars: [] })).audio, '../Music/x.mp3');
-        assert.match((parseRecording(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 2, end: 4 }, { start: 1, end: 2 }] })) as { error: string }).error, /before/);
-        assert.match((parseRecording(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 2, end: 2 }] })) as { error: string }).error, /after/);
-        assert.match((parseRecording('{ nope') as { error: string }).error, /JSON/);
+        assert.match((parseSidecar(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 2, end: 4 }, { start: 1, end: 2 }] })) as { error: string }).error, /before/);
+        assert.match((parseSidecar(JSON.stringify({ orecchiante: 1, audio: 'x.wav', bars: [{ start: 2, end: 2 }] })) as { error: string }).error, /after/);
+        assert.match((parseSidecar('{ nope') as { error: string }).error, /JSON/);
     });
 
     it('is written back as format 2, keeping what it does not know and setting byHand', () => {
         const r = ok(FORMAT1);
         r.bars[1] = { start: 1.95, end: 3.96, byHand: true };
-        const back = JSON.parse(serializeRecording(r));
+        const back = JSON.parse(serializeSidecar(r));
         assert.equal(back.orecchiante, 2);
         assert.equal(back.key, 'F# major');
         assert.deepEqual(back.form, ['Pickup', 'A']);
@@ -121,14 +121,14 @@ describe('the file beside a chart', () => {
         assert.equal(back.bars[0].pickup, 3);
         assert.equal('byHand' in back.bars[0], false);
         // …and reads back the same.
-        const again = ok(serializeRecording(r));
+        const again = ok(serializeSidecar(r));
         assert.equal(again.format, 2);
         assert.deepEqual(again.bars, r.bars);
         assert.equal(again.pickup, true);
     });
 
     it('starts empty for a recording a person attached', () => {
-        const back = JSON.parse(serializeRecording(newRecording('take.mp3', 120.5)));
+        const back = JSON.parse(serializeSidecar(newSidecar('take.mp3', 120.5)));
         assert.deepEqual(back, { orecchiante: 2, audio: 'take.mp3', duration: 120.5, bars: [] });
     });
 });
@@ -152,11 +152,11 @@ describe('attaching a recording', () => {
     });
 
     it('goes to the chart of its own name, else the open chart in its folder, else the folder\'s only chart', () => {
-        assert.equal(chartForRecording('Song.m4a', ['other.lys', 'song.lys'], 'other.lys'), 'song.lys');
-        assert.equal(chartForRecording('take 3.wav', ['a.lys', 'b.lys'], 'b.lys'), 'b.lys');
-        assert.equal(chartForRecording('take 3.wav', ['a.lys', 'b.lys'], 'elsewhere.lys'), undefined);
-        assert.equal(chartForRecording('take 3.wav', ['a.lys']), 'a.lys');
-        assert.equal(chartForRecording('take 3.wav', []), undefined);
+        assert.equal(chartForAudio('Song.m4a', ['other.lys', 'song.lys'], 'other.lys'), 'song.lys');
+        assert.equal(chartForAudio('take 3.wav', ['a.lys', 'b.lys'], 'b.lys'), 'b.lys');
+        assert.equal(chartForAudio('take 3.wav', ['a.lys', 'b.lys'], 'elsewhere.lys'), undefined);
+        assert.equal(chartForAudio('take 3.wav', ['a.lys']), 'a.lys');
+        assert.equal(chartForAudio('take 3.wav', []), undefined);
     });
 
     it('takes the file beside a chart along when the chart is renamed, not over one already there', () => {
@@ -226,36 +226,36 @@ describe('attaching a recording', () => {
 
 describe('the recording panel', () => {
     it('plays the recording as it is, resampled at 1, when nothing is changed', () => {
-        assert.deepEqual(recordingPlan(RECORDING_DEFAULTS), { engine: 'resample', rate: 1, semitones: 0, gain: 1 });
+        assert.deepEqual(audioPlan(AUDIO_DEFAULTS), { engine: 'resample', rate: 1, semitones: 0, gain: 1 });
     });
 
     // The chart's own transpose (owner's decision 2026-11-16): the recording follows it, by pitch alone.
     it('follows the chart\'s transpose by pitch alone', () => {
-        assert.deepEqual(recordingPlan({ ...RECORDING_DEFAULTS, chart: 2 }), { engine: 'stretch', rate: 1, semitones: 2, gain: Math.pow(10, -3 / 20) });
-        assert.equal(recordingPlan({ octave: 1, chart: -2 }).semitones, 10);
-        assert.equal(recordingPlan({ octave: 1, chart: -2 }).rate, 1);
+        assert.deepEqual(audioPlan({ ...AUDIO_DEFAULTS, chart: 2 }), { engine: 'stretch', rate: 1, semitones: 2, gain: Math.pow(10, -3 / 20) });
+        assert.equal(audioPlan({ octave: 1, chart: -2 }).semitones, 10);
+        assert.equal(audioPlan({ octave: 1, chart: -2 }).rate, 1);
     });
 
     // The octave is the panel's one setting (owner's decision 2026-11-19): a bass line an octave up.
     it('moves the octave by pitch alone, turning a raised pitch down 3 dB', () => {
-        const up = recordingPlan({ octave: 1 });
+        const up = audioPlan({ octave: 1 });
         assert.deepEqual([up.engine, up.rate, up.semitones], ['stretch', 1, 12]);
         assert.ok(Math.abs(up.gain - 0.7079) < 1e-4);
-        assert.equal(recordingPlan({ octave: -1 }).gain, 1);
-        assert.equal(recordingPlan({ octave: 5 }).semitones, 24);       // (kept in its range)
-        assert.equal(recordingPlan({ octave: NaN }).semitones, 0);
+        assert.equal(audioPlan({ octave: -1 }).gain, 1);
+        assert.equal(audioPlan({ octave: 5 }).semitones, 24);       // (kept in its range)
+        assert.equal(audioPlan({ octave: NaN }).semitones, 0);
     });
 
     it('plays at the practice menu\'s tempo too, the pitch kept (§1 7)', () => {
-        const slow = recordingPlan(RECORDING_DEFAULTS, 0.8);
+        const slow = audioPlan(AUDIO_DEFAULTS, 0.8);
         assert.equal(slow.engine, 'stretch');
         assert.equal(slow.rate, 0.8);
         assert.equal(slow.semitones, 0);
         // An octave up at another tempo: the tempo is the rate, the octave the pitch.
-        const up = recordingPlan({ octave: 1 }, 0.5);
+        const up = audioPlan({ octave: 1 }, 0.5);
         assert.deepEqual([up.engine, up.rate, up.semitones], ['stretch', 0.5, 12]);
-        assert.deepEqual(recordingPlan(RECORDING_DEFAULTS, 1), recordingPlan(RECORDING_DEFAULTS));
-        assert.equal(recordingPlan(RECORDING_DEFAULTS, NaN).rate, 1);
+        assert.deepEqual(audioPlan(AUDIO_DEFAULTS, 1), audioPlan(AUDIO_DEFAULTS));
+        assert.equal(audioPlan(AUDIO_DEFAULTS, NaN).rate, 1);
     });
 });
 
@@ -264,20 +264,20 @@ describe('the score played with the recording (§1 7)', () => {
         const r = ok(FORMAT1);
         const w = timeWarp(beats(2, 3), 5.5, r)!;
         assert.deepEqual(w.score, [[0, 1.5], [1.5, 3.5], [3.5, 5.5]]);
-        assert.deepEqual(w.rec, [[0.355, 1.9], [1.9, 3.96], [3.96, 6.0]]);
+        assert.deepEqual(w.audio, [[0.355, 1.9], [1.9, 3.96], [3.96, 6.0]]);
         // A bar more in the score (Orecchiante's request 11, the owner 2026-11-16): the two play
         // together as far as the shorter goes, the n-th bar with the n-th, and say the counts.
         const more = timeWarp(beats(3, 3), 7.5, r)!;
         assert.deepEqual(more.score, [[0, 1.5], [1.5, 3.5], [3.5, 5.5]]);
-        assert.deepEqual(more.rec, [[0.355, 1.9], [1.9, 3.96], [3.96, 6.0]]);
-        assert.deepEqual(more.counts, { score: 4, rec: 3 });
+        assert.deepEqual(more.audio, [[0.355, 1.9], [1.9, 3.96], [3.96, 6.0]]);
+        assert.deepEqual(more.counts, { score: 4, audio: 3 });
         // …and the score past the shorter end goes on at the last bar's pace.
         const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
         near(warpTime(more, 7.5), 6.0 + (7.5 - 5.5) * (6.0 - 3.96) / 2);
         // A bar fewer in the score: the recording's extra bar is not played with.
         const fewer = timeWarp(beats(1, 3), 3.5, r)!;
-        assert.equal(fewer.rec.length, 2);
-        assert.deepEqual(fewer.counts, { score: 2, rec: 3 });
+        assert.equal(fewer.audio.length, 2);
+        assert.deepEqual(fewer.counts, { score: 2, audio: 3 });
         assert.equal(w.counts, undefined);                             // equal counts: none
         assert.equal(timeWarp(beats(2, 3), 5.5, { bars: [] }), null);  // only attached: no bar placed
         assert.equal(timeWarp(null, 5.5, r), null);
@@ -327,10 +327,10 @@ describe('the score\'s bars and the recording\'s seconds', () => {
     it('maps a time inside a bar in a straight line, each bar its own tempo', () => {
         const r = ok(FORMAT1);
         const bars = scoreBars(beats(2, 3), 5.5);
-        assert.equal(recordingSecondAt(bars, r, 0), 0.355);
-        assert.ok(Math.abs(recordingSecondAt(bars, r, 1.5)! - 1.9) < 1e-9);
+        assert.equal(audioSecondAt(bars, r, 0), 0.355);
+        assert.ok(Math.abs(audioSecondAt(bars, r, 1.5)! - 1.9) < 1e-9);
         // Halfway through bar 1 (score 1.5..3.5) is halfway through 1.9..3.96.
-        assert.ok(Math.abs(recordingSecondAt(bars, r, 2.5)! - 2.93) < 1e-9);
+        assert.ok(Math.abs(audioSecondAt(bars, r, 2.5)! - 2.93) < 1e-9);
         assert.ok(Math.abs(scoreTimeAt(bars, r, 2.93)! - 2.5) < 1e-9);
         assert.ok(Math.abs(scoreTimeAt(bars, r, 6.0)! - 5.5) < 1e-9);
         assert.equal(scoreTimeAt(bars, r, 0.1), null);
@@ -340,15 +340,15 @@ describe('the score\'s bars and the recording\'s seconds', () => {
     it('says when the chart and the recording no longer line up, and places no bar past the recording', () => {
         const r = ok(FORMAT1);
         const bars = scoreBars(beats(3, 3), 7.5);
-        assert.deepEqual(lineUp(bars, r), { scoreBars: 4, recordingBars: 3, same: false });
-        assert.equal(recordingSecondAt(bars, r, 6.0), null);
+        assert.deepEqual(lineUp(bars, r), { scoreBars: 4, audioBars: 3, same: false });
+        assert.equal(audioSecondAt(bars, r, 6.0), null);
         assert.deepEqual(lineUp(scoreBars(beats(2, 3), 5.5), r).same, true);
     });
 });
 
 // A chart copied in VS Code takes its recording along (owner's request 2026-11-16).
 describe('a chart copied takes the file beside it', () => {
-    const src = (chart: string, audio: string): CopySource => ({ chart, recordingFile: recordingPathFor(chart), audio });
+    const src = (chart: string, audio: string): CopySource => ({ chart, sidecarFile: sidecarPathFor(chart), audio });
 
     it('takes nothing when no chart of the same text has a recording', () => {
         assert.equal(sourceForCopy('C:/b/song.lys', []), undefined);
@@ -369,15 +369,15 @@ describe('a chart copied takes the file beside it', () => {
     });
 
     it('writes the way to the recording from the new place', () => {
-        const text = serializeRecording(newRecording('take.wav', 12));
-        const moved = parseRecording(copiedRecordingText(text, 'C:/a/song.orecchiante.json', 'C:/a/sub/song.orecchiante.json'));
+        const text = serializeSidecar(newSidecar('take.wav', 12));
+        const moved = parseSidecar(copiedSidecarText(text, 'C:/a/song.orecchiante.json', 'C:/a/sub/song.orecchiante.json'));
         assert.ok(!('error' in moved));
         assert.equal(moved.audio, '../take.wav');
         // beside the recording still, or a whole path: as it was
-        assert.equal(copiedRecordingText(text, 'C:/a/song.orecchiante.json', 'C:/a/copy.orecchiante.json'), text);
-        const whole = serializeRecording(newRecording('F:/Music/x.mp3', 12));
-        assert.equal(copiedRecordingText(whole, 'C:/a/song.orecchiante.json', 'C:/b/song.orecchiante.json'), whole);
-        assert.equal(copiedRecordingText('not json', 'C:/a/x.orecchiante.json', 'C:/b/x.orecchiante.json'), 'not json');
+        assert.equal(copiedSidecarText(text, 'C:/a/song.orecchiante.json', 'C:/a/copy.orecchiante.json'), text);
+        const whole = serializeSidecar(newSidecar('F:/Music/x.mp3', 12));
+        assert.equal(copiedSidecarText(whole, 'C:/a/song.orecchiante.json', 'C:/b/song.orecchiante.json'), whole);
+        assert.equal(copiedSidecarText('not json', 'C:/a/x.orecchiante.json', 'C:/b/x.orecchiante.json'), 'not json');
     });
 
     it('finds the chart of a file beside a chart', () => {
@@ -386,13 +386,13 @@ describe('a chart copied takes the file beside it', () => {
     });
 });
 
-// The recording in parts (Orecchiante's `parts`, REQUESTS 16; docs/recording-design.md §8): as many as
+// The recording in parts (Orecchiante's `parts`, REQUESTS 16; docs/audio-design.md §8): as many as
 // written, in the order written, each found as `audio` is and moved with the file as it is.
 describe('the recording\'s parts', () => {
     const withParts = (parts: unknown) => JSON.stringify({ orecchiante: 1, audio: 'song.mp3', bars: [{ start: 0, end: 2 }], parts });
 
     it('are read in the order written, as many as written, whatever their names', () => {
-        const r = parseRecording(withParts({ drums: 'song.parts/drums.flac', bass: 'song.parts/bass.flac', other: 'song.parts/other.flac',
+        const r = parseSidecar(withParts({ drums: 'song.parts/drums.flac', bass: 'song.parts/bass.flac', other: 'song.parts/other.flac',
             vocals: 'song.parts/vocals.flac', guitar: 'song.parts/guitar.flac', piano: 'song.parts/piano.flac' }));
         assert.ok(!('error' in r));
         assert.deepEqual(r.parts!.map(p => p.name), ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano']);
@@ -408,20 +408,20 @@ describe('the recording\'s parts', () => {
     });
 
     it('leave out an entry that is not a file, and are absent when none is', () => {
-        const r = parseRecording(withParts({ drums: 'd.flac', bass: 3, '': 'x.flac', vocals: '' }));
+        const r = parseSidecar(withParts({ drums: 'd.flac', bass: 3, '': 'x.flac', vocals: '' }));
         assert.ok(!('error' in r));
         assert.deepEqual(r.parts, [{ name: 'drums', file: 'd.flac' }]);
         for (const none of [undefined, ['d.flac'], 'd.flac', {}, { bass: 1 }]) {
-            const n = parseRecording(withParts(none));
+            const n = parseSidecar(withParts(none));
             assert.ok(!('error' in n));
             assert.equal(n.parts, undefined, JSON.stringify(none));
         }
     });
 
     it('are written back as they were', () => {
-        const r = parseRecording(withParts({ drums: 'song.parts/drums.flac', bass: 'song.parts/bass.flac' }));
+        const r = parseSidecar(withParts({ drums: 'song.parts/drums.flac', bass: 'song.parts/bass.flac' }));
         assert.ok(!('error' in r));
-        const again = JSON.parse(serializeRecording(r));
+        const again = JSON.parse(serializeSidecar(r));
         assert.deepEqual(again.parts, { drums: 'song.parts/drums.flac', bass: 'song.parts/bass.flac' });
     });
 
@@ -435,7 +435,7 @@ describe('the recording\'s parts', () => {
         const none = { audio: 'x.mp3' };
         assert.equal(rebasedParts(none, 'C:/a/x.orecchiante.json', 'C:/b/x.orecchiante.json'), none);
         // A copy into another folder: the recording's way and the parts' both written from there.
-        const copied = parseRecording(copiedRecordingText(withParts(raw.parts), 'C:/a/song.orecchiante.json', 'C:/a/sub/song.orecchiante.json'));
+        const copied = parseSidecar(copiedSidecarText(withParts(raw.parts), 'C:/a/song.orecchiante.json', 'C:/a/sub/song.orecchiante.json'));
         assert.ok(!('error' in copied));
         assert.equal(copied.audio, '../song.mp3');
         assert.deepEqual(copied.parts!.map(p => p.file), ['../song.parts/drums.flac', '../song.parts/bass.flac']);

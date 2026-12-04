@@ -233,7 +233,7 @@ export interface OrecchianteSeed {
     readonly sideFileWas: string;
     readonly sideFileCopy: string;
     /** The recording, the file beside's `audio` found from where it was (not copied). */
-    readonly recording: string | null;
+    readonly audio: string | null;
 }
 
 function baseName(p: string): string {
@@ -257,13 +257,13 @@ export function orecchianteSeedDirName(when: Date, lys: string, kind: SeedKind, 
 
 /** The record. */
 export function orecchianteSeedOf(when: Date, kind: SeedKind, part: SeedPart, items: SeedItem[], note: string,
-    where: { lys: string; sideFile: string; recording: string | null; section: string | null; linedUp: boolean;
+    where: { lys: string; sideFile: string; audio: string | null; section: string | null; linedUp: boolean;
         phrase?: { name: string; body: string; grooves: string[] } }): OrecchianteSeed {
     return {
         seed: 1, kind, reported: when.toISOString(), note: note.trim(), part,
         section: where.section, phrase: where.phrase ?? null, linedUp: where.linedUp, items,
         lysWas: where.lys, lysCopy: baseName(where.lys),
         sideFileWas: where.sideFile, sideFileCopy: baseName(where.sideFile),
-        recording: where.recording,
+        audio: where.audio,
     };
 }

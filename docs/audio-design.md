@@ -1,6 +1,6 @@
 # 録音を聴きながら直す（設計メモ）
 
-> ⚠️ **2026-11-30（オーナー決定）: 画面の語は Recording → Audio**。ミキサーのグループ AUDIO・mix の行 `audio`（`mix-engine-design.md` §4.18）に合わせ、コマンドの名前も **Convert Audio to Lily# (.lys)… (Preview)**・**Attach Audio…**・**Locate Audio…**・New Score の **Audio (MP3, WAV, …)…**・設定の節 **Audio**・ボタン **Play the Audio Too** に替えた（コマンド ID `lilysharp.convertRecording` などは不変）。下の本文の古い名前は当時のまま。
+> ⚠️ **2026-11-30（オーナー決定）: 画面の語は Recording → Audio**。ミキサーのグループ AUDIO・mix の行 `audio`（`mix-engine-design.md` §4.18）に合わせ、コマンドの名前も **Convert Audio to Lily# (.lys)… (Preview)**・**Attach Audio…**・**Locate Audio…**・New Score の **Audio (MP3, WAV, …)…**・設定の節 **Audio**・ボタン **Play the Audio Too** に替えた。**2026-12-04（オーナー決定「内部の識別子も直してしまいたい」）: 内部も Audio に**＝コマンド ID `lilysharp.convertAudio`・`lilysharp.attachAudio`、設定 `lilysharp.audio.fetchLyrics`、LSP の `lilysharp/decodeAudio`、ファイル `audio.ts`・`audioCore.ts`・`webview/audioPlayer.ts`、隣のファイルを読んだものは `AudioSidecar`（`parseSidecar`・`sidecarPathFor`）。stems API は stemsVersion 2、Link API は linkVersion 2（旧名は受け付けない）。下の本文の古い名前は当時のまま（ファイル名と識別子は置き換えた）。
 
 Orecchiante の REQUESTS #4（2026-11-15・`C:\MyProj\Orecchiante\docs\repro\lilysharp-requests-2026-11-15-listening.md`）と、
 REQUESTS #1（録音を `.lys` に変換するメニュー）を 1 つの道にする設計。目標はオーナーが長年使っている
@@ -33,9 +33,9 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 4. **（2026-11-15・同じ便）伸縮のエンジンは Signalsmith Stretch（MIT・公式の Web 版を同梱）。**
 5. **m4a は (a)**: Windows では LSP（.NET）が Media Foundation で復号し、拡張の保存場所（`globalStorageUri`）に置いて webview に渡す。
    mac／Linux の m4a は最初の版では受けない（受けないと言う）。wav・mp3・flac・ogg は webview が自分で復号する（§3 で実測）。
-   **（2026-11-27・Orecchiante の依頼 31）macOS でも受ける**: LSP が AudioToolbox（ExtAudioFile）で復号する（`LilySharp.Lsp/AppleRecordingDecoder.cs`・Orecchiante の `Apple.cs` と同じ読み方）。
+   **（2026-11-27・Orecchiante の依頼 31）macOS でも受ける**: LSP が AudioToolbox（ExtAudioFile）で復号する（`LilySharp.Lsp/AppleAudioDecoder.cs`・Orecchiante の `Apple.cs` と同じ読み方）。
    エンコーダの無音は ExtAudioFile がファイルの言うとおり飛ばすので、Windows のような頭の切り取りはしない。wma は macOS に復号器が無いので受けない。
-   Lily# は Mac で動かしていない（CI の `macos-recording` が `RecordingDecoderTests` のクリックの位置を確かめる）。Linux は今も受けない。
+   Lily# は Mac で動かしていない（CI の `macos-audio` が `AudioDecoderTests` のクリックの位置を確かめる）。Linux は今も受けない。
 6. **最初の版は §4 の 1〜4。**
    小節を打つ操作について（オーナー 2026-11-15「Transcribe! を意識しすぎな感じもするが、便利な機能だから拝借してよい」）:
    Lily# では意味が違う＝Transcribe! は打った所に小節を**作る**が、Lily# の小節は `.lys` が持っていて、打つのは
@@ -90,9 +90,9 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 1. 入口: 「Attach Recording…」（wav・mp3・flac・ogg）と、Orecchiante の `x.orecchiante.json` を読むこと。変換メニューは D3 の後（§2）。
 2. ツールバー: 鳴らす物の切り替え（楽譜の音／録音）と録音パネル（速度・半音とセント・オクターブ・連動のオン／オフ）。
    - **楽譜の移調に録音がついて行く**（オーナーの決定 2026-11-16）: 録音は楽譜の書かれた調で録られたものとして、ファイルの `transpose` と描く score の `transpose` の半音だけ、パネルの高さに足して鳴る（速度は変えない。連動オンでも stretch）。パネルに `Chart +2` の行。LSP `lilysharp/svg` の `ChartTranspose`。楽譜の絵を表示だけ移調する案は取り下げ（画面と PDF が食い違う事故のもと）。
-   - **録音の場所**（Orecchiante の依頼 6・オーナー決定 2026-11-16＝「隣のファイルはファイル名だけ」を改めた）: 隣のファイルの `audio` は、録音が楽譜の隣ならファイル名、別のフォルダなら楽譜のフォルダからの道（`../Music/x.mp3`・区切りは `/`）、ドライブが違えば絶対パス（`recordingCore.ts` の `audioRef`／`resolveAudio`）。変換は毎回書き出すフォルダを尋ね（初期値は録音のフォルダ）、録音は写さない（0.3.0 より前の Orecchiante のときだけ写す）。Attach Recording… も写さない。見つからないときは「Locate Recording…」で選び直す。録音を動かしたり名前を変えたりすると、ワークスペースの隣のファイルを書き直す。楽譜を別のフォルダへ動かすと、隣のファイルが付いて行き、道を書き直す。
-   - パネルの設定（速度・オクターブ・半音・セント・連動）は録音ごとに `workspaceState` へ自動で保存し、次に開いたとき戻す（recording.ts `keepRecordingSettings`）。
-   - ★ **2026-11-19 オーナー決定＝パネルに残すのは Octave だけ**（上の 2 行と §2 の「速度・半音とセント・連動」より新しい）: Speed・Semitones・Cents・Pitch with speed・`Chart +2` の行は撤去。遅くするのは Tempo（楽譜と録音が一緒）、移調は楽譜の `transpose`（録音がついて行くのは今までどおり・行だけ消した＝Octave の行のツールチップが移調の量を言う）。**Octave は残す**（オーナー: エレキベース奏者＝低い音は音程が分かりにくく、1 オクターブ上げると分かる。使用頻度が高い）。保存は録音ごとに `{ octave }`（前の版の speed・semitones・cents・linked は読まない）。`recordingCore.ts` の `RecordingSettings` は `{ octave, chart? }`、`recordingPlan` はどちらも音高だけに掛け、速さは Tempo だけ。⚠️ Tempo の下限は 50%（Speed は 25% まであった）。
+   - **録音の場所**（Orecchiante の依頼 6・オーナー決定 2026-11-16＝「隣のファイルはファイル名だけ」を改めた）: 隣のファイルの `audio` は、録音が楽譜の隣ならファイル名、別のフォルダなら楽譜のフォルダからの道（`../Music/x.mp3`・区切りは `/`）、ドライブが違えば絶対パス（`audioCore.ts` の `audioRef`／`resolveAudio`）。変換は毎回書き出すフォルダを尋ね（初期値は録音のフォルダ）、録音は写さない（0.3.0 より前の Orecchiante のときだけ写す）。Attach Recording… も写さない。見つからないときは「Locate Recording…」で選び直す。録音を動かしたり名前を変えたりすると、ワークスペースの隣のファイルを書き直す。楽譜を別のフォルダへ動かすと、隣のファイルが付いて行き、道を書き直す。
+   - パネルの設定（速度・オクターブ・半音・セント・連動）は録音ごとに `workspaceState` へ自動で保存し、次に開いたとき戻す（recording.ts `keepAudioSettings`）。
+   - ★ **2026-11-19 オーナー決定＝パネルに残すのは Octave だけ**（上の 2 行と §2 の「速度・半音とセント・連動」より新しい）: Speed・Semitones・Cents・Pitch with speed・`Chart +2` の行は撤去。遅くするのは Tempo（楽譜と録音が一緒）、移調は楽譜の `transpose`（録音がついて行くのは今までどおり・行だけ消した＝Octave の行のツールチップが移調の量を言う）。**Octave は残す**（オーナー: エレキベース奏者＝低い音は音程が分かりにくく、1 オクターブ上げると分かる。使用頻度が高い）。保存は録音ごとに `{ octave }`（前の版の speed・semitones・cents・linked は読まない）。`audioCore.ts` の `AudioSettings` は `{ octave, chart? }`、`audioPlan` はどちらも音高だけに掛け、速さは Tempo だけ。⚠️ Tempo の下限は 50%（Speed は 25% まであった）。
    - ★ **調律（`tuning`）は使わない＝見送り（オーナー決定 2026-11-19）**。同じ日に 3 つの形を試して、全部やめた:
      - ⑴ **自動で A440 に戻す**（`tuning` の分だけ音高と速度を一緒に＝伸びたテープを当時の演奏に戻す。旧「Cents ＋ Pitch with speed」の置き換え）→ やめた。オーナー: 「昔の演奏は、そもそもチューニングがくるっている場合もある」＝Orecchiante は A440 からのずれを測るだけで、テープの伸びと元の調律を見分けられない。
      - ⑵ **「Tune to A = 440」のボタン**（既定オフ・±10 セント以上のときだけ出す）→ 作って、消した。きっかけは「今宵の月のように」（1997 年・`tuning` 4）でボタンが出たこと。閾値で隠した後、オーナーが「本当に必要な機能なのか」と問い、除去を決めた。
@@ -110,7 +110,7 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 
 | 段 | 中身 | 確かめ方 |
 |---|---|---|
-| S1 | 隣のファイルの読み書き（純粋な TS・`recordingCore.ts`）: `.lys` の隣の `<stem>.orecchiante.json` を探す・形式 1 を読み形式 2（`byHand` ほか）を書く・小節（form をたどった演奏の順）↔ 録音の秒の対応（弱起・反復・最後の小節が録音より長い形） | `editors/vscode/test` の単体の網 |
+| S1 | 隣のファイルの読み書き（純粋な TS・`audioCore.ts`）: `.lys` の隣の `<stem>.orecchiante.json` を探す・形式 1 を読み形式 2（`byHand` ほか）を書く・小節（form をたどった演奏の順）↔ 録音の秒の対応（弱起・反復・最後の小節が録音より長い形） | `editors/vscode/test` の単体の網 |
 | S2 | 「Attach Recording…」（コマンドパレットと音源の右クリック）・`.lys` のリネームで隣のファイルも変える・m4a は LSP の Media Foundation で復号（Windows）して `globalStorageUri` に置く | 網＋`--extensionTestsPath` で実物の VS Code |
 | S3 | webview の録音の再生: Signalsmith を同梱（`LICENSE` と NOTICE）・秒から鳴らす・ループ・速度・半音とセント・オクターブ・連動のオン／オフ（オンは再標本化）・余裕かリミッター。ツールバーの切り替えと録音パネル（隣のファイルが無ければ出ない） | 網（`previewToolbar` の型）＋OfflineAudioContext で書き出して測る |
 | S4 | 楽譜の小節を押すとそこから録音・選んだ範囲はループ・再生位置の小節を追う（録音の秒 → 小節） | 網＋実物 |
@@ -118,12 +118,12 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 | S6 | `MANUAL-CHECKS`・CHANGELOG・Orecchiante の REQUESTS への返事（m4a は Lily# が自分で復号するので PCM を渡してもらう必要はない・形式 2 の項目の合意） | — |
 
 **S4 の実際の形（第1285・§1 7 と一緒に）**:
-- 録音は Practice の Parts の最後の行（`Recording`・トグル＋フェーダー）と録音パネルの一番上（`recOnBtn`・`recLevelSlider`＝同じ値）。ツールバーの波形のボタンは外した。
-- オンで隣のファイルの小節が楽譜の小節と同じ数なら（`timeWarp`）、楽譜の音符・拍・最後の小節線を小節ごとに録音の秒へ写し（`warpNotes`／`warpBeats`＝小節の中は直線・最初の小節の前と最後の小節の後はその小節の速さ）、録音はその時計で鳴る（`startRecordingAlong`: リストの offset の「演奏の時刻」×速さ＝録音の秒・同じ `AudioContext` の時刻に始める）。だから小節のクリック・選んだ範囲・ループ（録音も同じ秒を巡る）・Count-in（録音はその間も流れる）・途中のシークは楽譜の仕組みのまま両方に効く。
+- 録音は Practice の Parts の最後の行（`Recording`・トグル＋フェーダー）と録音パネルの一番上（`audioOnBtn`・`audioLevelSlider`＝同じ値）。ツールバーの波形のボタンは外した。
+- オンで隣のファイルの小節が楽譜の小節と同じ数なら（`timeWarp`）、楽譜の音符・拍・最後の小節線を小節ごとに録音の秒へ写し（`warpNotes`／`warpBeats`＝小節の中は直線・最初の小節の前と最後の小節の後はその小節の速さ）、録音はその時計で鳴る（`startAudioAlong`: リストの offset の「演奏の時刻」×速さ＝録音の秒・同じ `AudioContext` の時刻に始める）。だから小節のクリック・選んだ範囲・ループ（録音も同じ秒を巡る）・Count-in（録音はその間も流れる）・途中のシークは楽譜の仕組みのまま両方に効く。
 - ★ **速さ（2026-11-20 オーナー決定・下の行より新しい）: 録音は伸ばさない＝録音の秒が基準**。録音は Practice の Tempo の倍率だけで鳴る（100% なら伸縮のエンジンを通らず元のまま）。楽譜の音は小節ごとに録音へ写すので、平均の速さも録音に付いて行く。楽譜のテンポを書き換えても録音の速さは変わらない。`warpFit` は消した。きっかけは Shosa の依頼 3（`C:\MyProj\Shosa\docs\repro\lilysharp-requests-2026-11-20-recording-export.md`）: 書き出しが速さ 1.0 でも約 0.07% 伸び（糸 (Bank Band) で 285.257 s／元 285.048 s・265 s で +245 ms）、録音の秒で踊る Shosa がずれた。
-- （旧・2026-11-16）速さ: **楽譜に書いたテンポが全体の速さを決める**（オーナー決定 2026-11-16）＝録音は「対応する小節の、楽譜の長さ（書いたテンポ）÷ 録音の長さ」の逆数の速さで鳴る（`warpFit`。131 と書いた譜面に 131.8 の録音なら 131/131.8 倍・音高は保つ）。楽譜のテンポを書き換えれば録音の速さもついて来る。小節ごとの揺れは今までどおり録音に合わせる。その上に Practice の Tempo とパネルの Speed（連動オンなら音高の比）が掛かる＝楽譜も同じ速さ（`recordingPlan(s, practice.speed × warpFit).rate` が両方の速さ）。
+- （旧・2026-11-16）速さ: **楽譜に書いたテンポが全体の速さを決める**（オーナー決定 2026-11-16）＝録音は「対応する小節の、楽譜の長さ（書いたテンポ）÷ 録音の長さ」の逆数の速さで鳴る（`warpFit`。131 と書いた譜面に 131.8 の録音なら 131/131.8 倍・音高は保つ）。楽譜のテンポを書き換えれば録音の速さもついて来る。小節ごとの揺れは今までどおり録音に合わせる。その上に Practice の Tempo とパネルの Speed（連動オンなら音高の比）が掛かる＝楽譜も同じ速さ（`audioPlan(s, practice.speed × warpFit).rate` が両方の速さ）。
 - 鳴っている途中の切り替え（トグル・Tempo・パネル）は、今の時刻を古い基準で楽譜の時刻へ戻し、新しい基準で写し直して続ける（`practiceChanged`・ループは周の中の位置）。
-- 小節を置いていない録音・小節数が違う録音は録音だけが頭から鳴り、理由を言う（`recordingAlone`）。録音が読み込み中なら楽譜だけ。
+- 小節を置いていない録音・小節数が違う録音は録音だけが頭から鳴り、理由を言う（`audioAlone`）。録音が読み込み中なら楽譜だけ。
 - 残る穴: ⑴ ~~歌い手の声（Cantoria の WAV）は楽譜の時刻のまま＝録音と一緒に鳴らすと声だけ揺れについて行かない~~（2026-11-20 に埋めた・§7）⑵ MIDI 出力のときは録音は鳴らない ⑶ 範囲が反復をまたいで 2 片になる選択（`spanPieces` が 2 つ以上）は、録音のループが最初の片の頭から周の長さだけ。
 
 ## 6. まだ決めていない細部
@@ -140,16 +140,16 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 
 オーナー決定（2026-11-16）: WAV／MP3 にも MP4 と同じく入れる・MP4 のコード名は全部の楽譜で光らせる。
 
-- **時刻**: webview の `practiced()` と同じ＝`recordingExportCore.ts` の `recordedExportPlan`。音符と拍を `timeWarp(beats, BarEnd, bars)` で録音の秒へ移し（`warpNotes`／`warpBeats`）、`recordingPlan(sound, practice.speed).rate` を速さにして `exportPlan` に渡す（2026-11-20 から `warpFit` は掛けない＝§5 の速さ）。録音の秒 0 はリストの 0（Count-in の後＝`Lead`）。
-- **（2026-11-20・Shosa の依頼 3）書き出しは速さ 100%・Count-in なしなら元の録音と同じ秒の上**。頭が 34 ms 遅れていた原因は 2 つ（Lab `sessions/p1339/align`、ヘッドレス Edge と ffmpeg で実測）: ⑴ 書き出しの MP3（lamejs）に LAME タグが無く、復号が 1105 標本（25.1 ms）遅れる → `audioRenderCore.withGaplessTag` が Info フレーム（遅れ 576・末尾の詰め物・CRC）を先頭に置く＝ffmpeg と Chromium の復号で 0 標本差・長さも入力と同じ。タグを読まない再生機では先頭に 26 ms の無音のフレームが 1 つ増える（LAME の普通の MP3 と同じ）。⑵ `RecordingPlayer.render` のリミッター（DynamicsCompressor）の先読み 6 ms（44.1 kHz で 264 標本）→ 伸縮もパートの和も無い録音はリミッターを通さない。通すときはその分を頭から切る。録音の MP3 の復号は Chromium も遅れを除いている（ffmpeg と 0 標本差）。
-- **（2026-11-20・Shosa の依頼 4）歌い手の声も録音の揺れに付いていく**（下の「残る穴」を埋めた）: 拡張は、録音が楽譜と鳴っているページ（`PracticeState.recording`）の声を頼むとき、楽譜の拍（`lilysharp/playback` の `soundingOnly`）と録音の小節から `timeWarp` を作り、音節の始めと終わりを録音の秒へ移してから Cantoria に渡す（`singerCore.voiceOnWarp`）。声の鍵が変わるので別の声として歌い直す。ページは声がどの warp で歌われたか（`recordingCore.warpKey`）を持ち、今の warp と同じ声だけを鳴らす（違えば歌い直すまで楽器が代わる）。録音のオン・オフや小節線の移動は `practiceState` で拡張に届き、歌い直す。書き出し（`singJobs`）も、録音を入れる仕事では同じように移す。
-- **配線**: webview は録音が楽譜と鳴る状態（オン・読み込み済み）のとき `practiceState.recording`（小節・`recSound()`・フェーダー）を送る（`postPracticeState`・`showRecording` と読み込みの完了でも送る）。LSP の `PlaybackExport.BarEnd`。拡張の `practisedJobs` が `RecordingPlay` を付け、歌い手の後の `recordJobs` がプレビューに `renderRecording` を頼む → webview は `RecordingPlayer.render`（同じエンジン・rate・shift・gain・リミッター、フェーダーは除く）を OfflineAudioContext で描き、10 秒ずつ `recordingRendered` で返す → `AudioJob.Recording`（ステレオ）→ `renderAudioFiles` が `mixInStereo` で楽譜の音に足す（ゲインはフェーダー ÷ プレビューの master 0.9＝`PREVIEW_MASTER`、その後 `fileLevel`）。MP4 は `writeVideos` が同じ WAV を使い、長さは録音の終わりまで（`fileSeconds`）。プレビューが無い・描けないときは録音なしで書き、出力チャンネルに理由。
+- **時刻**: webview の `practiced()` と同じ＝`audioExportCore.ts` の `recordedExportPlan`。音符と拍を `timeWarp(beats, BarEnd, bars)` で録音の秒へ移し（`warpNotes`／`warpBeats`）、`audioPlan(sound, practice.speed).rate` を速さにして `exportPlan` に渡す（2026-11-20 から `warpFit` は掛けない＝§5 の速さ）。録音の秒 0 はリストの 0（Count-in の後＝`Lead`）。
+- **（2026-11-20・Shosa の依頼 3）書き出しは速さ 100%・Count-in なしなら元の録音と同じ秒の上**。頭が 34 ms 遅れていた原因は 2 つ（Lab `sessions/p1339/align`、ヘッドレス Edge と ffmpeg で実測）: ⑴ 書き出しの MP3（lamejs）に LAME タグが無く、復号が 1105 標本（25.1 ms）遅れる → `audioRenderCore.withGaplessTag` が Info フレーム（遅れ 576・末尾の詰め物・CRC）を先頭に置く＝ffmpeg と Chromium の復号で 0 標本差・長さも入力と同じ。タグを読まない再生機では先頭に 26 ms の無音のフレームが 1 つ増える（LAME の普通の MP3 と同じ）。⑵ `AudioPlayer.render` のリミッター（DynamicsCompressor）の先読み 6 ms（44.1 kHz で 264 標本）→ 伸縮もパートの和も無い録音はリミッターを通さない。通すときはその分を頭から切る。録音の MP3 の復号は Chromium も遅れを除いている（ffmpeg と 0 標本差）。
+- **（2026-11-20・Shosa の依頼 4）歌い手の声も録音の揺れに付いていく**（下の「残る穴」を埋めた）: 拡張は、録音が楽譜と鳴っているページ（`PracticeState.recording`）の声を頼むとき、楽譜の拍（`lilysharp/playback` の `soundingOnly`）と録音の小節から `timeWarp` を作り、音節の始めと終わりを録音の秒へ移してから Cantoria に渡す（`singerCore.voiceOnWarp`）。声の鍵が変わるので別の声として歌い直す。ページは声がどの warp で歌われたか（`audioCore.warpKey`）を持ち、今の warp と同じ声だけを鳴らす（違えば歌い直すまで楽器が代わる）。録音のオン・オフや小節線の移動は `practiceState` で拡張に届き、歌い直す。書き出し（`singJobs`）も、録音を入れる仕事では同じように移す。
+- **配線**: webview は録音が楽譜と鳴る状態（オン・読み込み済み）のとき `practiceState.recording`（小節・`audioSound()`・フェーダー）を送る（`postPracticeState`・`showAudio` と読み込みの完了でも送る）。LSP の `PlaybackExport.BarEnd`。拡張の `practisedJobs` が `AudioPlay` を付け、歌い手の後の `recordJobs` がプレビューに `renderAudioAsHeard` を頼む → webview は `AudioPlayer.render`（同じエンジン・rate・shift・gain・リミッター、フェーダーは除く）を OfflineAudioContext で描き、10 秒ずつ `audioRendered` で返す → `AudioJob.Recording`（ステレオ）→ `renderAudioFiles` が `mixInStereo` で楽譜の音に足す（ゲインはフェーダー ÷ プレビューの master 0.9＝`PREVIEW_MASTER`、その後 `fileLevel`）。MP4 は `writeVideos` が同じ WAV を使い、長さは録音の終わりまで（`fileSeconds`）。プレビューが無い・描けないときは録音なしで書き、出力チャンネルに理由。
 - ⚠️ **描画は復号したバッファ自身のレートで**: Signalsmith は入力を自分のコンテキストのレートの標本として読む＝48 kHz の録音を 44.1 kHz の OfflineAudioContext で描くと ×1.125 が ×1.034 になった（実物の VS Code で実測・Lab `p1286/e2e`）。書き出しが `mixInStereo` で再標本化する。
 - **MP4 の映像の長さ**: concat の最後の 1 枚の長さを `-r` だけでは落としていた（曲で 0.47 s、録音が曲の後まで鳴ると 1.6 s 映像が先に終わる）＝`videoArgs` は `[0:v]fps=30` を通す。
-- **確かめ方**: 網は `recordingExportCore.test.ts`（時刻・Count-in・テンポ・小節なし）と `mixInStereo`／`fileSeconds`。実物の VS Code（CDP・簡易ダイアログ `files.simpleDialog.enable` を操作・Lab `p1286/e2e`）で WAV／MP3／MP4 を書き、録音のクリックが楽譜の小節頭（0.89／2.67／4.89／6.67／8.89 s＝秒 ÷1.125）に来ること・MP4 の映像と音が 12.4 s で揃うことを測った。⚠️ その計器は拡張の写し（`server` に自己完結の LSP を publish）で回す＝リポジトリの `editors/vscode/server` に自己完結版があると `lilysharp.developer.languageServer` より優先される。
-- **（2026-11-26・オーナー決定）録音を音なしに**（`"silent": true`・`docs/accompaniment-design.md`）: 伴奏を Accept した曲は、録音を鳴らさずに小節だけを時計に使う（`recSilent`・`recTimesOnly`）。書き出しは録音の秒の上で録音を混ぜず、歌声も録音の小節で歌う。ミキサーの Recording の行は `(silent)` と出て、押すと鳴り、隣のファイルが `"silent"` を忘れる。
-- **（2026-12-02・オーナー決定）録音をオフにしても小節は録音のまま**: 再生中にミキサーで録音をオフにすると、楽譜は自分のテンポに戻り、歌声をその秒で歌い直していた（オーナー「歌声を作り直してしまう」・Orecchiante の「カブトムシ」）。選択「録音のテンポのまま」＝隣に録音があり小節が置かれていれば、聞こえなくても小節は録音の秒（`recTimesOnly` から `recSilent` の条件を外した）。オン・オフはただの消音で、warp が変わらないので歌い直さない。書き出しも録音の小節の上で、録音は混ぜない（知らせの文は「not heard」）。
-- **（同日・オーナーの依頼）Tempo のパネルの「Timing」**: 録音が 1 つも聞こえていないときの楽譜の時間を選ぶ＝`Recording`（録音の小節・既定）／`Score`（楽譜のテンポ）。隣に録音があり小節が置かれている楽譜だけに出る（`showTiming`）。録音が聞こえている間は Recording のまま灰色（楽譜と録音を一緒に鳴らすには録音に合わせるほかない）。Score を選ぶと歌声はその秒で歌い直す（ボタンの説明に書いた）。選んだものは録音ごとに覚える（`keepRecordingSettings` の `timing`・既定でなければ）。案はオーナーが Tempo のパネル・ミキサーの Audio の頭・ヘッダーのテンポから選んだ。
+- **確かめ方**: 網は `audioExportCore.test.ts`（時刻・Count-in・テンポ・小節なし）と `mixInStereo`／`fileSeconds`。実物の VS Code（CDP・簡易ダイアログ `files.simpleDialog.enable` を操作・Lab `p1286/e2e`）で WAV／MP3／MP4 を書き、録音のクリックが楽譜の小節頭（0.89／2.67／4.89／6.67／8.89 s＝秒 ÷1.125）に来ること・MP4 の映像と音が 12.4 s で揃うことを測った。⚠️ その計器は拡張の写し（`server` に自己完結の LSP を publish）で回す＝リポジトリの `editors/vscode/server` に自己完結版があると `lilysharp.developer.languageServer` より優先される。
+- **（2026-11-26・オーナー決定）録音を音なしに**（`"silent": true`・`docs/accompaniment-design.md`）: 伴奏を Accept した曲は、録音を鳴らさずに小節だけを時計に使う（`audioSilent`・`audioTimesOnly`）。書き出しは録音の秒の上で録音を混ぜず、歌声も録音の小節で歌う。ミキサーの Recording の行は `(silent)` と出て、押すと鳴り、隣のファイルが `"silent"` を忘れる。
+- **（2026-12-02・オーナー決定）録音をオフにしても小節は録音のまま**: 再生中にミキサーで録音をオフにすると、楽譜は自分のテンポに戻り、歌声をその秒で歌い直していた（オーナー「歌声を作り直してしまう」・Orecchiante の「カブトムシ」）。選択「録音のテンポのまま」＝隣に録音があり小節が置かれていれば、聞こえなくても小節は録音の秒（`audioTimesOnly` から `audioSilent` の条件を外した）。オン・オフはただの消音で、warp が変わらないので歌い直さない。書き出しも録音の小節の上で、録音は混ぜない（知らせの文は「not heard」）。
+- **（同日・オーナーの依頼）Tempo のパネルの「Timing」**: 録音が 1 つも聞こえていないときの楽譜の時間を選ぶ＝`Recording`（録音の小節・既定）／`Score`（楽譜のテンポ）。隣に録音があり小節が置かれている楽譜だけに出る（`showTiming`）。録音が聞こえている間は Recording のまま灰色（楽譜と録音を一緒に鳴らすには録音に合わせるほかない）。Score を選ぶと歌声はその秒で歌い直す（ボタンの説明に書いた）。選んだものは録音ごとに覚える（`keepAudioSettings` の `timing`・既定でなければ）。案はオーナーが Tempo のパネル・ミキサーの Audio の頭・ヘッダーのテンポから選んだ。
 - 残る穴: ~~歌い手の声は録音の揺れについて行かない（§5 の ⑴ と同じ）~~（2026-11-20 に埋めた・上）。プレビューを閉じた状態の Explorer の書き出しには録音は入らない（録音の状態はプレビューが持つ）。
 
 同じ報告の ⑴ は閉じた: `ScoreVideo.HeadsByNote` が `notehead` に加えて `chordName` の箱も拾う（コード行の音の `S`／`O` はコード名の位置）。網 `ScoreVideoLightTests`。
@@ -166,20 +166,20 @@ Transcribe!（Seventh String）と同じ体験を Lily# のプレビューで（
 5. パートは `parts` に書かれた**数と順**で並べ、名前で決め打ちしない（4 でも 6 でも同じ道）。
 
 **形**:
-- 拡張: `parseRecording` が `parts` を `{ name, file }[]`（書かれた順）で読む。`sendRecording` は録音の音を送った後に、各パートのファイルの中身を `recordingParts` で送る（webview が自分で復号できる形式だけ・見つからないパートはその名前と理由）。送り直しの鍵にパートのファイルの stat も入れる。
-- webview の再生（`RecordingPlayer`）: パートを N チャンネルの 1 本の `AudioBuffer` にまとめる（チャンネル i がパート i）。鳴らすときは伸縮のノード 1 つに N チャンネルで渡し（Signalsmith の `outputChannelCount: [N]`）、出力を `ChannelSplitter` で分けてパートごとの `GainNode`（オフは 0・フェーダー 0〜2）を通し、録音の gain（リミッターの手前）で足す。連動オン（再標本化）も同じ N チャンネルのバッファを `AudioBufferSource` で鳴らして分ける。1 つのノードなので N 本の時刻は標本単位で揃う。パートのノードはパートを 1 本でもオフにしたときに初めて作る（使わなければメモリは増えない）。
+- 拡張: `parseSidecar` が `parts` を `{ name, file }[]`（書かれた順）で読む。`sendAudio` は録音の音を送った後に、各パートのファイルの中身を `audioParts` で送る（webview が自分で復号できる形式だけ・見つからないパートはその名前と理由）。送り直しの鍵にパートのファイルの stat も入れる。
+- webview の再生（`AudioPlayer`）: パートを N チャンネルの 1 本の `AudioBuffer` にまとめる（チャンネル i がパート i）。鳴らすときは伸縮のノード 1 つに N チャンネルで渡し（Signalsmith の `outputChannelCount: [N]`）、出力を `ChannelSplitter` で分けてパートごとの `GainNode`（オフは 0・フェーダー 0〜2）を通し、録音の gain（リミッターの手前）で足す。連動オン（再標本化）も同じ N チャンネルのバッファを `AudioBufferSource` で鳴らして分ける。1 つのノードなので N 本の時刻は標本単位で揃う。パートのノードはパートを 1 本でもオフにしたときに初めて作る（使わなければメモリは増えない）。
 - 元の録音とパートの切り替え（全部オン ⇄ どれかオフ）は、鳴っている位置から鳴らし直す（楽譜と一緒なら `practiceChanged`）。パートの間のオン・オフとフェーダーは、鳴らし直さずに gain を変えるだけ。
 - UI: Practice の Parts の「Recording」の行の下に、パートごとの行（トグル＋フェーダー・字下げ）。録音パネルの一番上の Recording の行の下にも同じ行（2 か所は同じ値を見せる）。「Reset parts」はパートを全部オンに、「Reset faders」はパートのフェーダーも 100% に。パートの状態はページのもの（保存しない・Practice のパートと同じ）。
-- 書き出し（§7）: `RecordingPlayer.render` も今のパートの状態で描く（全部オンなら元の録音）。
+- 書き出し（§7）: `AudioPlayer.render` も今のパートの状態で描く（全部オンなら元の録音）。
 
 **測ること**（オーナーの静かな窓をもらってから・Lab `p1288/parts/measure.mjs`）: ヘッドレス Edge で、30 秒を 0.8 倍で伸縮する時間（元の録音 2ch／パート 4ch を 1 ノード／6ch／両方／1ch のノード 4 つ）と、復号してノードに渡した後のプロセスのメモリ（5 分の曲で 1 パート約 53 MB の float、ノードが WASM の中へもう一度写す）。重すぎれば「和にしてから 1 ノード 1ch で伸縮」に替える（オン・オフとフェーダーは和を作る前に掛ける＝切り替えのたびに和を作り直す）。
 
 **残る穴（作る前から分かっているもの）**: 録音が別のドライブで `audio` が絶対パスのまま変わらない移動では、`parts` の道は書き直されない（`audio` の書き直しに乗せているため）。
 
-**実際の形（第1288）**: 上の形のまま。網は `recordingCore.test.ts`「the recording's parts」（6 パート・順・壊れた項目・書き戻し・移動とコピー）。実物の VS Code（CDP・Lab `p1288/e2e/cdp-parts.mjs`・Orecchiante の作業場の My Life 284 秒＋4 パート）: パートは録音の約 1 秒後に読み込み済み（4 チャンネル・同じ長さ）／Practice と録音パネルに 4 行ずつ／書き出し用の描画の RMS（最初の 30 秒）＝全部オン（元の録音）0.1207・パートの和（フェーダー 1 本 99.9%）0.1202・bass だけ 0.0437・bass 以外 0.1096・全部オフ 0／鳴らしながら bass オフ＝元の録音の 2.29 秒からパートの 2.30 秒へ鳴らし直し・続けて drums オフ＝鳴らし直さない・全部オンに戻す＝元の録音へ同じ位置から。パネルが 60vh を越えて縦にスクロールし横のスクロールバーも出た＝`.practice-panel { scrollbar-gutter: stable }`。
+**実際の形（第1288）**: 上の形のまま。網は `audioCore.test.ts`「the recording's parts」（6 パート・順・壊れた項目・書き戻し・移動とコピー）。実物の VS Code（CDP・Lab `p1288/e2e/cdp-parts.mjs`・Orecchiante の作業場の My Life 284 秒＋4 パート）: パートは録音の約 1 秒後に読み込み済み（4 チャンネル・同じ長さ）／Practice と録音パネルに 4 行ずつ／書き出し用の描画の RMS（最初の 30 秒）＝全部オン（元の録音）0.1207・パートの和（フェーダー 1 本 99.9%）0.1202・bass だけ 0.0437・bass 以外 0.1096・全部オフ 0／鳴らしながら bass オフ＝元の録音の 2.29 秒からパートの 2.30 秒へ鳴らし直し・続けて drums オフ＝鳴らし直さない・全部オンに戻す＝元の録音へ同じ位置から。パネルが 60vh を越えて縦にスクロールし横のスクロールバーも出た＝`.practice-panel { scrollbar-gutter: stable }`。
 
 **実測（2026-11-17・オーナーの静かな窓・Lab `p1288/parts/measure.mjs` → `result.json`・ヘッドレス Edge・48 kHz で復号）**:
 - 重さ（30 秒を 0.8 倍で伸縮する時間）: 元の録音 2ch 529 ms（実時間の 1.8%）／パート 4ch を 1 ノード 965 ms（3.2%）／6ch 1391 ms（4.6%）／1ch のノード 4 つ 1218 ms（4.1%）。鳴るのは元の録音かパートの片方だけ＝1 コアの 5% 未満。1 ノードにまとめる方が軽い。
 - メモリ（Edge のプロセスの private）: 起動 531 MB → 元の録音（モノラル）と 4 パートを復号 906 MB（+375）→ 伸縮のノードに渡す 1490 MB（+584）。5 分の曲の 1 パートは float で約 55 MB＝パートを使うと**復号した N チャンネルのバッファと伸縮の中の写しで約 440 MB**（6 パートで約 650 MB）。
-- ⇒ **パートは最初に 1 本オフにしたとき初めて復号する**ように変えた（`ensureParts`）。それまでは FLAC のバイト（4 本で約 40 MB）だけ＝Orecchiante 0.7.0 の譜面（毎回パートつき）を開くだけで約 220 MB 払っていたのが無くなった。復号の間（約 1.4 秒）は元の録音が鳴り続け、終わったらその位置からパートへ（`onPartsDecoded` → `recReplayIfSwitched`）＝待つ形では最初の 1 回に 2 秒の無音が出た（実物の VS Code で実測）。
+- ⇒ **パートは最初に 1 本オフにしたとき初めて復号する**ように変えた（`ensureParts`）。それまでは FLAC のバイト（4 本で約 40 MB）だけ＝Orecchiante 0.7.0 の譜面（毎回パートつき）を開くだけで約 220 MB 払っていたのが無くなった。復号の間（約 1.4 秒）は元の録音が鳴り続け、終わったらその位置からパートへ（`onPartsDecoded` → `audioReplayIfSwitched`）＝待つ形では最初の 1 回に 2 秒の無音が出た（実物の VS Code で実測）。
 - 残る重さ: パートを使っている間の約 440 MB（4 パート・5 分）。減らすなら ⑴ 伸縮の中の写しだけにして N チャンネルのバッファを捨てる（連動オンの再標本化はそのとき作り直す）⑵ パートを 16 bit で持ち、鳴らす直前に和を作って 1ch で伸縮（切り替えのたびに作り直し）。入れない（**オーナー決定 2026-11-17: 今のまま**＝使わない人には掛からないので、使ってみてから判断）。
