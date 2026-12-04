@@ -127,6 +127,8 @@ describe('the deck\'s skin', () => {
         // (TIMING as tall as the faders' rows: the three rows an even 32px apart)
         assert.match(html, /#tempoPanel \.mhead\.mtiming \{ min-height: 26px; \}/);
         assert.match(html, /#practicePanel input\[type="range"\]\.fader\.db, #tempoPanel input\[type="range"\]\.fader\.db \{/);
+        // (its track the mixer's too: 26px tall — without it the scale was squeezed into the browser's own track)
+        assert.match(html, /#practicePanel input\[type="range"\]\.fader::-webkit-slider-runnable-track, #tempoPanel input\[type="range"\]\.fader::-webkit-slider-runnable-track \{\s*height: 26px;/);
         assert.match(html, /#tempoPanel \.mtitle \{ width: 8\.2em; white-space: nowrap; \}/);
         // The mixer's top: the MIX row beside the close key; nothing of the tempo row is left there.
         assert.match(html, /#practicePanel #mixGroup \{ padding-top: 8px; \}\s*#practicePanel #mixGroup > \.mhead:first-child, #practicePanel #dawMixNote \{ padding-right: 34px; \}/);

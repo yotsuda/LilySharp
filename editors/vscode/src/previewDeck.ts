@@ -595,7 +595,7 @@ export const DECK_CSS = `
         #practicePanel input[type="range"].fader, #tempoPanel input[type="range"].fader {
             -webkit-appearance: none; appearance: none; height: 26px; background: transparent; cursor: pointer;
         }
-        #practicePanel input[type="range"].fader::-webkit-slider-runnable-track {
+        #practicePanel input[type="range"].fader::-webkit-slider-runnable-track, #tempoPanel input[type="range"].fader::-webkit-slider-runnable-track {
             height: 26px; background: ${PERCENT_SCALE} 6.5px 0 / calc(100% - 13px) 100% no-repeat, ${FADER_SLOT} 0 0 / 100% 100% no-repeat;
         }
         #practicePanel input[type="range"].fader.db::-webkit-slider-runnable-track, #tempoPanel input[type="range"].fader.db::-webkit-slider-runnable-track {
