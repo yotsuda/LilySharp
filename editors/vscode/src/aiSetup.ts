@@ -31,41 +31,41 @@ interface AiSetupDeps {
 }
 
 export function registerAiSetup(context: vscode.ExtensionContext, deps: AiSetupDeps): void {
-    context.subscriptions.push(vscode.commands.registerCommand('lilysharp.setUpAiTools', () => setUp(context, deps)));
+    context.subscriptions.push(vscode.commands.registerCommand('lilysharp.installMcpServer', () => install(context, deps)));
     const lysc = deps.lysc();
     if (needsRegisteringAgain(context.globalState.get<string>(REGISTERED), lysc)) {
         void register(lysc!).then(failure => {
             if (failure === undefined) {
                 void context.globalState.update(REGISTERED, lysc);
-                deps.output.appendLine(`Lily#'s tools registered again with Claude Code: ${mcpServerLine(lysc!)}`);
+                deps.output.appendLine(`Lily#'s MCP server installed again for Claude Code: ${mcpServerLine(lysc!)}`);
             } else {
-                deps.output.appendLine(`Lily#'s tools could not be registered again with Claude Code: ${failure}`);
+                deps.output.appendLine(`Lily#'s MCP server could not be installed again for Claude Code: ${failure}`);
             }
         });
     }
 }
 
-async function setUp(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
+async function install(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     const lysc = deps.lysc();
     if (!lysc) {
-        void vscode.window.showErrorMessage('Lily#: this build has no lysc, which serves the AI tools.');
+        void vscode.window.showErrorMessage('Lily#: this build has no lysc, which runs the MCP server.');
         return;
     }
-    const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: setting up the AI tools for Claude Code…' },
+    const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: installing the MCP server for Claude Code…' },
         () => register(lysc));
     if (failure !== undefined) {
         deps.output.appendLine(`Install the MCP Server for Claude Code: ${failure}`);
         const copy = 'Copy the Command';
         const picked = await vscode.window.showWarningMessage(
-            `Lily#: Claude Code's command (claude) did not register the tools (${failure}). Run this in a terminal instead.`, copy);
+            `Lily#: Claude Code's command (claude) did not install the MCP server (${failure}). Run this in a terminal instead.`, copy);
         if (picked === copy) { await vscode.env.clipboard.writeText(claudeAddLine(lysc)); }
         return;
     }
     await context.globalState.update(REGISTERED, lysc);
     const copy = 'Copy the Server Command';
     const picked = await vscode.window.showInformationMessage(
-        'Lily#: the AI tools are set up for Claude Code — a new Claude Code session has them. '
-        + 'Another AI app takes them as a stdio MCP server run by this command.', copy);
+        'Lily#: the MCP server is installed for Claude Code — a new Claude Code session has Lily#\'s tools. '
+        + 'Another AI app takes it as a stdio MCP server run by this command.', copy);
     if (picked === copy) { await vscode.env.clipboard.writeText(mcpServerLine(lysc)); }
 }
 
