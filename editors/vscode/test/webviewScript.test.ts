@@ -476,7 +476,10 @@ function pageFunction(name: string, context: Record<string, unknown>): unknown {
         if (html[i] === '{') depth++;
         else if (html[i] === '}' && --depth === 0) { close = i + 1; break; }
     }
-    return new vm.Script('(' + html.slice(at, close) + ')').runInNewContext({ Math, Infinity, Array, ...context });
+    // (the view the notes are followed in: the whole pane, no window open over it — unless the test says another)
+    const pane = context.mainContent as { getBoundingClientRect?: () => unknown } | undefined;
+    const view = pane && pane.getBoundingClientRect ? { followView: () => pane.getBoundingClientRect!() } : {};
+    return new vm.Script('(' + html.slice(at, close) + ')').runInNewContext({ Math, Infinity, Array, ...view, ...context });
 }
 
 // Owner's reports 2026-10-29: in `form { A B A }` playing A lit both of its printed copies, and a
@@ -627,6 +630,62 @@ describe('the preview\'s panels are dragged, and kept where they can be taken ba
         // Opened again, a moved panel stays where it was put.
         assert.match(source, /if \(rangePanel\.dataset\.moved\) clampPanel\(rangePanel\);/);
         assert.match(source, /if \(practicePanel\.dataset\.moved\) clampPanel\(practicePanel\);/);
+    });
+});
+
+// Owner's request 2026-12-04: while it plays with the tempo panel or the mixer open, the notes lit are kept out from
+// under them — the score followed in the part of the view they leave free.
+describe('the preview follows the notes in the view the open windows leave free', () => {
+    const r = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+    const freeViewOf = pageFunction('freeViewOf', {}) as (v: unknown, c: unknown[]) => { left: number; top: number; right: number; bottom: number; width: number; height: number };
+    const view = r(0, 100, 1000, 900);
+    const box = (b: { left: number; top: number; right: number; bottom: number }) => [b.left, b.top, b.right, b.bottom];
+
+    it('is the whole view with no window over it', () => {
+        assert.deepEqual(box(freeViewOf(view, [])), [0, 100, 1000, 900]);
+        assert.deepEqual(box(freeViewOf(view, [r(0, 0, 1000, 90)])), [0, 100, 1000, 900], 'over the header only');
+        const whole = freeViewOf(view, []);
+        assert.deepEqual([whole.width, whole.height], [1000, 800]);
+    });
+
+    it('is below the windows open at the top — the tempo panel, then the mixer under it too', () => {
+        // The tempo panel under the header (as it opens): the view below it.
+        assert.deepEqual(box(freeViewOf(view, [r(20, 100, 420, 220)])), [0, 220, 1000, 900]);
+        // …and the mixer beside it, taller: below both.
+        assert.deepEqual(box(freeViewOf(view, [r(20, 100, 420, 220), r(440, 100, 860, 400)])), [0, 400, 1000, 900]);
+    });
+
+    it('is beside a window as tall as the view, and above one at the foot', () => {
+        assert.deepEqual(box(freeViewOf(view, [r(0, 100, 400, 900)])), [400, 100, 1000, 900]);
+        assert.deepEqual(box(freeViewOf(view, [r(600, 100, 1000, 900)])), [0, 100, 600, 900]);
+        assert.deepEqual(box(freeViewOf(view, [r(100, 700, 900, 900)])), [0, 100, 1000, 700]);
+    });
+
+    it('is the whole view when what the windows leave is too small: the notes under a window rather than in a corner', () => {
+        assert.deepEqual(box(freeViewOf(view, [r(0, 100, 1000, 820)])), [0, 100, 1000, 900], 'an 80 px strip');
+        assert.deepEqual(box(freeViewOf(view, [r(0, 100, 700, 900)])), [0, 100, 1000, 900], 'under a third');
+    });
+
+    it('brings notes under a window at the top into the view below it', () => {
+        const rect = (top: number, bottom: number, left = 100, right = 200) => ({ top, bottom, left, right, width: right - left, height: bottom - top });
+        const scrolls: { top: number; left: number }[] = [];
+        const mainContent = { getBoundingClientRect: () => rect(0, 600, 0, 800), scrollBy: (o: { top: number; left: number }) => scrolls.push(o) };
+        // The tempo panel over the pane's top 200 px: the notes at 100–110, in the pane but under it.
+        const keep = pageFunction('keepSoundingInView', { mainContent, followView: () => rect(200, 600, 0, 800),
+            barBoxOf: () => null, systemElOf: () => null, extentOf: pageFunction('extentOf', {}), followStaff: -1 }) as (els: unknown[]) => void;
+        keep([{ getBoundingClientRect: () => rect(100, 110) }]);
+        assert.deepEqual(scrolls.map(s => s.top), [105 - 400], 'centred in 200–600');
+        // In the free view already: left alone.
+        scrolls.length = 0;
+        keep([{ getBoundingClientRect: () => rect(380, 390) }]);
+        assert.equal(scrolls.length, 0);
+    });
+
+    it('is what the playing follows, and a page turned puts its top under the windows', () => {
+        const source = extensionSource();
+        assert.match(source, /const pane = mainContent\.getBoundingClientRect\(\);\s*const m = followView\(\);/);
+        assert.match(source, /for \(const id of \['tempoPanel', 'practicePanel', 'rangePanel'\]\) \{\s*const p = document\.getElementById\(id\);\s*if \(p && !p\.hidden\) covers\.push\(p\.getBoundingClientRect\(\)\);/);
+        assert.match(source, /const dy = pageScrollTop\(page\) - mainContent\.scrollTop - \(m\.top - pane\.top\);/);
     });
 });
 

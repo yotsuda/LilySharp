@@ -4215,6 +4215,43 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!band) return els;
             return els.filter(el => { const b = el.getBoundingClientRect(); const cy = (b.top + b.bottom) / 2; return cy >= band.lo && cy <= band.hi; });
         }
+        /**
+         * The part of the view (view) that the open windows (covers) leave free (owner's request 2026-12-04: the notes
+         * lit while it plays kept out from under the tempo panel and the mixer). The windows taken together, cut to the
+         * view; the free part is the biggest of the four rectangles past them — below, above, right of or left of them.
+         * The whole view when no window is over it, or when that part is under a third of the view or narrower or
+         * lower than 120 px: there the notes are better under a window than squeezed into a corner.
+         */
+        function freeViewOf(view, covers) {
+            let u = null;
+            for (const c of covers) {
+                const top = Math.max(c.top, view.top), bottom = Math.min(c.bottom, view.bottom);
+                const left = Math.max(c.left, view.left), right = Math.min(c.right, view.right);
+                if (bottom <= top || right <= left) continue;
+                u = u ? { top: Math.min(u.top, top), bottom: Math.max(u.bottom, bottom), left: Math.min(u.left, left), right: Math.max(u.right, right) }
+                    : { top, bottom, left, right };
+            }
+            const box = (top, bottom, left, right) => ({ top, bottom, left, right, width: right - left, height: bottom - top });
+            const whole = box(view.top, view.bottom, view.left, view.right);
+            if (!u) return whole;
+            let best = null;
+            for (const c of [box(u.bottom, view.bottom, view.left, view.right), box(view.top, u.top, view.left, view.right),
+                box(view.top, view.bottom, u.right, view.right), box(view.top, view.bottom, view.left, u.left)]) {
+                if (!best || c.width * c.height > best.width * best.height) best = c;
+            }
+            const MIN_PX = 120;
+            return best.width * best.height < whole.width * whole.height / 3 || best.width < MIN_PX || best.height < MIN_PX ? whole : best;
+        }
+        /** The view the notes are followed in: the score's pane less the open windows over it (freeViewOf) — the
+         *  tempo panel, the mixer and the Range panel. */
+        function followView() {
+            const covers = [];
+            for (const id of ['tempoPanel', 'practicePanel', 'rangePanel']) {
+                const p = document.getElementById(id);
+                if (p && !p.hidden) covers.push(p.getBoundingClientRect());
+            }
+            return freeViewOf(mainContent.getBoundingClientRect(), covers);
+        }
         function keepSoundingInView(current, ahead) {
             // The system is told by every part's notes to come: the followed part resting there
             // must not send the view back to the system it is leaving (MEASURED 2026-11-16: 5471 →
@@ -4226,7 +4263,9 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (!cur && !next) return;
             const both = cur && next ? { top: Math.min(cur.top, next.top), bottom: Math.max(cur.bottom, next.bottom),
                 left: Math.min(cur.left, next.left), right: Math.max(cur.right, next.right) } : (cur || next);
-            const m = mainContent.getBoundingClientRect();
+            // (the view less the windows open over it: the notes are kept out from under them — followView)
+            const pane = mainContent.getBoundingClientRect();
+            const m = followView();
             const margin = 30;
             // One way (top/bottom, or left/right): the shift that brings box [lo, hi] into the view's
             // [vlo, vhi] — centred when it fits and is off, its start at the margin when it is too
@@ -4274,7 +4313,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 const page = pageIndexOf(firstLine);
                 if (pageTopSystem !== page) {
                     pageTopSystem = page;
-                    const dy = pageScrollTop(page) - mainContent.scrollTop;
+                    // (the page's top at the free view's top: under the windows over the pane's top, below them)
+                    const dy = pageScrollTop(page) - mainContent.scrollTop - (m.top - pane.top);
                     // A system taller than the view keeps this place in it (followSystemOffset, below).
                     const box = barBoxOf(sounding.find(el => el.closest && el.closest('g.system') === firstLine) || sounding[0]);
                     followTopTarget = Math.abs(dy) > 1 ? mainContent.scrollTop + dy : null;
