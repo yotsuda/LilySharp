@@ -506,6 +506,9 @@ export const DECK_CSS = `
         #tempoPanel .mhead.mtempo { padding-right: 49px; }
         /* (the metronome's row under the tempo's, its key under Count-in — owner's requests 2026-12-04) */
         #tempoPanel .mhead.mclick { margin-top: 6px; }
+        /* (Timing as tall as the faders' rows: TEMPO, METRONOME and TIMING an even 32px apart — owner's request
+           2026-12-04; its 19px buttons put it 28.5px under METRONOME) */
+        #tempoPanel .mhead.mtiming { min-height: 26px; }
         /* The mixer, its top the MIX row since the tempo row left it (2026-12-01): the close key's top
            on the row's, Save 16px left of it; a DAW's note over the row keeps the room too. */
         #practicePanel .panel-close { margin: 8px -6px -34px 8px; }

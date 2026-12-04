@@ -124,6 +124,8 @@ describe('the deck\'s skin', () => {
         // row under the tempo's, its key under Count-in, its fader a level fader as the mixer's.
         assert.match(html, /#tempoPanel \.panel-close \{ margin: 8px 9px -34px 8px; \}\s*#tempoPanel \.mgroup \{ padding-top: 8px; \}\s*#tempoPanel \.mhead\.mtempo \{ padding-right: 49px; \}/);
         assert.match(html, /#tempoPanel \.mhead\.mclick \{ margin-top: 6px; \}/);
+        // (TIMING as tall as the faders' rows: the three rows an even 32px apart)
+        assert.match(html, /#tempoPanel \.mhead\.mtiming \{ min-height: 26px; \}/);
         assert.match(html, /#practicePanel input\[type="range"\]\.fader\.db, #tempoPanel input\[type="range"\]\.fader\.db \{/);
         assert.match(html, /#tempoPanel \.mtitle \{ width: 8\.2em; white-space: nowrap; \}/);
         // The mixer's top: the MIX row beside the close key; nothing of the tempo row is left there.
