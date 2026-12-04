@@ -24,6 +24,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import { stepUndo } from './stepUndo';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { CandidateSounds, CandidateVoice, CandidateVoices, candidateSilencedTrack, candidateSings } from './aiTransformCore';
 import { PracticeState, VOICE_LEAD_S, voiceEntries } from './webview/playbackCore';
@@ -539,8 +540,10 @@ export async function stepSingerAt(editor: vscode.TextEditor, direction: 1 | -1,
         return true;
     }
     if (doc.version !== version) { return true; }     // typed into meanwhile: the place is about another text
-    const applied = await editor.edit(b => b.replace(new vscode.Range(line, at.start, line, at.end), next), { undoStopBefore: true, undoStopAfter: true });
+    // (a held key's every voice one undo step — stepUndo.ts)
+    const applied = await editor.edit(b => b.replace(new vscode.Range(line, at.start, line, at.end), next), stepUndo.options(doc, pressedAt));
     if (!applied) { return true; }
+    stepUndo.edited(editor, pressedAt);
     clock.mark('edit');
     const caret = new vscode.Position(line, at.start + next.length);
     editor.selection = new vscode.Selection(caret, caret);

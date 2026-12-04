@@ -6,6 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[editor]` **A step key held down is one undo step**: a tempo, a note's pitch, a chord diagram or any value spun with the key held goes back with one Undo to where it was before the key went down, not a value at a time.
 - `[ai]` **The command that registers Lily#'s MCP server with Claude Code is named for what it does:** *Lily#: Add the MCP Server to Claude Code* (it was *Set Up AI Tools for Claude Code*).
 - `[playback]` **Play pressed while Suonatore still loads the VST3 sounds goes over to them** instead of playing the sound font to the end (it did so when Suonatore became the player before the preview had started playing).
 - `[audio]` **The audio beside a chart is called Audio inside too.** The editor's commands `lilysharp.attachAudio` and `lilysharp.convertAudio` and its setting `lilysharp.audio.fetchLyrics` replace the `…Recording` / `recordings` names (an old name in a key binding or settings.json does nothing now); the language server's request is `lilysharp/decodeAudio`, and a mixer line's kind is `audio`. Companion extensions read the stems API as `stemsVersion: 2` and the link API as `linkVersion: 2`.

@@ -35,6 +35,7 @@ import {
     stepFallbackCommand, strumGapMs,
 } from './auditionCore';
 import { auditionerOf, soundStepperOf } from './link';
+import { stepUndo } from './stepUndo';
 import { singerLineOf, singerWrittenAt } from './singerCore';
 
 export interface StepAuditionDeps {
@@ -215,8 +216,8 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
             if (doc.version !== version) { return; }
             if (answer.value !== null) {
                 const quoted = JSON.stringify(answer.value);
-                await editor.edit(b => b.replace(new vscode.Range(doc.positionAt(s.Start), doc.positionAt(s.End)), s.Start === s.End ? ` ${quoted}` : quoted),
-                    { undoStopBefore: true, undoStopAfter: true });
+                if (await editor.edit(b => b.replace(new vscode.Range(doc.positionAt(s.Start), doc.positionAt(s.End)), s.Start === s.End ? ` ${quoted}` : quoted),
+                    stepUndo.options(doc, pressedAt))) { stepUndo.edited(editor, pressedAt); }
             }
             vscode.window.setStatusBarMessage(`Lily#: ${answer.message}`, 4000);
             return;
@@ -233,13 +234,14 @@ export function registerStepAudition(context: vscode.ExtensionContext, deps: Ste
             // request 2026-10-24) — is selected again on the new text, so the next press steps it
             // again (reselectAfterStep).
             const before = editor.selections.map(s => ({ Start: doc.offsetAt(s.start), End: doc.offsetAt(s.end) }));
-            // ONE undo step for every cursor's edit.
+            // ONE undo step for every cursor's edit — and for a held key's every step (stepUndo.ts).
             const applied = await editor.edit(b => {
                 for (const e of response.Edits) {
                     b.replace(new vscode.Range(doc.positionAt(e.Start), doc.positionAt(e.End)), e.NewText);
                 }
-            }, { undoStopBefore: true, undoStopAfter: true });
+            }, stepUndo.options(doc, pressedAt));
             if (!applied) { return; }
+            stepUndo.edited(editor, pressedAt);
             const again = reselectAfterStep(before, response.Edits);
             if (again) {
                 editor.selections = again.map(r => new vscode.Selection(doc.positionAt(r.Start), doc.positionAt(r.End)));
