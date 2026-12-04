@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Set Up AI Tools for Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
+// Install the MCP Server for Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
 // score and its chords, the voicings a player can hold, the review, a new piece's name and draft, writing
 // a score, the singing voices — for Claude Code, through the bundled lysc's MCP server. Registered again by itself when a new version of the extension brings another lysc.
 
@@ -54,7 +54,7 @@ async function setUp(context: vscode.ExtensionContext, deps: AiSetupDeps): Promi
     const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: setting up the AI tools for Claude Code…' },
         () => register(lysc));
     if (failure !== undefined) {
-        deps.output.appendLine(`Set Up AI Tools for Claude Code: ${failure}`);
+        deps.output.appendLine(`Install the MCP Server for Claude Code: ${failure}`);
         const copy = 'Copy the Command';
         const picked = await vscode.window.showWarningMessage(
             `Lily#: Claude Code's command (claude) did not register the tools (${failure}). Run this in a terminal instead.`, copy);

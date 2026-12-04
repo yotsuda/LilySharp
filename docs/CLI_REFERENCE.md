@@ -798,7 +798,7 @@ one message a line), for Claude Code, Codex, Gemini CLI or a desktop chat: the g
 VS Code). Their descriptions and answers are
 the ones Copilot's chat is given in the editor (docs/ai-tools-design.md). A score is read from the disk,
 as saved, and what the check lets through is written there — there is no panel to decide on. The
-extension's *Set Up AI Tools for Claude Code* registers it; by hand:
+extension's *Install the MCP Server for Claude Code* registers it; by hand:
 
 ```bash
 claude mcp add --scope user lilysharp -- <path of lysc> mcp

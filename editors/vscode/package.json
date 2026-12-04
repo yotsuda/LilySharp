@@ -1052,7 +1052,7 @@
       {
         "command": "lilysharp.setUpAiTools",
         "category": "Lily#",
-        "title": "Set Up AI Tools for Claude Code"
+        "title": "Install the MCP Server for Claude Code"
       },
       {
         "command": "lilysharp.writeSongOverChords",
