@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { claudeAddLine, claudeMcpArgs, mcpServerLine, needsRegisteringAgain, shellArg } from '../src/aiSetupCore';
 
-describe('Install the MCP Server for Claude Code', () => {
+describe('Add the MCP Server to Claude Code', () => {
     const lysc = 'C:\\Users\\a b\\.vscode\\extensions\\yotsuda.lilysharp-0.18.0\\server\\lysc.exe';
 
     it('registers lysc mcp with Claude Code at the user\'s level, the old registration taken away first', () => {
@@ -28,7 +28,7 @@ describe('Install the MCP Server for Claude Code', () => {
 
     it('is a command of the palette, wired at activation', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
-        assert.match(pkg, /"command": "lilysharp\.installMcpServer",\s*"category": "Lily#",\s*"title": "Install the MCP Server for Claude Code"/);
+        assert.match(pkg, /"command": "lilysharp\.addMcpServer",\s*"category": "Lily#",\s*"title": "Add the MCP Server to Claude Code"/);
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /registerAiSetup\(context, \{ output: outputChannel, lysc: bundledLysc \}\);/);
     });

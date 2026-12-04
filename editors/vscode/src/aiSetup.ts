@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// Install the MCP Server for Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
+// Add the MCP Server to Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
 // score and its chords, the voicings a player can hold, the review, a new piece's name and draft, writing
 // a score, the singing voices — for Claude Code, through the bundled lysc's MCP server. Registered again by itself when a new version of the extension brings another lysc.
 
@@ -31,40 +31,40 @@ interface AiSetupDeps {
 }
 
 export function registerAiSetup(context: vscode.ExtensionContext, deps: AiSetupDeps): void {
-    context.subscriptions.push(vscode.commands.registerCommand('lilysharp.installMcpServer', () => install(context, deps)));
+    context.subscriptions.push(vscode.commands.registerCommand('lilysharp.addMcpServer', () => add(context, deps)));
     const lysc = deps.lysc();
     if (needsRegisteringAgain(context.globalState.get<string>(REGISTERED), lysc)) {
         void register(lysc!).then(failure => {
             if (failure === undefined) {
                 void context.globalState.update(REGISTERED, lysc);
-                deps.output.appendLine(`Lily#'s MCP server installed again for Claude Code: ${mcpServerLine(lysc!)}`);
+                deps.output.appendLine(`Lily#'s MCP server added again to Claude Code: ${mcpServerLine(lysc!)}`);
             } else {
-                deps.output.appendLine(`Lily#'s MCP server could not be installed again for Claude Code: ${failure}`);
+                deps.output.appendLine(`Lily#'s MCP server could not be added again to Claude Code: ${failure}`);
             }
         });
     }
 }
 
-async function install(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
+async function add(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     const lysc = deps.lysc();
     if (!lysc) {
         void vscode.window.showErrorMessage('Lily#: this build has no lysc, which runs the MCP server.');
         return;
     }
-    const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: installing the MCP server for Claude Code…' },
+    const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: adding the MCP server to Claude Code…' },
         () => register(lysc));
     if (failure !== undefined) {
-        deps.output.appendLine(`Install the MCP Server for Claude Code: ${failure}`);
+        deps.output.appendLine(`Add the MCP Server to Claude Code: ${failure}`);
         const copy = 'Copy the Command';
         const picked = await vscode.window.showWarningMessage(
-            `Lily#: Claude Code's command (claude) did not install the MCP server (${failure}). Run this in a terminal instead.`, copy);
+            `Lily#: Claude Code's command (claude) did not add the MCP server (${failure}). Run this in a terminal instead.`, copy);
         if (picked === copy) { await vscode.env.clipboard.writeText(claudeAddLine(lysc)); }
         return;
     }
     await context.globalState.update(REGISTERED, lysc);
     const copy = 'Copy the Server Command';
     const picked = await vscode.window.showInformationMessage(
-        'Lily#: the MCP server is installed for Claude Code — a new Claude Code session has Lily#\'s tools. '
+        'Lily#: the MCP server is added to Claude Code —a new Claude Code session has Lily#\'s tools. '
         + 'Another AI app takes it as a stdio MCP server run by this command.', copy);
     if (picked === copy) { await vscode.env.clipboard.writeText(mcpServerLine(lysc)); }
 }

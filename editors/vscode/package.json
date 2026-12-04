@@ -1050,9 +1050,9 @@
         "title": "Compose with AI…"
       },
       {
-        "command": "lilysharp.installMcpServer",
+        "command": "lilysharp.addMcpServer",
         "category": "Lily#",
-        "title": "Install the MCP Server for Claude Code"
+        "title": "Add the MCP Server to Claude Code"
       },
       {
         "command": "lilysharp.writeSongOverChords",

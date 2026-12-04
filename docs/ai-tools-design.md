@@ -31,7 +31,7 @@ already sent back once. The session lives as long as their process does.
 A tool's answer can carry a **show** action. The extension carries it out in the panel. `lysc mcp`
 carries it out by writing the file, as an LLM with no panel writes a file anyway.
 
-**Setting up another LLM.** The command *Lily#: Install the MCP Server for Claude Code* registers
+**Setting up another LLM.** The command *Lily#: Add the MCP Server to Claude Code* registers
 `lysc mcp` with Claude Code at the user's level (`claude mcp add --scope user lilysharp`). No skill is
 written: the server's `instructions` say what Lily# is and which tool to call first, and an MCP client
 puts them before the model. The registration names the `lysc` of the installed extension. That path
