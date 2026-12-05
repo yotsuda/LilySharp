@@ -6,6 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[export]` **The button beside Open File after an export reads Reveal in File Explorer on Windows, Reveal in Finder on macOS and Open Containing Folder on Linux** (it read Reveal in Explorer everywhere).
 - `[playback]` **The notes lit while the preview plays keep out from under its open windows:** with the tempo panel, the mixer or the Range panel open, the score follows the notes in the part of the view those windows leave free.
 - `[playback]` **The metronome has a volume fader** in the preview's tempo panel, on a row of its own under Tempo, with the Metronome key now under Count-in. It sets the count-in's clicks too, and the exports sound at it.
 - `[editor]` **A step key held down is one undo step**: a tempo, a note's pitch, a chord diagram or any value spun with the key held goes back with one Undo to where it was before the key went down, not a value at a time.

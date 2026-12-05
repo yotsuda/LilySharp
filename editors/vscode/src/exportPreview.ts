@@ -114,6 +114,11 @@ export function openInDefaultApp(file: string) {
     }
 }
 
+// The button beside Open File, named as VS Code names the same thing on each system (as Kakiwari does);
+// Linux has no portable "select this file", so there it opens the folder and says so.
+const revealAction = process.platform === 'win32' ? 'Reveal in File Explorer'
+    : process.platform === 'darwin' ? 'Reveal in Finder' : 'Open Containing Folder';
+
 function revealInFileManager(file: string) {
     // A file that was never written under the dialog's name (multi-page PNG
     // export splits into BASE-page1.png, BASE-page2.png, …) still has a folder
@@ -351,8 +356,8 @@ export async function exportPreview(
                 return answer;
             });
             if (!response.Success) { void failed(response.Error ?? 'the export failed'); return; }
-            const choice = await vscode.window.showInformationMessage(`Exported to ${response.OutputPath} (with ${player.name}'s sound).`, 'Open File', 'Reveal in Explorer');
-            if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === 'Reveal in Explorer') { revealInFileManager(outputPath); }
+            const choice = await vscode.window.showInformationMessage(`Exported to ${response.OutputPath} (with ${player.name}'s sound).`, 'Open File', revealAction);
+            if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === revealAction) { revealInFileManager(outputPath); }
         } catch (err) {
             void failed(err instanceof Error ? err.message : String(err));
         }
@@ -396,7 +401,6 @@ export async function exportPreview(
 
         if (response.Success) {
             const openAction = 'Open File';
-            const revealAction = 'Reveal in Explorer';
             const practised = soundFont ? practiceSummary(practice) : '';
             const through = soundFont ? ` (played through ${path.basename(soundFont)}${practised ? ', ' + practised : ''})` : '';
             // A recording not heard — off in the mixer, or silent (docs/accompaniment-design.md) — is said: on its bars, not in the file.
@@ -474,8 +478,8 @@ async function exportLrc(client: LanguageClient, uri: string, renderName: string
         if (!answer.Success) { void failed(answer.Error ?? 'the export failed'); return; }
         const timing = warp ? 'on the recording\'s seconds' : 'at the score\'s tempo';
         const choice = await vscode.window.showInformationMessage(
-            `Exported ${words.Label}'s words to ${answer.OutputPath} (${timing}${practised ? `, ${practiceSummary(practice)}` : ''}).`, 'Open File', 'Reveal in Explorer');
-        if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === 'Reveal in Explorer') { revealInFileManager(outputPath); }
+            `Exported ${words.Label}'s words to ${answer.OutputPath} (${timing}${practised ? `, ${practiceSummary(practice)}` : ''}).`, 'Open File', revealAction);
+        if (choice === 'Open File') { openInDefaultApp(outputPath); } else if (choice === revealAction) { revealInFileManager(outputPath); }
     } catch (err) {
         void failed(err instanceof Error ? err.message : String(err));
     }
