@@ -259,6 +259,11 @@ public class TodoAnnotationTests
     public void TheReadersUnsureMarks_AreWarnings_TheRestStayInformation()
     {
         string dir = Directory.CreateTempSubdirectory("lys-omr-").FullName;
+        try { UnsureMarksIn(dir); } finally { Directory.Delete(dir, true); }
+    }
+
+    private static void UnsureMarksIn(string dir)
+    {
         string lys = Path.Combine(dir, "x.lys");
         string text = Book("c'4@todo(b1 \"wrong note?\") d'4@todo(b2 \"a tie\") e'4@todo(b3) f'4@todo(o9) | g'1@todo |");
         string Severities()
@@ -292,6 +297,11 @@ public class TodoAnnotationTests
     public void TheReadersCandidates_AreQuickFixes_ThatWriteTheItemWithoutTheMark()
     {
         string dir = Directory.CreateTempSubdirectory("lys-omr-").FullName;
+        try { CandidatesIn(dir); } finally { Directory.Delete(dir, true); }
+    }
+
+    private static void CandidatesIn(string dir)
+    {
         string lys = Path.Combine(dir, "x.lys");
         File.WriteAllText(Path.ChangeExtension(lys, ".omr.json"), """
             { "version": 1, "todos": [

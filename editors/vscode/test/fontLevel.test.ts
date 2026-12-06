@@ -99,6 +99,10 @@ describe('a sound font\'s level', () => {
 
     it('takes a kept gain for a file and does not measure it again; a file not there is 0 dB', async () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lys-fontlevel-'));
+        try { await keptGainIn(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    });
+
+    async function keptGainIn(dir: string) {
         const font = path.join(dir, 'font.sf2');
         fs.writeFileSync(font, 'not a font');      // (measured, it would fail: a kept gain is never measured)
         const stat = fs.statSync(font);
@@ -111,7 +115,7 @@ describe('a sound font\'s level', () => {
         const other = path.join(dir, 'other.sf2');
         fs.writeFileSync(other, 'not a font either');
         assert.equal(await fontGainFor(other), 0);
-    });
+    }
 
     it('is the band\'s alone: the preview\'s synth, the exports\' and lysc\'s render, before the voices', () => {
         const ext = extensionSource();

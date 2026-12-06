@@ -140,8 +140,16 @@ public class AudioDecoderTests
     [Fact]
     public void AFileThatIsNotThere_SaysSo()
     {
-        var response = LilySharpLanguageServer.DecodeAudio(new DecodeAudioParams { Input = Fixture("missing.m4a"), Output = Path.GetTempFileName() });
-        Assert.False(response.Ok);
-        Assert.NotNull(response.Error);
+        var output = Path.Combine(Path.GetTempPath(), $"lys-decode-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var response = LilySharpLanguageServer.DecodeAudio(new DecodeAudioParams { Input = Fixture("missing.m4a"), Output = output });
+            Assert.False(response.Ok);
+            Assert.NotNull(response.Error);
+        }
+        finally
+        {
+            File.Delete(output);
+        }
     }
 }

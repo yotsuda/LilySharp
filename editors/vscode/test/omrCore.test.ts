@@ -18,7 +18,7 @@
 // how its progress lines read, and a real run against a stand-in reader that speaks the
 // agreement (LilySharp-Omr docs/repro/lilysharp-omr-distribution-2026-10-05.md §3.2).
 
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -248,6 +248,7 @@ describe('a run (L7)', () => {
     const script = path.join(dir, 'fake-omr.js');
     fs.writeFileSync(script, fakeReader);
     const launch = { command: process.execPath, prefix: [script] };
+    after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
     it('passes the events and the log through and returns the score', async () => {
         const events: string[] = [], log: string[] = [];
