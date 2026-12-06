@@ -86,6 +86,9 @@ Uses the language models VS Code offers — GitHub Copilot's, or another provide
   as you type, after a bar line — compiled first, shown only when valid.
 - *Lily#: Select AI Model…* picks the model for each (`lilysharp.ai.editModel`,
   `lilysharp.ai.ghostModel`); left empty, a large model edits and a fast one completes.
+- **Claude Code**: where it is installed, Lily# asks once whether to add its MCP server (Lily#'s tools) to it; nothing is added
+  without your saying so. **Lily#: Add the MCP Server to Claude Code** in the Command Palette adds it
+  at any time, **Lily#: Remove the MCP Server from Claude Code** takes it off again.
 
 ### Scans (Beta)
 

@@ -34,9 +34,32 @@ carries it out by writing the file, as an LLM with no panel writes a file anyway
 **Setting up another LLM.** The command *Lily#: Add the MCP Server to Claude Code* registers
 `lysc mcp` with Claude Code at the user's level (`claude mcp add --scope user lilysharp`). No skill is
 written: the server's `instructions` say what Lily# is and which tool to call first, and an MCP client
-puts them before the model. The registration names the `lysc` of the installed extension. That path
-changes with each version, so the extension registers it again when it starts with another one, if it
-was set up. Other LLMs get the same MCP server: the command offers the line to register in theirs.
+puts them before the model. Other LLMs get the same MCP server: the command writes the line to
+register in theirs to the Lily# output channel.
+
+**Added only when the user says so** (2026-12-06, the same shape as Soro's and Kakiwari's, at the
+owner's word that the three be alike, menus included). A registration at the user's level is read by
+every Claude Code they start, on any work, so installing the extension adds nothing by itself
+(`src/aiSetup.ts`):
+- **Asked once**, five seconds after the extension starts: *"Lily#: add its MCP server to Claude
+  Code? Claude Code can then write, read and check scores with Lily#'s tools."* — **Add** / **Not Now**
+  / **Don't Ask Again**. Asked only in an installed extension (`ExtensionMode.Production`) with a
+  lysc, where `claude --version` runs and `claude mcp get lilysharp` finds nothing. Not Now, or the
+  notice closed, puts it off to the extension's next version; Don't Ask Again is for good. Found
+  registered (by hand, or by an earlier version), it is remembered and not asked.
+- **Kept current without a word.** The registration names the `lysc` of the installed extension, and
+  that path changes with each version: where the remembered lysc is another version's of this
+  extension (a folder `yotsuda.lilysharp-<version>` beside this one), it is registered again with this
+  one. A lysc registered from anywhere else — a build of one's own, `tools/Deploy-Lsp.ps1`'s copy in
+  `%LOCALAPPDATA%\LilySharp\mcp-dev` — is left alone.
+- **Taken off** by *Lily#: Remove the MCP Server from Claude Code* (the Command Palette only), and
+  not asked about again.
+- Unlike Soro's and Kakiwari's, nothing is copied to a place of its own: the server is the
+  extension's lysc, with its .NET and fonts, and registering its new path again is the whole update.
+  So removing deletes no files.
+- Remembered in `globalState`, by the three extensions' common keys: `mcp.claudeCode.registered`
+  (boolean) and `mcp.claudeCode.asked` (`"never"`, or the version it was put off in); and Lily#'s own
+  `mcp.claudeCode.lysc`, the lysc registered.
 
 **Why MCP and not commands.** The owner asked on 2026-12-02 whether plain commands would do. For the
 agents they would. But two things decided it:

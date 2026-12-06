@@ -44,8 +44,38 @@ export function mcpServerLine(lysc: string): string {
     return `${shellArg(lysc)} mcp`;
 }
 
-/** Whether the server is to be registered again: set up before, with a lysc that is not this one
- *  (the extension's folder is named by its version). */
-export function needsRegisteringAgain(registered: string | undefined, lysc: string | undefined): boolean {
-    return registered !== undefined && lysc !== undefined && registered !== lysc;
+/** Claude Code's command to take the server off its list, by hand. */
+export function claudeRemoveLine(): string {
+    return ['claude', ...claudeMcpArgs('').remove].join(' ');
+}
+
+/** The program `claude mcp get` says the server runs (its `Command:` line), or undefined. */
+export function registeredCommand(said: string): string | undefined {
+    const m = /^\s*Command:\s*(.+?)\s*$/m.exec(said);
+    return m ? m[1] : undefined;
+}
+
+/**
+ * Whether the server is to be registered again: registered with another version's lysc of this
+ * extension (the extension's folders are named by their version, side by side in VS Code's
+ * extensions folder: `prefix` is this one's name up to its version, `yotsuda.lilysharp-`). A lysc
+ * registered from anywhere else — a build of one's own, a copy deployed by hand — is left as it is.
+ */
+export function needsRegisteringAgain(registered: string | undefined, lysc: string | undefined, extensionsDir: string, prefix: string): boolean {
+    if (registered === undefined || lysc === undefined || registered === lysc) { return false; }
+    const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase();
+    const dir = norm(extensionsDir).replace(/\/+$/, '') + '/';
+    const r = norm(registered);
+    return r.startsWith(dir + prefix.toLowerCase());
+}
+
+/** What is remembered of Claude Code, for this user on this machine (the same keys as Soro's and Kakiwari's). */
+export const REGISTERED = 'mcp.claudeCode.registered';
+export const ASKED = 'mcp.claudeCode.asked';
+/** The lysc registered, to register again when an update of the extension brings another. */
+export const REGISTERED_LYSC = 'mcp.claudeCode.lysc';
+
+/** Whether the question is to be asked: never answered, or put off in another version than this one. */
+export function mayAsk(asked: string | undefined, version: string): boolean {
+    return asked !== 'never' && asked !== version;
 }

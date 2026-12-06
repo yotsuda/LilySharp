@@ -1055,6 +1055,11 @@
         "title": "Add the MCP Server to Claude Code"
       },
       {
+        "command": "lilysharp.removeMcpServer",
+        "category": "Lily#",
+        "title": "Remove the MCP Server from Claude Code"
+      },
+      {
         "command": "lilysharp.writeSongOverChords",
         "category": "Lily#",
         "icon": "$(comment-discussion)",

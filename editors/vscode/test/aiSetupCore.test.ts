@@ -3,10 +3,12 @@ import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as path from 'path';
-import { claudeAddLine, claudeMcpArgs, mcpServerLine, needsRegisteringAgain, shellArg } from '../src/aiSetupCore';
+import { claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, mcpServerLine, needsRegisteringAgain, registeredCommand, shellArg } from '../src/aiSetupCore';
 
-describe('Add the MCP Server to Claude Code', () => {
-    const lysc = 'C:\\Users\\a b\\.vscode\\extensions\\yotsuda.lilysharp-0.18.0\\server\\lysc.exe';
+describe('the MCP server for Claude Code', () => {
+    const extensions = 'C:\\Users\\a b\\.vscode\\extensions';
+    const lysc = `${extensions}\\yotsuda.lilysharp-0.18.0\\server\\lysc.exe`;
+    const prefix = 'yotsuda.lilysharp-';
 
     it('registers lysc mcp with Claude Code at the user\'s level, the old registration taken away first', () => {
         assert.deepEqual(claudeMcpArgs(lysc), {
@@ -15,20 +17,52 @@ describe('Add the MCP Server to Claude Code', () => {
         });
         // By hand, and for another AI app: the path quoted where it holds a space.
         assert.equal(claudeAddLine(lysc), `claude mcp add --scope user lilysharp -- "${lysc}" mcp`);
+        assert.equal(claudeRemoveLine(), 'claude mcp remove --scope user lilysharp');
         assert.equal(mcpServerLine('C:\\x\\lysc.exe'), 'C:\\x\\lysc.exe mcp');
         assert.equal(shellArg('a"b'), '"a\\"b"');
     });
 
-    it('registers it again when a new version of the extension brings another lysc, and only then', () => {
-        assert.equal(needsRegisteringAgain(undefined, lysc), false, 'never set up');
-        assert.equal(needsRegisteringAgain(lysc, lysc), false);
-        assert.equal(needsRegisteringAgain(lysc.replace('0.18.0', '0.17.0'), lysc), true);
-        assert.equal(needsRegisteringAgain(lysc, undefined), false, 'no lysc in this build');
+    it('registers it again when an update of the extension brings another lysc, and only then', () => {
+        assert.equal(needsRegisteringAgain(undefined, lysc, extensions, prefix), false, 'never added');
+        assert.equal(needsRegisteringAgain(lysc, lysc, extensions, prefix), false);
+        assert.equal(needsRegisteringAgain(lysc.replace('0.18.0', '0.17.0'), lysc, extensions, prefix), true);
+        assert.equal(needsRegisteringAgain(lysc.replace('0.18.0', '0.17.0').toLowerCase().replace(/\\/g, '/'), lysc, extensions + '\\', prefix), true);
+        assert.equal(needsRegisteringAgain(lysc, undefined, extensions, prefix), false, 'no lysc in this build');
+        // A lysc of one's own (a deployed copy, a build) is left registered.
+        assert.equal(needsRegisteringAgain('C:\\Users\\u\\AppData\\Local\\LilySharp\\mcp-dev\\20261205\\lysc.exe', lysc, extensions, prefix), false);
+        assert.equal(needsRegisteringAgain(`${extensions}\\someone.other-1.0.0\\lysc.exe`, lysc, extensions, prefix), false);
     });
 
-    it('is a command of the palette, wired at activation', () => {
+    it('reads which program a registration runs from `claude mcp get`', () => {
+        const said = 'lilysharp:\n  Scope: User config (available in all your projects)\n  Type: stdio\n  Command: C:\\a b\\lysc.exe\n  Args: mcp\n';
+        assert.equal(registeredCommand(said), 'C:\\a b\\lysc.exe');
+        assert.equal(registeredCommand('nothing here'), undefined);
+    });
+
+    it('asks until answered: put off, again in the next version; never, not again', () => {
+        assert.equal(mayAsk(undefined, '0.19.0'), true);
+        assert.equal(mayAsk('0.19.0', '0.19.0'), false);
+        assert.equal(mayAsk('0.18.0', '0.19.0'), true);
+        assert.equal(mayAsk('never', '0.19.0'), false);
+    });
+
+    it('asks once, five seconds after a start, in an installed extension only, and never adds unasked', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
+        assert.match(src, /setTimeout\(\(\) => \{ void offer\(context, deps\); \}, 5000\)/);
+        assert.match(src, /context\.extensionMode !== vscode\.ExtensionMode\.Production/);
+        assert.match(src, /'Lily#: add its MCP server to Claude Code\? Claude Code can then write, read and check scores with Lily#\\'s tools\.', yes, later, never/);
+        assert.match(src, /const yes = 'Add', later = 'Not Now', never = 'Don\\'t Ask Again';/);
+        // (closing the notice puts it off, as Not Now does)
+        assert.match(src, /picked === never \? 'never' : version/);
+        assert.match(src, /run\(\['--version'\]\)/);
+        assert.match(src, /run\(\['mcp', 'get', MCP_NAME\]\)/);
+    });
+
+    it('has the two commands of the palette, named as Soro\'s and Kakiwari\'s, wired at activation', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"command": "lilysharp\.addMcpServer",\s*"category": "Lily#",\s*"title": "Add the MCP Server to Claude Code"/);
+        assert.match(pkg, /"command": "lilysharp\.removeMcpServer",\s*"category": "Lily#",\s*"title": "Remove the MCP Server from Claude Code"/);
+        assert.doesNotMatch(pkg, /"command": "lilysharp\.removeMcpServer",\s*"when"/);
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /registerAiSetup\(context, \{ output: outputChannel, lysc: bundledLysc \}\);/);
     });
