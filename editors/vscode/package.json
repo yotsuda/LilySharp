@@ -28,6 +28,7 @@
     "engraving"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onLanguage:lilysharp",
     "onLanguage:markdown",
     "onLanguageModelTool:lilysharp_proposeScore",

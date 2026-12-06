@@ -41,6 +41,13 @@ register in theirs to the Lily# output channel.
 owner's word that the three be alike, menus included). A registration at the user's level is read by
 every Claude Code they start, on any work, so installing the extension adds nothing by itself
 (`src/aiSetup.ts`):
+- **Asked right after the install** (the owner's word, 2026-12-06): the extension starts with VS Code
+  (`onStartupFinished`), so the question comes at the first start, not at the first score opened. The
+  language server is not started for it: only a `.lys` open or opened, or a need for it (a lys fence,
+  an export), starts its .NET process, as before. What runs in every window is the registering of
+  commands and providers and the quick looks for the readers and DAWs (`reg.exe`, about 0.2 s), which
+  any Markdown file opened ran already. A user who installs Claude Code later is asked at the next
+  start after it: while `claude --version` fails, nothing is remembered.
 - **Asked once**, five seconds after the extension starts: *"Lily#: add its MCP server to Claude
   Code? Claude Code can then write, read and check scores with Lily#'s tools."* — **Add** / **Not Now**
   / **Don't Ask Again**. Asked only in an installed extension (`ExtensionMode.Production`) with a

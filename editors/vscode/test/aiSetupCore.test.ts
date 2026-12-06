@@ -58,6 +58,20 @@ describe('the MCP server for Claude Code', () => {
         assert.match(src, /run\(\['mcp', 'get', MCP_NAME\]\)/);
     });
 
+    it('asks right after the install: the extension starts with VS Code, the language server only for a score', () => {
+        const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+        assert.ok(manifest.activationEvents.includes('onStartupFinished'));
+        const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
+        assert.match(ext, /if \(vscode\.workspace\.textDocuments\.some\(d => d\.languageId === 'lilysharp'\)\) \{\s*startClient\(\);/);
+    });
+
+    it('asks a user who installs Claude Code later: nothing is remembered while claude is not found', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
+        const offer = src.slice(src.indexOf('async function offer('), src.indexOf('async function keepCurrent('));
+        assert.match(offer, /if \(!\(await run\(\['--version'\]\)\)\.ok\) \{ return; \}/);
+        assert.ok(offer.indexOf("run(['--version'])") < offer.indexOf('globalState.update('));
+    });
+
     it('has the two commands of the palette, named as Soro\'s and Kakiwari\'s, wired at activation', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"command": "lilysharp\.addMcpServer",\s*"category": "Lily#",\s*"title": "Add the MCP Server to Claude Code"/);
