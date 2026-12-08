@@ -72,6 +72,14 @@ describe('the MCP server for Claude Code', () => {
         assert.ok(offer.indexOf("run(['--version'])") < offer.indexOf('globalState.update('));
     });
 
+    it('registers only a server that starts, as Soro does: lysc mcp is asked to initialize first', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
+        const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));
+        assert.ok(add.indexOf('await starts(lysc)') >= 0 && add.indexOf('await starts(lysc)') < add.indexOf('register(lysc)'));
+        assert.match(src, /spawn\(lysc, \['mcp'\]/);
+        assert.match(src, /method: 'initialize'/);
+    });
+
     it('has the two commands of the palette, named as Soro\'s and Kakiwari\'s, wired at activation', () => {
         const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8');
         assert.match(pkg, /"command": "lilysharp\.addMcpServer",\s*"category": "Lily#",\s*"title": "Add the MCP Server to Claude Code"/);

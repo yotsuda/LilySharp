@@ -22,7 +22,7 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { execFile } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import {
     ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, MCP_NAME, mcpServerLine, needsRegisteringAgain,
     REGISTERED, REGISTERED_LYSC, registeredCommand, shellArg,
@@ -49,9 +49,17 @@ async function add(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise
         void vscode.window.showErrorMessage('Lily#: this build has no lysc, which runs the MCP server.');
         return;
     }
+    const folder = path.dirname(lysc);
+    // Started once before it is registered, as Soro's is: a server that does not start is registered for
+    // nothing, and Claude Code says of it only that the connection was closed.
+    const started = await starts(lysc);
+    if (started !== true) {
+        deps.output.appendLine(`Add the MCP Server to Claude Code: the server does not start: ${started}`);
+        void vscode.window.showErrorMessage(`Lily#: the MCP server is in ${folder}, but it does not start, so it was not registered with Claude Code: ${started}`);
+        return;
+    }
     const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: adding the MCP server to Claude Code…' },
         () => register(lysc));
-    const folder = path.dirname(lysc);
     if (failure !== undefined) {
         deps.output.appendLine(`Add the MCP Server to Claude Code: ${failure}`);
         const line = claudeAddLine(lysc);
@@ -142,6 +150,29 @@ async function register(lysc: string): Promise<string | undefined> {
     await run(args.remove);   // none there yet is no failure
     const said = await run(args.add);
     return said.ok ? undefined : said.text;
+}
+
+/** Whether `lysc mcp` starts and answers an initialize: true, or what it said instead (its first lines). */
+function starts(lysc: string): Promise<true | string> {
+    return new Promise(resolve => {
+        let said = '', over = false;
+        const firstLines = () => said.split(/\r?\n/).filter(l => l.trim()).slice(0, 4).join(' ');
+        const done = (result: true | string): void => {
+            if (over) { return; }
+            over = true; clearTimeout(timer);
+            try { child.kill(); } catch { /* gone */ }
+            resolve(result);
+        };
+        const child = spawn(lysc, ['mcp'], { windowsHide: true });
+        const timer = setTimeout(() => done(firstLines() || 'no answer in 10 seconds'), 10000);
+        child.stderr.on('data', (chunk: Buffer) => { said += chunk.toString(); });
+        child.stdout.on('data', (chunk: Buffer) => { if (chunk.toString().includes('"result"')) { done(true); } });
+        child.on('error', error => done(String(error)));
+        child.on('exit', code => done(firstLines() || `it ended with ${code}`));
+        child.stdin.on('error', () => { /* it ended before it was written to */ });
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
+            params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'lilysharp-vscode', version: '1' } } }) + '\n');
+    });
 }
 
 /** Runs Claude Code's command: whether it succeeded, and what it said (its error's first line when it failed). */
