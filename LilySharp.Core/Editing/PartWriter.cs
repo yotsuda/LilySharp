@@ -50,7 +50,7 @@ namespace LilySharp.Core.Editing;
 /// both are said, with the bars the block has.
 /// </para>
 /// </remarks>
-public static class PartWriter
+public static partial class PartWriter
 {
     /// <summary>Music for a part in a section.</summary>
     /// <param name="Part">The part's name.</param>
@@ -80,9 +80,12 @@ public static class PartWriter
     /// it from being made), what kept it, and what was written where.</summary>
     public sealed record Result(string? Text, IReadOnlyList<string> Problems, IReadOnlyList<string> Done);
 
-    private static readonly Regex Identifier = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
-    private static readonly Regex BarRange = new(@"^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$", RegexOptions.Compiled);
-    private static readonly Regex CountedRest = new(@"^R[^*|]*\*\s*(\d+)", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*$")]
+    private static partial Regex Identifier();
+    [GeneratedRegex(@"^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$")]
+    private static partial Regex BarRange();
+    [GeneratedRegex(@"^R[^*|]*\*\s*(\d+)")]
+    private static partial Regex CountedRest();
 
     /// <summary>Places <paramref name="writes"/> and <paramref name="newParts"/> in <paramref name="source"/>.</summary>
     public static Result Apply(string source, IReadOnlyList<Write> writes, IReadOnlyList<NewPart>? newParts = null)
@@ -111,7 +114,7 @@ public static class PartWriter
         foreach (var part in newParts)
         {
             string name = (part.Part ?? "").Trim();
-            if (!Identifier.IsMatch(name))
+            if (!Identifier().IsMatch(name))
                 problems.Add($"A new part needs a name of letters and digits (`part`): '{part.Part}' is none.");
             else if (parts.ContainsKey(name) || added.ContainsKey(name))
                 problems.Add($"The score has a part `{name}` already: write its music with `write`, or give the new part another name.");
@@ -349,11 +352,12 @@ public static class PartWriter
 
     private static string Names(IEnumerable<string> names) => string.Join(", ", names);
 
-    private static readonly Regex LyricsLine = new(@"^\s*lyrics\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+    [GeneratedRegex(@"^\s*lyrics\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", RegexOptions.Multiline)]
+    private static partial Regex LyricsLine();
 
     // The words a new part's body names (`lyrics words`), the first of them; null for none.
     private static string? TrackOf(string? body)
-        => body != null && LyricsLine.Match(body.Replace("\r", "")) is { Success: true } m ? m.Groups[1].Value : null;
+        => body != null && LyricsLine().Match(body.Replace("\r", "")) is { Success: true } m ? m.Groups[1].Value : null;
 
     // The words of the part's lyrics row in a section, replaced or written after its block.
     private static void WriteLyrics(string source, SyntaxNode root, Dictionary<string, PartDeclarationSyntax> parts,
@@ -511,7 +515,7 @@ public static class PartWriter
             }
             if (runStart < 0)
                 runStart = child.Span.Start;
-            if (child is RestSyntax && CountedRest.Match(child.ToFullString().Trim()) is { Success: true } counted && int.TryParse(counted.Groups[1].Value, out int count) && count > 1)
+            if (child is RestSyntax && CountedRest().Match(child.ToFullString().Trim()) is { Success: true } counted && int.TryParse(counted.Groups[1].Value, out int count) && count > 1)
                 runBars = count;
         }
         // A last bar left open is a bar too.
@@ -527,7 +531,7 @@ public static class PartWriter
     private static bool BarSpan(SyntaxNode root, SyntaxNode holder, string range, out TextSpan span, out string? why)
     {
         span = default;
-        var m = BarRange.Match(range);
+        var m = BarRange().Match(range);
         if (!m.Success || !int.TryParse(m.Groups[1].Value, out int first) || first < 1)
         {
             why = $"`bars` is a bar or a range of them, counted in the section from 1 (`3`, `5-8`): '{range}' is neither.";

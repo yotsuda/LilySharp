@@ -197,7 +197,7 @@ public sealed class MixPlan
 /// <para>Whether a line EXISTS is not the block's own question (it needs the file):
 /// <see cref="MixValidator"/> asks it of each row.</para>
 /// </remarks>
-public static class MixPlanReader
+public static partial class MixPlanReader
 {
     /// <summary>The word that opens a mix. Not reserved: read by its text at the head of a
     /// top-level item and of a score's item.</summary>
@@ -270,8 +270,10 @@ public static class MixPlanReader
         public int End { get; init; }
     }
 
-    private static readonly Regex VolumeValue = new(@"^([+-]?)(\d+(?:\.\d+)?)dB$", RegexOptions.CultureInvariant);
-    private static readonly Regex PanValue = new(@"^(\d+)([LR])$", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"^([+-]?)(\d+(?:\.\d+)?)dB$", RegexOptions.CultureInvariant)]
+    private static partial Regex VolumeValueRegex();
+    [GeneratedRegex(@"^(\d+)([LR])$", RegexOptions.CultureInvariant)]
+    private static partial Regex PanValueRegex();
 
     /// <summary>A level as a row spells it: <c>-3dB</c>, <c>+2.5dB</c>, <c>0dB</c> — tenths at most.</summary>
     public static string SpellVolume(double db)
@@ -489,7 +491,7 @@ public static class MixPlanReader
 
     private static double? ReadVolume(MixDeclarationSyntax.Word value, List<Problem> found)
     {
-        var m = VolumeValue.Match(value.Text);
+        var m = VolumeValueRegex().Match(value.Text);
         if (!m.Success)
         {
             found.Add(new Problem(value.Span, DiagnosticCodes.MixSettingBadValue,
@@ -512,7 +514,7 @@ public static class MixPlanReader
     {
         if (value.Text == PanCenter)
             return 0;
-        var m = PanValue.Match(value.Text);
+        var m = PanValueRegex().Match(value.Text);
         if (m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n)
             && n is >= 1 and <= 100)
             return (m.Groups[2].Value == "L" ? -1 : 1) * n / 100.0;

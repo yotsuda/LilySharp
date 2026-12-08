@@ -55,11 +55,11 @@ public static partial class AiTools
     public static string? SyllableSlots(string text, string part)
     {
         var blocks = ScoreBlocks(text);
-        var header = blocks.FirstOrDefault(b => Regex.IsMatch(b.Header, $@"^part\s+{Regex.Escape(part)}\b", RegexOptions.ECMAScript));
+        var header = blocks.FirstOrDefault(b => CompiledRegex.Get($@"^part\s+{Regex.Escape(part)}\b", RegexOptions.ECMAScript).IsMatch(b.Header));
         // The part's music: its block in each section, or its own sections (`part vn { section A { … } }` — owner's report
         // 2026-12-02: a score written by part was "not read note by note").
         var music = blocks.SelectMany(b => b.Inner.Where(i => i.Header == part)).Select(i => (i.Open, i.Close))
-            .Concat(header?.Inner.Where(i => Regex.IsMatch(i.Header, @"^section\b", RegexOptions.ECMAScript)).Select(i => (i.Open, i.Close)) ?? [])
+            .Concat(header?.Inner.Where(i => SectionWordRegex().IsMatch(i.Header)).Select(i => (i.Open, i.Close)) ?? [])
             .ToList();
         if (music.Count == 0)
             return null;
@@ -75,7 +75,7 @@ public static partial class AiTools
                     tracks.Add((inner, i.Open, i.Close));
         }
         // The tracks the part sings: those its header names, else every one.
-        var named = header is null ? [] : Regex.Matches(text[header.Open..header.Close], @"\blyrics\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)
+        var named = header is null ? [] : LyricsTrackRegex().Matches(text[header.Open..header.Close])
             .Select(m => m.Groups[1].Value).ToList();
         var sung = (named.Count > 0 ? named : tracks.Select(t => t.Name)).Distinct().ToList();
 
@@ -177,7 +177,16 @@ public static partial class AiTools
     /// <summary>A lyrics block's track name from its header (<c>lyrics words</c>, <c>lyrics en language english</c>), or
     /// null for another block.</summary>
     private static string? LyricsName(string header) =>
-        Regex.Match(header, @"^lyrics\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript) is { Success: true } m ? m.Groups[1].Value : null;
+        LyricsHeaderRegex().Match(header) is { Success: true } m ? m.Groups[1].Value : null;
+
+    [GeneratedRegex(@"^section\b", RegexOptions.ECMAScript)]
+    private static partial Regex SectionWordRegex();
+
+    [GeneratedRegex(@"\blyrics\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)]
+    private static partial Regex LyricsTrackRegex();
+
+    [GeneratedRegex(@"^lyrics\s+([A-Za-z_][\w-]*)", RegexOptions.ECMAScript)]
+    private static partial Regex LyricsHeaderRegex();
 
     /// <summary>The notes of a voice that take a syllable, each with how long its syllable lasts: until the next note
     /// that takes one or a rest, the tied and slurred notes it holds over included.</summary>

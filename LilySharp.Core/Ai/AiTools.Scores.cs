@@ -53,7 +53,7 @@ public static partial class AiTools
         string? view = wanted is null ? null : ScorePartView(shown, wanted);
         if (wanted is not null && view is null)
         {
-            var parts = Regex.Matches(shown, @"^\s*part\s+([A-Za-z_][\w-]*)", RegexOptions.Multiline | RegexOptions.ECMAScript).Select(m => m.Groups[1].Value);
+            var parts = PartLineRegex().Matches(shown).Select(m => m.Groups[1].Value);
             return $"Nothing read: {name} has no part `{wanted}`. Its parts: {(parts.Any() ? string.Join(", ", parts) : "none")}. Leave `part` out to read the whole score.";
         }
         // The notes that take a syllable, bar by bar, with the words the part sings under them: what words written to
@@ -189,15 +189,27 @@ public static partial class AiTools
     {
         if (d.Code != "LYS1052" || d.Offset < 0 || d.Offset > text.Length)
             return "";
-        var m = Regex.Match(text[d.Offset..], @"^([a-g](?:isis|eses|is|es|s)?)([,']*)(\S*)");
+        var m = RangeNoteRegex().Match(text[d.Offset..]);
         if (!m.Success)
             return "";
         string name = m.Groups[1].Value, marks = m.Groups[2].Value;
-        string tail = Regex.Split(m.Groups[3].Value, @"[\s<>|~(){}\[\]]")[0];
-        bool up = Regex.IsMatch(d.Message, @"\bbelow the range\b");
+        string tail = NoteTailEndRegex().Split(m.Groups[3].Value)[0];
+        bool up = BelowRangeRegex().IsMatch(d.Message);
         string moved = up ? (marks.Contains(',') ? marks[1..] : marks + "'") : (marks.Contains('\'') ? marks[1..] : marks + ",");
         return $" — you wrote `{name}{marks}{tail}`: write it an octave {(up ? "higher" : "lower")}, `{name}{moved}{tail}`";
     }
+
+    [GeneratedRegex(@"^\s*part\s+([A-Za-z_][\w-]*)", RegexOptions.Multiline | RegexOptions.ECMAScript)]
+    private static partial Regex PartLineRegex();
+
+    [GeneratedRegex(@"^([a-g](?:isis|eses|is|es|s)?)([,']*)(\S*)")]
+    private static partial Regex RangeNoteRegex();
+
+    [GeneratedRegex(@"[\s<>|~(){}\[\]]")]
+    private static partial Regex NoteTailEndRegex();
+
+    [GeneratedRegex(@"\bbelow the range\b")]
+    private static partial Regex BelowRangeRegex();
 
     /// <summary>The step after a new piece's name, said in the answer that names it (owner's trials 2026-11-08: told
     /// the whole way at the start, a model composed the whole piece in thought before its plan — ten minutes, and
@@ -223,7 +235,7 @@ public static partial class AiTools
         if (!Taken(file))
             return $"Free: {Path.GetFileName(file)} is not taken in {folder} — propose the new piece there. " + PlanNext;
         string ext = Path.GetExtension(file) is { Length: > 0 } e ? e : ".lys";
-        string stem = Regex.Replace(Path.GetFileNameWithoutExtension(file), @"-\d+$", "");
+        string stem = NameNumberRegex().Replace(Path.GetFileNameWithoutExtension(file), "");
         for (int n = 2; n < 100; n++)
         {
             string free = Path.Combine(folder, $"{stem}-{n}{ext}");
@@ -233,6 +245,9 @@ public static partial class AiTools
         }
         return $"Taken: {Path.GetFileName(file)} and its numbered names are all in use in {folder}; name the piece after another title.";
     }
+
+    [GeneratedRegex(@"-\d+$")]
+    private static partial Regex NameNumberRegex();
 
     /// <summary>
     /// One call of the draft tool (owner's report 2026-11-08: a choir piece written in one reply ran past ten
@@ -315,18 +330,17 @@ public static partial class AiTools
     /// </summary>
     public static string DraftSummary(string name, string draft, bool mended = false)
     {
-        const RegexOptions Lines = RegexOptions.Multiline | RegexOptions.ECMAScript;
         int lines = draft.Split('\n').Count(l => l.Trim().Length > 0);
-        var sections = Regex.Matches(draft, @"^\s*section\s+([A-Za-z_][\w-]*)", Lines).Select(m => m.Groups[1].Value).ToList();
-        bool form = Regex.IsMatch(draft, @"^\s*form\b", Lines);
-        bool score = Regex.IsMatch(draft, @"^\s*score\s*\{", Lines);
+        var sections = DraftSectionRegex().Matches(draft).Select(m => m.Groups[1].Value).ToList();
+        bool form = DraftFormRegex().IsMatch(draft);
+        bool score = DraftScoreRegex().IsMatch(draft);
         string holds = $"Draft of {name}: {lines} lines"
             + (sections.Count > 0 ? $", sections {string.Join(", ", sections)}" : ", no section yet")
             + $"; form {(form ? "written" : "not yet")}, score {(score ? "written" : "not yet")}. "
             + "Not shown to the musician and not compiled. ";
         // The form names its sections: those not drafted yet are named.
-        string formLine = Regex.Match(draft, @"^\s*form\s*\{([^}]*)\}", Lines) is { Success: true } f ? f.Groups[1].Value : "";
-        var missing = Regex.Split(formLine, @"\s+").Select(s => s.TrimStart('~')).Where(s => Regex.IsMatch(s, @"^[A-Za-z_][\w-]*$", RegexOptions.ECMAScript))
+        string formLine = DraftFormLineRegex().Match(draft) is { Success: true } f ? f.Groups[1].Value : "";
+        var missing = SpacesRegex().Split(formLine).Select(s => s.TrimStart('~')).Where(s => IdentifierRegex().IsMatch(s))
             .Distinct().Where(s => !sections.Contains(s)).ToList();
         bool whole = form && score && missing.Count == 0 && sections.Count > 0;
         string next;
@@ -348,6 +362,21 @@ public static partial class AiTools
         string limit = next.Contains("section notes") ? " Answer within five minutes, thinking included: a longer think is cut off by the connection and lost." : "";
         return holds + next + limit + " Mend what is there with `edits`.";
     }
+
+    [GeneratedRegex(@"^\s*section\s+([A-Za-z_][\w-]*)", RegexOptions.Multiline | RegexOptions.ECMAScript)]
+    private static partial Regex DraftSectionRegex();
+
+    [GeneratedRegex(@"^\s*form\b", RegexOptions.Multiline | RegexOptions.ECMAScript)]
+    private static partial Regex DraftFormRegex();
+
+    [GeneratedRegex(@"^\s*score\s*\{", RegexOptions.Multiline | RegexOptions.ECMAScript)]
+    private static partial Regex DraftScoreRegex();
+
+    [GeneratedRegex(@"^\s*form\s*\{([^}]*)\}", RegexOptions.Multiline | RegexOptions.ECMAScript)]
+    private static partial Regex DraftFormLineRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex SpacesRegex();
 
     /// <summary>A <c>{ … }</c> block of a score: its header (the line's text before the brace), where it stands
     /// and the blocks inside it.</summary>
@@ -402,6 +431,18 @@ public static partial class AiTools
         return top;
     }
 
+    /// <summary>A name as a part, a section or a phrase is named.</summary>
+    [GeneratedRegex(@"^[A-Za-z_][\w-]*$", RegexOptions.ECMAScript)]
+    private static partial Regex IdentifierRegex();
+
+    /// <summary>A block's header of a keyword and a name: the keyword, the name.</summary>
+    [GeneratedRegex(@"^([a-z]\w*)\s+([A-Za-z_]\w*)$", RegexOptions.ECMAScript)]
+    private static partial Regex NamedBlockHeaderRegex();
+
+    /// <summary>The keywords of blocks that are not phrases.</summary>
+    [GeneratedRegex("^(part|section|score|form|lyrics|chords|layout|paper|fonts|header|singer)$")]
+    private static partial Regex BlockKeywordRegex();
+
     /// <summary>
     /// One part's share of a score, for a model to read without the rest (owner's report 2026-11-11: to change the
     /// guitar, the chat read a 12.8 KB score kept in a temp file thirteen times over): the lines before the first
@@ -412,7 +453,7 @@ public static partial class AiTools
     public static string? ScorePartView(string text, string part)
     {
         string name = part.Trim();
-        if (!Regex.IsMatch(name, @"^[A-Za-z_][\w-]*$", RegexOptions.ECMAScript))
+        if (!IdentifierRegex().IsMatch(name))
             return null;
         string[] lines = text.Split('\n');
         var starts = new int[lines.Length];
@@ -428,7 +469,7 @@ public static partial class AiTools
             }
             return lo;
         }
-        var partHeader = new Regex($@"^part\s+{name}\b", RegexOptions.ECMAScript);
+        var partHeader = CompiledRegex.Get($@"^part\s+{name}\b", RegexOptions.ECMAScript);
         bool IsPart(ScoreBlock b) => partHeader.IsMatch(b.Header);
         bool IsMine(ScoreBlock b) => b.Header == name;
         var blocks = ScoreBlocks(text);
@@ -440,9 +481,9 @@ public static partial class AiTools
             : string.Join(" ", b.Inner.Where(IsMine).Select(i => text[i.Open..i.Close]))));
         bool Called(ScoreBlock b)
         {
-            var m = Regex.Match(b.Header, @"^([a-z]\w*)\s+([A-Za-z_]\w*)$", RegexOptions.ECMAScript);
-            return m.Success && !Regex.IsMatch(m.Groups[1].Value, "^(part|section|score|form|lyrics|chords|layout|paper|fonts|header|singer)$")
-                && Regex.IsMatch(music, $@"(^|[^\w']){m.Groups[2].Value}(?![\w'])", RegexOptions.ECMAScript);
+            var m = NamedBlockHeaderRegex().Match(b.Header);
+            return m.Success && !BlockKeywordRegex().IsMatch(m.Groups[1].Value)
+                && CompiledRegex.Get($@"(^|[^\w']){m.Groups[2].Value}(?![\w'])", RegexOptions.ECMAScript).IsMatch(music);
         }
         var output = new List<string>();
         // Whole blocks that follow one another stand under one heading.

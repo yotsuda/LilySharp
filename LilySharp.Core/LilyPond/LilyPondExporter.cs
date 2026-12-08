@@ -980,8 +980,10 @@ public sealed partial class LilyPondExporter
     /// LILYPOND-REF: scm/define-note-names.scm — the nederlands pitch names.
     /// </summary>
     private static bool IsPitchName(string name) =>
-        System.Text.RegularExpressions.Regex.IsMatch(
-            name, "^(?:[a-g](?:is|isis|es|eses|ih|eh|isih|eseh)?|as|ases|es|eses)$");
+        PitchNameRegex().IsMatch(name);
+
+    [System.Text.RegularExpressions.GeneratedRegex("^(?:[a-g](?:is|isis|es|eses|ih|eh|isih|eseh)?|as|ases|es|eses)$")]
+    private static partial System.Text.RegularExpressions.Regex PitchNameRegex();
 
     private static readonly string[] DigitWords =
         ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];

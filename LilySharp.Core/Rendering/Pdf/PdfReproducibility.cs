@@ -41,7 +41,7 @@ namespace LilySharp.Core.Rendering.Pdf;
 /// LILYSHARP-OWN: the convention is reproducible-builds.org's, not LilyPond's (its PDFs
 /// carry Cairo's clock and no override); the subset-tag and ID rules are Lily#'s.
 /// </remarks>
-internal static class PdfReproducibility
+internal static partial class PdfReproducibility
 {
     /// <summary>The creation date the saved document carries: <c>SOURCE_DATE_EPOCH</c>
     /// when set and well-formed, else null (the clock).</summary>
@@ -55,13 +55,16 @@ internal static class PdfReproducibility
 
     // A subset font name: PdfSharpCore's six uppercase letters, '+', the face's name
     // (spaces written as #20 by then, so the name runs to the next delimiter).
-    private static readonly Regex SubsetTag = new(@"/([A-Z]{6})\+([^\s/\[\]<>()]+)", RegexOptions.Compiled);
+    [GeneratedRegex(@"/([A-Z]{6})\+([^\s/\[\]<>()]+)")]
+    private static partial Regex SubsetTag();
     // The trailer's document identifier: two 32-digit hex strings (PdfSharpCore writes one Guid twice).
-    private static readonly Regex DocumentId = new(@"/ID\s*\[<([0-9A-Fa-f]{32})><([0-9A-Fa-f]{32})>\]", RegexOptions.Compiled);
+    [GeneratedRegex(@"/ID\s*\[<([0-9A-Fa-f]{32})><([0-9A-Fa-f]{32})>\]")]
+    private static partial Regex DocumentId();
     // The creation date's digits — left out of the identifier's hash, so that without
     // SOURCE_DATE_EPOCH two writings differ in the date ALONE, not in the date and an
     // identifier that follows it.
-    private static readonly Regex CreationDateDigits = new(@"/CreationDate \(D:([^)]*)\)", RegexOptions.Compiled);
+    [GeneratedRegex(@"/CreationDate \(D:([^)]*)\)")]
+    private static partial Regex CreationDateDigits();
 
     /// <summary>Rewrites the subset font tags and the document ID of a saved PDF in
     /// place (same length everywhere), and returns the same array.</summary>
@@ -73,7 +76,7 @@ internal static class PdfReproducibility
         // One deterministic tag per original tag, in order of first appearance: two
         // subsets of one face (regular and a synthesised bold) keep distinct names.
         var tags = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (Match m in SubsetTag.Matches(text))
+        foreach (Match m in SubsetTag().Matches(text))
         {
             string original = m.Groups[1].Value;
             if (tags.ContainsKey(original))
@@ -83,7 +86,7 @@ internal static class PdfReproducibility
         foreach (var (original, replacement) in tags)
             Overwrite(pdf, text, "/" + original + "+", "/" + replacement + "+");
 
-        var id = DocumentId.Match(text);
+        var id = DocumentId().Match(text);
         if (id.Success)
         {
             // Hash the file with the identifier and the clock blanked, then write the hash
@@ -91,7 +94,7 @@ internal static class PdfReproducibility
             var zero = new string('0', 32);
             Overwrite(pdf, text, id.Groups[1].Index, zero);
             Overwrite(pdf, text, id.Groups[2].Index, zero);
-            var date = CreationDateDigits.Match(text);
+            var date = CreationDateDigits().Match(text);
             if (date.Success)
                 Overwrite(pdf, text, date.Groups[1].Index, new string('0', date.Groups[1].Length));
             string hash = Convert.ToHexString(MD5.HashData(pdf));

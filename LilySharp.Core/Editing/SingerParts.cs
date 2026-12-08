@@ -55,8 +55,11 @@ namespace LilySharp.Core.Editing;
 /// (the phrase's notes are not the copy's to move).
 /// </para>
 /// </remarks>
-public static class SingerParts
+public static partial class SingerParts
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bclef\b")]
+    private static partial System.Text.RegularExpressions.Regex ClefWordRegex();
+
     /// <summary>Whether a score of <paramref name="tree"/> prints a singer: the question the
     /// houses ask on every keystroke, of the scores alone.</summary>
     public static bool Wanted(SyntaxTree tree) => Items(tree.GetRoot()).Any();
@@ -296,7 +299,7 @@ public static class SingerParts
             // clef an octave down (a tenor's): its notes stand where the part's do.
             var sung = own.Where(l => l.Part != null).ToList();
             var defaults = Semantics.PartHeaderDefaults.Read(from);
-            if (sung.Count > 0 && sung.All(l => l.Node.Octaves == -1) && !System.Text.RegularExpressions.Regex.IsMatch(header, @"\bclef\b")
+            if (sung.Count > 0 && sung.All(l => l.Node.Octaves == -1) && !ClefWordRegex().IsMatch(header)
                 && defaults.Clef == Svg.Model.ClefType.Treble)
                 header += " clef treble_8";
             string track = LyricSinger.WordsOf(partName);

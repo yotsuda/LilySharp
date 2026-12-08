@@ -190,7 +190,7 @@ public static partial class AiTools
         }
         // Written in the absolute octaves readScore showed: back to the file's relative octaves before the musician
         // sees it (owner's request 2026-10-29).
-        if (AbsoluteLine.IsMatch(text) && !AbsoluteLine.IsMatch(current) && AbsoluteForAi(current) != current)
+        if (AbsoluteLineRegex().IsMatch(text) && !AbsoluteLineRegex().IsMatch(current) && AbsoluteForAi(current) != current)
         {
             string? back, why;
             try
@@ -491,10 +491,10 @@ public static partial class AiTools
         // Said as it is written (owner's report 2026-10-30: a piece left in absolute octaves was told to the chat as
         // relative) — and each part as its player reads it, where `pitch concert` was taken out (grammar evaluation 5's
         // D1, 2026-11-23: the chat's next `edits` copied their `old` from its own concert-pitch draft).
-        string octaves = (AbsoluteLine.IsMatch(musicians)
+        string octaves = (AbsoluteLineRegex().IsMatch(musicians)
                 ? "It is written in absolute octaves, as you proposed it (Lily# could not bring it into relative octaves); "
                 : "It is written in relative octaves, as a musician writes it; ")
-            + (ConcertLine.IsMatch(text) && !ConcertLine.IsMatch(musicians)
+            + (ConcertLineRegex().IsMatch(text) && !ConcertLineRegex().IsMatch(musicians)
                 ? "`pitch concert` is taken out: each transposing part is now written as its player reads it (a bass an octave "
                   + "up, a B-flat clarinet a tone up, in its player's key) — so your draft is no longer the text: copy every `old` "
                   + "of an `edits` change from what lilysharp_readScore shows, never from your draft; "
@@ -540,9 +540,12 @@ public static partial class AiTools
     {
         var findings = CompositionChecks.Findings(text);
         var mistakes = findings.Where(f => ReviewNotes.All[f.Id].Kind == ReviewKind.Mistake).Select(f => f.Message).ToList();
-        bool short_ = Regex.IsMatch(PieceRequest(text) ?? "", @"\b(short|brief|miniature)\b|短い|短め|小品|ショート|小さな曲", Js | RegexOptions.IgnoreCase);
+        bool short_ = ShortPieceRegex().IsMatch(PieceRequest(text) ?? "");
         return ([.. findings.Where(f => !(short_ && f.Id == "form.length"))], mistakes, PartRanges.Lines(text));
     }
+
+    [GeneratedRegex(@"\b(short|brief|miniature)\b|短い|短め|小品|ショート|小さな曲", Js | RegexOptions.IgnoreCase)]
+    private static partial Regex ShortPieceRegex();
 
     /// <summary>The ranges as a chat is told them: a fact to check against what was meant, not a finding (owner's request
     /// 2026-10-29: a beginner's piece meant for C4–G4 reached B4 by an octave slip).</summary>
@@ -550,14 +553,19 @@ public static partial class AiTools
         : $"\nThe parts' ranges, as written (check them against what you meant — an octave mark slips easily): {string.Join("; ", ranges)}.";
 
     /// <summary>A finding as it is remembered, its counts left out: the same finding with other numbers is the same.</summary>
-    private static string FindingKey(string finding) => Regex.Replace(finding, @"\d+", "#");
+    private static string FindingKey(string finding) => DigitsRegex().Replace(finding, "#");
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex DigitsRegex();
 
     /// <summary>Two texts the same but for their line ends (an editor writes its own).</summary>
     private static bool SameText(string a, string b) => a.Replace("\r\n", "\n") == b.Replace("\r\n", "\n");
 
     /// <summary>A top-level <c>octave absolute</c> line; a top-level <c>pitch concert</c> line.</summary>
-    private static readonly Regex AbsoluteLine = new(@"^[ \t]*octave[ \t]+absolute\b", RegexOptions.Multiline | Js);
-    private static readonly Regex ConcertLine = new(@"^[ \t]*pitch[ \t]+concert\b", RegexOptions.Multiline | Js);
+    [GeneratedRegex(@"^[ \t]*octave[ \t]+absolute\b", RegexOptions.Multiline | Js)]
+    private static partial Regex AbsoluteLineRegex();
+    [GeneratedRegex(@"^[ \t]*pitch[ \t]+concert\b", RegexOptions.Multiline | Js)]
+    private static partial Regex ConcertLineRegex();
 
     /// <summary>
     /// A new piece as a musician writes it: relative octaves, the parts' own octave lines and <c>pitch concert</c>
@@ -606,9 +614,9 @@ public static partial class AiTools
     public static string WithLeadingComments(string current, string proposed)
     {
         var head = new List<string>();
-        foreach (string line in Regex.Split(current, @"\r?\n"))
+        foreach (string line in LineEndRegex().Split(current))
         {
-            if (Regex.IsMatch(line, @"^\s*//", Js)) { head.Add(line); continue; }
+            if (CommentLineRegex().IsMatch(line)) { head.Add(line); continue; }
             if (line.Trim().Length == 0 && head.Count > 0) continue;
             break;
         }
@@ -616,8 +624,17 @@ public static partial class AiTools
         if (missing.Count == 0)
             return proposed;
         string eol = proposed.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";   // the proposal's own line ends
-        return string.Join(eol, missing) + eol + eol + Regex.Replace(proposed, @"^\s*\r?\n", "", Js);
+        return string.Join(eol, missing) + eol + eol + LeadingBlankLinesRegex().Replace(proposed, "");
     }
+
+    [GeneratedRegex(@"\r?\n")]
+    private static partial Regex LineEndRegex();
+
+    [GeneratedRegex(@"^\s*//", Js)]
+    private static partial Regex CommentLineRegex();
+
+    [GeneratedRegex(@"^\s*\r?\n", Js)]
+    private static partial Regex LeadingBlankLinesRegex();
 
     /// <summary>
     /// The request a piece composed by a model says it was written for — its header's <c>// Asked: …</c> line, among
@@ -626,9 +643,9 @@ public static partial class AiTools
     public static string? PieceRequest(string text)
     {
         var head = new List<string>();
-        foreach (string line in Regex.Split(text, @"\r?\n"))
+        foreach (string line in LineEndRegex().Split(text))
         {
-            if (Regex.IsMatch(line, @"^\s*//", Js)) { head.Add(line.Trim()); continue; }
+            if (CommentLineRegex().IsMatch(line)) { head.Add(line.Trim()); continue; }
             if (line.Trim().Length == 0 && head.Count == 0) continue;
             break;
         }
@@ -652,7 +669,7 @@ public static partial class AiTools
 
     /// <summary>The text with the model named in its "// Composed in HOST" line.</summary>
     public static string WithModelNamed(string text, string model, string host) =>
-        Regex.Replace(text, $@"^(\s*// Composed in {Regex.Escape(host)})(?: \([^)\r\n]*\))?,", m => $"{m.Groups[1].Value} ({model}),", RegexOptions.Multiline);
+        CompiledRegex.Get($@"^(\s*// Composed in {Regex.Escape(host)})(?: \([^)\r\n]*\))?,", RegexOptions.Multiline).Replace(text, m => $"{m.Groups[1].Value} ({model}),");
 
     /// <summary>
     /// What to say when a new piece's "// The AI:" line is not in the language of its "// Asked:" line — told by their
@@ -661,14 +678,20 @@ public static partial class AiTools
     /// </summary>
     public static string? HeaderLanguageNote(string text)
     {
-        string? asked = Regex.Match(text, @"^// Asked: (.*)$", RegexOptions.Multiline) is { Success: true } a ? a.Groups[1].Value.TrimEnd('\r') : null;
-        string? said = Regex.Match(text, @"^// The AI: (.*)$", RegexOptions.Multiline) is { Success: true } s ? s.Groups[1].Value.TrimEnd('\r') : null;
+        string? asked = AskedLineRegex().Match(text) is { Success: true } a ? a.Groups[1].Value.TrimEnd('\r') : null;
+        string? said = TheAiLineRegex().Match(text) is { Success: true } s ? s.Groups[1].Value.TrimEnd('\r') : null;
         if (string.IsNullOrWhiteSpace(asked) || string.IsNullOrWhiteSpace(said))
             return null;
         return OtherScript(asked) == OtherScript(said) ? null
             : "The header's \"// The AI:\" line is not in the language of the request on its \"// Asked:\" line: write it in "
               + "the request's language.";
     }
+
+    [GeneratedRegex(@"^// Asked: (.*)$", RegexOptions.Multiline)]
+    private static partial Regex AskedLineRegex();
+
+    [GeneratedRegex(@"^// The AI: (.*)$", RegexOptions.Multiline)]
+    private static partial Regex TheAiLineRegex();
 
     /// <summary>Whether a text has a letter of a script other than Latin (the prolonged sound mark, common to Japanese's
     /// two kana, counted with them).</summary>
@@ -688,21 +711,36 @@ public static partial class AiTools
     /// </summary>
     public static string? DrawnKeyNote(string text, string? tonic)
     {
-        var key = Regex.Match(text, @"^[ \t]*key[ \t]+([a-g](?:is|es|s)*)[ \t]+\w+", RegexOptions.Multiline | Js);
+        var key = KeyLineRegex().Match(text);
         if (string.IsNullOrEmpty(tonic) || !key.Success)
             return null;
         static int Step(char c) => c switch { 'c' => 0, 'd' => 2, 'e' => 4, 'f' => 5, 'g' => 7, 'a' => 9, _ => 11 };
         string name = key.Groups[1].Value;
-        int written = Step(name[0]) + Regex.Matches(name, "is").Count - Regex.Matches(name[1..].Replace("is", ""), "e?s").Count;
+        int written = Step(name[0]) + SharpRegex().Matches(name).Count - FlatRegex().Matches(name[1..].Replace("is", "")).Count;
         int drawn = Step(char.ToLowerInvariant(tonic[0])) + (tonic.Contains('♯') ? 1 : 0) - (tonic.Contains('♭') ? 1 : 0);
         if ((written - drawn) % 12 == 0)
             return null;
-        string asked = Regex.Match(text, @"^// Asked:(.*)$", RegexOptions.Multiline) is { Success: true } a ? a.Groups[1].Value : "";
-        if (Regex.IsMatch(asked, @"\b[A-G][#♯b♭]?[- ]?(major|minor|dur|moll)\b|[ハニホヘトイロ][嬰変]?[長短]調|[A-G][#♯b♭]?(メジャー|マイナー)|\bkey\b|調で", Js | RegexOptions.IgnoreCase))
+        string asked = AskedTextRegex().Match(text) is { Success: true } a ? a.Groups[1].Value : "";
+        if (KeyNamedRegex().IsMatch(asked))
             return null;
         return $"The key: write the piece on {tonic} ({tonic} major or {MinorOf(tonic)} minor, as the music asks), the starting point drawn for "
             + "it — the request names no key.";
     }
+
+    [GeneratedRegex(@"^[ \t]*key[ \t]+([a-g](?:is|es|s)*)[ \t]+\w+", RegexOptions.Multiline | Js)]
+    private static partial Regex KeyLineRegex();
+
+    [GeneratedRegex("is")]
+    private static partial Regex SharpRegex();
+
+    [GeneratedRegex("e?s")]
+    private static partial Regex FlatRegex();
+
+    [GeneratedRegex(@"^// Asked:(.*)$", RegexOptions.Multiline)]
+    private static partial Regex AskedTextRegex();
+
+    [GeneratedRegex(@"\b[A-G][#♯b♭]?[- ]?(major|minor|dur|moll)\b|[ハニホヘトイロ][嬰変]?[長短]調|[A-G][#♯b♭]?(メジャー|マイナー)|\bkey\b|調で", Js | RegexOptions.IgnoreCase)]
+    private static partial Regex KeyNamedRegex();
 
     /// <summary>
     /// A score after a model's edits (owner's report 2026-11-11: thirty chords of a guitar part were changed by writing
@@ -714,7 +752,7 @@ public static partial class AiTools
     public static (string? Text, int Changed, string? Error) ApplyScoreEdits(string text, IReadOnlyList<ScoreEdit> edits, string? part = null)
     {
         string eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        string SameEol(string s) => Regex.Replace(s, @"\r?\n", eol);
+        string SameEol(string s) => LineEndRegex().Replace(s, eol);
         string start = text;
         int changed = 0;
         string? scoped = string.IsNullOrWhiteSpace(part) ? null : part.Trim();
@@ -751,9 +789,9 @@ public static partial class AiTools
     public static IReadOnlyList<(int Start, int End)>? ScorePartSpans(string text, string part)
     {
         string name = part.Trim();
-        if (!Regex.IsMatch(name, @"^[A-Za-z_][\w-]*$", Js))
+        if (!IdentifierRegex().IsMatch(name))
             return null;
-        var partHeader = new Regex($@"^part\s+{name}\b", Js);
+        var partHeader = CompiledRegex.Get($@"^part\s+{name}\b", Js);
         bool IsPart(ScoreBlock b) => partHeader.IsMatch(b.Header);
         bool IsMine(ScoreBlock b) => b.Header == name;
         var blocks = ScoreBlocks(text);
@@ -767,9 +805,9 @@ public static partial class AiTools
         var spans = new List<(int, int)>();
         foreach (var b in blocks)
         {
-            var m = Regex.Match(b.Header, @"^([a-z]\w*)\s+([A-Za-z_]\w*)$", Js);
-            bool called = m.Success && !Regex.IsMatch(m.Groups[1].Value, "^(part|section|score|form|lyrics|chords|layout|paper|fonts|header|singer)$")
-                && Regex.IsMatch(music, $@"(^|[^\w']){m.Groups[2].Value}(?![\w'])", Js);
+            var m = NamedBlockHeaderRegex().Match(b.Header);
+            bool called = m.Success && !BlockKeywordRegex().IsMatch(m.Groups[1].Value)
+                && CompiledRegex.Get($@"(^|[^\w']){m.Groups[2].Value}(?![\w'])", Js).IsMatch(music);
             if (IsPart(b) || called)
                 spans.Add((From(b.Open), b.Close + 1));
             else

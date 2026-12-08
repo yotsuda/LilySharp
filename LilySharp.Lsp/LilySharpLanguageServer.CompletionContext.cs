@@ -17,6 +17,7 @@
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using LilySharp.Core;
 using LilySharp.Core.Editing;
 using LilySharp.Lsp.Protocol;
 using StreamJsonRpc;
@@ -519,9 +520,11 @@ public sealed partial class LilySharpLanguageServer
             return false;
         int open = stack[k].OpenIndex;
         int from = Math.Max(0, open - 64);
-        return System.Text.RegularExpressions.Regex.IsMatch(text[from..open],
-            @"(?<![A-Za-z0-9_])" + ChordShapesDirective.Keyword + @"\s*$");
+        return ContextShapeTableKeywordRegex().IsMatch(text[from..open]);
     }
+
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])" + ChordShapesDirective.Keyword + @"\s*$")]
+    private static partial Regex ContextShapeTableKeywordRegex();
 
     /// <summary>True on the name after <c>language</c>: on a line of its own at the top level, or
     /// in a lyrics head at a definition site (a score's row takes no language; a body has a
@@ -532,11 +535,17 @@ public sealed partial class LilySharpLanguageServer
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
         string line = text[lineStart..end];
         if (stack.Count == 0
-            && System.Text.RegularExpressions.Regex.IsMatch(line, @"^[ \t]*language[ \t]+\w*$"))
+            && ContextLanguageLineRegex().IsMatch(line))
             return true;
         return !stack.Exists(o => o.IsScoreOpener || o.Frame.Name == "score" || o.Frame.Prefix == "score")
-            && System.Text.RegularExpressions.Regex.IsMatch(line, @"(?:^|[\s{}])lyrics(?:[ \t]+(?:\w+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*?[ \t]+language[ \t]+\w*$");
+            && ContextLyricsHeadLanguageRegex().IsMatch(line);
     }
+
+    [GeneratedRegex(@"^[ \t]*language[ \t]+\w*$")]
+    private static partial Regex ContextLanguageLineRegex();
+
+    [GeneratedRegex(@"(?:^|[\s{}])lyrics(?:[ \t]+(?:\w+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*?[ \t]+language[ \t]+\w*$")]
+    private static partial Regex ContextLyricsHeadLanguageRegex();
 
     /// <summary>Where a <c>singer "…|</c> the caret is in stands: a lyrics head or row (its track, and
     /// the language it writes), or a part's header (the part); null for anywhere else — a lyric
@@ -547,7 +556,7 @@ public sealed partial class LilySharpLanguageServer
         int end = Math.Clamp(offset, 0, text.Length);
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
         string line = text[lineStart..end];
-        var quote = System.Text.RegularExpressions.Regex.Match(line, @"(?:^|[\s{}])singer[ \t]+(?:(?!(?:male|female|sings|" + SingerLanguages + @")\b)[\p{L}_][\w-]*[ \t]+)?(?:(?:(?<gender>male|female)|(?<lang>" + SingerLanguages + @"))[ \t]+){0,2}(?:""[^""]*|(?<bare>[^\s""{},]*))$");
+        var quote = CompiledRegex.Get(@"(?:^|[\s{}])singer[ \t]+(?:(?!(?:male|female|sings|" + SingerLanguages + @")\b)[\p{L}_][\w-]*[ \t]+)?(?:(?:(?<gender>male|female)|(?<lang>" + SingerLanguages + @"))[ \t]+){0,2}(?:""[^""]*|(?<bare>[^\s""{},]*))$").Match(line);
         if (!quote.Success)
             return null;
         bool quoted = !quote.Groups["bare"].Success;
@@ -562,17 +571,26 @@ public sealed partial class LilySharpLanguageServer
         {
             int lineEnd = text.IndexOf('\n', end);
             string rest = text[end..(lineEnd < 0 ? text.Length : lineEnd)];
-            var sings = System.Text.RegularExpressions.Regex.Match(rest, @"\bsings[ \t]+(?<t>(?!on\b)[^\s{}""]+)");
-            bool wrote = System.Text.RegularExpressions.Regex.IsMatch(rest, @"\bsings\b");
+            var sings = ContextSingsTrackRegex().Match(rest);
+            bool wrote = ContextSingsWordRegex().IsMatch(rest);
             string? track = sings.Success ? sings.Groups["t"].Value : wrote ? "" : null;
             // `sings on PART` with no name sings what the part names (GetSingerSlot reads it).
-            var on = sings.Success ? null : System.Text.RegularExpressions.Regex.Match(rest, @"\bsings[ \t]+on[ \t]+(?<p>[^\s{}""]+)");
+            var on = sings.Success ? null : ContextSingsOnPartRegex().Match(rest);
             // The language the line says (`singer alice female japanese ▮`): the voices offered are
             // the ones that sing it, as the gender narrows them (owner's point 2026-11-12).
             return (track, on is { Success: true } ? on.Groups["p"].Value : null, quote.Groups["lang"].Success ? quote.Groups["lang"].Value : null, gender, quoted);
         }
         return null;
     }
+
+    [GeneratedRegex(@"\bsings[ \t]+(?<t>(?!on\b)[^\s{}""]+)")]
+    private static partial Regex ContextSingsTrackRegex();
+
+    [GeneratedRegex(@"\bsings\b")]
+    private static partial Regex ContextSingsWordRegex();
+
+    [GeneratedRegex(@"\bsings[ \t]+on[ \t]+(?<p>[^\s{}""]+)")]
+    private static partial Regex ContextSingsOnPartRegex();
 
     /// <summary>The language names as a pattern's alternatives: a singer line's head may say one.</summary>
     private static readonly string SingerLanguages = string.Join("|", LilySharp.Core.Music.LyricLanguage.Names);
@@ -593,10 +611,10 @@ public sealed partial class LilySharpLanguageServer
         int end = Math.Clamp(offset, 0, text.Length);
         while (end > 0 && IsWordChar(text[end - 1])) end--;     // a partial word is not a written one
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
-        var line = System.Text.RegularExpressions.Regex.Match(text[lineStart..end],
+        var line = CompiledRegex.Get(
             // The singer's own name may stand first (`singer alice female "…" sings`, 2026-11-12): a word
             // that is neither a gender nor `sings`.
-            @"^[ \t]*singer(?<voice>(?:[ \t]+(?!(?:male|female|sings|" + SingerLanguages + @")\b)[\p{L}_][\w-]*)?(?:[ \t]+(?:male|female|" + SingerLanguages + @")){0,2}(?:[ \t]+""[^""]*"")?)(?:[ \t]+(?<on>on)(?:[ \t]+(?<part>[^\s{}""]+))?)?(?:[ \t]+(?<sings>sings)(?:[ \t]+(?<w>[^\s{}""]+))*)?[ \t]+$");
+            @"^[ \t]*singer(?<voice>(?:[ \t]+(?!(?:male|female|sings|" + SingerLanguages + @")\b)[\p{L}_][\w-]*)?(?:[ \t]+(?:male|female|" + SingerLanguages + @")){0,2}(?:[ \t]+""[^""]*"")?)(?:[ \t]+(?<on>on)(?:[ \t]+(?<part>[^\s{}""]+))?)?(?:[ \t]+(?<sings>sings)(?:[ \t]+(?<w>[^\s{}""]+))*)?[ \t]+$").Match(text[lineStart..end]);
         if (!line.Success)
             return null;
         // The part first (owner's decision 2026-11-12): `… on ▮` the parts; `… on lead ▮` is the
@@ -630,8 +648,7 @@ public sealed partial class LilySharpLanguageServer
         string line = text[lineStart..end];
         if (line.Contains("//", StringComparison.Ordinal))
             return null;
-        var head = System.Text.RegularExpressions.Regex.Match(line,
-            @"(?:^|[\s{}])lyrics(?:@[A-Za-z]+)*(?:[ \t]+(?<w>[^\s{}""]+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*[ \t]+$");
+        var head = ContextLyricsHeadClausesRegex().Match(line);
         if (!head.Success)
             return null;
         var words = head.Groups["w"].Captures.Select(c => c.Value).ToList();
@@ -647,6 +664,9 @@ public sealed partial class LilySharpLanguageServer
         }
         return written.Count == 0 ? null : (written, awaits);
     }
+
+    [GeneratedRegex(@"(?:^|[\s{}])lyrics(?:@[A-Za-z]+)*(?:[ \t]+(?<w>[^\s{}""]+|""[^""]*""(?:[ \t]*,[ \t]*""[^""]*"")*))*[ \t]+$")]
+    private static partial Regex ContextLyricsHeadClausesRegex();
 
     // A named part (`part rh {`) has `part` one word before the brace; the nameless one
     // (`part {`) has it right before. Until 2026-10-28 only the named form was read, so the
@@ -1295,7 +1315,7 @@ public sealed partial class LilySharpLanguageServer
 
         // `part sop { lyrics ▮ }`: the words the part names (docs/lyrics-singer-design.md §10).
         if (IsInsidePartBlock(scan.Stack) && !IsInsideStringLiteral(text, offset)
-            && System.Text.RegularExpressions.Regex.IsMatch(text[..Math.Clamp(offset, 0, text.Length)], @"(?:^|[\s{}])lyrics[ \t]+[^\s{}""]*\z"))
+            && ContextPartLyricsWordRegex().IsMatch(text[..Math.Clamp(offset, 0, text.Length)]))
             return CompletionContext.AfterPartLyrics;
 
         // A lyrics head after a whole clause: the clauses not written yet (a body's words are
@@ -1976,6 +1996,9 @@ public sealed partial class LilySharpLanguageServer
         return scan.RawBraceDepth > 0 ? CompletionContext.MusicBlock : CompletionContext.TopLevel;
     }
 
+    [GeneratedRegex(@"(?:^|[\s{}])lyrics[ \t]+[^\s{}""]*\z")]
+    private static partial Regex ContextPartLyricsWordRegex();
+
     /// <summary>True for a bare pitch-name word (c…b with optional is/es
     /// accidental suffixes) — the tonic between `key` and its mode.</summary>
     internal static bool IsPitchName(string word)
@@ -2291,8 +2314,11 @@ public sealed partial class LilySharpLanguageServer
     private static bool OnAScoreHeaderLine(string text, int offset)
     {
         int start = text.LastIndexOf('\n', Math.Max(0, Math.Min(offset, text.Length) - 1)) + 1;
-        return System.Text.RegularExpressions.Regex.IsMatch(text[start..Math.Min(offset, text.Length)], @"^\s*score\b");
+        return ContextScoreHeaderLineRegex().IsMatch(text[start..Math.Min(offset, text.Length)]);
     }
+
+    [GeneratedRegex(@"^\s*score\b")]
+    private static partial Regex ContextScoreHeaderLineRegex();
 
     /// <summary>Whether the caret is in an <c>ossia</c> row — whose selector lists leave out
     /// <c>pitch</c> (it prints as its part's staff does).</summary>
@@ -2800,14 +2826,16 @@ public sealed partial class LilySharpLanguageServer
     {
         int end = Math.Min(offset, text.Length);
         int lineStart = text.LastIndexOf('\n', Math.Max(0, end - 1)) + 1;
-        var m = System.Text.RegularExpressions.Regex.Match(text[lineStart..end],
-            @"^[ \t]*" + LilySharp.Core.Semantics.CheckPragma.Keyword + @"[ \t]+(?<rest>.*)$");
+        var m = ContextCheckLineRegex().Match(text[lineStart..end]);
         if (!m.Success)
             return null;
         string rest = m.Groups["rest"].Value;
         int words = rest.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
         return rest.Length == 0 || char.IsWhiteSpace(rest[^1]) ? words : words - 1;
     }
+
+    [GeneratedRegex(@"^[ \t]*" + LilySharp.Core.Semantics.CheckPragma.Keyword + @"[ \t]+(?<rest>.*)$")]
+    private static partial Regex ContextCheckLineRegex();
 
     /// <summary>
     /// The annotation name typed so far after the '@' (or a span end's '@!') — "ill" for

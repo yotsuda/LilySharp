@@ -56,7 +56,7 @@ namespace LilySharp.Core.Editing;
 /// and is refused.
 /// </para>
 /// </remarks>
-public static class SectionSplitter
+public static partial class SectionSplitter
 {
     /// <summary>One section of a subdivision and the bars it writes.</summary>
     public readonly record struct SectionLength(string Name, int Bars);
@@ -163,7 +163,7 @@ public static class SectionSplitter
                 string why = reasons.Length > 1 && reasons[0].StartsWith("Nothing was changed:", StringComparison.Ordinal)
                     ? string.Join("\n", reasons.Skip(1)) : more.Error;
                 // Its lines are the rewritten text's: name the author's.
-                why = LineNumber.Replace(why, m =>
+                why = LineNumber().Replace(why, m =>
                 {
                     int line = int.Parse(m.Groups[1].Value);
                     for (int s = shifts.Count - 1; s >= 0; s--)
@@ -239,7 +239,8 @@ public static class SectionSplitter
         return $"{names} still hold{(who.Count == 1 ? "s" : "")} section {offer.Section} {offer.Length} bars long";
     }
 
-    private static readonly Regex LineNumber = new(@"line (\d+)", RegexOptions.Compiled);
+    [GeneratedRegex(@"line (\d+)")]
+    private static partial Regex LineNumber();
 
     private static Result SplitOnce(string source, string? section, string? referencePart, Options options)
     {
@@ -419,7 +420,7 @@ public static class SectionSplitter
 
     // --- the split -------------------------------------------------------------
 
-    private sealed class Splitter
+    private sealed partial class Splitter
     {
         private readonly string _source;
         private readonly Model _model;
@@ -772,7 +773,8 @@ public static class SectionSplitter
 
         // --- what a cut must not cross ------------------------------------------
 
-        private static readonly Regex AnnotationAt = new(@"\G@(!?)([A-Za-z]+)", RegexOptions.Compiled);
+        [GeneratedRegex(@"\G@(!?)([A-Za-z]+)")]
+        private static partial Regex AnnotationAt();
         private static readonly HashSet<string> DynamicNames = new(StringComparer.Ordinal)
             { "ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff",
               "sfz", "sf", "sff", "sfp", "sp", "spp", "fp", "rfz", "rf", "fz", "niente" };
@@ -837,7 +839,7 @@ public static class SectionSplitter
             foreach (var t in nodes.OfType<SyntaxTokenNode>().Where(t => t.Text.StartsWith('@'))
                          .OrderBy(t => t.Span.Start))
             {
-                var m = AnnotationAt.Match(_source, t.Span.Start);
+                var m = AnnotationAt().Match(_source, t.Span.Start);
                 if (!m.Success)
                     continue;
                 bool end = m.Groups[1].Value == "!";
@@ -978,7 +980,10 @@ public static class SectionSplitter
         private string? ScoreLevel<T>() where T : SyntaxNode
             => _model.Root.ChildNodes().OfType<T>().LastOrDefault() is { } n ? InkText(n) : null;
 
-        private static string Normalize(string s) => Regex.Replace(s.Trim(), @"\s+", " ");
+        private static string Normalize(string s) => WhitespaceRunRegex().Replace(s.Trim(), " ");
+
+        [GeneratedRegex(@"\s+")]
+        private static partial Regex WhitespaceRunRegex();
 
         private static bool IsTimedLeaf(SyntaxNode n)
             => n is NoteSyntax or RestSyntax or ChordSyntax or ChordRepetitionSyntax

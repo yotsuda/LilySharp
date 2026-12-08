@@ -17,6 +17,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using LilySharp.Core.Music;
 using LilySharp.Core.Semantics;
 
@@ -29,7 +30,7 @@ namespace LilySharp.Core.MusicXmlImport;
 /// reuse (<c>PartSectionRegrouper</c> preserves music text verbatim). Output
 /// is <c>octave absolute</c> so the register is explicit and unambiguous.
 /// </summary>
-internal static class LysWriter
+internal static partial class LysWriter
 {
     public static string Write(ImportDocument doc, ImportReport report, bool relativeOctave = false)
     {
@@ -349,8 +350,8 @@ internal static class LysWriter
                 bool last = k + 2 == bounds.Count;
                 segments.Add(new VoltaSegment(name, bounds[k], bounds[k + 1], last ? seg.EndBar : true));
             }
-            structure = System.Text.RegularExpressions.Regex.Replace(structure,
-                System.Text.RegularExpressions.Regex.Escape(HiddenLabel(seg.Name)) + "(?![A-Za-z0-9_])",
+            structure = CompiledRegex.Get(
+                Regex.Escape(HiddenLabel(seg.Name)) + "(?![A-Za-z0-9_])").Replace(structure,
                 string.Join(" ", names.Select(HiddenLabel)));
         }
         return new VoltaLayout(segments, structure);
@@ -586,9 +587,9 @@ internal static class LysWriter
             return;
         var plainEdge = new Dictionary<int, bool>();
         for (int k = 1; k < layout.Segments.Count; k++)
-            plainEdge[layout.Segments[k].Start] = System.Text.RegularExpressions.Regex.IsMatch(layout.Structure,
-                System.Text.RegularExpressions.Regex.Escape(HiddenLabel(layout.Segments[k - 1].Name)) + @"\s+"
-                + System.Text.RegularExpressions.Regex.Escape(HiddenLabel(layout.Segments[k].Name)) + "(?![A-Za-z0-9_])");
+            plainEdge[layout.Segments[k].Start] = CompiledRegex.Get(
+                Regex.Escape(HiddenLabel(layout.Segments[k - 1].Name)) + @"\s+"
+                + Regex.Escape(HiddenLabel(layout.Segments[k].Name)) + "(?![A-Za-z0-9_])").IsMatch(layout.Structure);
 
         foreach (var part in doc.Parts)
             foreach (int voice in part.Measures.SelectMany(m => m.VoiceItems.Keys).Distinct().ToList())
@@ -743,7 +744,10 @@ internal static class LysWriter
     // A dynamic mark as the reader spells one: it ends a hairpin.
     internal static bool IsDynamic(string articulation)
         // (…or as an editor's level, `p(editorial)`, 2026-11-13.)
-        => System.Text.RegularExpressions.Regex.IsMatch(articulation, "^(p+|f+|m[pf]|s?f+z?|sfp+|fp|rf+z?|fz|sp+|n)(\\(editorial\\))?$");
+        => DynamicRegex().IsMatch(articulation);
+
+    [GeneratedRegex("^(p+|f+|m[pf]|s?f+z?|sfp+|fp|rf+z?|fz|sp+|n)(\\(editorial\\))?$")]
+    private static partial Regex DynamicRegex();
 
     /// <summary>The text of a <c>mark("…")</c> articulation, or null for any other.</summary>
     private static string? MarkLabel(string articulation)
@@ -2074,8 +2078,8 @@ internal static class LysWriter
         string text = lyric.Text.Trim();
         // A verse's number set in its first syllable ("2. Horch"): the verses' rows print it already.
         if (numbered)
-            text = System.Text.RegularExpressions.Regex.Replace(text, "^" + verse + @"\.\s+", "");
-        bool quoted = System.Text.RegularExpressions.Regex.IsMatch(text, @"[\s|_""{}/]|^-|-$|^\d");
+            text = CompiledRegex.Get("^" + verse + @"\.\s+").Replace(text, "");
+        bool quoted = QuotedSyllableRegex().IsMatch(text);
         bool hyphen = lyric.Syllabic is "begin" or "middle";
         string spelled = quoted
             ? "\"" + EscapeString(text) + "\"" + (hyphen ? " -- " : " ")
@@ -2086,6 +2090,9 @@ internal static class LysWriter
             spelled += "__ ";
         return spelled;
     }
+
+    [GeneratedRegex(@"[\s|_""{}/]|^-|-$|^\d")]
+    private static partial Regex QuotedSyllableRegex();
 
     /// <summary>The notes a slur or a tie holds: no syllable lands on them (LyricsCollector).</summary>
     private static HashSet<ImportNote> HeldBySlurOrTie(List<ImportNote> heads)

@@ -118,14 +118,20 @@ public sealed partial class LilySharpLanguageServer
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
         string line = text[lineStart..end];
         if (stack.Count == 0)
-            return Regex.IsMatch(line, @"^[ \t]*mix[ \t]+[\w-]*$") ? CompletionContext.AfterMixKeyword : null;
+            return MixLineAfterKeywordRegex().IsMatch(line) ? CompletionContext.AfterMixKeyword : null;
         if (!IsInsideScoreBlock(stack))
             return null;
-        var before = Regex.Match(text[..end], @"([A-Za-z_][\w-]*)?\s*(?<![\w-])mix[ \t]+[\w-]*$");
+        var before = MixAfterKeywordInScoreRegex().Match(text[..end]);
         return before.Success && !ScoreRowWordsBeforeAName.Contains(before.Groups[1].Value)
             ? CompletionContext.AfterMixBlockRef
             : null;
     }
+
+    [GeneratedRegex(@"^[ \t]*mix[ \t]+[\w-]*$")]
+    private static partial Regex MixLineAfterKeywordRegex();
+
+    [GeneratedRegex(@"([A-Za-z_][\w-]*)?\s*(?<![\w-])mix[ \t]+[\w-]*$")]
+    private static partial Regex MixAfterKeywordInScoreRegex();
 
     /// <summary>The words of a score's row after which the next word is a NAME — a part's, a
     /// track's — so a <c>mix</c> there is that name, not the mix item.</summary>

@@ -62,7 +62,7 @@ public sealed partial class LilySharpLanguageServer
     {
         if (diagnostic.Code != DiagnosticCodes.SectionBarCountMismatch)
             return null;
-        var target = LaidOutAt.Match(diagnostic.Message);
+        var target = BarCountLaidOutAtRegex().Match(diagnostic.Message);
         if (!target.Success)
             return null;
         int want = int.Parse(target.Groups[1].Value);
@@ -70,7 +70,7 @@ public sealed partial class LilySharpLanguageServer
         var shortLayers = new List<(TextSpan Anchor, int Have)>();
         foreach (var r in diagnostic.Related)
         {
-            var m = LayerBars.Match(r.Message);
+            var m = BarCountLayerBarsRegex().Match(r.Message);
             if (m.Success && int.Parse(m.Groups[1].Value) is var have && have < want)
                 shortLayers.Add((r.Span, have));
         }
@@ -104,11 +104,11 @@ public sealed partial class LilySharpLanguageServer
         return pads;
     }
 
-    private static readonly Regex LaidOutAt =
-        new(@"laid out at (\d+) bar\(s\)", RegexOptions.Compiled);
+    [GeneratedRegex(@"laid out at (\d+) bar\(s\)")]
+    private static partial Regex BarCountLaidOutAtRegex();
 
-    private static readonly Regex LayerBars =
-        new(@": (\d+) bar\(s\)", RegexOptions.Compiled);
+    [GeneratedRegex(@": (\d+) bar\(s\)")]
+    private static partial Regex BarCountLayerBarsRegex();
 
     /// <summary>The scope a LYS2007 is anchored on (its NAME token span), and where its
     /// bars end: after the last item of its body, or right after its <c>{</c> when empty.
@@ -189,7 +189,7 @@ public sealed partial class LilySharpLanguageServer
                 continue;
             foreach (var r in d.Related)
                 if (r.Span.Start == anchorStart
-                    && LayerBars.Match(r.Message) is { Success: true } m
+                    && BarCountLayerBarsRegex().Match(r.Message) is { Success: true } m
                     && int.Parse(m.Groups[1].Value) < want)
                     return false;
         }

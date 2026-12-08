@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text.RegularExpressions;
 using LilySharp.Core.Svg.Collector;
 using LilySharp.Core.Syntax;
 
@@ -29,7 +30,7 @@ namespace LilySharp.Core.Semantics;
 /// The moments are the collector's (<see cref="MeasureCollector.DrumLevelConflicts"/>): a chart's
 /// lines, a <c>voice { } { }</c> span, and their phrases are only timed by a finished collect.
 /// </remarks>
-internal sealed class DrumLevelValidator : ISharedCollectValidator
+internal sealed partial class DrumLevelValidator : ISharedCollectValidator
 {
     private readonly DiagnosticBag _diagnostics = new();
 
@@ -43,7 +44,7 @@ internal sealed class DrumLevelValidator : ISharedCollectValidator
     {
         // Only a book with a drum part can say this: no collect is asked of any other.
         if (!tree.GetRoot().DescendantNodes<ParallelExpressionSyntax>().Any(p => p.IsDrums)
-            && !System.Text.RegularExpressions.Regex.IsMatch(tree.GetRoot().ToFullString(), @"\bclef\s+percussion\b"))
+            && !PercussionClefRegex().IsMatch(tree.GetRoot().ToFullString()))
             return;
         if (sharedCollect.Value is not { } collector)
             return;
@@ -62,4 +63,7 @@ internal sealed class DrumLevelValidator : ISharedCollectValidator
                 + "one drummer plays one level: write the same level in each line, or in one line alone");
         }
     }
+
+    [GeneratedRegex(@"\bclef\s+percussion\b")]
+    private static partial Regex PercussionClefRegex();
 }

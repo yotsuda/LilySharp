@@ -42,7 +42,7 @@ namespace LilySharp.Core.Editing;
 /// clef's octave being the page's.
 /// </para>
 /// </remarks>
-public static class ChordVoicingFinder
+public static partial class ChordVoicingFinder
 {
     /// <summary>One voicing: the fret (or the semitones up a bowed string) of each string, lowest
     /// string first, -1 for one not played; the pitches it sounds, lowest first; and the notes as
@@ -69,8 +69,11 @@ public static class ChordVoicingFinder
     /// chord blurs and two or three notes ring clear (owner's report 2026-11-01: an overdriven guitar
     /// struck `&lt;e, e b e' b'&gt;`, this tool's first E5 shape, from start to end).</summary>
     public static bool IsDistorted(string? sound)
-        => sound != null && System.Text.RegularExpressions.Regex.IsMatch(sound, "overdriv|distort|fuzz",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        => sound != null && DistortedSoundRegex().IsMatch(sound);
+
+    [System.Text.RegularExpressions.GeneratedRegex("overdriv|distort|fuzz",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex DistortedSoundRegex();
 
     /// <summary>The widest a bowed double stop's two fingers lie apart, in semitones along the strings.</summary>
     public const int BowedReach = 5;
@@ -652,23 +655,35 @@ public static class ChordVoicingFinder
     internal static int? PitchOf(string name)
     {
         name = name.Trim();
-        var sci = System.Text.RegularExpressions.Regex.Match(name, @"^([A-Ga-g])(#|b|♯|♭|x|bb)?(-?\d)$");
+        var sci = ScientificPitchRegex().Match(name);
         if (sci.Success)
         {
             int step = "cdefgab".IndexOf(char.ToLowerInvariant(sci.Groups[1].Value[0]));
             int alter = sci.Groups[2].Value switch { "#" or "♯" => 1, "x" => 2, "b" or "♭" => -1, "bb" => -2, _ => 0 };
             return (int.Parse(sci.Groups[3].Value) + 1) * 12 + Natural(step) + alter;
         }
-        var lys = System.Text.RegularExpressions.Regex.Match(name, @"^([a-g])((?:is|es|s)*)('*|,*)$");
+        var lys = LilyPitchRegex().Match(name);
         if (!lys.Success)
             return null;
         int st = "cdefgab".IndexOf(lys.Groups[1].Value[0]);
         string acc = lys.Groups[2].Value;
-        int alt = System.Text.RegularExpressions.Regex.Matches(acc, "is").Count - System.Text.RegularExpressions.Regex.Matches(acc.Replace("is", ""), "e?s").Count;
+        int alt = SharpSyllableRegex().Matches(acc).Count - FlatSyllableRegex().Matches(acc.Replace("is", "")).Count;
         string marks = lys.Groups[3].Value;
         int oct = 3 + (marks.StartsWith('\'') ? marks.Length : -marks.Length);
         return (oct + 1) * 12 + Natural(st) + alt;
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([A-Ga-g])(#|b|♯|♭|x|bb)?(-?\d)$")]
+    private static partial System.Text.RegularExpressions.Regex ScientificPitchRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([a-g])((?:is|es|s)*)('*|,*)$")]
+    private static partial System.Text.RegularExpressions.Regex LilyPitchRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("is")]
+    private static partial System.Text.RegularExpressions.Regex SharpSyllableRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("e?s")]
+    private static partial System.Text.RegularExpressions.Regex FlatSyllableRegex();
 
     /// <summary>An instrument as the tuning word it plays: a preset's (<c>electric guitar</c> is the
     /// guitar), else the word itself.</summary>

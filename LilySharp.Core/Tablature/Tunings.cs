@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text.RegularExpressions;
 using LilySharp.Core.Syntax;
 
 namespace LilySharp.Core.Tablature;
@@ -23,7 +24,7 @@ namespace LilySharp.Core.Tablature;
 /// MIDI note numbers for standard tunings (index 0 = lowest string).
 /// String numbers in tablature: 1 = highest pitch, 6 = lowest pitch (for guitar).
 /// </summary>
-public static class Tunings
+public static partial class Tunings
 {
     /// <summary>One tuning: the symbol LilyPond knows it by, and its open strings as MIDI
     /// numbers ordered from the HIGHEST STRING NUMBER — which on a guitar is the lowest
@@ -237,8 +238,9 @@ public static class Tunings
     public static bool IsTuning(string? text)
         => text != null && (ByName.ContainsKey(text) || IsStringList(text) && TryReadStrings(text, out _, out _));
 
-    private static readonly System.Text.RegularExpressions.Regex StringPitch = new(
-        @"^([a-g])(isis|eses|ses|is|es|s)?('+|,+)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex(
+        @"^([a-g])(isis|eses|ses|is|es|s)?('+|,+)?$")]
+    private static partial Regex StringPitch();
 
     private static readonly int[] StepSemitones = [0, 2, 4, 5, 7, 9, 11];
 
@@ -282,7 +284,7 @@ public static class Tunings
         var read = new int[words.Length];
         for (int i = 0; i < words.Length; i++)
         {
-            var m = StringPitch.Match(words[i]);
+            var m = StringPitch().Match(words[i]);
             if (!m.Success)
             {
                 problem = $"'{words[i]}' is not a pitch name";

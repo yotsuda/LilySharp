@@ -835,7 +835,7 @@ public static partial class NoteStepper
     private static (Edit? Edit, string Message) ChordQualityEdit(string text, int start, int end, int dir)
     {
         string symbol = text.Substring(start, end - start);
-        var m = System.Text.RegularExpressions.Regex.Match(symbol, @"^([A-G](?:is|es|s|#|b)?)([^/]*)(/.*)?$");
+        var m = ChordQualitySymbolRegex().Match(symbol);
         if (!m.Success)
             return (null, $"{symbol}: not a chord name the step reads");
         string root = m.Groups[1].Value, quality = m.Groups[2].Value, bass = m.Groups[3].Value;
@@ -847,6 +847,9 @@ public static partial class NoteStepper
         string next = root + readable[to] + bass;
         return (new Edit(start, end, next), $"{next}");
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([A-G](?:is|es|s|#|b)?)([^/]*)(/.*)?$")]
+    private static partial System.Text.RegularExpressions.Regex ChordQualitySymbolRegex();
 
     // ------------------------------------------------------------------ bar lines
 

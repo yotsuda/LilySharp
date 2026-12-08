@@ -112,7 +112,7 @@ public sealed class AiPiece
 /// guides to a song or an accompaniment over a score that is there. Each comes in parts small enough
 /// to be read whole, each part saying which comes next.
 /// </summary>
-public static class AiGuides
+public static partial class AiGuides
 {
     /// <summary>A part's most: under the 8 KB past which Copilot's agent keeps a tool's answer in a file.</summary>
     public const int PageBytes = 7000;
@@ -298,9 +298,15 @@ public static class AiGuides
     }));
 
     /// <summary>A part's headings (<c>#</c>, <c>##</c>), each without its backticks and its note in brackets.</summary>
-    static List<string> Heads(string page) => Regex.Matches(page, @"^#{1,2} +(.+)$", RegexOptions.Multiline)
-        .Select(m => Regex.Replace(m.Groups[1].Value.Replace("`", ""), @"\s*\(.*$", "").Trim())
+    static List<string> Heads(string page) => HeadingRegex().Matches(page)
+        .Select(m => BracketNoteRegex().Replace(m.Groups[1].Value.Replace("`", ""), "").Trim())
         .Where(h => h.Length > 0).ToList();
+
+    [GeneratedRegex(@"^#{1,2} +(.+)$", RegexOptions.Multiline)]
+    private static partial Regex HeadingRegex();
+
+    [GeneratedRegex(@"\s*\(.*$")]
+    private static partial Regex BracketNoteRegex();
 
     /// <summary>
     /// The grammar's headings a new piece needs only when it has what they are about, and what that is (Copilot's
@@ -369,13 +375,13 @@ public static class AiGuides
         // two halves of an example, the second not even marked as one.
         var blocks = new List<string>();
         bool inFence = false;
-        foreach (string piece in Regex.Split(text.Replace("\r\n", "\n"), @"\n{2,}"))
+        foreach (string piece in BlankLinesRegex().Split(text.Replace("\r\n", "\n")))
         {
             if (inFence)
                 blocks[^1] += "\n\n" + piece;
             else
                 blocks.Add(piece);
-            if (Regex.Matches(piece, "```").Count % 2 == 1)
+            if (FenceRegex().Matches(piece).Count % 2 == 1)
                 inFence = !inFence;
         }
         foreach (string block in blocks)
@@ -398,6 +404,12 @@ public static class AiGuides
             pages.Add(page);
         return pages;
     }
+
+    [GeneratedRegex(@"\n{2,}")]
+    private static partial Regex BlankLinesRegex();
+
+    [GeneratedRegex("```")]
+    private static partial Regex FenceRegex();
 
     /// <summary>The steps of the song guide (topic "song"), before the composing guide's "A song with words".
     /// (Its lines end in "\n" whatever the checkout wrote: a raw string takes the source file's line endings.)</summary>
@@ -453,10 +465,13 @@ public static class AiGuides
         if (start < 0)
             return null;
         int end = start + 1;
-        while (end < lines.Length && !Regex.IsMatch(lines[end], "^(- |#)"))
+        while (end < lines.Length && !ItemOrHeadingRegex().IsMatch(lines[end]))
             end++;
         return string.Join("\n", lines[start..end]).TrimEnd() + "\n";
     }
+
+    [GeneratedRegex("^(- |#)")]
+    private static partial Regex ItemOrHeadingRegex();
 
     /// <summary>The choices a starting point is drawn from (<see cref="CompositionHint"/>). The key is its
     /// tonic alone, major or minor as the music asks (owner's report 2026-10-29: two "bright waltzes" drew
@@ -498,5 +513,8 @@ public static class AiGuides
 
     /// <summary>The tonic a starting point drew ("E", "F♯", "B♭"), or null for a text with none.</summary>
     public static string? HintTonic(string hint) =>
-        Regex.Match(hint, "the key on ([A-G][♯♭]?), major or minor") is { Success: true } m ? m.Groups[1].Value : null;
+        HintTonicRegex().Match(hint) is { Success: true } m ? m.Groups[1].Value : null;
+
+    [GeneratedRegex("the key on ([A-G][♯♭]?), major or minor")]
+    private static partial Regex HintTonicRegex();
 }

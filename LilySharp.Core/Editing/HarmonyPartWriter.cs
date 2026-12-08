@@ -39,12 +39,16 @@ namespace LilySharp.Core.Editing;
 /// a block beside the part it follows in each section (or sections of its own, in a file
 /// written by part), a header after that part's, a staff after it in the scores that show it.
 /// </remarks>
-public static class HarmonyPartWriter
+public static partial class HarmonyPartWriter
 {
     /// <summary>The file with the harmony written (<see cref="Text"/>), or what kept it from being.</summary>
     public sealed record Result(string? Text, string? Error);
 
-    private static readonly Regex Identifier = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*$")]
+    private static partial Regex Identifier();
+
+    [GeneratedRegex(@"\bclef\s+treble_8\b")]
+    private static partial Regex TrebleOctaveDownClefRegex();
 
     private const string AskingScore = "__harmony";
 
@@ -61,7 +65,7 @@ public static class HarmonyPartWriter
             return new(null, "Fix the errors in the score first — nothing was written.");
         var root = tree.GetRoot();
         name = (name ?? "").Trim();
-        if (!Identifier.IsMatch(name))
+        if (!Identifier().IsMatch(name))
             return new(null, $"A part needs a name of letters and digits: '{name}' is none.");
         if (!root.ChildNodes().OfType<PartDeclarationSyntax>().Any(p => p.Name.Text == from))
             return new(null, $"The score has no part '{from}'.");
@@ -87,7 +91,7 @@ public static class HarmonyPartWriter
         // An instrument an octave down keeps its own clef: the treble clef an octave down is a voice's.
         string header = made.Header;
         var fromPart = root.ChildNodes().OfType<PartDeclarationSyntax>().First(p => p.Name.Text == from);
-        if (!Regex.IsMatch(source[fromPart.Span.Start..fromPart.Span.End], @"\bclef\s+treble_8\b"))
+        if (!TrebleOctaveDownClefRegex().IsMatch(source[fromPart.Span.Start..fromPart.Span.End]))
             header = string.Join("\n", header.Split('\n').Where(l => l.Trim() != "clef treble_8"));
         return Placed(source, name, from, title: null, header, made.Music);
     }

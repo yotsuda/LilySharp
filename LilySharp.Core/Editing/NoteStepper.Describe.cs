@@ -264,8 +264,8 @@ public static partial class NoteStepper
         {
             if (score.SourceStart > offset || offset > score.Span.End)
                 continue;
-            var words = System.Text.RegularExpressions.Regex.Matches(
-                text[score.Span.Start..score.Span.End], @"\bpitch\s+(transposed|concert)\b");
+            var words = PitchPageWordsRegex().Matches(
+                text[score.Span.Start..score.Span.End]);
             foreach (System.Text.RegularExpressions.Match m in words)
             {
                 int start = score.Span.Start + m.Index;
@@ -285,6 +285,9 @@ public static partial class NoteStepper
         }
         return null;
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bpitch\s+(transposed|concert)\b")]
+    private static partial System.Text.RegularExpressions.Regex PitchPageWordsRegex();
 
     /// <summary>A part's <c>transposition</c>: what sounds against what is written — the page does
     /// not change.</summary>

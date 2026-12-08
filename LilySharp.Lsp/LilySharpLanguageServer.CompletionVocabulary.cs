@@ -17,6 +17,7 @@
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using LilySharp.Core;
 using LilySharp.Core.Editing;
 using LilySharp.Lsp.Protocol;
 using StreamJsonRpc;
@@ -718,7 +719,7 @@ public sealed partial class LilySharpLanguageServer
         int end = offset;
         while (end > opens[^1] + 1 && !char.IsWhiteSpace(text[end - 1]) && text[end - 1] is not ('{' or '}'))
             end--;
-        var words = System.Text.RegularExpressions.Regex.Matches(text[(opens[^1] + 1)..end], @"[{}]|[^\s{}]+")
+        var words = VocabularyBraceOrWordRegex().Matches(text[(opens[^1] + 1)..end])
             .Select(m => m.Value).ToList();
         int depth = 0;
         for (int w = 0; w < words.Count; w++)
@@ -739,6 +740,9 @@ public sealed partial class LilySharpLanguageServer
         }
         return (listed, sections);
     }
+
+    [GeneratedRegex(@"[{}]|[^\s{}]+")]
+    private static partial Regex VocabularyBraceOrWordRegex();
 
     /// <summary>After <c>layout { chordNames</c>: what a name shows under a capo.</summary>
     internal static CompletionList GetChordNameCompletions()
@@ -2627,9 +2631,12 @@ public sealed partial class LilySharpLanguageServer
     {
         int end = Math.Clamp(offset, 0, text.Length);
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
-        var m = System.Text.RegularExpressions.Regex.Match(text[lineStart..end], @"[ \t]on[ \t]+(?<part>[^\s{}""]+)[ \t]+sings[ \t]+[^\s{}""]*$");
+        var m = VocabularySingerPartBeforeSingsRegex().Match(text[lineStart..end]);
         return m.Success ? m.Groups["part"].Value : null;
     }
+
+    [GeneratedRegex(@"[ \t]on[ \t]+(?<part>[^\s{}""]+)[ \t]+sings[ \t]+[^\s{}""]*$")]
+    private static partial Regex VocabularySingerPartBeforeSingsRegex();
 
     /// <summary>The words a line that sings <paramref name="part"/> may name: the tracks the part
     /// names, in its order; with none, every lyrics track of the file; then the words made from
@@ -2665,7 +2672,7 @@ public sealed partial class LilySharpLanguageServer
         int lineStart = end == 0 ? 0 : text.LastIndexOf('\n', end - 1) + 1;
         string line = text[lineStart..end];
         var names = LilySharp.Core.Music.LyricLanguage.Names;
-        if (names.Any(n => System.Text.RegularExpressions.Regex.IsMatch(line, @"[ \t]" + n + @"[ \t]")))
+        if (names.Any(n => CompiledRegex.Get(@"[ \t]" + n + @"[ \t]").IsMatch(line)))
             return [SingerOnItem(), SingsKeywordItem()];
         return
         [
@@ -3141,7 +3148,7 @@ public sealed partial class LilySharpLanguageServer
     /// its name is the output's suffix, a suggestion left selected.</summary>
     private static CompletionItem ScoreScaffoldItem(string? text)
     {
-        bool hasUnnamed = text != null && UnnamedScoreHeader.IsMatch(text);
+        bool hasUnnamed = text != null && UnnamedScoreHeader().IsMatch(text);
         return new CompletionItem
         {
             Label = "score",
@@ -3152,10 +3159,10 @@ public sealed partial class LilySharpLanguageServer
         };
     }
 
-    private static readonly System.Text.RegularExpressions.Regex UnnamedScoreHeader =
-        new(@"(?m)^[ \t]*score[ \t]*(""[^""\r\n]*""[ \t]*)?\{");
-    private static readonly System.Text.RegularExpressions.Regex UnnamedFormHeader =
-        new(@"(?m)^[ \t]*form[ \t]*\{");
+    [GeneratedRegex(@"(?m)^[ \t]*score[ \t]*(""[^""\r\n]*""[ \t]*)?\{")]
+    private static partial Regex UnnamedScoreHeader();
+    [GeneratedRegex(@"(?m)^[ \t]*form[ \t]*\{")]
+    private static partial Regex UnnamedFormHeader();
 
     /// <summary>
     /// The top-level <c>lyrics</c> track scaffold: a named track with a <c>section</c> cell
@@ -3180,7 +3187,7 @@ public sealed partial class LilySharpLanguageServer
     /// </summary>
     private static string FormScaffoldHeader(string? text)
     {
-        if (text is null || !UnnamedFormHeader.IsMatch(text))
+        if (text is null || !UnnamedFormHeader().IsMatch(text))
             return "form";
         var taken = new System.Collections.Generic.HashSet<string>(
             GetDeclaredNameCompletions(text, "form", "").Items.Select(i => i.Label!), StringComparer.Ordinal);
@@ -3327,13 +3334,16 @@ public sealed partial class LilySharpLanguageServer
         string intro = text[(head + 1)..brace].Trim();
         if (!(intro == "chords" || intro.StartsWith("chords ", StringComparison.Ordinal)))
             return false;
-        string between = System.Text.RegularExpressions.Regex.Replace(text[(brace + 1)..offset], "\"[^\"\\n]*\"?", " ");
+        string between = VocabularyQuotedStringRegex().Replace(text[(brace + 1)..offset], " ");
         var words = between.Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToList();
         // (the word being typed, touching the caret, is no word before it)
         if (offset > 0 && !char.IsWhiteSpace(text[offset - 1]) && words.Count > 0)
             words.RemoveAt(words.Count - 1);
         return words.All(LilySharp.Core.Semantics.ChordRowSettings.IsSetting);
     }
+
+    [GeneratedRegex("\"[^\"\\n]*\"?")]
+    private static partial Regex VocabularyQuotedStringRegex();
 
     /// <summary>
     /// What a chords track's bars take at the caret: the key's chords, by name and by degree
@@ -5426,7 +5436,7 @@ public sealed partial class LilySharpLanguageServer
         // Keyed by the family's stop; the trill spanner, not a mark, by its own name.
         var open = new Dictionary<string, (string Name, int At)>(StringComparer.Ordinal);
         foreach (System.Text.RegularExpressions.Match m in
-                 System.Text.RegularExpressions.Regex.Matches(text[start..Math.Min(offset, text.Length)], @"@(!?)([A-Za-z0-9]+)"))
+                 VocabularyMarkNameRegex().Matches(text[start..Math.Min(offset, text.Length)]))
         {
             if (start + m.Index + m.Length >= offset)
                 continue;                                  // the name being typed at the caret
@@ -5442,6 +5452,9 @@ public sealed partial class LilySharpLanguageServer
         }
         return [.. open.Values.OrderByDescending(v => v.At).Select(v => v.Name)];
     }
+
+    [GeneratedRegex(@"@(!?)([A-Za-z0-9]+)")]
+    private static partial Regex VocabularyMarkNameRegex();
 
     internal static CompletionList GetArticulationCompletions(bool afterChord = false)
     {

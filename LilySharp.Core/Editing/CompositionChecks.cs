@@ -30,7 +30,7 @@ namespace LilySharp.Core.Editing;
 /// parts that play a piano for want of an <c>instrument</c>, an ensemble braced as one piano,
 /// a part of one note value, and parts that all move together.
 /// </summary>
-public static class CompositionChecks
+public static partial class CompositionChecks
 {
     /// <summary>The findings for <paramref name="source"/>, each one sentence; empty when none.</summary>
     public static IReadOnlyList<string> Of(string source) => [.. Findings(source).Select(f => f.Message)];
@@ -118,7 +118,7 @@ public static class CompositionChecks
         findings.AddRange(ReplayedSections(root));
         findings.AddRange(CrashesOffThePhrases(root, parts.Where(p => RoleOf(p).Drums).Select(p => p.Name.Text)
             .ToHashSet(System.StringComparer.Ordinal)));
-        findings.AddRange(SpelledAgainstTheKey(root, parts, System.Text.RegularExpressions.Regex.IsMatch(source, @"(?m)^\s*pitch\s+concert\b")));
+        findings.AddRange(SpelledAgainstTheKey(root, parts, ConcertPitchRegex().IsMatch(source)));
 
         MidiFile midi;
         try
@@ -497,7 +497,7 @@ public static class CompositionChecks
 
         // A staff labelled by the hand that plays it (owner's report 2026-10-27: a piano piece printed
         // 右手 and 左手 beside its staves) — a score names the instrument, and a solo piano none.
-        var handNamed = parts.Where(p => new[] { p.DisplayName, p.ShortName }.Any(n => n != null && HandLabel.IsMatch(n)))
+        var handNamed = parts.Where(p => new[] { p.DisplayName, p.ShortName }.Any(n => n != null && HandLabelRegex().IsMatch(n)))
             .Select(p => p.Name.Text).ToList();
         if (handNamed.Count > 0)
             findings.Add(new("staff.hand-label", $"{string.Join(", ", handNamed)}: a staff is not labelled by the hand that plays it. A piece for piano alone "
@@ -794,9 +794,10 @@ public static class CompositionChecks
     private const int Twelfth = 19;
 
     // A label that names a hand, not an instrument.
-    private static readonly System.Text.RegularExpressions.Regex HandLabel = new(
+    [System.Text.RegularExpressions.GeneratedRegex(
         @"^\s*((right|left)\s*hand|[RL]\.\s*H\.?|[RL]H|右手|左手|みぎて|ひだりて)\s*$",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex HandLabelRegex();
 
     // Under this many bars a piece is a sketch, not a piece (16: two 8-bar phrases). Kept a floor, not
     // the length asked for (owner's wish 2026-10-29: rules held too tight make every piece the same):
@@ -1060,7 +1061,7 @@ public static class CompositionChecks
         if (!parts.Any(p => RoleOf(p).Drums) || !parts.Any(p => RoleOf(p).Bass))
             yield break;
         foreach (var part in parts.Where(p => !RoleOf(p).Bass
-            && System.Text.RegularExpressions.Regex.IsMatch(PropOf(p, "midiInstrument"), "electric guitar|overdriven guitar|distortion guitar")))
+            && ElectricGuitarSoundRegex().IsMatch(PropOf(p, "midiInstrument"))))
         {
             var chords = midi.Tracks.SelectMany(t => t.Notes.Where(n => n.Channel != 9 && (n.Part ?? t.Name) == part.Name.Text))
                 .GroupBy(n => n.StartTick).Select(g => (Tick: g.Key, Pitches: g.Select(n => n.Pitch).Distinct().OrderBy(p => p).ToList()))
@@ -1110,7 +1111,7 @@ public static class CompositionChecks
     private static HashSet<int> MarkedUnison(SyntaxNode root)
         => root.DescendantNodes<MusicMarkSyntax>()
             .Where(m => Semantics.AnnotationValues.Text(m) is { } word
-                && System.Text.RegularExpressions.Regex.IsMatch(word, @"^\s*(unis(on|\.)?|a\s*2)\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                && UnisonWordRegex().IsMatch(word))
             .Select(m => m.Parent?.Span.Start ?? -1).ToHashSet();
 
     /// <summary>
@@ -1666,7 +1667,7 @@ public static class CompositionChecks
         // A section NAMED the chorus is the chorus, however often it is sung: 風の… ひかりの道 sang
         // Chorus once and FinalChorus once and its Verse twice, and was told of its Verse's top
         // (owner's review 2026-11-01). Of several, the one sung most, then the first.
-        var named = spans.Where(s => System.Text.RegularExpressions.Regex.IsMatch(s.Name, "chorus|sabi|refrain|hook", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        var named = spans.Where(s => ChorusNameRegex().IsMatch(s.Name))
             .OrderByDescending(s => plays[s.Name]).ToList();
         if (named.Count > 0)
             return named[0];
@@ -1695,9 +1696,9 @@ public static class CompositionChecks
         // Another chorus (a FinalChorus) opens as the chorus does by right.
         // …and so does the chorus named again with a number, B and B2 (owner's trial 2026-11-08: a choir's
         // last chorus, B2, louder over a fuller piano, was told the chorus opened with its phrase).
-        static string Stem(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"[\d'_-]+$", "").ToLowerInvariant();
+        static string Stem(string name) => SectionNumberSuffixRegex().Replace(name, "").ToLowerInvariant();
         bool IsChorusName(string name) => Stem(name) == Stem(chorus.Name)
-            || System.Text.RegularExpressions.Regex.IsMatch(name, "chorus|sabi|refrain|hook", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            || ChorusNameRegex().IsMatch(name);
         foreach (var (name, start, _) in PlayedSpans(midi))
         {
             if (name == chorus.Name || IsChorusName(name) || Opening(start, out int bar) != hook)
@@ -1913,7 +1914,7 @@ public static class CompositionChecks
             // Said to the player it is: a pianist was told what "a guitarist reads" and to write
             // "a picking pattern" (grammar evaluation 3, 2026-11-13).
             bool keys = InstrumentOf(part).StartsWith("piano", System.StringComparison.Ordinal)
-                || System.Text.RegularExpressions.Regex.IsMatch(PropOf(part, "midiInstrument"), "piano|organ|clavi|harpsichord");
+                || KeyboardSoundRegex().IsMatch(PropOf(part, "midiInstrument"));
             if (band && !keys)
                 continue;
             var notes = midi.Tracks.SelectMany(t => t.Notes.Where(n => n.Channel != 9 && (n.Part ?? t.Name) == name)).ToList();
@@ -1970,10 +1971,12 @@ public static class CompositionChecks
     }
 
     // A theme and its variations, by their sections' names.
-    private static readonly System.Text.RegularExpressions.Regex ThemeSection = new(
-        @"^(theme|thema|主題|テーマ)[\W_]*\d*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    private static readonly System.Text.RegularExpressions.Regex VariationSection = new(
-        @"^(variation|var|変奏)[\W_]*(\d+|[ivxlc]+|[一二三四五六七八九十]+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(theme|thema|主題|テーマ)[\W_]*\d*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex ThemeSectionRegex();
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(variation|var|変奏)[\W_]*(\d+|[ivxlc]+|[一二三四五六七八九十]+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex VariationSectionRegex();
 
     // The theme's head, as pitch classes: this many single notes, and this many of them alike in place.
     private const int ThemeHeadNotes = 8, ThemeHeadAlike = 6;
@@ -1988,7 +1991,7 @@ public static class CompositionChecks
         var starts = midi.SectionStarts.ToList();
         var spans = starts.Select((s, i) => (Name: s.Value, Start: s.Key, End: i + 1 < starts.Count ? starts[i + 1].Key : midi.EndTick))
             .Where(s => s.End > s.Start).ToList();
-        var theme = spans.FirstOrDefault(s => ThemeSection.IsMatch(s.Name));
+        var theme = spans.FirstOrDefault(s => ThemeSectionRegex().IsMatch(s.Name));
         if (theme.Name == null)
             return result;
         List<int> Head(string part, int start, int end) => lineNotes.Where(n => n.Part == part && n.StartTick >= start && n.StartTick < end)
@@ -2001,7 +2004,7 @@ public static class CompositionChecks
             var tune = Head(melody, theme.Start, theme.End);
             if (tune.Count < ThemeHeadNotes)
                 continue;
-            foreach (var v in spans.Where(s => VariationSection.IsMatch(s.Name)))
+            foreach (var v in spans.Where(s => VariationSectionRegex().IsMatch(s.Name)))
                 if (Alike(Head(melody, v.Start, v.End), tune) < ThemeHeadAlike
                     && others.Any(p => p != melody && Alike(Head(p, v.Start, v.End), tune) >= ThemeHeadAlike))
                     (result.TryGetValue(melody, out var list) ? list : result[melody] = []).Add((v.Start, v.End));
@@ -2015,7 +2018,7 @@ public static class CompositionChecks
     private static IEnumerable<CompositionFinding> ShortVariations(MidiFile midi)
     {
         var spans = PlayedSpans(midi);
-        var theme = spans.FirstOrDefault(s => ThemeSection.IsMatch(s.Name));
+        var theme = spans.FirstOrDefault(s => ThemeSectionRegex().IsMatch(s.Name));
         if (theme.Name == null)
             yield break;
         // In whole bars of the section's own meter: a pickup is no bar, and a pickup with the short
@@ -2031,7 +2034,7 @@ public static class CompositionChecks
             return (end - start + bar / 16) / bar;
         }
         int bars = BarsOf(theme.Start, theme.End);
-        var cut = spans.Where(s => VariationSection.IsMatch(s.Name)).Select(s => (s.Name, Bars: BarsOf(s.Start, s.End)))
+        var cut = spans.Where(s => VariationSectionRegex().IsMatch(s.Name)).Select(s => (s.Name, Bars: BarsOf(s.Start, s.End)))
             .Where(v => v.Bars < bars).ToList();
         if (cut.Count > 0)
             yield return new("form.variation-short", $"{string.Join(", ", cut.Select(v => $"{v.Name} ({v.Bars} bars)"))}: shorter than the theme's {bars} bars. "
@@ -2096,7 +2099,7 @@ public static class CompositionChecks
                 + "leading into the next section."
                 // Owner's review 2026-11-02: 雨音の午後, drawn an intro on its figure and told of it, took the figure and the
                 // pedal out of its intro and coda, and the pedal was lost from the coda's harmony.
-                + (figures.Any(f => FrameSection.IsMatch(f.Name)) ? " An intro or a coda may keep the figure: the change belongs in the sections between them." : "")) { Parts = [part.Key] };
+                + (figures.Any(f => FrameSectionRegex().IsMatch(f.Name)) ? " An intro or a coda may keep the figure: the change belongs in the sections between them." : "")) { Parts = [part.Key] };
         }
     }
 
@@ -2113,7 +2116,7 @@ public static class CompositionChecks
     private static IEnumerable<CompositionFinding> WideChords(string source, SyntaxNode root, MidiFile midi, IEnumerable<string> hands, List<int> barList, int fifths)
     {
         var rolled = root.DescendantNodes<ChordSyntax>()
-            .Where(c => System.Text.RegularExpressions.Regex.IsMatch(c.ToFullString(), @"@arpeggio(?!\s*\(\s*bracket)"))
+            .Where(c => UnbracketedArpeggioRegex().IsMatch(c.ToFullString()))
             .Select(c => c.Span.Start).ToHashSet();
         foreach (var hand in hands)
         {
@@ -2370,7 +2373,7 @@ public static class CompositionChecks
         {
             string text = s.ToFullString();
             int open = text.IndexOf('{');
-            return open < 0 ? "" : System.Text.RegularExpressions.Regex.Replace(text[open..], @"\s+", " ").Trim();
+            return open < 0 ? "" : WhitespaceRunRegex().Replace(text[open..], " ").Trim();
         }
         return root.DescendantNodes<SectionDeclarationSyntax>().Where(s => s.Parent is { Parent: null })
             .GroupBy(Body).Where(g => g.Key.Length > 0 && g.Count() > 1)
@@ -2404,15 +2407,15 @@ public static class CompositionChecks
             }
             return text.Append(source, at, node.Span.Start + node.Span.Length - at).ToString();
         }
-        static string Unmarked(string text) => System.Text.RegularExpressions.Regex.Replace(
-            System.Text.RegularExpressions.Regex.Replace(text, @"@\s*[\w.()<>!]+", ""), @"\s+", " ").Trim();
+        static string Unmarked(string text) => WhitespaceRunRegex().Replace(
+            MarkRegex().Replace(text, ""), " ").Trim();
         var sections = root.DescendantNodes<SectionDeclarationSyntax>().Where(s => s.Parent is CompilationUnitSyntax)
             .GroupBy(s => s.SectionName).Select(g => g.First()).ToList();
         // The written body, as CopiedSections compares it.
         static string Written(SectionDeclarationSyntax s)
         {
             string text = s.ToFullString();
-            return System.Text.RegularExpressions.Regex.Replace(text[System.Math.Max(0, text.IndexOf('{'))..], @"\s+", " ").Trim();
+            return WhitespaceRunRegex().Replace(text[System.Math.Max(0, text.IndexOf('{'))..], " ").Trim();
         }
         // Each part's bars, as written between its bar lines, its phrases in place and its marks left out.
         static string[] Bars(string played) => [.. played.Split('|').Select(b => b.Trim().Trim('{', '}').Trim())];
@@ -2680,9 +2683,9 @@ public static class CompositionChecks
         foreach (var cells in root.DescendantNodes<PartBlockSyntax>().GroupBy(b => b.PartName.Text))
         {
             string name = System.Text.RegularExpressions.Regex.Escape(cells.Key);
-            bool ossiaOnly = System.Text.RegularExpressions.Regex.IsMatch(source, $@"\bossia\s+{name}\b")
-                && !System.Text.RegularExpressions.Regex.IsMatch(source, $@"\bstaff\s+{name}\b");
-            bool cuesOnly = cells.All(c => System.Text.RegularExpressions.Regex.IsMatch(c.ToFullString(), @"^\s*\w+\s*\{\s*cue\b[^{}]*\{[^{}]*\}\s*\}\s*$"));
+            bool ossiaOnly = CompiledRegex.Get($@"\bossia\s+{name}\b").IsMatch(source)
+                && !CompiledRegex.Get($@"\bstaff\s+{name}\b").IsMatch(source);
+            bool cuesOnly = cells.All(c => CuesOnlyCellRegex().IsMatch(c.ToFullString()));
             if (ossiaOnly || cuesOnly)
                 asides.Add(cells.Key);
         }
@@ -2708,7 +2711,7 @@ public static class CompositionChecks
     /// </summary>
     private static List<string>? JumpedPlays(FormDeclarationSyntax form, MidiFile? midi)
         => midi != null && midi.SectionStarts.Count > 0
-            && System.Text.RegularExpressions.Regex.IsMatch(form.ToFullString(), @"\b(dc|ds)\b")
+            && DaCapoRegex().IsMatch(form.ToFullString())
             ? [.. midi.SectionStarts.Values]
             : null;
 
@@ -2735,11 +2738,10 @@ public static class CompositionChecks
         // until A" with `@mp` on her first note (grammar evaluation 3).
         static bool Plays(PartBlockSyntax cell)
         {
-            string music = System.Text.RegularExpressions.Regex.Replace(cell.ToFullString(), @"""(?:[^""\\]|\\.)*""", "");
-            music = System.Text.RegularExpressions.Regex.Replace(music, @"@!?\w+(\([^()]*\))?(\.\w+)*", "");
-            music = System.Text.RegularExpressions.Regex.Replace(music,
-                @"\b(time!?\s+(none|[\d+]+/\d+(\s*\([\d+]+\))?)|clef!?\s+\w+|partial\s+\d+\.*|tempo!?(\s+""[^""]*"")?(\s+\d+\.*\s*=\s*\d+|\s+\d+)?(\s+bare)?)", "");
-            return !System.Text.RegularExpressions.Regex.IsMatch(music, @"^\s*\w+\s*\{[\s|Rrs\d.*]*\}\s*$");
+            string music = StringLiteralRegex().Replace(cell.ToFullString(), "");
+            music = AttributeRegex().Replace(music, "");
+            music = SettingWordRegex().Replace(music, "");
+            return !RestsOnlyCellRegex().IsMatch(music);
         }
         var phrases = root.DescendantNodes<PhraseDeclarationSyntax>()
             .Where(p => p.DescendantNodes<DynamicSyntax>().Any(d => Levels.Contains(d.DynamicToken.Text)))
@@ -2835,9 +2837,10 @@ public static class CompositionChecks
     private const int SectionRhythmFewestBars = 4;
 
     // A section that frames the piece, by its name: its rhythm is not the tune's.
-    private static readonly System.Text.RegularExpressions.Regex FrameSection = new(
+    [System.Text.RegularExpressions.GeneratedRegex(
         @"^(intro|outro|coda|ending|tag|prelude|postlude|前奏|後奏|イントロ|アウトロ|エンディング|コーダ)\W*\d*$",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex FrameSectionRegex();
 
     /// <summary>The onsets outside the sections that frame the piece (owner's review 2026-11-02: 雨粒の午後's
     /// four bars of coda took both readings of its `4. 8 8 8` under their shares, 23 of 50 and 38 of 52).</summary>
@@ -2845,7 +2848,7 @@ public static class CompositionChecks
     {
         var starts = midi.SectionStarts.ToList();
         var framed = starts.Select((s, i) => (Name: s.Value, From: s.Key, To: i + 1 < starts.Count ? starts[i + 1].Key : int.MaxValue))
-            .Where(s => FrameSection.IsMatch(s.Name)).ToList();
+            .Where(s => FrameSectionRegex().IsMatch(s.Name)).ToList();
         return onsets.Where(o => !framed.Any(f => o.Start >= f.From && o.Start < f.To)).ToList();
     }
 
@@ -2865,7 +2868,7 @@ public static class CompositionChecks
         IReadOnlyList<(int Start, int Length)> onsets, MidiFile midi)
     {
         var poured = new List<(string, int, int)>();
-        foreach (var (name, start, end) in PlayedSpans(midi).Where(s => !FrameSection.IsMatch(s.Name)))
+        foreach (var (name, start, end) in PlayedSpans(midi).Where(s => !FrameSectionRegex().IsMatch(s.Name)))
         {
             var mine = onsets.Where(o => o.Start >= start && o.Start < end).ToList();
             var (same, bars) = SameRhythmBars(mine, midi.BarTicks.Where(b => b >= start && b < end));
@@ -3244,7 +3247,7 @@ public static class CompositionChecks
     /// <summary>The part's <c>instrument</c>, lower case; empty when it names none. A hyphenated
     /// preset is three tokens (word, minus, word), joined back into one word.</summary>
     internal static string InstrumentOf(PartDeclarationSyntax part)
-        => System.Text.RegularExpressions.Regex.Replace(PropOf(part, "instrument"), @"\s*-\s*", "-");
+        => HyphenSpacingRegex().Replace(PropOf(part, "instrument"), "-");
 
     private static string PropOf(PartDeclarationSyntax part, string name) => string.Join(" ", part.Properties
         .Where(p => p.NameToken.Text.Equals(name, System.StringComparison.OrdinalIgnoreCase))
@@ -3313,29 +3316,26 @@ public static class CompositionChecks
         bool drums = clef.Contains("percussion") || sound.Contains("drum");
         bool bass = instrument is "bass" or "bass5" or "bass6" || (sound.Contains("bass") && !sound.Contains("contrabass"));
         bool chords = instrument.StartsWith("guitar") || instrument.StartsWith("piano")
-            || System.Text.RegularExpressions.Regex.IsMatch(sound, "guitar|piano|organ|clavi|synth|pad");
+            || ChordInstrumentSoundRegex().IsMatch(sound);
         // A band's organ is the drawbar, percussive or rock one. A church or reed organ is a
         // choir's and a chapel's: a choir anthem with "church organ" was read as a band piece and
         // told to keep one tempo and to add drums and an electric bass (grammar evaluation 2,
         // 2026-11-12, anthem.lys). It stays a chord instrument.
-        bool electric = System.Text.RegularExpressions.Regex.IsMatch(sound, "electric|overdriven|distortion|organ|synth")
-            && !System.Text.RegularExpressions.Regex.IsMatch(sound, "church organ|reed organ");
+        bool electric = ElectricSoundRegex().IsMatch(sound)
+            && !ChurchOrganSoundRegex().IsMatch(sound);
         return new Role(drums, bass && !drums, chords && !drums, electric);
     }
 
     /// <summary>The file's top-level <c>title "…"</c>, or null when it writes none (or an empty one).</summary>
     public static string? TitleOf(string source)
     {
-        var m = System.Text.RegularExpressions.Regex.Match(source, @"^[ \t]*title[ \t]+""((?:[^""\\]|\\.)*)""",
-            System.Text.RegularExpressions.RegexOptions.Multiline);
+        var m = TitleLineRegex().Match(source);
         return m.Success && m.Groups[1].Value.Trim().Length > 0 ? m.Groups[1].Value.Trim() : null;
     }
 
     /// <summary>A title that names no piece: a template's or a tool's placeholder.</summary>
     public static bool IsPlaceholderTitle(string title)
-        => System.Text.RegularExpressions.Regex.IsMatch(title.Trim(),
-            @"^(new piece|new score|untitled|title|piece|my piece|song|composition|無題|新しい曲|タイトル)$",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        => PlaceholderTitleRegex().IsMatch(title.Trim());
 
     // A duration's name, for the sentence ("whole", "quarter", …), else its quarters.
     private static string Value(int ticks, int tpq)
@@ -3353,4 +3353,70 @@ public static class CompositionChecks
             _ => $"{q:0.##}-quarter note",
         };
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?m)^\s*pitch\s+concert\b")]
+    private static partial System.Text.RegularExpressions.Regex ConcertPitchRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("electric guitar|overdriven guitar|distortion guitar")]
+    private static partial System.Text.RegularExpressions.Regex ElectricGuitarSoundRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*(unis(on|\.)?|a\s*2)\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex UnisonWordRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("chorus|sabi|refrain|hook", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex ChorusNameRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[\d'_-]+$")]
+    private static partial System.Text.RegularExpressions.Regex SectionNumberSuffixRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("piano|organ|clavi|harpsichord")]
+    private static partial System.Text.RegularExpressions.Regex KeyboardSoundRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"@arpeggio(?!\s*\(\s*bracket)")]
+    private static partial System.Text.RegularExpressions.Regex UnbracketedArpeggioRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s+")]
+    private static partial System.Text.RegularExpressions.Regex WhitespaceRunRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"@\s*[\w.()<>!]+")]
+    private static partial System.Text.RegularExpressions.Regex MarkRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*\w+\s*\{\s*cue\b[^{}]*\{[^{}]*\}\s*\}\s*$")]
+    private static partial System.Text.RegularExpressions.Regex CuesOnlyCellRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(dc|ds)\b")]
+    private static partial System.Text.RegularExpressions.Regex DaCapoRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"""(?:[^""\\]|\\.)*""")]
+    private static partial System.Text.RegularExpressions.Regex StringLiteralRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"@!?\w+(\([^()]*\))?(\.\w+)*")]
+    private static partial System.Text.RegularExpressions.Regex AttributeRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\b(time!?\s+(none|[\d+]+/\d+(\s*\([\d+]+\))?)|clef!?\s+\w+|partial\s+\d+\.*|tempo!?(\s+""[^""]*"")?(\s+\d+\.*\s*=\s*\d+|\s+\d+)?(\s+bare)?)")]
+    private static partial System.Text.RegularExpressions.Regex SettingWordRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*\w+\s*\{[\s|Rrs\d.*]*\}\s*$")]
+    private static partial System.Text.RegularExpressions.Regex RestsOnlyCellRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s*-\s*")]
+    private static partial System.Text.RegularExpressions.Regex HyphenSpacingRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("guitar|piano|organ|clavi|synth|pad")]
+    private static partial System.Text.RegularExpressions.Regex ChordInstrumentSoundRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("electric|overdriven|distortion|organ|synth")]
+    private static partial System.Text.RegularExpressions.Regex ElectricSoundRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("church organ|reed organ")]
+    private static partial System.Text.RegularExpressions.Regex ChurchOrganSoundRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[ \t]*title[ \t]+""((?:[^""\\]|\\.)*)""", System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex TitleLineRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(new piece|new score|untitled|title|piece|my piece|song|composition|無題|新しい曲|タイトル)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex PlaceholderTitleRegex();
 }

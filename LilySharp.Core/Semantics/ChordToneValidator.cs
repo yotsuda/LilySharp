@@ -79,14 +79,17 @@ internal sealed class ChordToneValidator : ISemanticValidator
 }
 
 /// <summary>What the LSP's quick fix for <see cref="DiagnosticCodes.ChordToneOutsideSymbol"/> reads.</summary>
-public static class ChordTones
+public static partial class ChordTones
 {
     /// <summary>The chord name an LYS1054 message proposes (<c>write @chord(Csus4)</c>), or null.</summary>
     public static string? ProposedName(string message)
     {
-        var m = Regex.Match(message, @"write @chord\(([^()\s]+)\)");
+        var m = ProposedChordRegex().Match(message);
         return m.Success ? m.Groups[1].Value : null;
     }
+
+    [GeneratedRegex(@"write @chord\(([^()\s]+)\)")]
+    private static partial Regex ProposedChordRegex();
 
     /// <summary>Where the chord symbol is written on the chord holding <paramref name="member"/> —
     /// word 1 of its <c>@chord(…)</c> — or null.</summary>

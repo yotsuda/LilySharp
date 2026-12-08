@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LilySharp.Core.Editing;
 using LilySharp.Core.Harmony;
 
@@ -249,7 +250,10 @@ public static partial class AiTools
 
     /// <summary>A score with nothing in it but comments and its octave and pitch lines.</summary>
     public static bool IsEmptyScore(string text) =>
-        text.Split('\n').All(l => System.Text.RegularExpressions.Regex.IsMatch(l.TrimEnd('\r'), @"^\s*(//.*|octave\s+\w+|pitch\s+\w+)?\s*$"));
+        text.Split('\n').All(l => EmptyScoreLineRegex().IsMatch(l.TrimEnd('\r')));
+
+    [GeneratedRegex(@"^\s*(//.*|octave\s+\w+|pitch\s+\w+)?\s*$")]
+    private static partial Regex EmptyScoreLineRegex();
 
     private static string? Str(JsonElement input, string name) =>
         input.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString()!.Trim().Length > 0 ? v.GetString() : null;

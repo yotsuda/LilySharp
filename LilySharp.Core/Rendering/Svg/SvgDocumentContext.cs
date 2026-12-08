@@ -59,7 +59,7 @@ internal sealed class SvgDocumentOptions
 /// <c>&lt;g transform="translate(0, y)"&gt;</c> at its cumulative Y offset, so
 /// pages no longer overlap and nothing is clipped by the first page's height.
 /// </summary>
-internal sealed class SvgDocumentContext : IDocumentContext
+internal sealed partial class SvgDocumentContext : IDocumentContext
 {
     private readonly SvgDocumentOptions _options;
     private readonly List<(StringBuilder Content, double Width, double Height)> _pages = new();
@@ -498,10 +498,12 @@ internal sealed class SvgDocumentContext : IDocumentContext
 
     // A text the pages drew that is not a music glyph (SvgDrawingContext.DrawText): its
     // attributes and its (escaped) characters.
-    private static readonly Regex DrawnText = new(
-        "<text(?![^>]*class=\"music\")([^>]*)>([^<]*)</text>", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex FamilyAttribute = new(
-        "font-family=\"([^\",]+)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    [GeneratedRegex(
+        "<text(?![^>]*class=\"music\")([^>]*)>([^<]*)</text>", RegexOptions.CultureInvariant)]
+    private static partial Regex DrawnText();
+    [GeneratedRegex(
+        "font-family=\"([^\",]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex FamilyAttribute();
 
     /// <summary>
     /// The bundled text faces the pages' words are set in, each cut down to the characters
@@ -523,10 +525,10 @@ internal sealed class SvgDocumentContext : IDocumentContext
         var used = new SortedDictionary<(bool Sans, int Style), SortedSet<int>>();
         foreach (var (content, _, _) in _pages)
         {
-            foreach (Match m in DrawnText.Matches(content.ToString()))
+            foreach (Match m in DrawnText().Matches(content.ToString()))
             {
                 string attributes = m.Groups[1].Value;
-                var family = FamilyAttribute.Match(attributes);
+                var family = FamilyAttribute().Match(attributes);
                 string name = family.Success ? family.Groups[1].Value.Trim() : TextFontMetrics.SerifFamily;
                 bool sans = name == TextFontMetrics.SansFamily;
                 if (!sans && name != TextFontMetrics.SerifFamily)

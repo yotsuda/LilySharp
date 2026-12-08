@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text.RegularExpressions;
 using LilySharp.Core.Editing;
 using LilySharp.Core.Syntax;
 
@@ -23,7 +24,7 @@ namespace LilySharp.Core.Semantics;
 /// Validates that all symbol references (variables, phrases, sections, and the score's
 /// staff/ossia/tab part targets) are defined.
 /// </summary>
-internal sealed class SymbolReferenceValidator : ISemanticValidator
+internal sealed partial class SymbolReferenceValidator : ISemanticValidator
 {
     private readonly DiagnosticBag _diagnostics = new();
     private readonly HashSet<string> _definedVariables = new();
@@ -36,13 +37,13 @@ internal sealed class SymbolReferenceValidator : ISemanticValidator
     private readonly HashSet<string> _definedParts = new();
 
     /// <summary>An English flat with its length glued on: <c>ab4</c>, <c>bb16</c>.</summary>
-    private static readonly System.Text.RegularExpressions.Regex FlatWithALength =
-        new("^([a-g])b([0-9]+)$", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex("^([a-g])b([0-9]+)$")]
+    private static partial Regex FlatWithALength();
 
     /// <summary>What a book says to have a drum in it: <c>clef percussion</c>, a <c>drums</c>
     /// chart, a <c>drummap</c>, a drum <c>instrument</c>. Read only when a <c>cb</c> is there.</summary>
-    private static readonly System.Text.RegularExpressions.Regex AnyDrumWord =
-        new("percussion|drum|cowbell", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex("percussion|drum|cowbell")]
+    private static partial Regex AnyDrumWord();
 
     private static readonly SyntaxKind[] DrumNoteKinds = [SyntaxKind.DrumNote];
 
@@ -153,12 +154,12 @@ internal sealed class SymbolReferenceValidator : ISemanticValidator
     private static bool CouldHoldDrums(SyntaxTree tree, SyntaxNode root, SyntaxNode? block)
     {
         if (block == null)
-            return AnyDrumWord.IsMatch(tree.Text);
-        if (AnyDrumWord.IsMatch(block.ToFullString()))
+            return AnyDrumWord().IsMatch(tree.Text);
+        if (AnyDrumWord().IsMatch(block.ToFullString()))
             return true;
         string? name = PartReferenceFinder.DeclaredName(block)?.Text;
         return name != null && root.DescendantNodes<PartDeclarationSyntax>().Any(
-            d => PartReferenceFinder.DeclaredName(d)?.Text == name && AnyDrumWord.IsMatch(d.ToFullString()));
+            d => PartReferenceFinder.DeclaredName(d)?.Text == name && AnyDrumWord().IsMatch(d.ToFullString()));
     }
 
     /// <summary>
@@ -269,7 +270,7 @@ internal sealed class SymbolReferenceValidator : ISemanticValidator
                     _diagnostics.Error(
                         varRef.Name.Span,
                         DiagnosticCodes.UndefinedVariable,
-                        FlatWithALength.Match(varName) is { Success: true } flat
+                        FlatWithALength().Match(varName) is { Success: true } flat
                             // `ab4`: one word to the lexer, so the parser's `eb` hint never sees it.
                             ? $"'{varName}' is not a valid note — did you mean the pitch '{flat.Groups[1].Value}es{flat.Groups[2].Value}'?"
                             : $"Undefined variable or phrase: '{varName}'");

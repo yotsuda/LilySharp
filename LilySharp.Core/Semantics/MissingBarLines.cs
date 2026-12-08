@@ -16,6 +16,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using LilySharp.Core.Syntax;
 
 namespace LilySharp.Core.Semantics;
@@ -28,16 +29,19 @@ namespace LilySharp.Core.Semantics;
 /// it went). Null when the span cannot be cut there: a note held across a bar's end, a voice
 /// construct the bar is in, or no music found.
 /// </summary>
-public static class MissingBarLines
+public static partial class MissingBarLines
 {
     /// <summary>The meter a missing-bar-line report names ("… is about 2 bars of 6/8: …"), as the
     /// length of its bar; null for any other report (the pickup's, or a `time` inside the bar).</summary>
     public static Fraction? MeterOf(string message)
     {
-        var m = System.Text.RegularExpressions.Regex.Match(message, @"^Measure duration \S+ is about \d+ bars of (\d+)/(\d+):");
+        var m = MeterReportRegex().Match(message);
         return m.Success && int.TryParse(m.Groups[1].Value, out int beats) && int.TryParse(m.Groups[2].Value, out int unit)
             && beats > 0 && unit > 0 ? new Fraction(beats, unit) : null;
     }
+
+    [GeneratedRegex(@"^Measure duration \S+ is about \d+ bars of (\d+)/(\d+):")]
+    private static partial Regex MeterReportRegex();
 
     /// <summary>
     /// <paramref name="text"/>'s <paramref name="start"/>..<paramref name="end"/> with the bar lines

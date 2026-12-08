@@ -35,7 +35,7 @@ namespace LilySharp.Core.Audio;
 /// --json</c>; docs/singing-design.md, "What the engine says, as data"). The editor says the same
 /// causes (<c>editors/vscode/src/singerCore.ts</c>, <c>singerFailureCause</c>).
 /// </remarks>
-public static class SingerFailure
+public static partial class SingerFailure
 {
     /// <summary>
     /// The plain cause of <paramref name="problem"/> by its kind, or null for a kind Lily# has no
@@ -118,12 +118,21 @@ public static class SingerFailure
             if (text[open] == '}') depth++;
             else if (text[open] == '{' && depth-- == 0) break;
         }
-        string before = Regex.Replace(text[open..offset], @"//[^\n]*", "").TrimStart('{', ' ', '\t', '\r', '\n');
+        string before = LineCommentRegex().Replace(text[open..offset], "").TrimStart('{', ' ', '\t', '\r', '\n');
         // One bar line a run (`||`, `|.`, `:|:`); a `|:` that opens the block ends no bar.
-        int bar = 1 + Regex.Matches(before, @":?\|[|.:]*").Count(m => m.Index > 0)
-            + Regex.Matches(before, @"\bR\*(\d+)").Sum(m => Math.Max(0, int.Parse(m.Groups[1].Value) - 1));
+        int bar = 1 + BarLineRegex().Matches(before).Count(m => m.Index > 0)
+            + CountedRestRegex().Matches(before).Sum(m => Math.Max(0, int.Parse(m.Groups[1].Value) - 1));
         return $"line {line} (section {section.SectionName}, bar {bar})";
     }
+
+    [GeneratedRegex(@"//[^\n]*")]
+    private static partial Regex LineCommentRegex();
+
+    [GeneratedRegex(@":?\|[|.:]*")]
+    private static partial Regex BarLineRegex();
+
+    [GeneratedRegex(@"\bR\*(\d+)")]
+    private static partial Regex CountedRestRegex();
 
     /// <summary>A voice's own warning (<see cref="Midi.SungVoice.Warnings"/>) with where its
     /// first syllable stands (<see cref="Midi.SungVoice.WarningAt"/>).</summary>

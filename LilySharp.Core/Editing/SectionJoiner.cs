@@ -60,7 +60,7 @@ namespace LilySharp.Core.Editing;
 /// did (pitch, time, length) and the words fall on the same notes.
 /// </para>
 /// </remarks>
-public static class SectionJoiner
+public static partial class SectionJoiner
 {
     /// <summary>The rewritten text and a one-line account, or the reason nothing was done.</summary>
     public sealed record Result(string? NewText, string? Plan, string? Error);
@@ -226,7 +226,7 @@ public static class SectionJoiner
                     case ChordPartBlockSyntax { PartName: { } row } c:
                         cells.Add(("chords " + row, "chords " + row, c)); break;
                     case LyricsBlockSyntax l:
-                        string label = Regex.Replace(source[InkStart(l)..OpenBraceStart(l)].Trim(), @"\s+", " ");
+                        string label = WhitespaceRunRegex().Replace(source[InkStart(l)..OpenBraceStart(l)].Trim(), " ");
                         cells.Add(("lyrics " + label, label, l)); break;
                     case TimeSignatureSyntax or KeySignatureSyntax:
                         header.Add(item); break;
@@ -646,7 +646,7 @@ public static class SectionJoiner
                 if (tree.GetRoot().DescendantNodes<PitchSyntax>().FirstOrDefault(p => p.Span.Start == at) is not { } pitch)
                     continue;
                 string text = candidate.Substring(pitch.Span.Start, pitch.Span.Length);
-                var m = Regex.Match(text, @"^([a-g][a-z]*)([',]*)(.*)$", RegexOptions.Singleline);
+                var m = PitchPartsRegex().Match(text);
                 if (!m.Success)
                     continue;
                 int marks = m.Groups[2].Value.Count(ch => ch == '\'') - m.Groups[2].Value.Count(ch => ch == ',') + octaves;
@@ -761,11 +761,11 @@ public static class SectionJoiner
 
     /// <summary>A reference with nothing but its name (and a <c>~</c>): no label, no octave marks.</summary>
     internal static bool PlainReference(string source, SyntaxNode n)
-        => Regex.IsMatch(Short(source, n), @"^~?[A-Za-z_][A-Za-z0-9_\-]*$");
+        => PlainReferenceRegex().IsMatch(Short(source, n));
 
     internal static string Short(string source, SyntaxNode n)
     {
-        string t = Regex.Replace(source[InkStart(n)..InkEnd(n)], @"\s+", " ");
+        string t = WhitespaceRunRegex().Replace(source[InkStart(n)..InkEnd(n)], " ");
         return t.Length > 60 ? t[..57] + "…" : t;
     }
 
@@ -781,8 +781,8 @@ public static class SectionJoiner
     /// </summary>
     internal static (string Prev, string Next, int Removed) MergeSeam(string prev, string next)
     {
-        var end = Regex.Match(prev, @"(:\|:|:\||\|\||\|\.|\|)(\s+(?:break|pageBreak|noBreak))?\s*$");
-        var start = Regex.Match(next, @"^(:\|:|\|:|\|\||\|\.)");
+        var end = ClosingBarLineRegex().Match(prev);
+        var start = OpeningBarLineRegex().Match(next);
         if (!end.Success || !start.Success)
             return (prev, next, 0);
         string before = end.Groups[1].Value, after = start.Groups[1].Value;
@@ -797,10 +797,31 @@ public static class SectionJoiner
 
     private static bool EndsOnABarLine(string text)
     {
-        string t = Regex.Replace(text, @"//[^\n]*", "");
-        t = Regex.Replace(t, @"\b(break|pageBreak|noBreak)\b", "").TrimEnd();
+        string t = LineCommentRegex().Replace(text, "");
+        t = LineBreakWordRegex().Replace(t, "").TrimEnd();
         return t.EndsWith('|');
     }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRunRegex();
+
+    [GeneratedRegex(@"^([a-g][a-z]*)([',]*)(.*)$", RegexOptions.Singleline)]
+    private static partial Regex PitchPartsRegex();
+
+    [GeneratedRegex(@"^~?[A-Za-z_][A-Za-z0-9_\-]*$")]
+    private static partial Regex PlainReferenceRegex();
+
+    [GeneratedRegex(@"(:\|:|:\||\|\||\|\.|\|)(\s+(?:break|pageBreak|noBreak))?\s*$")]
+    private static partial Regex ClosingBarLineRegex();
+
+    [GeneratedRegex(@"^(:\|:|\|:|\|\||\|\.)")]
+    private static partial Regex OpeningBarLineRegex();
+
+    [GeneratedRegex(@"//[^\n]*")]
+    private static partial Regex LineCommentRegex();
+
+    [GeneratedRegex(@"\b(break|pageBreak|noBreak)\b")]
+    private static partial Regex LineBreakWordRegex();
 
     /// <summary>The first note, rest or chord of a cell's music (a bare multi-bar <c>R</c> moves no running length and is not one).</summary>
     internal static SyntaxNode? FirstTimedLeaf(SyntaxNode cell)

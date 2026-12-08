@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Text.RegularExpressions;
 using LilySharp.Core.Svg.Collector;
 using LilySharp.Core.Syntax;
 
@@ -42,7 +43,7 @@ namespace LilySharp.Core.Semantics;
 /// that form they are just as lost; those messages name the form.
 /// </para>
 /// </remarks>
-internal sealed class SectionCarryValidator : ISharedCollectValidator
+internal sealed partial class SectionCarryValidator : ISharedCollectValidator
 {
     private readonly List<Diagnostic> _diagnostics = new();
 
@@ -124,9 +125,12 @@ internal sealed class SectionCarryValidator : ISharedCollectValidator
         int at = position;
         if (text[at] == '@') at++;
         if (at < text.Length && text[at] == '!') at++;
-        var m = System.Text.RegularExpressions.Regex.Match(text[at..], @"^[A-Za-z0-9]+");
+        var m = WrittenNameRegex().Match(text[at..]);
         return m.Success ? m.Value : null;
     }
+
+    [GeneratedRegex(@"^[A-Za-z0-9]+")]
+    private static partial Regex WrittenNameRegex();
 
     /// <summary>"form 'practice'", "the form" for the unnamed one, or the order the sections are declared in when no form is.</summary>
     private static string FormLabel(FormDeclarationSyntax? form)

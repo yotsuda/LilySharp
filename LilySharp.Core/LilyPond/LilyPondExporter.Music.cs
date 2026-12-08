@@ -1972,7 +1972,10 @@ public sealed partial class LilyPondExporter
 
     /// <summary>A <c>\time</c> spelling without its beat grouping (<c>\time 2,2,3 7/8</c> → <c>\time 7/8</c>).</summary>
     private static string Ungrouped(string timeText)
-        => System.Text.RegularExpressions.Regex.Replace(timeText, @"\\time [0-9]+(,[0-9]+)+ ", @"\time ");
+        => BeatGroupingRegex().Replace(timeText, @"\time ");
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\\time [0-9]+(,[0-9]+)+ ")]
+    private static partial System.Text.RegularExpressions.Regex BeatGroupingRegex();
 
     /// <summary>The same spelling for the meter in force (<see cref="TimeTextInForce"/>).</summary>
     private static string TimeText(Semantics.Meter meter)

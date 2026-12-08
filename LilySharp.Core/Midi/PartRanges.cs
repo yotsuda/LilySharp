@@ -39,7 +39,7 @@ public sealed record PartRange(string Name, RangeEnd Low, RangeEnd High,
 /// so it is what SOUNDS: transpositions applied, every repeat and phrase expansion counted. A
 /// part's chord row is accompaniment, not the part, and the drums have no pitch: both are left out.
 /// </summary>
-public static class PartRanges
+public static partial class PartRanges
 {
     private const int DrumChannel = 9;
     private const string ChordRowSuffix = " (chords)";
@@ -121,8 +121,10 @@ public static class PartRanges
     }
 
     private static readonly int[] StepSemitones = [0, 2, 4, 5, 7, 9, 11];
-    private static readonly Regex PitchWord = new(@"\G\s*([a-g])(isis|eses|ses|is|es|s)?(?![a-z])", RegexOptions.Compiled);
-    private static readonly Regex ChordPitch = new(@"(?<![a-z])([a-g])(isis|eses|ses|is|es|s)?(?![a-z])", RegexOptions.Compiled);
+    [GeneratedRegex(@"\G\s*([a-g])(isis|eses|ses|is|es|s)?(?![a-z])")]
+    private static partial Regex PitchWord();
+    [GeneratedRegex(@"(?<![a-z])([a-g])(isis|eses|ses|is|es|s)?(?![a-z])")]
+    private static partial Regex ChordPitch();
 
     /// <summary>
     /// The name of the pitch written at <paramref name="pos"/> that sounds <paramref name="midi"/>:
@@ -140,11 +142,11 @@ public static class PartRanges
         {
             int close = source.IndexOf('>', at);
             if (close < 0) return null;
-            candidates = ChordPitch.Matches(source[(at + 1)..close]);
+            candidates = ChordPitch().Matches(source[(at + 1)..close]);
         }
         else
         {
-            var m = PitchWord.Match(source, at);
+            var m = PitchWord().Match(source, at);
             candidates = m.Success ? [m] : [];
         }
         foreach (var m in candidates)

@@ -47,7 +47,7 @@ namespace LilySharp.Core.Editing;
 /// no error is new, and under every form every part sounds as before and the words fall on the same
 /// notes.
 /// </remarks>
-public static class SectionCutter
+public static partial class SectionCutter
 {
     public sealed record Result(string? NewText, string? Plan, string? Error);
 
@@ -97,7 +97,7 @@ public static class SectionCutter
     public static string SuggestName(SyntaxTree tree, string section)
     {
         var taken = tree.GetRoot().DescendantNodes<SectionDeclarationSyntax>().Select(s => s.SectionName).ToHashSet(StringComparer.Ordinal);
-        var m = Regex.Match(section, @"^(.*?)(\d+)$");
+        var m = TrailingNumberRegex().Match(section);
         string stem = m.Success ? m.Groups[1].Value : section;
         for (int n = m.Success ? int.Parse(m.Groups[2].Value) + 1 : 2; ; n++)
             if (!taken.Contains(stem + n))
@@ -113,7 +113,7 @@ public static class SectionCutter
         if (tree.HasErrors)
             return Fail("The file has syntax errors — no changes made.");
         var root = tree.GetRoot();
-        if (!Regex.IsMatch(newName, @"^[A-Za-z_][A-Za-z0-9_\-]*$"))
+        if (!SectionNameRegex().IsMatch(newName))
             return Fail($"'{newName}' cannot be a section name (a letter, then letters, digits, '_' and '-').");
         if (root.DescendantNodes<SectionDeclarationSyntax>().Any(s => s.SectionName == newName))
             return Fail($"There is a section {newName} already.");
@@ -165,7 +165,7 @@ public static class SectionCutter
             // the run's first bar, which every `%` of it repeats.
             string? writtenOut = null;
             int runStart = -1;
-            if (Regex.IsMatch(rest, @"^\s*%"))
+            if (LeadingBarRepeatRegex().IsMatch(rest))
             {
                 var run = node.DescendantNodes().OfType<PercentRepeatSyntax>().FirstOrDefault(p => InkStart(p) < cut && cut <= InkEnd(p));
                 var firstBar = run == null ? null : Enumerable.Range(0, run.SlotCount).Select(run.GetChild).FirstOrDefault(c => c is BarlineSyntax);
@@ -174,7 +174,7 @@ public static class SectionCutter
                 writtenOut = source[InkStart(run)..InkStart(firstBar)].Trim();
                 runStart = InkStart(run);
             }
-            if (kind == CellKind.Music && Regex.IsMatch(Regex.Replace(source[from..cut], @"//[^\n]*", ""), @"~\s*(\|\s*)?(break\s*)?$"))
+            if (kind == CellKind.Music && TieAtEndRegex().IsMatch(LineCommentRegex().Replace(source[from..cut], "")))
                 tiedAcross ??= label;
             int contentStart = cut + (rest.Length - rest.TrimStart().Length);
             // What the first half ran on with in this cell: its inline meter, key and clef, and the note value.
@@ -248,7 +248,7 @@ public static class SectionCutter
                 if (RefName(r) != section || !seen.Add(InkStart(r)))
                     continue;
                 string written = source[InkStart(r)..InkEnd(r)];
-                if (Regex.IsMatch(written, @"^~?[A-Za-z_][A-Za-z0-9_\-]*['’,]+"))
+                if (OctaveMarkedReferenceRegex().IsMatch(written))
                     return Fail($"A form plays {section} as `{written}` — its octave marks would have to go on both halves; write them out first.");
                 edits.Add(new Edit(InkEnd(r), InkEnd(r), " " + (written.StartsWith('~') ? "~" : "") + newName));
                 plays++;
@@ -331,7 +331,7 @@ public static class SectionCutter
     /// or after a line break written after it — that stays with the first half.</summary>
     private static int CutAfter(string source, int barEnd, int to)
     {
-        var after = Regex.Match(source[barEnd..to], @"^\s*(break|pageBreak|noBreak)\b");
+        var after = LeadingLineBreakRegex().Match(source[barEnd..to]);
         return after.Success ? barEnd + after.Length : barEnd;
     }
 
@@ -393,4 +393,25 @@ public static class SectionCutter
         while (i > from && char.IsWhiteSpace(source[i - 1])) i--;
         return source[i..to].Length > 0 ? source[i..to] : " ";
     }
+
+    [GeneratedRegex(@"^(.*?)(\d+)$")]
+    private static partial Regex TrailingNumberRegex();
+
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_\-]*$")]
+    private static partial Regex SectionNameRegex();
+
+    [GeneratedRegex(@"^\s*%")]
+    private static partial Regex LeadingBarRepeatRegex();
+
+    [GeneratedRegex(@"//[^\n]*")]
+    private static partial Regex LineCommentRegex();
+
+    [GeneratedRegex(@"~\s*(\|\s*)?(break\s*)?$")]
+    private static partial Regex TieAtEndRegex();
+
+    [GeneratedRegex(@"^~?[A-Za-z_][A-Za-z0-9_\-]*['’,]+")]
+    private static partial Regex OctaveMarkedReferenceRegex();
+
+    [GeneratedRegex(@"^\s*(break|pageBreak|noBreak)\b")]
+    private static partial Regex LeadingLineBreakRegex();
 }

@@ -449,12 +449,14 @@ public sealed partial class LilyPondExporter
     // Whether a part's closing fermata has been written as the score's end mark (once a score).
     private bool _closingFermataWritten;
 
-    private static readonly System.Text.RegularExpressions.Regex ClosingEmptyChord = new(
+    [System.Text.RegularExpressions.GeneratedRegex(
         @"<>(?<marks>(?:[-^_]?\\[A-Za-z]+)*)(?<tail>(?:\s|\||\\bar\s+""[^""]*"")*)$",
-        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex ClosingEmptyChord();
 
-    private static readonly System.Text.RegularExpressions.Regex FermataMark = new(
-        @"(?<dir>[-^_])\\fermata(?![A-Za-z])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"(?<dir>[-^_])\\fermata(?![A-Za-z])", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex FermataMark();
 
     /// <summary>
     /// A part's music ending on <c>&lt;&gt;-\fermata</c> — the empty chord after the piece's last
@@ -478,10 +480,10 @@ public sealed partial class LilyPondExporter
         if (_closingFermataWritten || _sb.Length <= bodyStart)
             return;
         string body = _sb.ToString(bodyStart, _sb.Length - bodyStart);
-        var chord = ClosingEmptyChord.Match(body);
+        var chord = ClosingEmptyChord().Match(body);
         if (!chord.Success)
             return;
-        var fermata = FermataMark.Match(chord.Groups["marks"].Value);
+        var fermata = FermataMark().Match(chord.Groups["marks"].Value);
         if (!fermata.Success)
             return;
         bool down = fermata.Groups["dir"].Value == "_";

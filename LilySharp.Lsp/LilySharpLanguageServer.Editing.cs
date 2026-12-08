@@ -685,12 +685,15 @@ public sealed partial class LilySharpLanguageServer
     {
         if (diagnostic.Code != DiagnosticCodes.DiagramNotTheChord)
             return null;
-        var m = System.Text.RegularExpressions.Regex.Match(diagnostic.Message, @"own shape: (@diagram\([^)]*\))");
+        var m = EditingOwnDiagramRegex().Match(diagnostic.Message);
         if (!m.Success || diagnostic.Span.End > doc.Text.Length)
             return null;
         return QuickFix($"Write the chord's own diagram: {m.Groups[1].Value}", doc, uri, diagnostic,
             [EditOf(doc.Text, diagnostic.Span.Start, diagnostic.Span.End, m.Groups[1].Value)]);
     }
+
+    [GeneratedRegex(@"own shape: (@diagram\([^)]*\))")]
+    private static partial Regex EditingOwnDiagramRegex();
 
     /// <summary>The second quick fix for an LYS2007 (owner's decision, 2026-09-28): when one part
     /// has cut the section into several and the others still write it whole, offer to cut the
@@ -701,7 +704,7 @@ public sealed partial class LilySharpLanguageServer
     {
         if (diagnostic.Code != DiagnosticCodes.SectionBarCountMismatch)
             return null;
-        var name = SectionOfWarning.Match(diagnostic.Message);
+        var name = SectionOfWarning().Match(diagnostic.Message);
         if (!name.Success)
             return null;
         var offer = LilySharp.Core.Editing.SectionSplitter.FindOffers(doc.Text)
@@ -789,11 +792,11 @@ public sealed partial class LilySharpLanguageServer
     }
 
 
-    private static readonly System.Text.RegularExpressions.Regex SectionOfWarning =
-        new(@"^Section '([^']+)' is not the same length", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex(@"^Section '([^']+)' is not the same length")]
+    private static partial Regex SectionOfWarning();
 
-    private static readonly System.Text.RegularExpressions.Regex WriteOfRestRun =
-        new(@"write '([^']+)'\.$", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex(@"write '([^']+)'\.$")]
+    private static partial Regex WriteOfRestRun();
 
     /// <summary>
     /// The quick fix of LYS2018 (<see cref="RestRunFractionValidator"/>): <c>R1*5/4</c> read as a
@@ -804,7 +807,7 @@ public sealed partial class LilySharpLanguageServer
     {
         if (diagnostic.Code != DiagnosticCodes.RestRunFraction)
             return null;
-        var m = WriteOfRestRun.Match(diagnostic.Message);
+        var m = WriteOfRestRun().Match(diagnostic.Message);
         if (!m.Success)
             return null;
         int start = diagnostic.Span.Start, end = diagnostic.Span.End;
@@ -863,7 +866,7 @@ public sealed partial class LilySharpLanguageServer
     {
         if (diagnostic.Code != DiagnosticCodes.TabOctaveAdvice)
             return null;
-        var word = System.Text.RegularExpressions.Regex.Match(diagnostic.Message, @"write 'as (\S+)'");
+        var word = EditingTabOctaveWordRegex().Match(diagnostic.Message);
         var tab = doc.Tree.GetRoot().DescendantNodes<LilySharp.Core.Syntax.TabRenderSyntax>()
             .FirstOrDefault(t => t.Span.Start <= diagnostic.Span.Start && diagnostic.Span.End <= t.Span.End);
         if (!word.Success || tab == null)
@@ -872,6 +875,9 @@ public sealed partial class LilySharpLanguageServer
         return QuickFix($"Play this tab {word.Groups[1].Value} (as {word.Groups[1].Value})", doc, uri, diagnostic,
             [EditOf(doc.Text, start, end, text)]);
     }
+
+    [GeneratedRegex(@"write 'as (\S+)'")]
+    private static partial Regex EditingTabOctaveWordRegex();
 
     /// <summary>
     /// The quick fix for a chord member outside the chord symbol written on it
@@ -947,7 +953,7 @@ public sealed partial class LilySharpLanguageServer
     /// </summary>
     private static CodeAction? CaseSpellingAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
     {
-        var m = CaseSpellingOfWarning.Match(diagnostic.Message);
+        var m = CaseSpellingOfWarning().Match(diagnostic.Message);
         if (!m.Success)
             return null;
         string wanted = m.Groups[1].Value;
@@ -968,7 +974,7 @@ public sealed partial class LilySharpLanguageServer
     /// </summary>
     private static CodeAction? PitchSpellingAction(Document doc, Uri uri, CoreDiagnostic diagnostic)
     {
-        var m = PitchSpellingOfError.Match(diagnostic.Message);
+        var m = PitchSpellingOfError().Match(diagnostic.Message);
         int start = diagnostic.Span.Start, end = diagnostic.Span.End;
         if (!m.Success || start < 0 || end > doc.Text.Length || end <= start)
             return null;
@@ -982,8 +988,8 @@ public sealed partial class LilySharpLanguageServer
                 : null;
     }
 
-    private static readonly System.Text.RegularExpressions.Regex PitchSpellingOfError =
-        new(@"did you mean the pitch '([^']+)'", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex(@"did you mean the pitch '([^']+)'")]
+    private static partial Regex PitchSpellingOfError();
 
     /// <summary>The editor's command that rewrites a marked bar with the language model
     /// (editors/vscode omrAiFix.ts; docs/omr-ai-fix-design.md §2.1): its arguments are the
@@ -1077,8 +1083,8 @@ public sealed partial class LilySharpLanguageServer
     }
 
     /// <summary>The spelling a case hint names: "Names / Values / Keys are case-sensitive: write 'X'."</summary>
-    private static readonly System.Text.RegularExpressions.Regex CaseSpellingOfWarning =
-        new(@"case-sensitive: write '([^']+)'", System.Text.RegularExpressions.RegexOptions.Compiled);
+    [GeneratedRegex(@"case-sensitive: write '([^']+)'")]
+    private static partial Regex CaseSpellingOfWarning();
 
     /// <summary>The quick fix for one LYS2007: insert the bare bar lines
     /// <see cref="BarCountPadding"/> settled on, at the end of each short layer's body — one

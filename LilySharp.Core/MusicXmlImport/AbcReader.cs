@@ -30,7 +30,7 @@ namespace LilySharp.Core.MusicXmlImport;
 /// readers fill, written by <see cref="LysWriter"/>. The first tune of a file is read; what the
 /// reader leaves out goes to the report (design §3).
 /// </summary>
-internal static class AbcReader
+internal static partial class AbcReader
 {
     /// <summary>Whether the bytes are ABC text: not a zip, a MIDI file or XML, with a <c>K:</c> line
     /// and a field (<c>X:</c>, <c>T:</c>, …) as the first line that says anything.</summary>
@@ -50,7 +50,7 @@ internal static class AbcReader
             if (line.StartsWith("K:", StringComparison.Ordinal))
                 key = true;
         }
-        return key && first != null && first[0] != '<' && FieldLine.IsMatch(first);
+        return key && first != null && first[0] != '<' && FieldLine().IsMatch(first);
     }
 
     /// <summary>The text of an ABC file: UTF-8 (ABC 2.1's own), its byte-order mark dropped.</summary>
@@ -76,7 +76,7 @@ internal static class AbcReader
         var starts = lines.Select((l, i) => (l, i)).Where(x => x.l.StartsWith("X:", StringComparison.Ordinal)).Select(x => x.i).ToList();
         if (starts.Count == 0)
             return [new Tune(null, TitleOf(lines), text)];
-        var header = lines.Take(starts[0]).Where(l => FieldLine.IsMatch(l) && !l.StartsWith("T:", StringComparison.Ordinal)).ToList();
+        var header = lines.Take(starts[0]).Where(l => FieldLine().IsMatch(l) && !l.StartsWith("T:", StringComparison.Ordinal)).ToList();
         var tunes = new List<Tune>();
         for (int k = 0; k < starts.Count; k++)
         {
@@ -149,7 +149,8 @@ internal static class AbcReader
         return slug.Length > 60 ? slug[..60].TrimEnd('-') : slug;
     }
 
-    private static readonly Regex FieldLine = new(@"^[A-Za-z+]:", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"^[A-Za-z+]:", RegexOptions.CultureInvariant)]
+    private static partial Regex FieldLine();
 
     private static IEnumerable<string> SplitLines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 
@@ -240,7 +241,7 @@ internal static class AbcReader
                 string line = StripComment(lines[at]).Trim();
                 if (at > start && line.Length == 0 && tunes > 0)
                     break;
-                if (!FieldLine.IsMatch(line))
+                if (!FieldLine().IsMatch(line))
                     continue;
                 char field = line[0];
                 string value = line[2..].Trim();
@@ -317,7 +318,7 @@ internal static class AbcReader
                         break;      // a blank line ends a tune (ABC 2.1 §2.2)
                     continue;
                 }
-                if (FieldLine.IsMatch(line))
+                if (FieldLine().IsMatch(line))
                 {
                     BodyField(line[0], line[2..].Trim());
                     continue;
@@ -374,12 +375,12 @@ internal static class AbcReader
         /// <summary>A <c>V:</c> field: its id, then <c>name="…"</c> / <c>nm="…"</c>, <c>clef=…</c>.</summary>
         private Voice DeclareVoice(string value)
         {
-            var m = Regex.Match(value, @"^\s*(\S+)(.*)$");
+            var m = VoiceIdRegex().Match(value);
             string id = m.Success ? m.Groups[1].Value : "1";
             string rest = m.Success ? m.Groups[2].Value : "";
             if (!_voices.TryGetValue(id, out var v))
             {
-                var name = Regex.Match(rest, @"(?:name|nm)\s*=\s*""([^""]*)""");
+                var name = VoiceNameRegex().Match(rest);
                 v = NewVoice(id, name.Success && name.Groups[1].Value.Length > 0 ? name.Groups[1].Value : null);
             }
             if (ClefIn(rest) is { } clef)
@@ -500,7 +501,7 @@ internal static class AbcReader
 
         private static string? ClefIn(string text)
         {
-            var m = Regex.Match(text, @"(?:^|\s)(?:clef\s*=\s*)?(treble|bass|alto|tenor|perc|drum)(-8|\+8)?(?=\s|$)", RegexOptions.IgnoreCase);
+            var m = ClefRegex().Match(text);
             if (!m.Success)
                 return null;
             string name = m.Groups[1].Value.ToLowerInvariant();
@@ -519,7 +520,7 @@ internal static class AbcReader
                 Once("a free meter (M:none) is read as 4/4.");
                 return (4, 4);
             }
-            var m = Regex.Match(value, @"^\(?([\d+]+)\)?\s*/\s*(\d+)");
+            var m = MeterRegex().Match(value);
             if (!m.Success)
             {
                 Once($"the meter '{value}' is not read: 4/4 is used.");
@@ -533,7 +534,7 @@ internal static class AbcReader
 
         private static Fraction? ReadUnit(string value)
         {
-            var m = Regex.Match(value.Trim(), @"^(\d+)\s*/\s*(\d+)");
+            var m = UnitLengthRegex().Match(value.Trim());
             if (m.Success && int.Parse(m.Groups[1].Value) > 0 && int.Parse(m.Groups[2].Value) > 0)
                 return new Fraction(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
             return value.Trim() == "1" ? Fraction.Whole : null;
@@ -543,21 +544,21 @@ internal static class AbcReader
         private void ReadTempo(string value, out int? bpm, out string? words, bool header)
         {
             bpm = null;
-            var quoted = Regex.Matches(value, "\"([^\"]*)\"");
+            var quoted = QuotedWordsRegex().Matches(value);
             words = quoted.Count > 0 ? string.Join(" ", quoted.Select(q => q.Groups[1].Value)).Trim() : null;
             if (words?.Length == 0) words = null;
-            string rest = Regex.Replace(value, "\"[^\"]*\"", " ").Trim();
-            var beat = Regex.Match(rest, @"((?:\d+/\d+\s*)+)=\s*(\d+)");
+            string rest = QuotedTextRegex().Replace(value, " ").Trim();
+            var beat = TempoBeatRegex().Match(rest);
             Fraction? length = null;
             int count = 0;
             if (beat.Success)
             {
                 length = Fraction.Zero;
-                foreach (Match part in Regex.Matches(beat.Groups[1].Value, @"(\d+)/(\d+)"))
+                foreach (Match part in BeatFractionRegex().Matches(beat.Groups[1].Value))
                     length += new Fraction(int.Parse(part.Groups[1].Value), int.Parse(part.Groups[2].Value));
                 count = int.Parse(beat.Groups[2].Value);
             }
-            else if (Regex.Match(rest, @"^(?:C\s*=\s*)?(\d+)$") is { Success: true } plain)
+            else if (PlainTempoRegex().Match(rest) is { Success: true } plain)
             {
                 length = _voice?.Unit ?? _unit;
                 count = int.Parse(plain.Groups[1].Value);
@@ -586,7 +587,7 @@ internal static class AbcReader
                 Once("a bagpipe key (K:HP) is read as no key.");
                 return ((0, ImportKey.NoneMode), clef);
             }
-            var m = Regex.Match(value, @"^([A-G])([#b]?)\s*([A-Za-z]*)");
+            var m = KeyTonicRegex().Match(value);
             if (!m.Success)
                 return (clef != null || value.Length == 0 ? null : (0, "major"), clef);
             int fifths = NaturalFifths[m.Groups[1].Value[0]] + (m.Groups[2].Value == "#" ? 7 : m.Groups[2].Value == "b" ? -7 : 0);
@@ -603,7 +604,7 @@ internal static class AbcReader
                 : word.StartsWith("loc") ? "locrian"
                 : "major";
             int offset = mode switch { "lydian" => 1, "mixolydian" => -1, "dorian" => -2, "minor" or "aeolian" => -3, "phrygian" => -4, "locrian" => -5, _ => 0 };
-            if (Regex.IsMatch(value[m.Length..], @"(?:^|\s)(?:\^|_|=)[A-Ga-g]"))
+            if (KeyAccidentalRegex().IsMatch(value[m.Length..]))
                 Once($"the accidentals added to the key ({value}) are not read: write them on the notes.");
             return ((fifths + offset, mode), clef);
         }
@@ -911,7 +912,7 @@ internal static class AbcReader
         /// <summary>A chord name (<c>Am7</c>, <c>G/B</c>, <c>F#m7b5</c>, <c>C7b9</c>) as a harmony, or null.</summary>
         private static ImportHarmony? ChordName(string text)
         {
-            var m = Regex.Match(text.Trim(), @"^([A-G])([#b♯♭]?)([^/]*)(?:/([A-G])([#b♯♭]?))?$");
+            var m = ChordNameRegex().Match(text.Trim());
             if (!m.Success)
                 return null;
             static int Alter(string s) => s is "#" or "♯" ? 1 : s is "b" or "♭" ? -1 : 0;
@@ -1524,4 +1525,43 @@ internal static class AbcReader
             return line;
         }
     }
+
+    [GeneratedRegex(@"^\s*(\S+)(.*)$")]
+    private static partial Regex VoiceIdRegex();
+
+    [GeneratedRegex(@"(?:name|nm)\s*=\s*""([^""]*)""")]
+    private static partial Regex VoiceNameRegex();
+
+    [GeneratedRegex(@"(?:^|\s)(?:clef\s*=\s*)?(treble|bass|alto|tenor|perc|drum)(-8|\+8)?(?=\s|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex ClefRegex();
+
+    [GeneratedRegex(@"^\(?([\d+]+)\)?\s*/\s*(\d+)")]
+    private static partial Regex MeterRegex();
+
+    [GeneratedRegex(@"^(\d+)\s*/\s*(\d+)")]
+    private static partial Regex UnitLengthRegex();
+
+    [GeneratedRegex("\"([^\"]*)\"")]
+    private static partial Regex QuotedWordsRegex();
+
+    [GeneratedRegex("\"[^\"]*\"")]
+    private static partial Regex QuotedTextRegex();
+
+    [GeneratedRegex(@"((?:\d+/\d+\s*)+)=\s*(\d+)")]
+    private static partial Regex TempoBeatRegex();
+
+    [GeneratedRegex(@"(\d+)/(\d+)")]
+    private static partial Regex BeatFractionRegex();
+
+    [GeneratedRegex(@"^(?:C\s*=\s*)?(\d+)$")]
+    private static partial Regex PlainTempoRegex();
+
+    [GeneratedRegex(@"^([A-G])([#b]?)\s*([A-Za-z]*)")]
+    private static partial Regex KeyTonicRegex();
+
+    [GeneratedRegex(@"(?:^|\s)(?:\^|_|=)[A-Ga-g]")]
+    private static partial Regex KeyAccidentalRegex();
+
+    [GeneratedRegex(@"^([A-G])([#b♯♭]?)([^/]*)(?:/([A-G])([#b♯♭]?))?$")]
+    private static partial Regex ChordNameRegex();
 }

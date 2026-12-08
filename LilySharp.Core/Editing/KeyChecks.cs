@@ -27,7 +27,7 @@ namespace LilySharp.Core.Editing;
 /// note spelled against its direction. The review's, but for the notes outside the key, which a composing
 /// AI is told of too (<see cref="OutsideOf"/>); it spells by the guide.
 /// </summary>
-public static class KeyChecks
+public static partial class KeyChecks
 {
     private static readonly int[] MajorSteps = [0, 2, 4, 5, 7, 9, 11];
 
@@ -220,7 +220,10 @@ public static class KeyChecks
     private static List<PartDeclarationSyntax> PartsOf(SyntaxNode root)
         => root.DescendantNodes<PartDeclarationSyntax>().Where(p => !p.IsStrokes).GroupBy(p => p.Name.Text).Select(g => g.First()).ToList();
 
-    private static bool IsConcert(string source) => System.Text.RegularExpressions.Regex.IsMatch(source, @"(?m)^\s*pitch\s+concert\b");
+    private static bool IsConcert(string source) => ConcertPitchRegex().IsMatch(source);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?m)^\s*pitch\s+concert\b")]
+    private static partial System.Text.RegularExpressions.Regex ConcertPitchRegex();
 
     /// <summary>The one key a piece's sounding notes can be weighed against; null when it changes key, or when its
     /// notes do not sound as written (a transposing part, the file not in concert pitch).</summary>

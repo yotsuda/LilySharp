@@ -207,6 +207,18 @@ public sealed partial class LilySharpLanguageServer
         return (sb.ToString(), caret);
     }
 
+    [GeneratedRegex(@"^[ \t]*singer(?![\w-])(.*)$")]
+    private static partial Regex CompletionSingerLineRegex();
+
+    [GeneratedRegex("\"[^\"]*\"")]
+    private static partial Regex CompletionQuotedStringRegex();
+
+    [GeneratedRegex(@"(?<![\w-])(?:sings|on)(?![\w-])")]
+    private static partial Regex CompletionSingerSingsOrOnRegex();
+
+    [GeneratedRegex(@"(?<![\w.-])with[ \t]+(?!on(?![\w-]))")]
+    private static partial Regex CompletionSingerWithRegex();
+
     /// <summary>
     /// Whether <paramref name="offset"/> stands where a singer line's settings are written: after
     /// its <c>with</c>. The line up to the caret alone decides, as the extension's own reading
@@ -219,19 +231,37 @@ public sealed partial class LilySharpLanguageServer
         string before = text[start..offset];
         if (before.Contains("//", StringComparison.Ordinal))
             return false;
-        var line = System.Text.RegularExpressions.Regex.Match(before, @"^[ \t]*singer(?![\w-])(.*)$");
+        var line = CompletionSingerLineRegex().Match(before);
         if (!line.Success)
             return false;
         // Quoted strings set aside, so that a voice's name is no word of the line.
-        string rest = System.Text.RegularExpressions.Regex.Replace(line.Groups[1].Value, "\"[^\"]*\"", "\"\"");
-        bool Has(string pattern) => System.Text.RegularExpressions.Regex.IsMatch(rest, pattern);
-        if (!Has(@"(?<![\w-])(?:sings|on)(?![\w-])"))
+        string rest = CompletionQuotedStringRegex().Replace(line.Groups[1].Value, "\"\"");
+        bool Has(Regex pattern) => pattern.IsMatch(rest);
+        if (!Has(CompletionSingerSingsOrOnRegex()))
             return false;
         // Only after its `with`: before it the line still takes words of this server's —
         // `on`, then `up` / `octave` / `in` (SingerPlaceItems) — and the extension's `with`
         // stands beside them.
-        return Has(@"(?<![\w.-])with[ \t]+(?!on(?![\w-]))");
+        return Has(CompletionSingerWithRegex());
     }
+
+    [GeneratedRegex(@"(?<![\w-])(on|sings)(?![\w-])")]
+    private static partial Regex CompletionSingerFirstClauseRegex();
+
+    [GeneratedRegex(@"^on[ \t]+[\w-]+")]
+    private static partial Regex CompletionSingerPartFirstRegex();
+
+    [GeneratedRegex(@"^sings[ \t]+(?:[\w-]+[ \t]+)?on[ \t]+[\w-]+")]
+    private static partial Regex CompletionSingerSingsFirstRegex();
+
+    [GeneratedRegex(@"^[ \t]+sings(?![\w-])")]
+    private static partial Regex CompletionSingerSingsAfterPartRegex();
+
+    [GeneratedRegex(@"^[ \t]+[\w-]+(?=[ \t])")]
+    private static partial Regex CompletionSingerTrackRegex();
+
+    [GeneratedRegex(@"(?m)^[ \t]*section[ \t]+([\w-]+)")]
+    private static partial Regex CompletionSectionLineRegex();
 
     /// <summary>
     /// The list after a singer line's part (docs/lyrics-singer-design.md §12): the words that
@@ -246,19 +276,19 @@ public sealed partial class LilySharpLanguageServer
         string before = text[start..offset];
         if (before.Contains("//", StringComparison.Ordinal))
             return null;
-        var line = System.Text.RegularExpressions.Regex.Match(before, @"^[ \t]*singer(?![\w-])(.*)$");
+        var line = CompletionSingerLineRegex().Match(before);
         if (!line.Success)
             return null;
-        string rest = System.Text.RegularExpressions.Regex.Replace(line.Groups[1].Value, "\"[^\"]*\"", "\"\"");
+        string rest = CompletionQuotedStringRegex().Replace(line.Groups[1].Value, "\"\"");
         // The part first (`singer alice on lead ▮`, owner's decision 2026-11-12), or the older
         // order (`singer alice sings words on lead ▮`): whichever clause the line writes first.
-        var first = System.Text.RegularExpressions.Regex.Match(rest, @"(?<![\w-])(on|sings)(?![\w-])");
+        var first = CompletionSingerFirstClauseRegex().Match(rest);
         if (!first.Success)
             return null;
         bool partFirst = first.Groups[1].Value == "on";
-        var part = System.Text.RegularExpressions.Regex.Match(rest[first.Index..], partFirst
-            ? @"^on[ \t]+[\w-]+"
-            : @"^sings[ \t]+(?:[\w-]+[ \t]+)?on[ \t]+[\w-]+");
+        var part = (partFirst
+            ? CompletionSingerPartFirstRegex()
+            : CompletionSingerSingsFirstRegex()).Match(rest[first.Index..]);
         if (!part.Success)
             return null;
         string tail = rest[(first.Index + part.Length)..];
@@ -267,9 +297,9 @@ public sealed partial class LilySharpLanguageServer
         // …and after the part its `sings WORDS`, where the line names its words: the words'
         // list is the line's step (SingerLineStepAt), what follows them this list.
         bool mayNameWords = partFirst;
-        if (partFirst && System.Text.RegularExpressions.Regex.Match(tail, @"^[ \t]+sings(?![\w-])") is { Success: true } sings)
+        if (partFirst && CompletionSingerSingsAfterPartRegex().Match(tail) is { Success: true } sings)
         {
-            var track = System.Text.RegularExpressions.Regex.Match(tail[sings.Length..], @"^[ \t]+[\w-]+(?=[ \t])");
+            var track = CompletionSingerTrackRegex().Match(tail[sings.Length..]);
             if (!track.Success)
                 return null;
             tail = tail[(sings.Length + track.Length)..];
@@ -324,7 +354,7 @@ public sealed partial class LilySharpLanguageServer
         var items = new List<CompletionItem>();
         if (listOpen)
         {
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"(?m)^[ \t]*section[ \t]+([\w-]+)"))
+            foreach (System.Text.RegularExpressions.Match m in CompletionSectionLineRegex().Matches(text))
             {
                 string name = m.Groups[1].Value;
                 if (named.Add(name))
@@ -380,8 +410,11 @@ public sealed partial class LilySharpLanguageServer
         int start = offset > 0 ? text.LastIndexOf('\n', offset - 1) + 1 : 0;
         string before = text[start..offset];
         return !before.Contains("//", StringComparison.Ordinal)
-            && System.Text.RegularExpressions.Regex.IsMatch(before, @"@sing\([^()]*$");
+            && CompletionOpenSingMarkRegex().IsMatch(before);
     }
+
+    [GeneratedRegex(@"@sing\([^()]*$")]
+    private static partial Regex CompletionOpenSingMarkRegex();
 
     /// <summary>The completion of <paramref name="doc"/> at the request's position — an open
     /// document's, or a text the client holds outside any editor (<c>lilysharp/completeText</c>).</summary>

@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using LilySharp.Core.Semantics;
 
@@ -35,7 +36,7 @@ namespace LilySharp.Core.MusicXmlImport;
 /// Element lookups go through <see cref="Local"/>/<see cref="Els"/> by LOCAL name,
 /// so a file that namespaces its elements still reads.
 /// </remarks>
-internal static class MusicXmlReader
+internal static partial class MusicXmlReader
 {
     /// <summary>Reads raw file bytes — an <c>.mxl</c> zip or a plain XML file —
     /// into the IR.</summary>
@@ -2235,7 +2236,7 @@ internal static class MusicXmlReader
             if (part.Name.LocalName == "elision")
                 joined.Append('~');
             else if (part.Name.LocalName == "text")
-                joined.Append(System.Text.RegularExpressions.Regex.Replace(part.Value, "[\uE000-\uF8FF]+", "~"));
+                joined.Append(PrivateUseGlyphsRegex().Replace(part.Value, "~"));
         }
         string text = joined.ToString();
         if (string.IsNullOrWhiteSpace(text))
@@ -2245,6 +2246,9 @@ internal static class MusicXmlReader
         bool extend = Local(el, "extend") != null;
         return new ImportLyric(verse, text, syllabic, extend);
     }
+
+    [GeneratedRegex("[\uE000-\uF8FF]+")]
+    private static partial Regex PrivateUseGlyphsRegex();
 
     private static ImportHarmony? ReadHarmony(XElement el)
     {

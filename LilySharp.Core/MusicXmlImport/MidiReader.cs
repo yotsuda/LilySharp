@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Text;
+using System.Text.RegularExpressions;
 using LilySharp.Core.Midi;
 
 namespace LilySharp.Core.MusicXmlImport;
@@ -46,7 +47,7 @@ namespace LilySharp.Core.MusicXmlImport;
 /// out). A pickup is read where the file says one as a .mid can: one bar of a shorter meter
 /// before the piece's (see the bars, below).</para>
 /// </remarks>
-internal static class MidiReader
+internal static partial class MidiReader
 {
     /// <summary>Whether <paramref name="bytes"/> open as a Standard MIDI File.</summary>
     public static bool IsMidi(byte[] bytes)
@@ -254,7 +255,7 @@ internal static class MidiReader
         if (sources.Count == 0)
             throw new InvalidDataException("This MIDI file holds no notes.");
         if (raw.Tracks.FirstOrDefault(t => t.Notes.Count == 0 && !string.IsNullOrWhiteSpace(t.Name)) is { } conductor
-            && !System.Text.RegularExpressions.Regex.IsMatch(conductor.Name!, "(?i)tempo|conductor|control|track|untitled") && raw.Tracks.IndexOf(conductor) == 0)
+            && !ConductorNameRegex().IsMatch(conductor.Name!) && raw.Tracks.IndexOf(conductor) == 0)
             doc.Title = conductor.Name;
 
         // The bars, from the meters.
@@ -627,4 +628,7 @@ internal static class MidiReader
         [47] = "tomml", [48] = "tommh", [49] = "cymc", [50] = "tomh", [51] = "cymr", [52] = "cymch",
         [53] = "rb", [54] = "tamb", [55] = "cyms", [56] = "cb", [57] = "cymcb", [59] = "cymrb",
     };
+
+    [GeneratedRegex("(?i)tempo|conductor|control|track|untitled")]
+    private static partial Regex ConductorNameRegex();
 }
