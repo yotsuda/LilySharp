@@ -225,21 +225,39 @@ async function main() {
         legalComments: 'inline',
         logLevel: 'warning',
     });
+    // uninstall.js: what VS Code runs when the extension is uninstalled (package.json's
+    // `vscode:uninstall`; src/uninstall.ts): Node with no `vscode`, the MCP server's place taken away.
+    const uninstallCtx = await esbuild.context({
+        entryPoints: ['src/uninstall.ts'],
+        bundle: true,
+        format: 'cjs',
+        platform: 'node',
+        target: 'node18',
+        outfile: 'out/uninstall.js',
+        minify: production,
+        sourcemap: false,
+        banner: { js: LICENSE_BANNER },
+        legalComments: 'inline',
+        logLevel: 'warning',
+    });
     if (watch) {
         await ctx.watch();
         await synthCtx.watch();
         await processorCtx.watch();
         await lyscCtx.watch();
+        await uninstallCtx.watch();
         console.log('esbuild: watching...');
     } else {
         await ctx.rebuild();
         await synthCtx.rebuild();
         await processorCtx.rebuild();
         await lyscCtx.rebuild();
+        await uninstallCtx.rebuild();
         await ctx.dispose();
         await synthCtx.dispose();
         await processorCtx.dispose();
         await lyscCtx.dispose();
+        await uninstallCtx.dispose();
     }
 }
 

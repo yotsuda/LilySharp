@@ -2049,6 +2049,7 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run check-types && node esbuild.js --production",
+    "vscode:uninstall": "node ./out/uninstall.js",
     "compile": "node esbuild.js",
     "check-types": "tsc --noEmit",
     "test": "tsc --noEmit && tsc -p tsconfig.test.json && node --test \"out-test/test/**/*.test.js\"",

@@ -54,22 +54,32 @@ every Claude Code they start, on any work, so installing the extension adds noth
   lysc, where `claude --version` runs and `claude mcp get lilysharp` finds nothing. Not Now, or the
   notice closed, puts it off to the extension's next version; Don't Ask Again is for good. Found
   registered (by hand, or by an earlier version), it is remembered and not asked.
-- **Kept current without a word.** The registration names the `lysc` of the installed extension, and
-  that path changes with each version: where the remembered lysc is another version's of this
-  extension (a folder `yotsuda.lilysharp-<version>` beside this one), it is registered again with this
-  one. A lysc registered from anywhere else — a build of one's own, `tools/Deploy-Lsp.ps1`'s copy in
+- **Run from a place of its own** (owner's decision 2026-12-08, as Soro's, Shosa's and Kakiwari's;
+  `src/mcpServerPlace.ts`): the extension's `server` folder (lysc with its .NET and fonts, about 89 MB)
+  is copied to `%LOCALAPPDATA%\LilySharp\mcp` and registered from there. A Claude Code that is open
+  runs the server it started with and holds its files; were they the extension's, VS Code could not
+  move the extension's folder to update it — "Please restart VS Code before reinstalling", even with
+  VS Code closed (Shosa's report the same day: its `shosa.exe mcp` held by two Claude Code sessions).
+- **Kept current without a word.** At each start the registration Claude Code has now is read: the
+  place's is copied again when the extension brought another server (`.copied-from` in the place names
+  the server folder, its lysc's size and time); a file a running Claude Code holds is renamed
+  `*.old-<time>` and the new one put beside it, and the old ones go when nothing holds them; what the
+  extension's folder does not hold is taken away. A lysc registered inside one of this extension's
+  folders (as versions before the place did) is moved to the place and registered from there. A lysc
+  registered from anywhere else — a build of one's own, `tools/Deploy-Lsp.ps1`'s copy in
   `%LOCALAPPDATA%\LilySharp\mcp-dev` — is left alone.
-- **Taken off** by *Lily#: Remove the MCP Server from Claude Code* (the Command Palette only), and
-  not asked about again.
+- **Taken off** by *Lily#: Remove the MCP Server from Claude Code* (the Command Palette only): off
+  Claude Code's list, the place deleted, and not asked about again.
+- **Not left behind when the extension is uninstalled** (owner's decision 2026-12-08):
+  `vscode:uninstall` runs `out/uninstall.js` (`src/uninstall.ts`, Node with no `vscode`): a
+  registration of the place is taken off Claude Code's list (one of anything else stays), and the place
+  is deleted. What a Claude Code still open runs cannot be deleted on Windows and stays.
 - **What is remembered follows Claude Code's list** (owner's decision 2026-12-08). At each start,
   where it is remembered as added, `claude mcp get lilysharp` is asked too: taken off from outside
   (`claude mcp remove` by hand, Claude Code set up anew), it is forgotten and asked about once, as by
   one who never answered (unless Don't Ask Again or Not Now in this version stands). While
   `claude --version` fails nothing is concluded. (Found 2026-12-08: a registration of Deploy-Lsp's copy
   was remembered, removed by hand, and the question never came.)
-- Unlike Soro's and Kakiwari's, nothing is copied to a place of its own: the server is the
-  extension's lysc, with its .NET and fonts, and registering its new path again is the whole update.
-  So removing deletes no files.
 - Remembered in `globalState`, by the three extensions' common keys: `mcp.claudeCode.registered`
   (boolean) and `mcp.claudeCode.asked` (`"never"`, or the version it was put off in); and Lily#'s own
   `mcp.claudeCode.lysc`, the lysc registered.

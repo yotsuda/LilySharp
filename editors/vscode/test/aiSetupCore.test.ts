@@ -2,8 +2,10 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, mcpServerLine, needsRegisteringAgain, registeredCommand, shellArg } from '../src/aiSetupCore';
+import { claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, mcpPlace, mcpServerLine, registeredCommand, registrationPlan, samePath, shellArg } from '../src/aiSetupCore';
+import { left, placeServer, removePlace } from '../src/mcpServerPlace';
 
 describe('the MCP server for Claude Code', () => {
     const extensions = 'C:\\Users\\a b\\.vscode\\extensions';
@@ -22,15 +24,70 @@ describe('the MCP server for Claude Code', () => {
         assert.equal(shellArg('a"b'), '"a\\"b"');
     });
 
-    it('registers it again when an update of the extension brings another lysc, and only then', () => {
-        assert.equal(needsRegisteringAgain(undefined, lysc, extensions, prefix), false, 'never added');
-        assert.equal(needsRegisteringAgain(lysc, lysc, extensions, prefix), false);
-        assert.equal(needsRegisteringAgain(lysc.replace('0.18.0', '0.17.0'), lysc, extensions, prefix), true);
-        assert.equal(needsRegisteringAgain(lysc.replace('0.18.0', '0.17.0').toLowerCase().replace(/\\/g, '/'), lysc, extensions + '\\', prefix), true);
-        assert.equal(needsRegisteringAgain(lysc, undefined, extensions, prefix), false, 'no lysc in this build');
-        // A lysc of one's own (a deployed copy, a build) is left registered.
-        assert.equal(needsRegisteringAgain('C:\\Users\\u\\AppData\\Local\\LilySharp\\mcp-dev\\20261205\\lysc.exe', lysc, extensions, prefix), false);
-        assert.equal(needsRegisteringAgain(`${extensions}\\someone.other-1.0.0\\lysc.exe`, lysc, extensions, prefix), false);
+    it('runs from a place of its own, not from the extension\'s folder, which an open Claude Code would hold', () => {
+        assert.equal(mcpPlace('C:\\Users\\u\\AppData\\Local', 'C:\\Users\\u', 'win32'), path.join('C:\\Users\\u\\AppData\\Local', 'LilySharp', 'mcp'));
+        assert.equal(mcpPlace(undefined, '/home/u', 'linux'), path.join('/home/u', '.local/share', 'LilySharp', 'mcp'));
+        assert.equal(mcpPlace(undefined, '/Users/u', 'darwin'), path.join('/Users/u', 'Library/Application Support', 'LilySharp', 'mcp'));
+        assert.ok(samePath('C:\\A\\lysc.exe', 'c:/a/LYSC.EXE'));
+        assert.ok(!samePath('C:\\A\\lysc.exe', 'C:\\B\\lysc.exe'));
+    });
+
+    it('keeps the place\'s registration, moves one of the extension\'s own folders to the place, and leaves any other', () => {
+        const placed = 'C:\\Users\\a b\\AppData\\Local\\LilySharp\\mcp\\lysc.exe';
+        assert.equal(registrationPlan(undefined, placed, extensions, prefix), 'leave', 'never added');
+        assert.equal(registrationPlan(placed, placed, extensions, prefix), 'keep');
+        assert.equal(registrationPlan(placed.toLowerCase().replace(/\\/g, '/'), placed, extensions, prefix), 'keep');
+        // (as versions before the place registered: this version's folder, or another's)
+        assert.equal(registrationPlan(lysc, placed, extensions, prefix), 'move');
+        assert.equal(registrationPlan(lysc.replace('0.18.0', '0.17.0').toLowerCase().replace(/\\/g, '/'), placed, extensions + '\\', prefix), 'move');
+        // A lysc of one's own (Deploy-Lsp's copy, a build) is left registered.
+        assert.equal(registrationPlan('C:\\Users\\u\\AppData\\Local\\LilySharp\\mcp-dev\\20261205\\lysc.exe', placed, extensions, prefix), 'leave');
+        assert.equal(registrationPlan(`${extensions}\\someone.other-1.0.0\\lysc.exe`, placed, extensions, prefix), 'leave');
+    });
+
+    it('copies the server folder to its place, again only when another server comes, and takes away what it does not hold', () => {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lys-mcp-place-'));
+        try {
+            const source = path.join(root, 'server'), target = path.join(root, 'place');
+            fs.mkdirSync(path.join(source, 'Fonts'), { recursive: true });
+            fs.writeFileSync(path.join(source, 'lysc.exe'), 'one');
+            fs.writeFileSync(path.join(source, 'Fonts', 'a.otf'), 'font');
+            const exe = placeServer(source, target, 'lysc.exe');
+            assert.equal(exe, path.join(target, 'lysc.exe'));
+            assert.equal(fs.readFileSync(exe, 'utf8'), 'one');
+            assert.equal(fs.readFileSync(path.join(target, 'Fonts', 'a.otf'), 'utf8'), 'font');
+            // (the same server again: nothing copied — a file changed in the place stays)
+            fs.writeFileSync(path.join(target, 'Fonts', 'a.otf'), 'touched');
+            placeServer(source, target, 'lysc.exe');
+            assert.equal(fs.readFileSync(path.join(target, 'Fonts', 'a.otf'), 'utf8'), 'touched');
+            // (another server: copied, and what the place held of an earlier one taken away)
+            fs.writeFileSync(path.join(target, 'hostfxr.dll'), 'old');
+            fs.writeFileSync(path.join(source, 'lysc.exe'), 'two!');
+            placeServer(source, target, 'lysc.exe');
+            assert.equal(fs.readFileSync(exe, 'utf8'), 'two!');
+            assert.equal(fs.readFileSync(path.join(target, 'Fonts', 'a.otf'), 'utf8'), 'font');
+            assert.ok(!fs.existsSync(path.join(target, 'hostfxr.dll')));
+            assert.deepEqual(left(source, target), []);
+            removePlace(target);
+            assert.ok(!fs.existsSync(target));
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it('takes the place away when the extension is uninstalled, and a registration of the place off Claude Code\'s list', () => {
+        const root = path.join(__dirname, '..', '..');
+        const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+        assert.equal(manifest.scripts['vscode:uninstall'], 'node ./out/uninstall.js');
+        assert.match(fs.readFileSync(path.join(root, 'esbuild.js'), 'utf8'), /entryPoints: \['src\/uninstall\.ts'\][\s\S]*?outfile: 'out\/uninstall\.js'/);
+        const src = fs.readFileSync(path.join(root, 'src', 'uninstall.ts'), 'utf8');
+        assert.doesNotMatch(src, /from 'vscode'/);
+        // (only a registration of the place: a build of one's own stays registered)
+        assert.match(src, /if \(registered !== undefined && samePath\(registered, placed\)\) \{\s*await runClaude\(claudeMcpArgs\(''\)\.remove\);/);
+        assert.match(src, /removePlace\(target\);/);
+        // (the Remove command deletes the place too)
+        const setup = fs.readFileSync(path.join(root, 'src', 'aiSetup.ts'), 'utf8');
+        assert.match(setup.slice(setup.indexOf('async function remove(')), /removePlace\(place\(\)\.target\);/);
     });
 
     it('reads which program a registration runs from `claude mcp get`', () => {
@@ -96,7 +153,9 @@ describe('the MCP server for Claude Code', () => {
     it('registers only a server that starts, as Soro does: lysc mcp is asked to initialize first', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
         const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));
-        assert.ok(add.indexOf('await starts(lysc)') >= 0 && add.indexOf('await starts(lysc)') < add.indexOf('register(lysc)'));
+        // (the copy in its place is what is started, then registered)
+        assert.ok(add.indexOf('placeServer(') >= 0 && add.indexOf('placeServer(') < add.indexOf('await starts(placed)'));
+        assert.ok(add.indexOf('await starts(placed)') < add.indexOf('register(placed)'));
         assert.match(src, /spawn\(lysc, \['mcp'\]/);
         assert.match(src, /method: 'initialize'/);
     });

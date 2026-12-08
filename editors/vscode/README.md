@@ -88,7 +88,9 @@ Uses the language models VS Code offers — GitHub Copilot's, or another provide
   `lilysharp.ai.ghostModel`); left empty, a large model edits and a fast one completes.
 - **Claude Code**: where it is installed, Lily# asks once whether to add its MCP server (Lily#'s tools) to it; nothing is added
   without your saying so. **Lily#: Add the MCP Server to Claude Code** in the Command Palette adds it
-  at any time, **Lily#: Remove the MCP Server from Claude Code** takes it off again.
+  at any time, **Lily#: Remove the MCP Server from Claude Code** takes it off again. The server runs
+  from a copy in `%LOCALAPPDATA%\LilySharp\mcp` (so an open Claude Code never stops the extension
+  from updating); removing it, or uninstalling the extension, deletes that copy.
 
 ### Scans (Beta)
 

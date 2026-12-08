@@ -18,6 +18,8 @@
 // server (`lysc mcp`), registered with Claude Code at the user's level. What is run and said is made
 // here, apart from VS Code.
 
+import * as path from 'path';
+
 /** The MCP server's name in an AI app's list. */
 export const MCP_NAME = 'lilysharp';
 
@@ -56,23 +58,39 @@ export function registeredCommand(said: string): string | undefined {
 }
 
 /**
- * Whether the server is to be registered again: registered with another version's lysc of this
- * extension (the extension's folders are named by their version, side by side in VS Code's
- * extensions folder: `prefix` is this one's name up to its version, `yotsuda.lilysharp-`). A lysc
- * registered from anywhere else — a build of one's own, a copy deployed by hand — is left as it is.
+ * The server's own place, where the extension's server folder is copied and registered from
+ * (mcpServerPlace.ts): %LOCALAPPDATA%\LilySharp\mcp, beside tools/Deploy-Lsp.ps1's mcp-dev.
  */
-export function needsRegisteringAgain(registered: string | undefined, lysc: string | undefined, extensionsDir: string, prefix: string): boolean {
-    if (registered === undefined || lysc === undefined || registered === lysc) { return false; }
+export function mcpPlace(localAppData: string | undefined, home: string, platform: string): string {
+    const base = localAppData ?? path.join(home, platform === 'darwin' ? 'Library/Application Support' : '.local/share');
+    return path.join(base, 'LilySharp', 'mcp');
+}
+
+/** Two paths of the same file, as Windows compares them. */
+export function samePath(a: string, b: string): boolean {
+    const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    return norm(a) === norm(b);
+}
+
+/**
+ * What becomes of the registration found at a start: `keep` — it is the place's (copied again when an
+ * update brought another server); `move` — it is a lysc inside one of this extension's folders, as
+ * versions before the place registered (the folders are named by their version, side by side in VS
+ * Code's extensions folder: `prefix` is this one's name up to its version, `yotsuda.lilysharp-`), so
+ * the place is registered instead; `leave` — anything else (a build of one's own, Deploy-Lsp's copy).
+ */
+export function registrationPlan(registered: string | undefined, placed: string, extensionsDir: string, prefix: string): 'keep' | 'move' | 'leave' {
+    if (registered === undefined) { return 'leave'; }
+    if (samePath(registered, placed)) { return 'keep'; }
     const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase();
     const dir = norm(extensionsDir).replace(/\/+$/, '') + '/';
-    const r = norm(registered);
-    return r.startsWith(dir + prefix.toLowerCase());
+    return norm(registered).startsWith(dir + prefix.toLowerCase()) ? 'move' : 'leave';
 }
 
 /** What is remembered of Claude Code, for this user on this machine (the same keys as Soro's and Kakiwari's). */
 export const REGISTERED = 'mcp.claudeCode.registered';
 export const ASKED = 'mcp.claudeCode.asked';
-/** The lysc registered, to register again when an update of the extension brings another. */
+/** The lysc registered (the place's, or one of one's own). */
 export const REGISTERED_LYSC = 'mcp.claudeCode.lysc';
 
 /** Whether the question is to be asked: never answered, or put off in another version than this one. */

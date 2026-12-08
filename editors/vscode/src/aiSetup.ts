@@ -16,17 +16,20 @@
 
 // Lily#'s MCP server for Claude Code (docs/ai-tools-design.md §1): Lily#'s tools — the guides, reading a
 // score and its chords, the voicings a player can hold, the review, a new piece's name and draft, writing
-// a score, the singing voices — through the bundled lysc's MCP server. The same shape as Soro's and
-// Kakiwari's: asked once, never added unasked (it would be in every Claude Code the user starts), kept
-// current by itself once added, and taken off by a command.
+// a score, the singing voices — through the bundled lysc's MCP server. The same shape as Soro's, Shosa's
+// and Kakiwari's: asked once, never added unasked (it would be in every Claude Code the user starts), run
+// from a place of its own (mcpServerPlace.ts) kept current by itself once added, and taken off by a
+// command or by uninstalling the extension (uninstall.ts).
 
 import * as vscode from 'vscode';
+import * as os from 'os';
 import * as path from 'path';
-import { execFile, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import {
-    ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, MCP_NAME, mcpServerLine, needsRegisteringAgain,
-    REGISTERED, REGISTERED_LYSC, registeredCommand, shellArg,
+    ASKED, claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, MCP_NAME, mcpPlace, mcpServerLine,
+    REGISTERED, REGISTERED_LYSC, registeredCommand, registrationPlan,
 } from './aiSetupCore';
+import { placeServer, removePlace, runClaude as run } from './mcpServerPlace';
 
 interface AiSetupDeps {
     lysc: () => string | undefined;
@@ -42,45 +45,62 @@ export function registerAiSetup(context: vscode.ExtensionContext, deps: AiSetupD
     context.subscriptions.push({ dispose: () => clearTimeout(timer) });
 }
 
-/** "Add the MCP Server to Claude Code": the extension's lysc registered with Claude Code for the user. */
+/** The server's own place, and the lysc in it. */
+function place(): { target: string; exeName: string; placed: string } {
+    const target = mcpPlace(process.env.LOCALAPPDATA, os.homedir(), process.platform);
+    const exeName = process.platform === 'win32' ? 'lysc.exe' : 'lysc';
+    return { target, exeName, placed: path.join(target, exeName) };
+}
+
+/** "Add the MCP Server to Claude Code": the server put in its place, and registered with Claude Code for the user. */
 async function add(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     const lysc = deps.lysc();
     if (!lysc) {
         void vscode.window.showErrorMessage('Lily#: this build has no lysc, which runs the MCP server.');
         return;
     }
-    const folder = path.dirname(lysc);
-    // Started once before it is registered, as Soro's is: a server that does not start is registered for
-    // nothing, and Claude Code says of it only that the connection was closed.
-    const started = await starts(lysc);
-    if (started !== true) {
-        deps.output.appendLine(`Add the MCP Server to Claude Code: the server does not start: ${started}`);
-        void vscode.window.showErrorMessage(`Lily#: the MCP server is in ${folder}, but it does not start, so it was not registered with Claude Code: ${started}`);
+    const { target, exeName } = place();
+    let placed: string;
+    try {
+        placed = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: adding the MCP server…' },
+            async () => placeServer(path.dirname(lysc), target, exeName));
+    } catch (e) {
+        deps.output.appendLine(`Add the MCP Server to Claude Code: could not copy it to ${target}: ${e}`);
+        void vscode.window.showErrorMessage(`Lily#: could not add the MCP server: ${e}`);
         return;
     }
-    const failure = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Lily#: adding the MCP server to Claude Code…' },
-        () => register(lysc));
+    // Started once before it is registered, as Soro's is: a server that does not start is registered for
+    // nothing, and Claude Code says of it only that the connection was closed.
+    const started = await starts(placed);
+    if (started !== true) {
+        deps.output.appendLine(`Add the MCP Server to Claude Code: the server does not start: ${started}`);
+        void vscode.window.showErrorMessage(`Lily#: the MCP server is in ${target}, but it does not start, so it was not registered with Claude Code: ${started}`);
+        return;
+    }
+    const failure = await register(placed);
     if (failure !== undefined) {
         deps.output.appendLine(`Add the MCP Server to Claude Code: ${failure}`);
-        const line = claudeAddLine(lysc);
+        const line = claudeAddLine(placed);
         const copy = 'Copy the command';
         const picked = await vscode.window.showWarningMessage(
-            `Lily#: the MCP server is in ${folder}, but the claude command was not found. Register it by running this:\n${line}`, copy);
+            `Lily#: the MCP server is in ${target}, but the claude command was not found. Register it by running this:\n${line}`, copy);
         if (picked === copy) { await vscode.env.clipboard.writeText(line); }
         return;
     }
-    await remember(context, lysc);
+    await remember(context, placed);
     // (for another AI app: the stdio server's command)
-    deps.output.appendLine(`Lily#'s MCP server added to Claude Code: ${mcpServerLine(lysc)}`);
+    deps.output.appendLine(`Lily#'s MCP server added to Claude Code: ${mcpServerLine(placed)}`);
     // (Soro's words. Not "/mcp and reconnect": a Claude Code already open does not list a server
     // added after it started — owner's trial 2026-12-08)
     void vscode.window.showInformationMessage(
-        `Lily#: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it. Start one that is already open again.`);
+        `Lily#: the MCP server is in ${target} and registered with Claude Code. A Claude Code started from now on uses it. Start one that is already open again.`);
 }
 
-/** "Remove the MCP Server from Claude Code": taken off Claude Code's list; not asked about again. Its files are the extension's own and stay. */
+/** "Remove the MCP Server from Claude Code": taken off Claude Code's list, and its place deleted; not asked about again. */
 async function remove(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     const said = await run(claudeMcpArgs('').remove);
+    // (a file a running Claude Code still holds stays: the rest goes, and it goes with the next removal)
+    removePlace(place().target);
     await context.globalState.update(REGISTERED, false);
     await context.globalState.update(REGISTERED_LYSC, undefined);
     await context.globalState.update(ASKED, 'never');
@@ -92,16 +112,16 @@ async function remove(context: vscode.ExtensionContext, deps: AiSetupDeps): Prom
     const line = claudeRemoveLine();
     const copy = 'Copy the command';
     const picked = await vscode.window.showWarningMessage(
-        `Lily#: Claude Code did not take the MCP server off its list (it was not on it, or the claude command was not found). To take it off, run this:\n${line}`, copy);
+        `Lily#: the MCP server's files are deleted, but Claude Code did not take it off its list (it was not on it, or the claude command was not found). To take it off, run this:\n${line}`, copy);
     if (picked === copy) { await vscode.env.clipboard.writeText(line); }
 }
 
 /**
- * When the extension starts: where the server is added already, registered again with this version's
- * lysc when an update brought another (without a word); else, for a user who has Claude Code and has
- * not said, the question whether to add it, once (put off, it is asked again after the next update;
- * "Don't Ask Again" is kept). What is remembered follows Claude Code's list: a server remembered as
- * added that is no longer on it is forgotten, and asked about as by one who never answered.
+ * When the extension starts: where the server is added already, its place brought up to this
+ * version's server (without a word); else, for a user who has Claude Code and has not said, the
+ * question whether to add it, once (put off, it is asked again after the next update; "Don't Ask
+ * Again" is kept). What is remembered follows Claude Code's list: a server remembered as added that is
+ * no longer on it is forgotten, and asked about as by one who never answered.
  */
 async function offer(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     // Not while the extension is being developed or tested: the question is for who installed it.
@@ -118,11 +138,12 @@ async function offer(context: vscode.ExtensionContext, deps: AiSetupDeps): Promi
     if (got.ok) {
         // Registered before this was remembered (by hand, or by an earlier version): remembered now,
         // and kept current if it is the extension's own.
+        const now = registeredCommand(got.text);
         if (!registered) {
             await context.globalState.update(REGISTERED, true);
-            await context.globalState.update(REGISTERED_LYSC, registeredCommand(got.text));
+            await context.globalState.update(REGISTERED_LYSC, now);
         }
-        await keepCurrent(context, deps, lysc);
+        await keepCurrent(context, deps, lysc, now);
         return;
     }
     if (registered) {
@@ -140,16 +161,29 @@ async function offer(context: vscode.ExtensionContext, deps: AiSetupDeps): Promi
     if (picked === yes) { await add(context, deps); } else { await context.globalState.update(ASKED, picked === never ? 'never' : version); }
 }
 
-/** Registered with another version's lysc of this extension: registered again with this one. */
-async function keepCurrent(context: vscode.ExtensionContext, deps: AiSetupDeps, lysc: string): Promise<void> {
-    const before = context.globalState.get<string>(REGISTERED_LYSC);
-    if (!needsRegisteringAgain(before, lysc, path.dirname(context.extensionPath), `${context.extension.id}-`)) { return; }
-    const failure = await register(lysc);
+/**
+ * The registration Claude Code has now, kept current: the place's is copied again when an update
+ * brought another server; a lysc inside one of this extension's folders (as versions before the place
+ * registered) is moved to the place and registered from there; any other is left as it is.
+ */
+async function keepCurrent(context: vscode.ExtensionContext, deps: AiSetupDeps, lysc: string, registeredNow: string | undefined): Promise<void> {
+    const { target, exeName, placed } = place();
+    const plan = registrationPlan(registeredNow, placed, path.dirname(context.extensionPath), `${context.extension.id}-`);
+    if (plan === 'leave') { return; }
+    try {
+        placeServer(path.dirname(lysc), target, exeName);
+    } catch (e) {
+        deps.output.appendLine(`Lily#'s MCP server could not be brought up to this version in ${target}: ${e}`);
+        return;
+    }
+    if (plan === 'keep') { return; }
+    const started = await starts(placed);
+    const failure = started === true ? await register(placed) : `it does not start: ${started}`;
     if (failure === undefined) {
-        await remember(context, lysc);
-        deps.output.appendLine(`Lily#'s MCP server added again to Claude Code: ${mcpServerLine(lysc)}`);
+        await remember(context, placed);
+        deps.output.appendLine(`Lily#'s MCP server added again to Claude Code, from its own place: ${mcpServerLine(placed)}`);
     } else {
-        deps.output.appendLine(`Lily#'s MCP server could not be added again to Claude Code: ${failure}`);
+        deps.output.appendLine(`Lily#'s MCP server could not be added again to Claude Code from ${target}: ${failure}`);
     }
 }
 
@@ -187,14 +221,4 @@ function starts(lysc: string): Promise<true | string> {
         child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
             params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'lilysharp-vscode', version: '1' } } }) + '\n');
     });
-}
-
-/** Runs Claude Code's command: whether it succeeded, and what it said (its error's first line when it failed). */
-function run(args: string[]): Promise<{ ok: boolean; text: string }> {
-    // On Windows `claude` may be a .cmd shim, found through the shell.
-    const shell = process.platform === 'win32';
-    return new Promise(resolve => execFile('claude', shell ? args.map(shellArg) : args, { shell, timeout: 30000, windowsHide: true },
-        (error, stdout, stderr) => resolve(error
-            ? { ok: false, text: (stderr.trim() || error.message).split(/\r?\n/)[0] }
-            : { ok: true, text: stdout })));
 }
