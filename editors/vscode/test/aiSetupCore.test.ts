@@ -87,6 +87,12 @@ describe('the MCP server for Claude Code', () => {
         assert.ok(offer.indexOf('keepCurrent(') > get && offer.indexOf('keepCurrent(') < forget);
     });
 
+    it('says, as Soro does, that a Claude Code already open is to be started again', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
+        assert.match(src, /A Claude Code started from now on uses it\. Start one that is already open again\.`/);
+        assert.doesNotMatch(src, /then Reconnect/);
+    });
+
     it('registers only a server that starts, as Soro does: lysc mcp is asked to initialize first', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
         const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));

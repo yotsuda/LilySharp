@@ -72,8 +72,10 @@ async function add(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise
     await remember(context, lysc);
     // (for another AI app: the stdio server's command)
     deps.output.appendLine(`Lily#'s MCP server added to Claude Code: ${mcpServerLine(lysc)}`);
+    // (Soro's words. Not "/mcp and reconnect": a Claude Code already open does not list a server
+    // added after it started — owner's trial 2026-12-08)
     void vscode.window.showInformationMessage(
-        `Lily#: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it (in one already open: /mcp, then Reconnect).`);
+        `Lily#: the MCP server is in ${folder} and registered with Claude Code. A Claude Code started from now on uses it. Start one that is already open again.`);
 }
 
 /** "Remove the MCP Server from Claude Code": taken off Claude Code's list; not asked about again. Its files are the extension's own and stay. */
