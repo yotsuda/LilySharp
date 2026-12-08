@@ -199,7 +199,7 @@ describe('Orecchiante, the recording reader', () => {
             .map((c: { title: string }) => c.title);
         for (const t of titles) assert.match(t, /… \(Preview\)$/, t);
         const entry = pkg.contributes.commands.find((c: { command: string }) => c.command === 'lilysharp.newScoreMenu');
-        assert.equal(entry.shortTitle, 'Lily# Score (.lys)…');
+        assert.equal(entry.shortTitle, 'Lily# Score…');
         const ext = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8');
         assert.match(ext, /onDidTriggerItemButton\(\(\) => run\('lilysharp\.editNewScoreTemplate'\)\)/);
     });

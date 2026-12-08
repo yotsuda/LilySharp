@@ -138,7 +138,7 @@ describe('the composing guide', () => {
         // Named for Copilot in the palette and in File > New File… alike (owner's decisions 2026-10-29
         // and 2026-11-07: the one composer).
         assert.match(pkg, /"command": "lilysharp\.composeWithAiInChat",\s*"category": "Lily#",[\s\S]*?"title": "Compose with AI…"/);
-        // In File > New File…, it is a choice of the one "Lily# Score (.lys)…" entry (owner's decision 2026-11-26).
+        // In File > New File…, it is a choice of the one "Lily# Score…" entry (owner's decision 2026-11-26).
         const core = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'menuContextCore.ts'), 'utf8');
         assert.match(core, /command: 'lilysharp\.composeWithAiInChat', label: 'Compose with AI…'/);
         assert.match(transform, /registerCommand\('lilysharp\.composeWithAiInChat', \(\) => runComposeInChat\(\)\)/);

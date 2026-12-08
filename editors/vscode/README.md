@@ -6,9 +6,9 @@ live score preview that plays back, and the editor gets completion, diagnostics,
 formatting and navigation over it — the compiler and its language server are bundled, so
 there is nothing else to install.
 
-## Start here: File > New File… → Lily# Score (.lys)…
+## Start here: File > New File… → Lily# Score…
 
-**File > New File… → *Lily# Score (.lys)…*** is the door to everything: it asks where the piece
+**File > New File… → *Lily# Score…*** is the door to everything: it asks where the piece
 starts. (The walkthrough *Get started with Lily#*, on VS Code's Welcome page, has it as a button.)
 
 - **Blank** — from the New Score template, which you can make your own (the ⚙ beside it).
@@ -73,7 +73,7 @@ Uses the language models VS Code offers — GitHub Copilot's, or another provide
   stands, and its change goes into the score at once, as one unsaved edit (`Ctrl+Z` undoes it): over
   the score, *AI changed:* names each place — ▶ plays it — with **Before** (the score as it was) and
   **Undo**, the notes added in green. A change that would break the score goes back to the chat.
-- **Compose with AI** (File > New File… → *Lily# Score (.lys)…* → *Compose with AI…*, or just ask
+- **Compose with AI** (File > New File… → *Lily# Score…* → *Compose with AI…*, or just ask
   in Copilot's chat): the chat composes a new piece into a new, unsaved score named after its
   title — never over the score that is open. Pick a strong model in the chat's model menu.
 - **Lily#: Rewrite with AI…** (the command palette): Lily#'s own, without the chat — say what to change ("add a bass
@@ -126,7 +126,7 @@ are joined with them, so the recording still plays with the chart bar for bar.
 The preview's right-click menu groups its own: the selection, playback, the section (*Split Section
 Here* on the bar line nearer the pointer), the marks (TODOs, `@or`) and the view. New Score (from a
 template you can make your own: *Edit New Score Template*) and Import MusicXML, MIDI or ABC… are in the
-Command Palette; File > New File… has one entry, *Lily# Score (.lys)…*, which asks where the piece
+Command Palette; File > New File… has one entry, *Lily# Score…*, which asks where the piece
 starts: Blank (⚙ edits the template) or Compose with AI…, or from a recording, a scan, or MusicXML,
 MIDI or ABC. Every command, with examples:
 [the editor commands](https://yotsuda.github.io/LilySharp/commands.html).

@@ -165,7 +165,7 @@ Lily# がまだ入っていない VS Code（または新しいプロファイル
 ページの手順（初めて VS Code を使う人向け）どおりに、キーではなく**マウスで**操作する。
 1. 左端の **Extensions** アイコン（四角が 4 つ、1 つ外れかけ）をクリック、`Lily#` と打ち、*yotsuda* のものの
    **Install** をクリック。
-2. メニューの **File → New File…** → **Lily# Score (.lys)**: テンプレートが `Untitled` を選択した状態で開き、
+2. メニューの **File → New File…** → **Lily# Score**: テンプレートが `Untitled` を選択した状態で開き、
    横に彫られた楽譜がひとりでに出る。
 
 ### 11. `start-first-score` — 最初の 1 曲（音あり）

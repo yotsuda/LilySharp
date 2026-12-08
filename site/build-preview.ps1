@@ -59,7 +59,7 @@ $template = @'
   ul.entries .entry-note { color:var(--muted); font-size:14px; margin-left:6px; white-space:nowrap; }
 
   /* "Where a piece starts" (#begin): VS Code's own list as Lily# shows it on File > New File… >
-     Lily# Score (.lys)… (menuContextCore.ts newScoreStarts), drawn in VS Code's dark colours in
+     Lily# Score… (menuContextCore.ts newScoreStarts), drawn in VS Code's dark colours in
      both schemes, each item a link to its card below. */
   .picker { max-width:620px; background:#252526; color:#cccccc; border:1px solid #454545; border-radius:8px;
             box-shadow:0 8px 28px rgba(0,0,0,.28); overflow:hidden; margin:0 0 44px;
@@ -216,11 +216,11 @@ $template = @'
 <section id="begin"><div class="wrap">
   <p class="eyebrow">Where a piece starts</p>
   <h2>Start from nothing — or from music you already have</h2>
-  <p class="lede">In VS Code, choose <b>File → New File…</b> and pick <b>Lily# Score (.lys)…</b>.
+  <p class="lede">In VS Code, choose <b>File → New File…</b> and pick <b>Lily# Score…</b>.
   Lily# Studio asks where the piece starts. A blank page and an AI composer are two answers; the other
   three bring music in that already exists — a recording, a printed page, or another program's
   file — and turn it into a Lily# score you can read, play and change.</p>
-  <div class="picker" role="list" aria-label="The list File > New File… > Lily# Score (.lys)… shows">
+  <div class="picker" role="list" aria-label="The list File > New File… > Lily# Score… shows">
     <div class="q">Where the piece starts</div>
     <div class="sep">Start fresh</div>
     <a class="it" href="#blank"><b>Blank</b><span class="dt">The New Score template</span></a>

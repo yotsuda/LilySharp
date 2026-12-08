@@ -419,6 +419,25 @@ public sealed partial class LilySharpLanguageServer
         return new RemoveUnusedMixesResponse { NewText = result.NewText, Removed = result.Removed.ToArray() };
     }
 
+    [JsonRpcMethod("lilysharp/removeUnusedParts", UseSingleObjectParameterDeserialization = true)]
+    public Task<RemoveUnusedPartsResponse> RemoveUnusedPartsAsync(RemoveUnusedPartsParams @params, CancellationToken token)
+        => OffDispatch(() => RemoveUnusedParts(@params), token);
+
+    /// <summary>The whole document without the parts nothing uses
+    /// (<see cref="LilySharp.Core.Editing.UnusedPartRemover"/>), read on the tree the piece is
+    /// played from — its <c>using</c>s read, the document its prefix.</summary>
+    public RemoveUnusedPartsResponse RemoveUnusedParts(RemoveUnusedPartsParams @params)
+    {
+        var doc = _documentManager.GetDocument(@params.TextDocument.Uri);
+        if (doc == null)
+            return new RemoveUnusedPartsResponse { Error = DocumentNotFound };
+        var (tree, _) = ExpandUsings(doc, @params.TextDocument.Uri);
+        var result = LilySharp.Core.Editing.UnusedPartRemover.Remove(tree, doc.Text.Length);
+        if (result.Error != null)
+            return new RemoveUnusedPartsResponse { Error = result.Error };
+        return new RemoveUnusedPartsResponse { NewText = result.NewText, Removed = result.Removed.ToArray() };
+    }
+
     [JsonRpcMethod("lilysharp/shapeToNotes", UseSingleObjectParameterDeserialization = true)]
     public Task<ShapeToNotesResponse> ShapeToNotesAsync(ShapeToNotesParams @params, CancellationToken token)
         => OffDispatch(() => ShapeToNotes(@params), token);

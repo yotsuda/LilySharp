@@ -47,7 +47,7 @@ $InstallSteps = @'
       <i>yotsuda</i>. Everything it needs comes with it, the music fonts included; there is
       nothing else to download.</span></li>
     <li><b>Start a score</b>
-      <span>In the menu, choose <b>File → New File…</b>, pick <b>Lily# Score (.lys)…</b>, and
+      <span>In the menu, choose <b>File → New File…</b>, pick <b>Lily# Score…</b>, and
       in the list that asks where the piece starts, choose <b>Blank</b>. A short tune appears on
       the left, and its printed score on the right. Change a note on the left and the score
       changes as you type. Save it with <b>File → Save</b>, under a name that ends in

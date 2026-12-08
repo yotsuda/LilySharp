@@ -54,8 +54,8 @@ export function selectionSpansSections(text: string, start: number, end: number)
 }
 
 /** What the file holds for the whole-file "Clean Up" actions: `@or` marks, `@todo` marks, string
- *  numbers, a named mix no score names (Remove Unused Mixes). */
-export function fileMenuContext(text: string): { hasOrMarks: boolean; hasTodos: boolean; hasStringNumbers: boolean; hasUnusedMixes: boolean } {
+ *  numbers, a named mix no score names (Remove Unused Mixes), a part nothing uses (Remove Unused Parts). */
+export function fileMenuContext(text: string): { hasOrMarks: boolean; hasTodos: boolean; hasStringNumbers: boolean; hasUnusedMixes: boolean; hasUnusedParts: boolean } {
     const code = text.replace(/\/\/[^\n]*/g, '').replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
     return {
         hasOrMarks: /@or\(/.test(code),
@@ -63,7 +63,28 @@ export function fileMenuContext(text: string): { hasOrMarks: boolean; hasTodos: 
         // a string number: a backslash and a digit glued to a note (d,8\3)
         hasStringNumbers: /\\[1-9]/.test(code),
         hasUnusedMixes: hasUnusedMixes(code),
+        hasUnusedParts: hasUnusedParts(code),
     };
+}
+
+/** A `part NAME` at the line's start whose name no `score { … }` block spells — and the file has a
+ *  score of its own (the server refuses a file with none). The server decides, and keeps a part
+ *  something else still names; this only shows the menu item. */
+function hasUnusedParts(code: string): boolean {
+    const declared = [...code.matchAll(/^[ \t]*(?:part|strokes)[ \t]+([A-Za-z][A-Za-z0-9_-]*)/gm)].map(m => m[1]);
+    if (declared.length === 0) { return false; }
+    const inScores = new Set<string>();
+    let scores = 0;
+    for (const head of code.matchAll(/^[ \t]*score\b[^{\n]*\{/gm)) {
+        scores++;
+        let depth = 0, i = (head.index ?? 0) + head[0].length - 1;
+        const start = i;
+        for (; i < code.length; i++) {
+            if (code[i] === '{') { depth++; } else if (code[i] === '}' && --depth === 0) { break; }
+        }
+        for (const w of code.slice(start, i).matchAll(/[A-Za-z][A-Za-z0-9_-]*/g)) { inScores.add(w[0]); }
+    }
+    return scores > 0 && declared.some(name => !inScores.has(name));
 }
 
 /** A top-level `mix NAME { … }` whose name no `mix NAME` inside a block (a score's item) writes —
@@ -84,7 +105,7 @@ function hasUnusedMixes(code: string): boolean {
     return [...declared].some(name => !named.has(name));
 }
 
-/** The second step of File > New File… → "Lily# Score (.lys)…", its one entry (owner's decision
+/** The second step of File > New File… → "Lily# Score…", its one entry (owner's decision
  *  2026-11-26, widening 2026-11-18's "Score from File…": VS Code's New File… picker drops submenus —
  *  vscode newFile.contribution.ts keeps only MenuItemAction — so the choice is a second picker).
  *  Grouped by where a piece starts, not by file type: from nothing, or from music you have.

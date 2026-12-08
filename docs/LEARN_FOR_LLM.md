@@ -28,7 +28,7 @@ the Lily# Studio extension of VS Code. It is NOT LilyPond: no `\relative`, no ba
 
 **Gets them:** a score on the screen, sounding, in a minute.
 
-- File → New File… → Lily# Score (.lys), or the command **Lily#: New Score**. A tune opens with its
+- File → New File… → Lily# Score, or the command **Lily#: New Score**. A tune opens with its
   title selected, and the engraved score opens beside it. Not there: Ctrl+K, then V.
 - The score redraws as they type, not when they save.
 - ▶ at the top of the preview plays it. Hold **Alt+P** for the note under the caret; **Alt+M** plays

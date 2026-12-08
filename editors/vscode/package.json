@@ -676,7 +676,7 @@
           {
             "id": "audio",
             "title": "Write a song down from a recording",
-            "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score (.lys)…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertAudio)\n[New Score…](command:lilysharp.newScoreMenu)",
+            "description": "Choose an MP3, WAV or other recording, and the free Orecchiante extension writes it down as a score: the chords and sections, the sung melody with its words, the bass and the drums, with the recording playing beside it. A blank score, a scan or a MusicXML, MIDI or ABC file start from New Score… (also File > New File… → Lily# Score…).\n[Convert Audio to Lily# (.lys)…](command:lilysharp.convertAudio)\n[New Score…](command:lilysharp.newScoreMenu)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.convertAudio", "onCommand:lilysharp.newScoreMenu" ]
           },
@@ -879,6 +879,11 @@
         "title": "Remove Unused Mixes"
       },
       {
+        "command": "lilysharp.removeUnusedParts",
+        "category": "Lily#",
+        "title": "Remove Unused Parts"
+      },
+      {
         "command": "lilysharp.writeRepeatSignsInEveryPart",
         "category": "Lily#",
         "title": "Write Repeat Signs in Every Part"
@@ -978,7 +983,7 @@
         "category": "Lily#",
         "icon": "$(new-file)",
         "title": "New Score",
-        "shortTitle": "Lily# Score (.lys)"
+        "shortTitle": "Lily# Score"
       },
       {
         "command": "lilysharp.editNewScoreTemplate",
@@ -999,7 +1004,7 @@
         "command": "lilysharp.newScoreMenu",
         "category": "Lily#",
         "title": "New Score (Blank, AI, Audio, Scan, MusicXML)…",
-        "shortTitle": "Lily# Score (.lys)…"
+        "shortTitle": "Lily# Score…"
       },
       {
         "command": "lilysharp.importMusicXml",
@@ -1426,6 +1431,10 @@
           "when": "resourceLangId == lilysharp"
         },
         {
+          "command": "lilysharp.removeUnusedParts",
+          "when": "resourceLangId == lilysharp"
+        },
+        {
           "command": "lilysharp.writeRepeatSignsInEveryPart",
           "when": "resourceLangId == lilysharp"
         },
@@ -1789,7 +1798,7 @@
         },
         {
           "submenu": "lilysharp.cleanup",
-          "when": "resourceLangId == lilysharp && (lilysharp.hasTodos || lilysharp.hasOrMarks || lilysharp.hasStringNumbers || lilysharp.hasUnusedMixes)",
+          "when": "resourceLangId == lilysharp && (lilysharp.hasTodos || lilysharp.hasOrMarks || lilysharp.hasStringNumbers || lilysharp.hasUnusedMixes || lilysharp.hasUnusedParts)",
           "group": "3_lilysharp@4"
         },
         {
@@ -1822,7 +1831,8 @@
         { "command": "lilysharp.resolveAllTodos", "when": "lilysharp.hasTodos", "group": "1_cleanup@1" },
         { "command": "lilysharp.removeAllOrMarks", "when": "lilysharp.hasOrMarks", "group": "1_cleanup@2" },
         { "command": "lilysharp.removeStringNumbers", "when": "lilysharp.hasStringNumbers", "group": "1_cleanup@3" },
-        { "command": "lilysharp.removeUnusedMixes", "when": "lilysharp.hasUnusedMixes", "group": "1_cleanup@4" }
+        { "command": "lilysharp.removeUnusedMixes", "when": "lilysharp.hasUnusedMixes", "group": "1_cleanup@4" },
+        { "command": "lilysharp.removeUnusedParts", "when": "lilysharp.hasUnusedParts", "group": "1_cleanup@5" }
       ],
       "lilysharp.scan": [
         { "command": "lilysharp.omrFixWithAi", "group": "1_scan@1" },

@@ -95,6 +95,7 @@ export function registerEditCommands(context: vscode.ExtensionContext, deps: Edi
         vscode.commands.registerCommand('lilysharp.convertOctavesToRelative', () => convertOctaves(false)),
         vscode.commands.registerCommand('lilysharp.removeStringNumbers', () => removeStringNumbers()),
         vscode.commands.registerCommand('lilysharp.removeUnusedMixes', () => removeUnusedMixes()),
+        vscode.commands.registerCommand('lilysharp.removeUnusedParts', () => removeUnusedParts()),
         vscode.commands.registerCommand('lilysharp.sameBarNextPart', () => goToSameBar('next')),
         vscode.commands.registerCommand('lilysharp.writeRepeatSignsInEveryPart', () => spreadRepeatSigns(false)),
         vscode.commands.registerCommand('lilysharp.keepRepeatSignsInOnePart', () => spreadRepeatSigns(true)),
@@ -390,7 +391,7 @@ async function removeStringNumbers() {
     }
 }
 
-interface RemoveUnusedMixesResponse {
+interface RemoveUnusedResponse {
     NewText: string | null;
     Removed: string[];
     Error: string | null;
@@ -402,42 +403,72 @@ interface RemoveUnusedMixesResponse {
  * Applied as one edit, so one undo puts them all back.
  */
 async function removeUnusedMixes() {
-    const client = server();
-    const editor = vscode.window.activeTextEditor;
-    if (!editor || editor.document.languageId !== 'lilysharp') {
-        vscode.window.showErrorMessage('Lily#: open a .lys file to remove its unused mixes.');
-        return;
-    }
-    if (!client) {
-        vscode.window.showErrorMessage('Lily#: language server not ready.');
-        return;
-    }
-
-    const doc = editor.document;
+    const doc = await cleanUpDocument('remove its unused mixes');
+    if (!doc) { return; }
     try {
-        const response = await rewriteRequest<RemoveUnusedMixesResponse>(doc, 'lilysharp/removeUnusedMixes', {
+        const response = await rewriteRequest<RemoveUnusedResponse>(doc, 'lilysharp/removeUnusedMixes', {
             textDocument: { uri: doc.uri.toString() }
         });
-        if (!response) { return; }
-        if (response.NewText == null) {
-            vscode.window.showInformationMessage(`Lily#: ${response.Error}`);
-            return;
-        }
-        if (response.Removed.length === 0) {
-            vscode.window.showInformationMessage('Lily#: every mix of this file is named by a score.');
-            return;
-        }
-        const fullRange = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
-        const edit = new vscode.WorkspaceEdit();
-        edit.replace(doc.uri, fullRange, response.NewText);
-        await vscode.workspace.applyEdit(edit);
-        const names = response.Removed.join(', ');
-        vscode.window.showInformationMessage(response.Removed.length === 1
-            ? `Lily#: removed the mix ${names}, which no score names.`
-            : `Lily#: removed ${response.Removed.length} mixes no score names: ${names}.`);
+        await applyRemoval(doc, response, 'every mix of this file is named by a score.',
+            names => `removed the mix ${names}, which no score names.`,
+            (count, names) => `removed ${count} mixes no score names: ${names}.`);
     } catch (err) {
         vscode.window.showErrorMessage(`Lily#: removing unused mixes failed: ${err}`);
     }
+}
+
+/**
+ * Removes the parts no score of the active .lys document shows, with their music, singer lines
+ * and mix rows (owner's report and decision 2026-12-06; Core's UnusedPartRemover) — the lines of
+ * an Orecchiante song not wanted, a trial part. Applied as one edit, so one undo puts them back.
+ */
+async function removeUnusedParts() {
+    const doc = await cleanUpDocument('remove its unused parts');
+    if (!doc) { return; }
+    try {
+        const response = await rewriteRequest<RemoveUnusedResponse>(doc, 'lilysharp/removeUnusedParts', {
+            textDocument: { uri: doc.uri.toString() }
+        });
+        await applyRemoval(doc, response, 'every part of this file is shown by a score or named where it cannot go with it.',
+            names => `removed the part ${names}, which no score shows, with its music.`,
+            (count, names) => `removed ${count} parts no score shows, with their music: ${names}.`);
+    } catch (err) {
+        vscode.window.showErrorMessage(`Lily#: removing unused parts failed: ${err}`);
+    }
+}
+
+/** The active .lys document for a Clean Up removal, or undefined after saying why not. */
+async function cleanUpDocument(what: string): Promise<vscode.TextDocument | undefined> {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== 'lilysharp') {
+        vscode.window.showErrorMessage(`Lily#: open a .lys file to ${what}.`);
+        return undefined;
+    }
+    if (!server()) {
+        vscode.window.showErrorMessage('Lily#: language server not ready.');
+        return undefined;
+    }
+    return editor.document;
+}
+
+/** Puts a Clean Up removal's text in the document as one edit and says what went. */
+async function applyRemoval(doc: vscode.TextDocument, response: RemoveUnusedResponse | undefined, none: string,
+    one: (names: string) => string, many: (count: number, names: string) => string) {
+    if (!response) { return; }
+    if (response.NewText == null) {
+        vscode.window.showInformationMessage(`Lily#: ${response.Error}`);
+        return;
+    }
+    if (response.Removed.length === 0) {
+        vscode.window.showInformationMessage(`Lily#: ${none}`);
+        return;
+    }
+    const fullRange = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(doc.uri, fullRange, response.NewText);
+    await vscode.workspace.applyEdit(edit);
+    const names = response.Removed.join(', ');
+    vscode.window.showInformationMessage('Lily#: ' + (response.Removed.length === 1 ? one(names) : many(response.Removed.length, names)));
 }
 
 interface ShapeToNotesResponse {

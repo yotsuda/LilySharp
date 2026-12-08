@@ -777,6 +777,21 @@ public class RemoveUnusedMixesResponse
     public string? Error { get; set; }
 }
 
+/// <summary>Parameters for lilysharp/removeUnusedParts: the document.</summary>
+public class RemoveUnusedPartsParams
+{
+    public TextDocumentIdentifier TextDocument { get; set; } = null!;
+}
+
+/// <summary>Response for lilysharp/removeUnusedParts: the text without the parts nothing uses
+/// and their names (none: nothing to remove), or why the file was left alone.</summary>
+public class RemoveUnusedPartsResponse
+{
+    public string? NewText { get; set; }
+    public string[] Removed { get; set; } = System.Array.Empty<string>();
+    public string? Error { get; set; }
+}
+
 /// <summary>Parameters for lilysharp/shapeToNotes: the document and an offset on the item.</summary>
 public class ShapeToNotesParams
 {

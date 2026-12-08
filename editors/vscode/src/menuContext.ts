@@ -65,11 +65,12 @@ export function registerMenuContexts(context: vscode.ExtensionContext): void {
     const updateFileContext = () => {
         const doc = vscode.window.activeTextEditor?.document;
         const marks = doc && doc.languageId === 'lilysharp' ? fileMenuContext(doc.getText())
-            : { hasOrMarks: false, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false };
+            : { hasOrMarks: false, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false, hasUnusedParts: false };
         setMenuContext('lilysharp.hasOrMarks', marks.hasOrMarks);
         setMenuContext('lilysharp.hasTodos', marks.hasTodos);
         setMenuContext('lilysharp.hasStringNumbers', marks.hasStringNumbers);
         setMenuContext('lilysharp.hasUnusedMixes', marks.hasUnusedMixes);
+        setMenuContext('lilysharp.hasUnusedParts', marks.hasUnusedParts);
     };
     updateFileContext();
     context.subscriptions.push(

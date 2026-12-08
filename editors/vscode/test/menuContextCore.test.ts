@@ -52,9 +52,9 @@ describe('a selection across sections', () => {
 
 describe('what the file holds for Clean Up', () => {
     it('reads marks outside comments and strings', () => {
-        assert.deepEqual(fileMenuContext('chords h { F@or(Bm) | }'), { hasOrMarks: true, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false });
-        assert.deepEqual(fileMenuContext('// F@or(Bm) @todo\nbass { d,8\\3 | } c@todo("x")'), { hasOrMarks: false, hasTodos: true, hasStringNumbers: true, hasUnusedMixes: false });
-        assert.deepEqual(fileMenuContext('text "@or(" c1 |'), { hasOrMarks: false, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false });
+        assert.deepEqual(fileMenuContext('chords h { F@or(Bm) | }'), { hasOrMarks: true, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false, hasUnusedParts: false });
+        assert.deepEqual(fileMenuContext('// F@or(Bm) @todo\nbass { d,8\\3 | } c@todo("x")'), { hasOrMarks: false, hasTodos: true, hasStringNumbers: true, hasUnusedMixes: false, hasUnusedParts: false });
+        assert.deepEqual(fileMenuContext('text "@or(" c1 |'), { hasOrMarks: false, hasTodos: false, hasStringNumbers: false, hasUnusedMixes: false, hasUnusedParts: false });
     });
 
     // Remove Unused Mixes (owner's request 2026-11-28): a top-level named mix no score's item names.
@@ -68,5 +68,20 @@ describe('what the file holds for Clean Up', () => {
         // Named only in a comment or a string: unused. No score of its own: not offered.
         assert.equal(unused('mix room { melody volume -3dB }\nscore { staff melody } // mix room\n'), true);
         assert.equal(unused('mix room { melody volume -3dB }\n'), false);
+    });
+
+    // Remove Unused Parts (owner's report and decision 2026-12-06): a part no score names.
+    it('finds a part no score shows', () => {
+        const unused = (text: string) => fileMenuContext(text).hasUnusedParts;
+        const melody = 'part melody { instrument alto }\nsection A { melody { c1 | } }\nform { A }\nscore { staff melody }\n';
+        assert.equal(unused('part hoge {}\n' + melody), true);
+        assert.equal(unused(melody), false);
+        // Music for it, a singer on it: still unused, no score shows it.
+        assert.equal(unused('part hoge {}\nsection B { hoge { c1 | } }\nsinger female on hoge\n' + melody), true);
+        // A second score, one spanning lines, a row inside a group: shown.
+        assert.equal(unused('part hoge {}\n' + melody + 'score parts {\n  grandStaff {\n    staff hoge\n  }\n}\n'), false);
+        // Named only in a comment: unused. No score of its own: not offered.
+        assert.equal(unused('part hoge {}\n' + melody.replace('staff melody }', 'staff melody } // staff hoge')), true);
+        assert.equal(unused('part hoge {}\npart melody {}\nsection A { melody { c1 | } }\n'), false);
     });
 });

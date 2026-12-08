@@ -31,7 +31,7 @@ describe('a rewrite of the whole document', () => {
 
     it('is asked through the one door by every command that replaces the file', () => {
         const extension = extensionSource();
-        for (const method of ['regroup', 'convertOctaves', 'removeStringNumbers', 'removeUnusedMixes', 'extractPhrase', 'setSectionKey', 'respellToKey']) {
+        for (const method of ['regroup', 'convertOctaves', 'removeStringNumbers', 'removeUnusedMixes', 'removeUnusedParts', 'extractPhrase', 'setSectionKey', 'respellToKey']) {
             assert.match(extension, new RegExp(`rewriteRequest<\\w+>\\(doc, 'lilysharp/${method}'`), method);
             assert.doesNotMatch(extension, new RegExp(`sendRequest<\\w+>\\('lilysharp/${method}'`), method);
         }

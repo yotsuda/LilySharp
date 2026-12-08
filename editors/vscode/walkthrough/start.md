@@ -30,7 +30,7 @@ the pieces of the song, `form` the order they are played in, and `score` what is
 
 ## Where a piece starts
 
-**New Score…** — also *File > New File… → Lily# Score (.lys)…*:
+**New Score…** — also *File > New File… → Lily# Score…*:
 
 | Start | What you get |
 |---|---|
