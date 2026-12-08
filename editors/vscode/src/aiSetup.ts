@@ -98,26 +98,38 @@ async function remove(context: vscode.ExtensionContext, deps: AiSetupDeps): Prom
  * When the extension starts: where the server is added already, registered again with this version's
  * lysc when an update brought another (without a word); else, for a user who has Claude Code and has
  * not said, the question whether to add it, once (put off, it is asked again after the next update;
- * "Don't Ask Again" is kept).
+ * "Don't Ask Again" is kept). What is remembered follows Claude Code's list: a server remembered as
+ * added that is no longer on it is forgotten, and asked about as by one who never answered.
  */
 async function offer(context: vscode.ExtensionContext, deps: AiSetupDeps): Promise<void> {
     // Not while the extension is being developed or tested: the question is for who installed it.
     if (context.extensionMode !== vscode.ExtensionMode.Production) { return; }
     const lysc = deps.lysc();
     if (!lysc) { return; }
-    if (context.globalState.get<boolean>(REGISTERED)) { await keepCurrent(context, deps, lysc); return; }
-
+    const registered = context.globalState.get<boolean>(REGISTERED) === true;
     const version = String(context.extension.packageJSON.version ?? '');
-    if (!mayAsk(context.globalState.get<string>(ASKED), version)) { return; }
-    // No Claude Code here: nothing to ask. Registered before this was remembered (by hand, or by an
-    // earlier version): remembered now, and kept current if it is the extension's own.
+    if (!registered && !mayAsk(context.globalState.get<string>(ASKED), version)) { return; }
+
+    // No Claude Code here (or not found now): nothing is asked, and nothing is concluded.
     if (!(await run(['--version'])).ok) { return; }
     const got = await run(['mcp', 'get', MCP_NAME]);
     if (got.ok) {
-        await context.globalState.update(REGISTERED, true);
-        await context.globalState.update(REGISTERED_LYSC, registeredCommand(got.text));
+        // Registered before this was remembered (by hand, or by an earlier version): remembered now,
+        // and kept current if it is the extension's own.
+        if (!registered) {
+            await context.globalState.update(REGISTERED, true);
+            await context.globalState.update(REGISTERED_LYSC, registeredCommand(got.text));
+        }
         await keepCurrent(context, deps, lysc);
         return;
+    }
+    if (registered) {
+        // Remembered as added, but taken off Claude Code's list from outside (`claude mcp remove` by
+        // hand, Claude Code set up anew — owner's decision 2026-12-08): forgotten. Taken off by the
+        // extension's own Remove command, it says "never" too, and is not asked about.
+        await context.globalState.update(REGISTERED, false);
+        await context.globalState.update(REGISTERED_LYSC, undefined);
+        if (!mayAsk(context.globalState.get<string>(ASKED), version)) { return; }
     }
 
     const yes = 'Add', later = 'Not Now', never = 'Don\'t Ask Again';

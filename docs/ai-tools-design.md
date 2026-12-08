@@ -61,6 +61,12 @@ every Claude Code they start, on any work, so installing the extension adds noth
   `%LOCALAPPDATA%\LilySharp\mcp-dev` — is left alone.
 - **Taken off** by *Lily#: Remove the MCP Server from Claude Code* (the Command Palette only), and
   not asked about again.
+- **What is remembered follows Claude Code's list** (owner's decision 2026-12-08). At each start,
+  where it is remembered as added, `claude mcp get lilysharp` is asked too: taken off from outside
+  (`claude mcp remove` by hand, Claude Code set up anew), it is forgotten and asked about once, as by
+  one who never answered (unless Don't Ask Again or Not Now in this version stands). While
+  `claude --version` fails nothing is concluded. (Found 2026-12-08: a registration of Deploy-Lsp's copy
+  was remembered, removed by hand, and the question never came.)
 - Unlike Soro's and Kakiwari's, nothing is copied to a place of its own: the server is the
   extension's lysc, with its .NET and fonts, and registering its new path again is the whole update.
   So removing deletes no files.

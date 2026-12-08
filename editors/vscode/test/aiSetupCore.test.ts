@@ -72,6 +72,21 @@ describe('the MCP server for Claude Code', () => {
         assert.ok(offer.indexOf("run(['--version'])") < offer.indexOf('globalState.update('));
     });
 
+    it('forgets a server taken off Claude Code\'s list from outside, and asks again; concludes nothing without claude', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
+        const offer = src.slice(src.indexOf('async function offer('), src.indexOf('async function keepCurrent('));
+        const version = offer.indexOf("run(['--version'])");
+        const get = offer.indexOf("run(['mcp', 'get', MCP_NAME])");
+        const forget = offer.indexOf('globalState.update(REGISTERED, false)');
+        // (claude is asked before anything is remembered or forgotten, and the list before forgetting)
+        assert.ok(version >= 0 && version < get && get < forget);
+        assert.ok(offer.indexOf('globalState.update(') > version);
+        // (the forgotten one is asked as one who never answered, unless they said never or not now)
+        assert.ok(offer.indexOf('mayAsk(', forget) > forget && offer.indexOf('mayAsk(', forget) < offer.indexOf('showInformationMessage'));
+        // (keepCurrent only for a server that is on the list)
+        assert.ok(offer.indexOf('keepCurrent(') > get && offer.indexOf('keepCurrent(') < forget);
+    });
+
     it('registers only a server that starts, as Soro does: lysc mcp is asked to initialize first', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'aiSetup.ts'), 'utf8');
         const add = src.slice(src.indexOf('async function add('), src.indexOf('async function remove('));
