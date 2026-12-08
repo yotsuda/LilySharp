@@ -1370,8 +1370,8 @@ fingslur300 の keystroke 床  258.4 ms   ← 当時の最悪ケース
   （worst の持ち主は動く: 第135 は fingslur300、今日は fingbeam1k）・床＝round 最小なので
   「落ちた＝全 round がその遅さ」
 - ★★ **`lysc svg` の端から端の A/B はプレビューの更新速度を測っていない**（2026-08-10・第129）。（→CASES 5.6-001・続）
-- ★★ **「プレビューが遅くなった」報告の切り分け**（第329〜330・2026-09-04・`bench.lys` 3 頁 281 KB）: まず拡張の出力チャネルの 2 行（`Got response … round trip; host lag max …`／`PREVIEW update: … then pages/fit/highlight …`）で LSP 側／webview 側を分ける。（→CASES 5.6-002）
-- ★ **正規表現はすべてコンパイルして使う**（2026-12-08・ユーザー決定）。製品コード（Core・Lsp・Cli）では、ビルド時に決まるパターンは `[GeneratedRegex]`（その型を `partial` に）、実行時に組み立てるパターン（名前を差し込む、`Regex.Escape` したものをつなぐ）は `CompiledRegex.Get(pattern, options)`（`LilySharp.Core/CompiledRegex.cs`。パターンとオプションの組ごとに一度だけコンパイルして保持し、512 を超えたら全部手放す）。`Regex.IsMatch` などの静的メソッド（パターンを解釈して動く）と `new Regex(…)` は使わない。門は `CompiledRegexTests.ProductCodeUsesNoInterpretedRegex`。
+- ★★ **「プレビューが遅くなった」報告の切り分け**（第329〜330・2026-09-04・`bench.lys` 3 頁 281 KB）: まず拡張の出力チャネルの 2 行で LSP 側／webview 側を分ける。（→CASES 5.6-002）
+- ★ **正規表現はすべてコンパイルして使う**（2026-12-08・ユーザー決定）。（→CASES 5.6-003）
 
 ---
 

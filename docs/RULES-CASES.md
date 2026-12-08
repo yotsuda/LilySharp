@@ -5173,9 +5173,15 @@ crossgen2 の出力は
 
 ### 5.6-002
 
+  - 出力チャネルの 2 行: `Got response … round trip; host lag max …`（LSP 側）／`PREVIEW update: … then pages/fit/highlight …`（webview 側）。
   - LSP render: 途中に 1 小節挿入 215〜330 ms・末尾 30〜90 ms（途中は後続再配置＋改行 DP＝regime ⑶ で full ≈190 ms 並み）。preview は plain の 2.2〜2.5 倍（nh-hit 矩形ぶん・`<g class="system">` 包みは無関係と A/B 済み）。**途中と末尾の差は engine の性質で拡張側では縮まない。**
   - JIT cold: Reload Window ごとに LSP 再起動＝cold svg 2.1〜5.0 s・初回挿入 0.7〜1.0 s。ReadyToRun（`Deploy-Lsp.ps1`＝`-r win-x64 --self-contained false -p:PublishReadyToRun=true`）で 1.3〜1.5 s／0.43〜0.45 s・steady 0.15〜0.19 s。**往復が秒単位なら Reload 直後の cold を疑う。**
   - webview: `applySvg` 14〜45 ms＋paint 20〜50 ms（全体 `innerHTML` は 165〜470 ms）。
   - 第330: `SystemLayoutCache.TypedCache` の 8 store がキーに絶対小節番号 `first` を持っていた → 番号を振り直す shifted hit に（途中挿入の中央値 ≈514 → ≈152 ms）。**効くのは `break` で行を固定した本だけ**。罠＝content key の `BeamId`（score 順の識別子）が前方の梁増減で後続全小節の key を動かしていた → `ItemExclusions` に追加。残り: system 数が変わる挿入で `extra: systemIndex` が miss（→ `IDocumentContext.SystemLocalFrames` で fragment replay）。
   - ★★★ **正体は engine の外だった**: render 24〜93 ms・webview 70 ms に対し **to server 254〜3372 ms・host lag max 212〜1562 ms**。拡張ホストのプロファイル（`Developer: Show Running Extensions` → Start Extension Host Profile）で **89% が GitHub Copilot の inline suggestion**（`getGhostText`）→ `"[lilysharp]": { "editor.inlineSuggest.enabled": false }` を既定に＋NES も off。⚠️ **プロファイルは打鍵しながら 10 秒取る**（0.9 秒だと別拡張の bundle 読み込みだけが写る）。診断パスは svg 要求後 300 ms 寝る（`SvgQuietMs`）。
+
+### 5.6-003
+
+  - 製品コード（Core・Lsp・Cli）では、ビルド時に決まるパターンは `[GeneratedRegex]`（その型を `partial` に）、実行時に組み立てるパターン（名前を差し込む、`Regex.Escape` したものをつなぐ）は `CompiledRegex.Get(pattern, options)`（`LilySharp.Core/CompiledRegex.cs`。パターンとオプションの組ごとに一度だけコンパイルして保持し、512 を超えたら全部手放す）。
+  - `Regex.IsMatch` などの静的メソッド（パターンを解釈して動く）と `new Regex(…)` は使わない。門は `CompiledRegexTests.ProductCodeUsesNoInterpretedRegex`。
 
