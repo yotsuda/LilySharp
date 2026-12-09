@@ -11,7 +11,7 @@ from plain text, with an IDE-first toolchain.
 editor at work, a gallery of engraved scores, and the
 [language manual](https://yotsuda.github.io/LilySharp/grammar.html).
 
-*Harbour Lights* — music, words and source composed by an AI (Claude, by Anthropic) — engraved by Lily#. Play it in the VS Code preview and each note lights up as it sounds:
+*Harbour Lights* — music, words and source composed by an AI (Claude, by Anthropic) — engraved by Lily#. Play it in the VS Code preview and each note lights up as it sounds. The preview's Export writes the same as an MP4 video, voice and all (or as WAV or MP3):
 
 https://github.com/user-attachments/assets/a5b2c904-20e5-4475-bfdd-d712bbf5ec71
 
