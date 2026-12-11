@@ -20,7 +20,7 @@ Shosa の依頼 3・4 の続き（`C:\MyProj\Shosa\docs\repro\REQUESTS.md`）。
 
 ```ts
 interface LilySharpStemsApi {
-  /** 版。形を変えたら上げる（Shosa・Bamen・Suonatore は 2 だけを読む）。 */
+  /** 版。形を変えたら上げる（Shosa・Hanamichi・Suonatore は 2 だけを読む）。 */
   stemsVersion: 2;
   /** .lys の音を 1 本ずつ。開いているエディタの中身（保存前でも）があればそれ、なければディスクの中身から作る。 */
   renderStems(lys: vscode.Uri, options?: StemsOptions): Promise<Stems>;

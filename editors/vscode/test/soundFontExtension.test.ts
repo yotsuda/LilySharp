@@ -60,7 +60,7 @@ describe('the Lily# Sound Font extension', () => {
     // `sf` — sforzando, and the sound font's own initials. 2026-11-14: the family grew to six (Shosa,
     // Orecchiante) and was coloured anew, six hues 60 degrees apart at one lightness (OKLCH 0.76, 0.13) — the
     // pink of this one stood too near Shosa's red — and every glyph is from one cut, emmentaler-14, untouched.
-    // 2026-11-29: eight (Bamen, Suonatore), eight hues 45 degrees apart from 10 — this one kept its 325,
+    // 2026-11-29: eight (Hanamichi, Suonatore), eight hues 45 degrees apart from 10 — this one kept its 325,
     // Lily#'s went from 265 to 280. The recipe, for all eight: tools/icons.js in the Shosa repository.
     it('has the family\'s tile in a colour of its own', () => {
         assert.equal(pkg.icon, 'icon.png');

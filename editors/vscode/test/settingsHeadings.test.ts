@@ -24,7 +24,7 @@ import * as path from 'node:path';
 // What comes before the key's last dot is dropped where it begins the id of the setting's section
 // (trimCategoryForGroup), so each section has an id its keys begin with: the label is plain
 // ("MIDI Output" under "Playback"), and the names are spelt right only in the sections' titles
-// (the owner's request 2026-11-26; the same in Cantoria, Shosa and Bamen).
+// (the owner's request 2026-11-26; the same in Cantoria, Shosa and Hanamichi).
 describe('the settings under their headings', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
     const sections = manifest.contributes.configuration as { id: string; title: string; properties: object }[];
@@ -48,7 +48,7 @@ describe('the settings under their headings', () => {
 
     it('keeps the key other extensions read', () => {
         const keys = sections.flatMap(s => Object.keys(s.properties));
-        // Shosa and Bamen play their songs with this font.
+        // Shosa and Hanamichi play their songs with this font.
         assert.ok(keys.includes('lilysharp.playback.soundFont'));
     });
 });

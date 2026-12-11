@@ -105,7 +105,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
 - **★ 0.19.0**: 公開済み（12-04・Marketplace 8/8・Release 12 個）。
-- **★ Recording → Audio の内部改名（第1431）**: 残りはオーナーの実機。**次のリリースは Lily#・Shosa・Bamen・Suonatore をそろえて**（stems v2・link v2）。
+- **★ Recording → Audio の内部改名（第1431）**: 残りはオーナーの実機。**次のリリースは Lily#・Shosa・Hanamichi・Suonatore をそろえて**（stems v2・link v2）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
@@ -162,7 +162,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1431セッション（2026-12-04・YT-DELL2）
 
-full 終了 19230/0/2・npm 1555/0/1。`5fbc0af16`。**オーナー決定 12-04: 内部も Audio に・別名なし**＝コマンド ID・設定・LSP・ファイル・型・線の種類・stems v2・link v2（経緯は `audio-design.md` 冒頭）。Shosa `4905065`・Bamen `56674a0`・Suonatore `71e9322`。
+full 終了 19230/0/2・npm 1555/0/1。`5fbc0af16`。**オーナー決定 12-04: 内部も Audio に・別名なし**＝コマンド ID・設定・LSP・ファイル・型・線の種類・stems v2・link v2（経緯は `audio-design.md` 冒頭）。Shosa `4905065`・Hanamichi `56674a0`・Suonatore `71e9322`。
 
 ## 以下は第1430セッションの経緯
 
