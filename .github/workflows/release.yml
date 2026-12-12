@@ -232,7 +232,7 @@ jobs:
         run: |
           npm ci
           npm run compile
-          npx @vscode/vsce package --target ${{ matrix.target }}
+          npx --yes @vscode/vsce@4.1.1 package --target ${{ matrix.target }}
       - name: Extract release notes
         # Same extraction as the CLI job: whichever upload step runs first
         # creates the Release, so both must carry the body or the winner
@@ -272,4 +272,4 @@ jobs:
         working-directory: editors/vscode
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx @vscode/vsce publish --packagePath *.vsix -p "$VSCE_PAT"
+        run: npx --yes @vscode/vsce@4.1.1 publish --packagePath *.vsix -p "$VSCE_PAT"

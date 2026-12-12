@@ -22,7 +22,7 @@
 #   ./publish-marketplace.ps1 -Publish -AzureCredential   # ...Microsoft Entra ID auth
 #
 # Requires: dotnet SDK and npm deps installed. -Publish additionally needs ONE of:
-#   * a vsce PAT for the publisher — VSCE_PAT env var, or `npx @vscode/vsce login <pub>`.
+#   * a vsce PAT for the publisher — VSCE_PAT env var, or `npx --yes @vscode/vsce@4.1.1 login <pub>`.
 #     The PAT comes from an Azure DevOps organization and expires (one year at most),
 #     so a release stops working on a schedule nobody is watching.
 #   * -AzureCredential, which takes a Microsoft Entra ID token instead: `az login`
@@ -59,8 +59,8 @@ try {
     if ($Publish) {
         $publisher = (Get-Content package.json -Raw | ConvertFrom-Json).publisher
         Write-Host "Verifying publish rights for '$publisher'..." -ForegroundColor Cyan
-        if ($AzureCredential) { npx @vscode/vsce verify-pat --azure-credential $publisher }
-        else                  { npx @vscode/vsce verify-pat $publisher }
+        if ($AzureCredential) { npx --yes @vscode/vsce@4.1.1 verify-pat --azure-credential $publisher }
+        else                  { npx --yes @vscode/vsce@4.1.1 verify-pat $publisher }
         if ($LASTEXITCODE -ne 0) {
             throw "verify-pat failed for publisher '$publisher' — nothing was published. " +
                   "Check that the signed-in identity owns that publisher at " +
@@ -107,10 +107,10 @@ try {
             # Spelled as two whole calls rather than a spliced argument array: the
             # command already begins with a literal `@vscode/vsce`, and a second `@`
             # in argument position is PowerShell's splatting sigil.
-            if ($AzureCredential) { npx @vscode/vsce publish --target $target --azure-credential }
-            else                  { npx @vscode/vsce publish --target $target }
+            if ($AzureCredential) { npx --yes @vscode/vsce@4.1.1 publish --target $target --azure-credential }
+            else                  { npx --yes @vscode/vsce@4.1.1 publish --target $target }
         } else {
-            npx @vscode/vsce package --target $target -o "dist/lilysharp-$target.vsix"
+            npx --yes @vscode/vsce@4.1.1 package --target $target -o "dist/lilysharp-$target.vsix"
         }
         if ($LASTEXITCODE -ne 0) { throw "vsce failed for $target" }
     }

@@ -123,7 +123,7 @@ try {
     # and why ReadyToRun has to be passed).
     dotnet publish ../../LilySharp.Cli -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:Version=$newVersion -o ./server
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw "lysc self-contained publish failed" }
-    npx @vscode/vsce package --target win32-x64 --allow-missing-repository --skip-license --pre-release
+    npx --yes @vscode/vsce@4.1.1 package --target win32-x64 --allow-missing-repository --skip-license --pre-release
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw "VSIX build failed" }
     $vsix = Get-ChildItem *.vsix | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     Pop-Location

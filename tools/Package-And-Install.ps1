@@ -75,7 +75,7 @@ try {
 
     Write-Host "Packaging lilysharp $version ..." -ForegroundColor Cyan
     # vsce is not a repo dependency; npx fetches it on demand.
-    npx --yes @vscode/vsce package --out $vsix
+    npx --yes @vscode/vsce@4.1.1 package --out $vsix
     if ($LASTEXITCODE -ne 0) { throw "vsce package failed ($LASTEXITCODE)" }
     Write-Host "Built $vsix" -ForegroundColor Green
 
