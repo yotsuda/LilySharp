@@ -21,11 +21,11 @@ jobs:
     steps:
       # Full history — see the note on the same step in ci.yml. This is the leg that
       # runs the suite, so it is the leg HistoryCitationTests needs it on.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
         with:
           dotnet-version: '10.0.x'
       - run: dotnet restore
@@ -41,10 +41,10 @@ jobs:
       matrix:
         rid: [ win-x64, linux-x64, osx-x64, osx-arm64 ]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
         with:
           dotnet-version: '10.0.x'
       - name: Publish lysc (${{ matrix.rid }})
@@ -68,7 +68,7 @@ jobs:
           -p:PublishReadyToRun=true
           -p:Version=${GITHUB_REF_NAME#v}
           -o publish/${{ matrix.rid }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: '20'
       - name: Build lysc-render.js beside lysc
@@ -106,7 +106,7 @@ jobs:
         # already titled with the tag.
         run: awk '/^## /{n++; next} n==1' CHANGELOG.md > RELEASE_NOTES.md
       - name: Upload release assets
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65   # v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60   # v3
         with:
           body_path: RELEASE_NOTES.md
           files: |
@@ -170,13 +170,13 @@ jobs:
           - { rid: osx-x64,    target: darwin-x64  }
           - { rid: osx-arm64,  target: darwin-arm64 }
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: '20'
       - name: Publish LSP server into the extension (${{ matrix.rid }})
@@ -248,7 +248,7 @@ jobs:
         # decides whether the notes exist.
         run: awk '/^## /{n++; next} n==1' CHANGELOG.md > RELEASE_NOTES.md
       - name: Upload release asset
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65   # v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60   # v3
         with:
           body_path: RELEASE_NOTES.md
           files: editors/vscode/*.vsix
