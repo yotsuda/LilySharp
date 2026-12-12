@@ -260,13 +260,16 @@ jobs:
       # rather than retrying. The same rule makes publishing by hand and by tag mutually
       # exclusive for one version.
       #
+      # The VSIX published is the one the step above packed and attached to the Release: `vsce publish
+      # --target` packed it again, running the build's scripts with the PAT on their command line. The PAT is
+      # in the environment of this step only, not written into the command (2026-12-12).
+      #
       # ⚠️ vsce reads the PAT from -p. It must be a Marketplace -> Manage token belonging
       # to the Microsoft account that OWNS the publisher; an Entra ID token for the same
       # e-mail address is a different principal and is refused (editors/vscode/DEPLOY.md
       # carries the measurement).
       - name: Publish to VS Code Marketplace
         working-directory: editors/vscode
-        run: >
-          npx @vscode/vsce publish
-          --target ${{ matrix.target }}
-          -p ${{ secrets.VSCE_PAT }}
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx @vscode/vsce publish --packagePath *.vsix -p "$VSCE_PAT"
