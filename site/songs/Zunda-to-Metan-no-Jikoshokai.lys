@@ -10,11 +10,6 @@ tempo 128
 time 4/4
 key bes major
 
-paper {                  // 16:9: the MP4 is 1920 × 1080, for YouTube
-  paperWidth 320mm
-  paperHeight 180mm
-}
-
 part zunda "ずんだもん" "ずんだ" { instrument soprano lyrics zw }
 part metan "四国めたん" "めたん" { instrument alto lyrics mw }
 part keys "エレピ" "エレピ" { instrument piano-right midiInstrument "electric piano 1" }
