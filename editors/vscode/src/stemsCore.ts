@@ -17,7 +17,7 @@
 // A .lys's sound handed out one stem at a time, for another extension to mix (docs/stems-api-design.md,
 // owner's decisions 2026-11-20: Shosa refers to the .lys, plays it with a mixer of its own, and the
 // recording beside the chart joins in the same way). The pure half: what the API says, the parts'
-// notes apart, the files' keys and the float WAV the stems are kept in.
+// notes apart, the files' keys, the float WAV the stems are kept in, and what a stem renderer's answer comes to.
 //
 // No vscode here: the extension and the tests share it.
 
@@ -48,6 +48,52 @@ export interface Stems {
     /** What could not be made, in words (no voice can sing a line, the recording is missing, …):
      *  the rest sounds without it. */
     notes: string[];
+}
+
+/** A part a stem renderer (setStemRenderer: Suonatore, in the part's VST3 `sound`) drew, or why it did not. */
+export interface StemRendered {
+    part: string;
+    /** Its WAV, absolute: sample 0 at the score's quarter 0. */
+    file?: string;
+    /** Where that sample 0 sounds, in the score's seconds (0). */
+    at: number;
+    /** Why it was not drawn, in words: the sound font plays the part instead. */
+    why?: string;
+}
+
+/**
+ * The parts the renderer is given: those it wants (StemRenderer.wants) that the score plays — a part sung only is no
+ * part's stem, and a name the score has not is nobody's.
+ */
+export function partsToRender(parts: readonly string[], wanted: readonly string[]): string[] {
+    const want = new Set(wanted);
+    return parts.filter(p => want.has(p));
+}
+
+/**
+ * What the renderer's answer comes to: the stems it drew (a part's file, which must be there), and the parts the sound
+ * font plays instead, each with the words for the stems' notes. `answer` an Error: it failed as a whole.
+ */
+export function takeRendered(asked: readonly string[], answer: readonly StemRendered[] | Error, name: string,
+    exists: (file: string) => boolean): { drawn: Map<string, { file: string; at: number }>; instead: string[]; notes: string[] } {
+    const drawn = new Map<string, { file: string; at: number }>();
+    const notes: string[] = [];
+    if (answer instanceof Error) {
+        notes.push(`${name} could not draw ${asked.join(', ')} (${answer.message}) — the sound font plays ${asked.length === 1 ? 'it' : 'them'}`);
+        return { drawn, instead: [...asked], notes };
+    }
+    const instead: string[] = [];
+    for (const part of asked) {
+        const r = answer.find(a => a?.part === part);
+        if (r?.file && exists(r.file)) {
+            drawn.set(part, { file: r.file, at: Number.isFinite(r.at) ? r.at : 0 });
+            continue;
+        }
+        instead.push(part);
+        const why = r?.why ?? (r?.file ? `its file is not there (${r.file})` : 'it gave nothing for it');
+        notes.push(`${part}: ${name} did not draw it in its sound: ${why} — the sound font plays it`);
+    }
+    return { drawn, instead, notes };
 }
 
 /**

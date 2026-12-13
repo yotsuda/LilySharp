@@ -16,14 +16,15 @@
 
 // A .lys's sound one stem at a time, for another extension to mix (docs/stems-api-design.md; owner's
 // decisions 2026-11-20: Shosa refers to the .lys and mixes its sound with a mixer of its own). The
-// extension's exports carry renderStems, onDidChangeStems and writeAudio.
+// extension's exports carry renderStems, onDidChangeStems, writeAudio and setStemRenderer.
 //
 // The stems are what the WAV export sounds, taken apart: the server's notes as written
 // (lilysharp/export, playbackOnly), the voices the engine sings for them (singJobs), each part through
 // the preview's sound font on its own (renderPartSound), and the recording beside the chart as its own
 // files. With a recording whose bars are placed, the parts and the voices are moved onto its seconds
 // (practisedJobs and singJobs with the recording in the practice state, as an export with the
-// recording does), and the recording is untouched.
+// recording does), and the recording is untouched. A part with a sound of its own (a VST3 `sound`) is drawn by
+// the stem renderer set (setStemRenderer: Suonatore, offline) where it can, the sound font where it cannot.
 
 import * as vscode from 'vscode';
 import * as fs from 'fs';
@@ -38,8 +39,8 @@ import { PREPARE_IDLE_MS } from './singerCore';
 import { renderer } from './singing';
 import { onVoiceSung } from './stemsEvents';
 import { wavSoundFont } from './soundFont';
-import { STEMS_VERSION, Stem, Stems, floatWav, inScoreOrder, mixProblem, notesByPart, stemFileName } from './stemsCore';
-import { PracticeState } from './webview/playbackCore';
+import { STEMS_VERSION, Stem, StemRendered, Stems, floatWav, inScoreOrder, mixProblem, notesByPart, partsToRender, stemFileName, takeRendered } from './stemsCore';
+import { PlaybackNote, PracticeState } from './webview/playbackCore';
 
 export interface StemsDeps {
     context: vscode.ExtensionContext;
@@ -59,8 +60,24 @@ export interface StemsOptions {
      *  itself and takes the voices as audio — docs/daw-link-design.md §1). */
     voicesOnly?: boolean;
     signal?: AbortSignal;
-    /** A stem made: how many of how many. */
-    onProgress?(p: { stem: string; done: number; total: number }): void;
+    /** A stem made: how many of how many. With `text`, the stem renderer's own word (its sounds loading, the seconds it
+     *  drew — its own done of its own total), `stem` the part it is on ('' for none). */
+    onProgress?(p: { stem: string; done: number; total: number; text?: string }): void;
+}
+
+/** Draws parts in their own sound in Lily#'s place (setStemRenderer; Hanamichi's request 2026-12-13, the shape
+ *  Suonatore's: its VST3 sounds, offline). docs/stems-api-design.md "A part in its VST3 sound". */
+export interface StemRenderer {
+    /** Its name, for the stems' notes ("Suonatore"). */
+    name: string;
+    /** The parts of this .lys's score it would draw (a part writes a `sound`, say): at once, from the text. */
+    wants(lys: vscode.Uri, score: string | undefined): string[];
+    /** Draws `parts`: for each, a WAV (32-bit float, sample 0 the score's quarter 0, the score's seconds; `at` 0) or why
+     *  not. A part left out, or `why`, the sound font plays; a rejection, the sound font plays them all. */
+    render(lys: vscode.Uri, options: { score: string | undefined; parts: string[]; signal?: AbortSignal;
+        onProgress?(p: { done: number; total: number; part?: string; text: string }): void }): Promise<StemRendered[]>;
+    /** A .lys whose drawn parts changed though its text did not (a sound's state, a sound now there): its stems are told changed. */
+    onDidChange?: vscode.Event<vscode.Uri>;
 }
 
 /** What the extension's exports carry for the stems (docs/stems-api-design.md). */
@@ -69,7 +86,11 @@ export interface StemsApi {
     renderStems(lys: vscode.Uri, options?: StemsOptions): Promise<Stems>;
     onDidChangeStems: vscode.Event<vscode.Uri>;
     writeAudio(mix: { left: Float32Array; right: Float32Array; sampleRate: number }, options: { format: AudioFormat; path: string }): Promise<void>;
+    /** What draws the parts that have a sound of their own in Lily#'s place; undefined: none (the sound font draws every part). */
+    setStemRenderer(renderer: StemRenderer | undefined): void;
 }
+
+let stemRenderer: StemRenderer | undefined;
 
 const platform = process.platform;
 
@@ -108,6 +129,9 @@ export function stemsApi(deps: StemsDeps): StemsApi {
         sungTimers.set(key, setTimeout(() => { sungTimers.delete(key); changed.fire(uri); }, VOICE_SUNG_SETTLE_MS));
     });
     deps.context.subscriptions.push({ dispose: () => { for (const t of sungTimers.values()) { clearTimeout(t); } onVoiceSung(undefined); } });
+    // The renderer's word that a .lys's drawn parts changed (a sound's state): told as the text's changes are.
+    let rendererListener: vscode.Disposable | undefined;
+    deps.context.subscriptions.push({ dispose: () => { rendererListener?.dispose(); stemRenderer = undefined; } });
     return {
         stemsVersion: STEMS_VERSION,
         renderStems: (lys, options) => renderStems(deps, lys, options ?? {}),
@@ -117,6 +141,11 @@ export function stemsApi(deps: StemsDeps): StemsApi {
             if (problem) { throw new Error(`Lily# writeAudio: ${problem}`); }
             if (!options.path) { throw new Error('Lily# writeAudio: no path'); }
             await writeMixFile(mix.left, mix.right, mix.sampleRate, options.format, options.path);
+        },
+        setStemRenderer: renderer => {
+            rendererListener?.dispose();
+            rendererListener = renderer?.onDidChange?.(uri => soon(uri));
+            stemRenderer = renderer;
         },
     };
 }
@@ -175,7 +204,21 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
     let done = 0;
     const stems: Stem[] = [];
     const made = (stem: Stem) => { stems.push(stem); options.onProgress?.({ stem: stem.name, done: ++done, total }); };
-    for (const part of parts) {
+    // The parts with a sound of their own, drawn by the stem renderer (Suonatore) while the sound font draws the rest.
+    // On the score's seconds only: on a recording's (warp), its parts would have to move onto them — not yet.
+    const drawer = stemRenderer;
+    const wanted = drawer && parts.length > 0 ? partsToRender(parts.map(p => p.name), safeWants(drawer, lys, options.score, log)) : [];
+    if (drawer && wanted.length > 0 && warp) {
+        notes.push(`${wanted.join(', ')}: the sound font plays ${wanted.length === 1 ? 'it' : 'them'} — ${drawer.name} draws on the score's seconds, and these stems are on the recording's`);
+    }
+    const asked = warp ? [] : wanted;
+    const rendering: Promise<StemRendered[] | Error> | undefined = drawer && asked.length > 0
+        ? drawer.render(lys, {
+            score: options.score, parts: asked, signal: options.signal,
+            onProgress: p => options.onProgress?.({ stem: p.part ?? '', done: p.done, total: p.total, text: p.text }),
+        }).then(r => Array.isArray(r) ? r : new Error('it answered no list'), (e: unknown) => e instanceof Error ? e : new Error(String(e)))
+        : undefined;
+    const byFont = async (part: { name: string; notes: PlaybackNote[] }) => {
         stopped();
         const file = path.join(storage.fsPath, stemFileName(part.notes, fontStamp));
         if (!fs.existsSync(file)) {
@@ -183,6 +226,17 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
             fs.writeFileSync(file, floatWav(left, right, WAV_SAMPLE_RATE));
         }
         made({ kind: 'part', name: part.name, file, at: -lead });
+    };
+    for (const part of parts.filter(p => !asked.includes(p.name))) { await byFont(part); }
+    if (drawer && rendering) {
+        const taken = takeRendered(asked, await rendering, drawer.name, f => fs.existsSync(f));
+        notes.push(...taken.notes);
+        log(`${drawer.name} drew ${[...taken.drawn.keys()].join(', ') || 'nothing'}`);
+        for (const part of parts.filter(p => asked.includes(p.name))) {
+            stopped();
+            const own = taken.drawn.get(part.name);
+            if (own) { made({ kind: 'part', name: part.name, file: own.file, at: own.at }); } else { await byFont(part); }
+        }
     }
     for (const v of voices) {
         made({ kind: 'voice', name: v.name ?? '', file: v.wav, at: v.at - lead });
@@ -200,6 +254,17 @@ async function renderStems(deps: StemsDeps, lys: vscode.Uri, options: StemsOptio
     log(`${stems.length} stems on the ${warp ? 'audio' : 'score'}'s seconds${notes.length ? '; ' + notes.join('; ') : ''}`);
     // In the order the page stacks them (Shosa's request 5): the score's rows, a voice after its part.
     return { timeline: warp && audio ? 'audio' : 'score', stems: inScoreOrder(stems, job.Rows), notes };
+}
+
+/** The parts the renderer wants: none where it throws or answers no list (said in the output channel). */
+function safeWants(renderer: StemRenderer, lys: vscode.Uri, score: string | undefined, log: (what: string) => void): string[] {
+    try {
+        const parts = renderer.wants(lys, score);
+        return Array.isArray(parts) ? parts.filter(p => typeof p === 'string') : [];
+    } catch (e) {
+        log(`${renderer.name}'s wants failed: ${e instanceof Error ? e.message : String(e)}`);
+        return [];
+    }
 }
 
 /** The recording beside the chart as the stems hand it out: its file (an m4a as the WAV the server

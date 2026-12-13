@@ -113,7 +113,7 @@ interface Stem {
 ## 実際の形（第1339）
 
 - `src/stems.ts`（`stemsApi`）・`src/stemsCore.ts`（`notesByPart`・`stemFileName`・`floatWav`・`mixProblem`）。exports は
-  `stemsVersion`・`renderStems`・`onDidChangeStems`・`writeAudio`（`lyscPath` と並ぶ）。
+  `stemsVersion`・`renderStems`・`onDidChangeStems`・`writeAudio`・`setStemRenderer`（`lyscPath` と並ぶ。最後のものは下の「VST3 の音色のパート」）。
 - `renderStems` は WAV の書き出しと同じ道: `lilysharp/export`（`playbackOnly`）→ 録音があれば practice に録音を入れて
   `practisedJobs`・`singJobs`（音と声が録音の秒へ）→ パートごとに `renderPartSound`（プレビューの SoundFont）。
   `singJobs` が最初の子音のためにファイルを後ろへずらした分（`Lead`）は、各 Stem の `at` から引く（時間の軸の 0 は動かさない）。
@@ -137,6 +137,31 @@ interface Stem {
   （`lysc check` で確かめた。2026-11-20 のオーナー依頼で、文面に直し方を足した: パートに `lyrics words` と名指しするか、
   `singer on melody sings words` と書く）。エラーのある譜面でも再生の `Sung` は melody を歌うパートとして数え、`lilysharp/sung` は声を返さない。
   そのときメロディは楽器で鳴り、`notes` に理由が出る（stems の側の扱いはこれで正しい）。
+
+## VST3 の音色のパート（Hanamichi の依頼・オーナー決定 2026-12-13、形は Suonatore の案）
+
+- **困っていたこと**: Hanamichi と Shosa の音は stems から来る。`sound "…"` のあるパートも SoundFont で描いていたため、
+  Hanamichi で `stage.hana` を開くと VST の音が鳴らなかった。Lily# 自身の MP4 は `DawPlayer.capture`（実時間の録り）で VST の音を持つ。
+- **分担**: Lily# は口を 1 つ用意するだけ。描くのは Suonatore が全部やる（ホストを裏で別に起こし、オフラインで実時間より速く。
+  .lys・score・音色・rig が同じなら前の WAV を使い回す）。
+- **口**: exports の `setStemRenderer(r | undefined)`（`src/stems.ts` の `StemRenderer`）。
+  - `wants(lys, score)`: 描くパートの名前。テキストだけ見てすぐ答える。
+  - `render(lys, { score, parts, signal, onProgress })`: パートごとに `{ part, file?, at, why? }`。
+  - `onDidChange?`: テキストは同じでも描いた音が変わった .lys（音色の状態など）。`onDidChangeStems` として知らせる。
+- **renderStems の中**（`voicesOnly` ではないとき）:
+  - wants のうち楽譜が鳴らすパートだけを渡す（`stemsCore.partsToRender`。歌うだけのパートは part の stem が無い）。
+  - 渡したパートを描くあいだに、残りのパートを SoundFont で描く。
+  - `file` が返ってそのファイルがあれば、それをそのパートの stem にする（kind は `part`、`at` は返った値）。
+  - `why`・答えが無い・ファイルが無い、のどれかなら、そのパートは SoundFont で描き、理由を `notes` に入れる（`stemsCore.takeRendered`）。
+  - reject なら、渡した全部を SoundFont で描き、理由を `notes` に入れる。
+- **時間と音**:
+  - 48 kHz・32 bit float・ステレオで、標本 0 が q 0（score の秒、`at` 0）。長さは曲の終わり＋余韻 2 秒。
+  - オクターブの補正・expression map・CC はかかる。
+  - ミキサーの音量・パン・ミュートと `mix` はかけない。SoundFont のパートと同じで、混ぜるのは使い手。
+- **録音の秒（`timeline: 'audio'`）では渡さない**: そのパートを録音の小節へ移して描く道がまだ無い。SoundFont で描き、`notes` に理由を書く。
+- **進み具合**: renderer の `{ done, total, part?, text }` を、`onProgress` に `{ stem: part ?? '', done, total, text }` で流す。
+  `text` のある知らせは renderer 自身の done/total で、stem の数ではない。形は変えない（`stemsVersion: 2` のまま、`text` は足しただけ）。
+- **網**: `stemsCore.test.ts`（partsToRender・takeRendered・配線）。
 
 ## 作る順（了承の後）
 

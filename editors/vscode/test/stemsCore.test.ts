@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as assert from 'node:assert/strict';
-import { STEMS_VERSION, Stem, floatWav, inScoreOrder, mixProblem, notesByPart, stemFileName } from '../src/stemsCore';
+import { STEMS_VERSION, Stem, floatWav, inScoreOrder, mixProblem, notesByPart, partsToRender, stemFileName, takeRendered } from '../src/stemsCore';
 import { decodeWav, decodeWavChannels } from '../src/audioRenderCore';
 import { PlaybackNote } from '../src/webview/playbackCore';
 import { extensionSource } from './extensionSource';
@@ -95,5 +95,40 @@ describe('the stems', () => {
         assert.match(ext, /const \[sung\] = await singJobs\(practisedJobs\(\[job\], practice\), source, practice\);/);
         assert.match(ext, /made\(\{ kind: 'part', name: part\.name, file, at: -lead \}\);/);
         assert.match(ext, /made\(\{ kind: 'voice', name: v\.name \?\? '', file: v\.wav, at: v\.at - lead \}\);/);
+    });
+
+    // Hanamichi's request 2026-12-13 (owner's decision), the shape Suonatore's: a part with a VST3 `sound` drawn in it.
+    it('give the stem renderer the parts it wants that the score plays', () => {
+        assert.deepEqual(partsToRender(['keys', 'gtr', 'bass', 'kit', 'melody'], ['kit', 'gtr', 'voice', 'keys']), ['keys', 'gtr', 'kit'],
+            'in the score\'s order; a name the score plays no part of (sung only, or none) is not asked');
+        assert.deepEqual(partsToRender(['keys'], []), []);
+    });
+
+    it('take what the stem renderer drew, the sound font playing the rest with a word why', () => {
+        const there = (f: string) => f !== 'C:\\gone.wav';
+        const t = takeRendered(['keys', 'gtr', 'bass', 'kit'], [
+            { part: 'keys', file: 'C:\\keys.wav', at: 0 },
+            { part: 'gtr', at: 0, why: 'HALion Sonic is not installed' },
+            { part: 'kit', file: 'C:\\gone.wav', at: 0 },
+            { part: 'other', file: 'C:\\other.wav', at: 0 },
+        ], 'Suonatore', there);
+        assert.deepEqual([...t.drawn], [['keys', { file: 'C:\\keys.wav', at: 0 }]], 'a part not asked is not taken');
+        assert.deepEqual(t.instead, ['gtr', 'bass', 'kit']);
+        assert.equal(t.notes.length, 3);
+        assert.match(t.notes[0], /^gtr: .*HALion Sonic is not installed — the sound font plays it$/);
+        assert.match(t.notes[1], /^bass: .*gave nothing for it/);
+        assert.match(t.notes[2], /^kit: .*not there/);
+        const failed = takeRendered(['keys', 'gtr'], new Error('the host would not start'), 'Suonatore', there);
+        assert.equal(failed.drawn.size, 0);
+        assert.deepEqual(failed.instead, ['keys', 'gtr']);
+        assert.match(failed.notes[0], /^Suonatore could not draw keys, gtr \(the host would not start\) — the sound font plays them$/);
+    });
+
+    it('let a stem renderer be set on the exports, the sound font drawing what it does not', () => {
+        const stems = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'stems.ts'), 'utf8');
+        assert.match(stems, /setStemRenderer: renderer => \{/);
+        assert.match(stems, /rendererListener = renderer\?\.onDidChange\?\.\(uri => soon\(uri\)\);/, 'its word that drawn parts changed tells the stems changed');
+        assert.match(stems, /const asked = warp \? \[\] : wanted;/, 'on the score\'s seconds only');
+        assert.match(stems, /if \(own\) \{ made\(\{ kind: 'part', name: part\.name, file: own\.file, at: own\.at \}\); \} else \{ await byFont\(part\); \}/);
     });
 });
