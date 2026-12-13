@@ -14,8 +14,8 @@ part zunda "ずんだもん" "ずんだ" { instrument soprano lyrics zw }
 part metan "四国めたん" "めたん" { instrument alto lyrics mw }
 part keys "Electric Piano" "E. Pno." { instrument piano-right midiInstrument "electric piano 1" sound "HALion Sonic/Natural Tines" }
 part gtr "Guitar" "Gtr." { instrument guitar midiInstrument "electric guitar (clean)" sound "HALion Sonic/Clean Strat Guitar" }
-part bass "Bass" "Bass" { instrument bass midiInstrument "electric bass (finger)" sound "HALion Sonic/Dry Finger Bass" }
-part kit "Drums" "Dr." { clef percussion sound "Groove Agent SE/Pop Kit" }
+part bass "Bass" "Bass" { instrument bass midiInstrument "electric bass (finger)" sound "HALion Sonic/Precision Roundwound" }
+part kit "Drums" "Dr." { clef percussion sound "Groove Agent SE/April Fools" }
 
 section Intro {
   zunda { R | R | R | R | }
