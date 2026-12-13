@@ -85,6 +85,11 @@ describe('the MCP server for Claude Code', () => {
         // (only a registration of the place: a build of one's own stays registered)
         assert.match(src, /if \(registered !== undefined && samePath\(registered, placed\)\) \{\s*await runClaude\(claudeMcpArgs\(''\)\.remove\);/);
         assert.match(src, /removePlace\(target\);/);
+        // (a file at a time: one rmSync of the folder stopped at the first file a Claude Code held, and left the rest — 2026-12-13)
+        const place = fs.readFileSync(path.join(root, 'src', 'mcpServerPlace.ts'), 'utf8');
+        const removal = place.slice(place.indexOf('export function removePlace('), place.indexOf('export function runClaude('));
+        assert.doesNotMatch(removal, /rmSync/);
+        assert.match(removal, /try \{ fs\.unlinkSync\(p\); \} catch/);
         // (the Remove command deletes the place too)
         const setup = fs.readFileSync(path.join(root, 'src', 'aiSetup.ts'), 'utf8');
         assert.match(setup.slice(setup.indexOf('async function remove(')), /removePlace\(place\(\)\.target\);/);
