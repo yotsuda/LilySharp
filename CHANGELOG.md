@@ -4,9 +4,12 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
-## Unreleased
+## 0.20.0
 
-- `[ai]` **The editor asks once before adding Lily#'s MCP server to Claude Code**, and nothing is added without a yes; *Lily#: Remove the MCP Server from Claude Code* takes it off again.
+- `[editor]` **Remove Unused Parts** (the right-click menu's Clean Up): the parts no score shows go, with their music in every section, the `singer` lines on them, their rows in every mix and the comment lines right above; a part something else still names is kept, and one undo puts it all back.
+- `[audio]` **The stems give a part with a VST3 `sound` in that sound, where Suonatore can draw it**, so Hanamichi's and Shosa's videos sound as the preview does; a part it cannot draw is drawn in the sound font, with the reason in the stems' notes.
+- `[ai]` **The editor asks once before adding Lily#'s MCP server to Claude Code**, and nothing is added without a yes; *Lily#: Remove the MCP Server from Claude Code* takes it off again. The server runs from a copy of its own in `%LOCALAPPDATA%\LilySharp\mcp`, so an open Claude Code no longer stops the extension from updating, and uninstalling the extension takes it away.
+- `[editor]` **File > New File… names Lily#'s entry *Lily# Score…*** (it was *Lily# Score (.lys)…*).
 - `[export]` **The button beside Open File after an export reads Reveal in File Explorer on Windows, Reveal in Finder on macOS and Open Containing Folder on Linux** (it read Reveal in Explorer everywhere).
 - `[playback]` **The notes lit while the preview plays keep out from under its open windows:** with the tempo panel, the mixer or the Range panel open, the score follows the notes in the part of the view those windows leave free.
 - `[playback]` **The metronome has a volume fader** in the preview's tempo panel, on a row of its own under Tempo, with the Metronome key now under Count-in. It sets the count-in's clicks too, and the exports sound at it.

@@ -2,7 +2,7 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
-## Unreleased
+## 0.20.0
 
 - `[audio]` **The stems give a part with a VST3 `sound` in that sound, where Suonatore can draw it.** Hanamichi and Shosa take the score's sound from the stems, so a part written with `sound "HALion Sonic/…"` played there in the sound font. Now the stems API has `setStemRenderer`: a companion extension (Suonatore) that is set draws the parts it wants, and each is a part stem as before (same name, the score's seconds, `at` 0). A part it cannot draw — the plugin not found, the sound not there, it failed — is drawn in the sound font as before, with the reason in the stems' `notes`. While the stems are on the audio's seconds, the sound font still draws every part. The shape is unchanged (`stemsVersion: 2`); `onProgress` may also carry the renderer's own word (`text`) while it loads its sounds and draws.
 - `[ai]` **Lily#'s MCP server runs from a copy of its own, so an open Claude Code no longer stops the extension from updating.** Registered from the extension's folder, the server a Claude Code had started held that folder, and updating the extension failed with "Please restart VS Code before reinstalling" even with VS Code closed. Now the server folder is copied to `%LOCALAPPDATA%\LilySharp\mcp` and registered from there; at each start it is brought up to the installed version without a word (a file still in use is set aside and replaced), and a registration of the extension's folder moves there by itself. *Lily#: Remove the MCP Server from Claude Code* deletes the copy, and uninstalling the extension takes it off Claude Code's list and deletes it too (what a Claude Code still open is running stays until it is closed).
