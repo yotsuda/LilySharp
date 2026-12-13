@@ -12,10 +12,10 @@ key bes major
 
 part zunda "ずんだもん" "ずんだ" { instrument soprano lyrics zw }
 part metan "四国めたん" "めたん" { instrument alto lyrics mw }
-part keys "エレピ" "エレピ" { instrument piano-right midiInstrument "electric piano 1" }
-part gtr "ギター" "ギター" { instrument guitar midiInstrument "electric guitar (clean)" }
-part bass "ベース" "ベース" { instrument bass midiInstrument "electric bass (finger)" }
-part kit "ドラム" "ドラム" { clef percussion }
+part keys "Electric Piano" "E. Pno." { instrument piano-right midiInstrument "electric piano 1" }
+part gtr "Guitar" "Gtr." { instrument guitar midiInstrument "electric guitar (clean)" }
+part bass "Bass" "Bass" { instrument bass midiInstrument "electric bass (finger)" }
+part kit "Drums" "Dr." { clef percussion }
 
 section Intro {
   zunda { R | R | R | R | }
