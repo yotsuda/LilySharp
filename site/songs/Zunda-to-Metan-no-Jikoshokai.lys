@@ -10,12 +10,17 @@ tempo 128
 time 4/4
 key bes major
 
-part zunda { instrument soprano lyrics zw }
-part metan { instrument alto lyrics mw }
-part keys { instrument piano-right midiInstrument "electric piano 1" }
-part gtr { instrument guitar midiInstrument "electric guitar (clean)" }
-part bass { instrument bass midiInstrument "electric bass (finger)" }
-part kit { clef percussion }
+paper {                  // 16:9: the MP4 is 1920 × 1080, for YouTube
+  paperWidth 320mm
+  paperHeight 180mm
+}
+
+part zunda "ずんだもん" "ずんだ" { instrument soprano lyrics zw }
+part metan "四国めたん" "めたん" { instrument alto lyrics mw }
+part keys "エレピ" "エレピ" { instrument piano-right midiInstrument "electric piano 1" }
+part gtr "ギター" "ギター" { instrument guitar midiInstrument "electric guitar (clean)" }
+part bass "ベース" "ベース" { instrument bass midiInstrument "electric bass (finger)" }
+part kit "ドラム" "ドラム" { clef percussion }
 
 section Intro {
   zunda { R | R | R | R | }
