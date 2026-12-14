@@ -68,9 +68,9 @@ voice sings only the range it was trained on: a phrase below it is sung higher a
 1. Download a voicebank from its author, and read the author's terms: a folder with an `oto.ini`.
    Japanese banks of every kind are sung (VCV, CVVC, CV); an English, Chinese or Korean bank sings
    that language.
-2. Put its folder into `~/Cantoria/UTAU`, or into the folder the setting
-   `cantoria.utau.voicesFolder` names. The `Singers` folder of OpenUtau, if its voicebanks are
-   there, is found by **Find Engines on This Computer**.
+2. Put its folder into `~/Cantoria/UTAU`, or into a folder of your own and choose that folder
+   with **Choose UTAU Voicebanks Folder**. The `Singers` folder of OpenUtau, if its voicebanks
+   are there, is found by **Find Engines on This Computer**.
 
 ## VOICEVOX
 

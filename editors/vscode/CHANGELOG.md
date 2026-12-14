@@ -2,6 +2,10 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
+## Unreleased
+
+- `[singing]` **Choose UTAU Folder… stands among the engines' folders.** Where no voice is installed, or none sings the words' language, the editor's buttons — and the walkthrough's *Get a singing voice* — now offer Cantoria's *Choose UTAU Voicebanks Folder…* beside DiffSinger, NEUTRINO and VOICEVOX, in the alphabet's order; for English, Chinese and Korean it stands beside the DiffSinger folder, since a voicebank made for that language sings it. Lily# now needs Cantoria 0.7.1 or newer, which has that command: an older one is asked to update.
+
 ## 0.20.0
 
 - `[audio]` **The stems give a part with a VST3 `sound` in that sound, where Suonatore can draw it.** Hanamichi and Shosa take the score's sound from the stems, so a part written with `sound "HALion Sonic/…"` played there in the sound font. Now the stems API has `setStemRenderer`: a companion extension (Suonatore) that is set draws the parts it wants, and each is a part stem as before (same name, the score's seconds, `at` 0). A part it cannot draw — the plugin not found, the sound not there, it failed — is drawn in the sound font as before, with the reason in the stems' `notes`. While the stems are on the audio's seconds, the sound font still draws every part. The shape is unchanged (`stemsVersion: 2`); `onProgress` may also carry the renderer's own word (`text`) while it loads its sounds and draws.

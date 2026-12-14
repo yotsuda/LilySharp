@@ -86,7 +86,7 @@ describe('the singing walkthrough', () => {
     it('has a button for every step, on a command that is there', () => {
         const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
         // Cantoria's own, as its package.json names them.
-        const cantoria = new Set(['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
+        const cantoria = new Set(['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
         for (const step of steps) {
             const commands = commandsOf(step.description);
             assert.ok(commands.length > 0, step.id);
@@ -96,7 +96,7 @@ describe('the singing walkthrough', () => {
             }
         }
         // (a voice downloaded first: the quickest start, on any computer — owner's decision 2026-12-03)
-        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
+        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
     });
 
     it('checks a step off by what the step does', () => {

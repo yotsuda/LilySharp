@@ -162,10 +162,11 @@ export function singsLanguage(voice: Pick<CantoriaVoice, 'language' | 'languages
     return voice.languages?.includes(language) ?? voice.language === language;
 }
 
-/** The oldest Cantoria Lily# sings with (0.7.0: Download a Voice… taking the words' language, which the
- *  no-voice guides and the walkthrough offer, and Sinsy and UTAU; 0.5.0 brought `plan`, `parameters` and
- *  `sing`'s `onProgress`). An older one is told to update and does not sing. */
-export const CANTORIA_MIN_VERSION = '0.7.0';
+/** The oldest Cantoria Lily# sings with (0.7.1: Choose UTAU Voicebanks Folder…, which the no-voice guides
+ *  and the walkthrough offer; 0.7.0: Download a Voice… taking the words' language, and Sinsy and UTAU;
+ *  0.5.0 brought `plan`, `parameters` and `sing`'s `onProgress`). An older one is told to update and does
+ *  not sing. */
+export const CANTORIA_MIN_VERSION = '0.7.1';
 
 /** What to tell the writer when the Cantoria installed is under {@link CANTORIA_MIN_VERSION}, or
  *  undefined when it is not (or its version is not numbers: a developer's build). */
@@ -578,12 +579,15 @@ export interface VoiceGuide { label: string; detail: string; documentation: stri
 const HOW_TO_INSTALL = { label: 'How to Install a Voice', command: 'lilysharp.setUpSingingVoice' };
 const CHOOSE_DIFFSINGER = { label: 'Choose DiffSinger Folder…', command: 'cantoria.chooseVoicesFolder' };
 const CHOOSE_VOCODER = { label: 'Choose Vocoder Folder…', command: 'cantoria.chooseVocoderFolder' };
+/** UTAU's voicebanks: Cantoria 0.7.1's own command (owner's decision 2026-12-14). */
+const CHOOSE_UTAU = { label: 'Choose UTAU Folder…', command: 'cantoria.chooseUtauFolder' };
 // The guide to installing leads (the owner asked, 2026-11-12), and the engines' folders after it
 // stand in the alphabet's order (2026-11-18).
 const VOICE_SETUP_ACTIONS: VoiceGuide['actions'] = [
     HOW_TO_INSTALL,
     CHOOSE_DIFFSINGER,
     { label: 'Choose NEUTRINO Folder…', command: 'cantoria.chooseNeutrinoFolder' },
+    CHOOSE_UTAU,
     { label: 'Choose VOICEVOX Folder…', command: 'cantoria.chooseVoicevoxFolder' },
 ];
 /** Cantoria's Download a Voice… (Cantoria's request 5, 2026-12-03): a voice its terms let it fetch, the folder set
@@ -654,7 +658,7 @@ export function noLanguageGuide(language: string, voices: readonly CantoriaVoice
         return { ...base,
             documentation: `${installed} A [DiffSinger](https://github.com/openvpi/DiffSinger) voice with a \`dsdict-${language}.yaml\`, or an UTAU voicebank made for ${wanted}, sings it: install one, then choose its folder.${orDownload} ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: `Lily#: no installed voice sings ${wanted}. A DiffSinger voice with a dsdict-${language}.yaml, or an UTAU voicebank made for ${wanted}, does: install one, then choose its folder.${orDownload}`,
-            actions: [HOW_TO_INSTALL, ...download, CHOOSE_DIFFSINGER] };
+            actions: [HOW_TO_INSTALL, ...download, CHOOSE_DIFFSINGER, CHOOSE_UTAU] };
     }
     return { ...base,
         detail: `Cantoria does not sing ${wanted} yet`,

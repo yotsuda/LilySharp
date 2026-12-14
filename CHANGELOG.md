@@ -4,6 +4,10 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
+## Unreleased
+
+- `[singing]` **The editor offers Cantoria's *Choose UTAU Voicebanks Folder…*** beside the other engines' folders where no voice sings the score. Lily# now needs Cantoria 0.7.1 or newer.
+
 ## 0.20.0
 
 - `[editor]` **Remove Unused Parts** (the right-click menu's Clean Up): the parts no score shows go, with their music in every section, the `singer` lines on them, their rows in every mix and the comment lines right above; a part something else still names is kept, and one undo puts it all back.

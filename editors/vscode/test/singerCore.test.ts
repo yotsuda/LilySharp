@@ -110,7 +110,7 @@ describe('the engine\'s wire, and the extension\'s API', () => {
     it('takes the Cantoria extension\'s exports when they are the first API with all it answers, and nothing else', () => {
         assert.equal(CANTORIA_EXTENSION_ID, 'yotsuda.cantoria');
         const api = {
-            version: '0.7.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
+            version: '0.7.1', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
             sing: async () => ({ wav: 'x', duration: 1 }), parameters: async () => [], release: () => undefined,
             resolveSinger: async () => ({ voice: 'neutrino/MERROW' }), plan: async () => ({ ready: true, singers: [] }),
         };
@@ -121,10 +121,10 @@ describe('the engine\'s wire, and the extension\'s API', () => {
         assert.equal(cantoriaApiOf(undefined), undefined);
     });
 
-    it('stops with an update below its version floor, 0.7.0 (Download a Voice… with a language)', () => {
-        assert.equal(CANTORIA_MIN_VERSION, '0.7.0');
-        assert.equal(cantoriaTooOld('0.6.0'), 'Cantoria 0.6.0 is older than this Lily# needs (0.7.0 or newer), so the lyrics are not sung. Update Cantoria?');
-        assert.equal(cantoriaTooOld('0.7.0'), undefined);
+    it('stops with an update below its version floor, 0.7.1 (Choose UTAU Voicebanks Folder…)', () => {
+        assert.equal(CANTORIA_MIN_VERSION, '0.7.1');
+        assert.equal(cantoriaTooOld('0.7.0'), 'Cantoria 0.7.0 is older than this Lily# needs (0.7.1 or newer), so the lyrics are not sung. Update Cantoria?');
+        assert.equal(cantoriaTooOld('0.7.1'), undefined);
         assert.equal(cantoriaTooOld('0.10.1'), undefined);      // by numbers
         assert.equal(cantoriaTooOld('dev'), undefined);
         assert.equal(cantoriaTooOld(undefined), undefined);
@@ -696,11 +696,11 @@ describe('noVoiceGuide', () => {
         assert.match(guide.message, /Download one — it sings on any computer — or set up an engine of your own/);
         assert.match(noVoiceGuide(true, 'ko').message, /DiffSinger, NEUTRINO, VOICEVOX or an UTAU voicebank/);
         assert.match(noVoiceGuide(false).message, /install it, then download a voice/);
-        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVoicevoxFolder']);
+        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
     });
     it('sets the engines\' folders in the alphabet\'s order, after the guide and Download a Voice… (the owner asked, 2026-11-18)', () => {
         assert.deepEqual(noVoiceGuide(true).actions.map(a => a.label),
-            ['How to Install a Voice', 'Download a Voice…', 'Choose DiffSinger Folder…', 'Choose NEUTRINO Folder…', 'Choose VOICEVOX Folder…']);
+            ['How to Install a Voice', 'Download a Voice…', 'Choose DiffSinger Folder…', 'Choose NEUTRINO Folder…', 'Choose UTAU Folder…', 'Choose VOICEVOX Folder…']);
         const voices = [{ id: 'neutrino/X', engine: 'neutrino', name: 'X', language: 'ja' }];
         for (const g of [noVoiceGuide(true), ...['ja', 'en', 'zh', 'ko'].map(l => noLanguageGuide(l, voices))]) {
             const labels = g.actions.map(a => a.label);
@@ -750,20 +750,20 @@ describe('noLanguageGuide', () => {
         assert.match(noLanguageGuide('en', japanese).label, /No installed voice sings English/);
         assert.match(noLanguageGuide('en', japanese).documentation, /The installed voices sing Japanese\./);
     });
-    it('for English, names the one engine that can and offers only its folder', () => {
+    it('for English, names the engines that can and offers only their folders', () => {
         const guide = noLanguageGuide('en', japanese);
-        assert.match(guide.message, /DiffSinger voice with a dsdict-en\.yaml/);
-        assert.deepEqual(commands(guide), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder']);
+        assert.match(guide.message, /DiffSinger voice with a dsdict-en\.yaml, or an UTAU voicebank made for English/);
+        assert.deepEqual(commands(guide), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseUtauFolder']);
     });
     it('for Japanese, offers every engine', () => {
         const english = [{ id: 'diffsinger/Y', engine: 'diffsinger', name: 'Y', languages: ['en'] }];
-        assert.equal(commands(noLanguageGuide('ja', english)).filter(c => c !== 'cantoria.downloadVoice').length, 3);
+        assert.equal(commands(noLanguageGuide('ja', english)).filter(c => c !== 'cantoria.downloadVoice').length, 4);
     });
-    it('for Chinese and Korean, names that dictionary and offers the DiffSinger folder', () => {
+    it('for Chinese and Korean, names that dictionary and offers the DiffSinger and UTAU folders', () => {
         for (const language of ['zh', 'ko']) {
             const guide = noLanguageGuide(language, japanese);
             assert.match(guide.message, new RegExp(`dsdict-${language}\\.yaml`));
-            assert.deepEqual(commands(guide).filter(c => c !== 'cantoria.downloadVoice'), ['cantoria.chooseVoicesFolder']);
+            assert.deepEqual(commands(guide).filter(c => c !== 'cantoria.downloadVoice'), ['cantoria.chooseVoicesFolder', 'cantoria.chooseUtauFolder']);
         }
     });
     it('for a language no engine sings, offers nothing and says so', () => {
