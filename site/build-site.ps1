@@ -95,9 +95,9 @@ foreach ($page in $pages) {
         if (-not (Test-Path (Join-Path $here $src))) { $problems.Add("${page}:$(LineOf $m.Index): missing file $src") }
         else { $published.Add($src) | Out-Null }
     }
-    # A song's own file, linked for download (songs.html, build-manual.ps1's Expand-Songs), goes
+    # A song's own files, linked for download (songs.html, build-manual.ps1's Expand-Songs), go
     # out with the page as a picture does.
-    foreach ($m in [regex]::Matches($html, '<a[^>]+href="(songs/[A-Za-z0-9-]+\.lys)"')) {
+    foreach ($m in [regex]::Matches($html, '<a[^>]+href="(songs/[A-Za-z0-9-]+\.(?:lys|pdf))"')) {
         $src = $m.Groups[1].Value
         if (-not (Test-Path (Join-Path $here $src))) { $problems.Add("${page}:$(LineOf $m.Index): missing file $src") }
         else { $published.Add($src) | Out-Null }

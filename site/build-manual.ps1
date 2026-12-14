@@ -304,7 +304,8 @@ function Expand-Examples([string]$body) {
 }
 
 # <!--SONG:name--> becomes the COMPLETE source of songs/name.lys, folded away, and a link to the
-# file itself (songs.html: a piece is shown as its video, so there is no picture to go with it).
+# file itself, and to songs/name.pdf if there is one (songs.html: a piece is shown as its video,
+# so there is no picture to go with it).
 # Read from the file that is published, so the text on the page and the download cannot drift;
 # build-site.ps1 compiles it as it stands on the page, like every whole example.
 function Expand-Songs([string]$body) {
@@ -314,9 +315,12 @@ function Expand-Songs([string]$body) {
         $lys = Join-Path $here "songs/$name.lys"
         if (-not (Test-Path $lys)) { throw "No song named '$name' (looked for songs/$name.lys)" }
         $src = (Get-Content $lys -Raw -Encoding UTF8).TrimEnd().Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
+        # songs/name.pdf, when there is one, is the score engraved (shared from a video's description).
+        $pdf = (Test-Path (Join-Path $here "songs/$name.pdf")) ?
+            " · <a href=`"songs/$name.pdf`" download>Download the score (PDF)</a>" : ''
         @"
 <details><summary>Show the whole file</summary><pre>$src</pre></details>
-  <p class="note"><a href="songs/$name.lys" download>Download $name.lys</a></p>
+  <p class="note"><a href="songs/$name.lys" download>Download $name.lys</a>$pdf</p>
 "@
     })
 }
