@@ -1144,6 +1144,7 @@ public sealed class MidiExporter
             _soundingParts.UnionWith(Svg.Collector.SungStaves.UnseenSungParts(_root, _playedSpec));
         // The rows that strum to a strokes part take that part's strokes (a recorder's walk
         // reads them first); the recorder itself reads none.
+        _strokesPartOfRow.Clear();
         _strokesByRow = _recordStrokesFor == null ? StrokesOfPlacedRows(tree) : new(StringComparer.Ordinal);
         _partPitchLanes.Clear();
         _partVelocity.Clear();
@@ -2667,8 +2668,23 @@ public sealed class MidiExporter
     // The chord rows the exported score PLACES, read once per Export (SoundingChordRows).
     private HashSet<string> _soundingChordRows = new(StringComparer.Ordinal);
 
-    /// <summary>One stroke of a strokes part: its tick, its length and its velocity.</summary>
-    internal readonly record struct Stroke(int Tick, int Ticks, int Velocity);
+    /// <summary>One stroke of a strokes part: its tick, its length, its velocity and its way
+    /// (<see cref="StrumMark.Bow"/>: 1 <c>@downBow</c>, -1 <c>@upBow</c>, 0 unsaid).</summary>
+    internal readonly record struct Stroke(int Tick, int Ticks, int Velocity, int Bow = 0);
+
+    /// <summary>The way <paramref name="marks"/> strum: 1 <c>@downBow</c>, -1 <c>@upBow</c>, 0 neither.</summary>
+    private static int BowOf(IEnumerable<SyntaxNode> marks)
+    {
+        foreach (var mark in marks)
+            if (mark is ArticulationSyntax { Type: ArticulationType.DownBow })
+                return 1;
+            else if (mark is ArticulationSyntax { Type: ArticulationType.UpBow })
+                return -1;
+        return 0;
+    }
+
+    // The strokes part each placed row plays (StrokesOfPlacedRows): a row's struck chords are that part's strums.
+    private Dictionary<string, string> _strokesPartOfRow = new(StringComparer.Ordinal);
 
     // `chords NAME plays STROKES` (owner's design 2026-11-01): each placed row's strokes, read once
     // per Export off a walk of the strokes part alone (StrokesOf) — the row's chords then sound at
@@ -2693,6 +2709,7 @@ public sealed class MidiExporter
             if (!byPart.TryGetValue(part, out var strokes))
                 byPart[part] = strokes = StrokesOf(tree, part);
             rows[rowName] = strokes;
+            _strokesPartOfRow[rowName] = part;
         }
         foreach (var item in _playedSpec.Items)
             switch (item)
@@ -2741,7 +2758,7 @@ public sealed class MidiExporter
         if (_strokeTieOpen && _recordedStrokes.Count > 0 && _recordedStrokes[^1].Tick + _recordedStrokes[^1].Ticks == tick)
             _recordedStrokes[^1] = _recordedStrokes[^1] with { Ticks = _recordedStrokes[^1].Ticks + ticks };
         else
-            _recordedStrokes.Add(new Stroke(tick, ticks, level));
+            _recordedStrokes.Add(new Stroke(tick, ticks, level, BowOf(articulations)));
         _strokeTieOpen = articulations.OfType<TieSyntax>().Any();
     }
 
@@ -2938,18 +2955,22 @@ public sealed class MidiExporter
                         ringingTo = onset + length;
                     }
                     int strike = 0;
+                    string? strokesPart = _strokesPartOfRow.GetValueOrDefault(rowName);
+                    string? shape = strokesPart != null ? RowShape(entry, typed, strokesPart) : null;
                     foreach (var stroke in strokes)
                     {
                         if (stroke.Tick < onset || stroke.Tick >= onset + length)
                             continue;
                         int strum = Math.Min(stroke.Ticks, onset + length - stroke.Tick);
                         int level = Math.Max(1, stroke.Velocity * 7 / 10);
+                        // What the strumming hand holds and which way it goes (`lysc timeline`'s strums).
+                        var held = strokesPart != null ? new StrumMark(strokesPart, rowName, shape, stroke.Bow) : null;
                         ringing.Clear();
                         foreach (var tone in Music.ChordVoicing.Window(chord))
                         {
                             ringing.Add(track.Notes.Count);
                             track.Notes.Add(new MidiNote(track.Channel, SoundKey(tone.Midi + _fileShiftSemitones + _scoreTransposeSemitones, position), level,
-                                stroke.Tick, Math.Max(1, strum), position, SourceOrdinal: ordinal, Timbre: timbre, Part: part, Strike: strike));
+                                stroke.Tick, Math.Max(1, strum), position, SourceOrdinal: ordinal, Timbre: timbre, Part: part, Strike: strike, Strum: held));
                         }
                         strike++;
                         ringingLeft = stroke.Ticks - strum;
@@ -4442,6 +4463,7 @@ public sealed class MidiExporter
                         Accent: velocity - _velocity, Sforzando: _struckBy));
                     onset.Add(track.Notes.Count - 1);
                 }
+                MarkStrum(track, firstNew, chord, bare.Articulations);
                 MarkForSinger(track, [.. onset, .. drums], bare.Articulations);
                 CloseOnset(track, onset, startsTie);
                 Restrike(track, [.. onset, .. drums], firstNew, bare.Tremolo, duration, startTick, durationTicks, durationPercent);
@@ -4547,6 +4569,42 @@ public sealed class MidiExporter
         var header = _currentPart != null ? Header(_currentPart) : Semantics.PartHeaderDefaults.Empty;
         return Music.ShapeChords.Notes(chord, Music.ShapeChords.TuningOf(header),
             header.SoundingShiftSemitones - Capo, _keySharps, Capo, header.FrettedTuning != null);
+    }
+
+    /// <summary>The tuning a strumming part holds its shapes on: its fretted instrument's, else the guitar's.</summary>
+    internal static TuningType StrumTuning(Semantics.PartHeaderDefaults header)
+        => Music.ShapeChords.TuningOf(header);
+
+    /// <summary>The shape a chord row's <paramref name="entry"/> is held in where it strums to
+    /// <paramref name="strokesPart"/>: the one the score draws for the name, else the usual shape on
+    /// that part's tuning, pressed above the capo; null where the tuning has none.</summary>
+    private string? RowShape(ChordEntrySyntax entry, Music.ChordStructure chord, string strokesPart)
+    {
+        if (Editing.NoteStepper.ShapeOfNameAlone(entry, chord) is { } drawn)
+            return Music.ChordVoicings.Spell(drawn.Frets);
+        var tuning = StrumTuning(Header(strokesPart));
+        return Music.ChordShapes.Default(tuning, chord.Pressed(Tablature.Tunings.CapoOn(tuning, Capo), 0)) is { } usual
+            ? Music.ChordVoicings.Spell(usual.Frets)
+            : null;
+    }
+
+    /// <summary>Marks the notes from <paramref name="firstNew"/> on as a stroke of
+    /// <paramref name="item"/> when it is a chord from a shape (<see cref="MidiNote.Strum"/>): the
+    /// shape it plays (its usual one where it names a chord only) and the way <paramref name="marks"/> say.
+    /// A spread item (<c>&lt;&lt; diagram(…) &gt;&gt;</c>) is picked, not strummed.</summary>
+    private void MarkStrum(MidiTrack track, int firstNew, ChordSyntax? item, IEnumerable<SyntaxNode> marks)
+    {
+        if (item is not { IsShapeChord: true } || _currentPart == null || firstNew >= track.Notes.Count
+            || _spreadNote is { } spread && ReferenceEquals(spread.Item, item.Green))
+            return;
+        var tuning = StrumTuning(Header(_currentPart));
+        string? shape = Music.ShapeChords.ShapeFor(Music.ShapeChords.Words(item), tuning, Tablature.Tunings.CapoOn(tuning, Capo));
+        if (shape != null)
+            shape = Music.ChordVoicings.Spell(Music.ChordShapes.Frets(shape));
+        var mark = new StrumMark(_currentPart, null, shape, BowOf(marks));
+        for (int i = firstNew; i < track.Notes.Count; i++)
+            if (track.Notes[i].Channel != 9)
+                track.Notes[i] = track.Notes[i] with { Strum = mark };
     }
 
     /// <summary>The <c>diagram(…)</c> member of a <c>&lt;&lt; &gt;&gt;</c> group being played one
@@ -4781,6 +4839,7 @@ public sealed class MidiExporter
             resolved.Add((dinfo.GmKey, 0, true, false));
         }
         _resolvedChordNotes[chord] = resolved;
+        MarkStrum(track, firstNew, chord, chord.Articulations);
         // …but they carry the chord's hairpin, as a single drum note does (ProcessDrumNote).
         MarkForSinger(track, [.. onset, .. drumHits], chord.Articulations);
         CloseOnset(track, tiedMembers is null ? onset : onTiedMembers, startsTie);
@@ -4878,6 +4937,7 @@ public sealed class MidiExporter
                     Accent: velocity - _velocity, Sforzando: _struckBy));
                 onset.Add(track.Notes.Count - 1);
             }
+            MarkStrum(track, firstNew, original, rep.Articulations);
         }
         MarkForSinger(track, [.. onset, .. drumHits], rep.Articulations);
         CloseOnset(track, onset, startsTie);

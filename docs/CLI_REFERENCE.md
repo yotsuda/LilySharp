@@ -725,6 +725,7 @@ from 0 at the start of what is played, an upbeat included.
 | `tempos` | `{beat, bpm}`, the first at beat 0, each in the beat of the time there |
 | `meters` | `{beat, beatsPerBar, beatUnit}`, the first at beat 0 |
 | `sung` | What Lily# sings, as the preview and `lysc wav --singer` sing it (its lines, its sections, its verse): a voice each, `{part, singer, syllables}` in the order their parts first sing; `[]` where nobody sings |
+| `strums` | What a hand strums (Shosa's request 9, 2026-12-15): a part each, `{part, row, tuning, capo, strokes}` in the order they first strum; `[]` where nothing is strummed |
 
 In `sung`, `part` is the part a voice sings the notes of — the `PART` of `singer … on PART`, also for a
 singer the score prints on a staff of her own — and `singer` her name (`singer alice …`), or `null`.
@@ -735,6 +736,17 @@ it, and an `@breath` takes its room out of it. `text` is what the voice is hande
 word of — a hyphen after it in the words, `Lit- tle` or `sun -- shine` — has a fourth element `true`
 (`[2, 1, "Lit", true]`), and its text keeps no hyphen; a syllable that ends its word has three.
 Two singers on one part are two voices.
+
+A part strums where it plays `chord(…)` or `diagram(…)` items (their `q` and bare values too) — `part`
+is that part and `row` is `null` — and where a chord row `plays` a strokes part (`chords harmony plays
+rhythm`): `part` is the strokes part and `row` the row's name. `tuning` is the open strings' MIDI
+pitches, lowest first (a fretted instrument's tuning, else the guitar's); `capo` is the file's capo
+fret (0 for none; a bass wears none). Each stroke is `[beat, beats, shape, way]` in the order struck:
+`shape` is held as `lysc shape` writes it (`x32010`, `-10-` past fret 9), its frets counted from the
+capo — an item's written shape, else its chord's usual one; a row's chord in the shape the score
+draws for it, else its usual one — or `null` where the tuning has none. `way` is `"down"` for
+`@downBow`, `"up"` for `@upBow` (on the item, its `q` or bare value, or the stroke), else `null`. A
+tie strums nothing again; a `<< diagram(…) >>` is picked, not strummed.
 
 The piece ends at its last bar line, though a fermata or a held note sounds past it, and a closing
 rest stops short of it.

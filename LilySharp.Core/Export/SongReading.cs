@@ -66,7 +66,22 @@ public sealed class SongTimeline
     /// <summary>What is sung, as Lily# sings it (Shosa's request 6, 2026-11-21: a dancer's mouth
     /// moves to it): one for each voice, in the order their parts first sing; empty where nobody sings.</summary>
     public List<SongSung> Sung { get; set; } = [];
+    /// <summary>The chords a hand strums, as Lily# plays them (Shosa's request 9, 2026-12-15: a dancer
+    /// holds the shapes and strums the strokes): one for each part that strums, in the order they first
+    /// do; empty where no part does.</summary>
+    public List<SongStrum> Strums { get; set; } = [];
 }
+
+/// <summary>
+/// One part's strumming: the part — a part that plays <c>chord(…)</c> / <c>diagram(…)</c> items, or the
+/// strokes part a chord row <c>plays</c>, then with the row's name in <paramref name="Row"/> (else
+/// null) — the open strings' MIDI pitches, lowest first (so the number of strings), the capo's fret (0
+/// for none), and its strokes in the order they are struck, each [beat it is struck at, beats it
+/// sounds, the shape held as <c>lysc shape</c> writes it (<c>x32010</c>; frets counted from the capo;
+/// null where the chord has no shape on the tuning), its way: "down" (<c>@downBow</c>), "up"
+/// (<c>@upBow</c>) or null where neither is written].
+/// </summary>
+public sealed record SongStrum(string Part, string? Row, int[] Tuning, int Capo, List<object?[]> Strokes);
 
 /// <summary>
 /// One voice as it is sung: the part whose notes it sings (<c>singer … on PART</c>; for a singer
@@ -235,6 +250,45 @@ public sealed class SongReading
         Midi = midi;
         Measure(midi);
         Timeline.Sung = SungOf(tree, spec, midi);
+        Timeline.Strums = StrumsOf(tree, spec, midi);
+    }
+
+    /// <summary>
+    /// The strokes <paramref name="midi"/> strums (<see cref="MidiNote.Strum"/>), by part: each stroke
+    /// is the notes struck at one tick with one mark, as long as the longest of them sounds.
+    /// </summary>
+    private List<SongStrum> StrumsOf(SyntaxTree tree, RenderSpec? spec, MidiFile midi)
+    {
+        var struck = midi.Tracks.SelectMany(t => t.Notes)
+            .Where(n => n.Strum != null && n.Velocity > 0 && n.DurationTicks > 0)
+            .GroupBy(n => (n.Strum!.Part, n.Strum.Row, n.StartTick, n.Strum.Shape, n.Strum.Bow))
+            .Select(g => (g.Key, End: g.Max(n => n.StartTick + n.DurationTicks)))
+            .OrderBy(s => s.Key.StartTick)
+            .ToList();
+        if (struck.Count == 0)
+            return [];
+        var root = tree.GetRoot();
+        int fileCapo = Semantics.LayoutPlanReader.ResolveFor(root, spec ?? RenderSpecParser.PlayedSpec(tree, null, null)).Chords.Capo;
+        var strums = new List<SongStrum>();
+        foreach (var part in struck.GroupBy(s => (s.Key.Part, s.Key.Row)))
+        {
+            var header = Semantics.PartHeaderDefaults.Read(Semantics.ConcertPitch.FindPart(root, part.Key.Part));
+            var tuning = MidiExporter.StrumTuning(header);
+            var strokes = new List<object?[]>();
+            int lastTick = -1;
+            foreach (var (key, end) in part)
+            {
+                // Two marks at one tick (a shape and its spacer, a row and a part on one strokes part): the first.
+                if (key.StartTick == lastTick)
+                    continue;
+                lastTick = key.StartTick;
+                double at = Beat(key.StartTick);
+                strokes.Add([at, Math.Round(Beat(end) - at, 4), key.Shape, key.Bow switch { 1 => "down", -1 => "up", _ => null }]);
+            }
+            strums.Add(new SongStrum(part.Key.Part, part.Key.Row, Tablature.Tunings.GetTuning(tuning).ToArray(),
+                Tablature.Tunings.CapoOn(tuning, fileCapo), strokes));
+        }
+        return strums;
     }
 
     /// <summary>

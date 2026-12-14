@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[cli]` **`lysc timeline` gives the strums: `strums`, a part each, `{part, row, tuning, capo, strokes}`, each stroke `[beat, beats, shape, way]`.** A part's `chord(…)` / `diagram(…)` items (their `q` and bare values too) and a chord row's chords at the strokes of the strokes part it `plays` are strummed: the shape held as `lysc shape` writes it, counted from the capo (a name alone in its usual shape, a row's chord in the shape the score draws), and the way, `"down"` for `@downBow`, `"up"` for `@upBow`, else `null`. A dancer holds and strums them (Shosa's request 9). The protocol stays 1.
+
 - `[singing]` **The editor offers Cantoria's *Choose UTAU Voicebanks Folder…*** beside the other engines' folders where no voice sings the score. Lily# now needs Cantoria 0.7.1 or newer.
 
 ## 0.20.0

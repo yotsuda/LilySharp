@@ -105,14 +105,14 @@ public sealed class CliSongReadingTests : IDisposable
         Assert.Equal(0, exit);
         using var json = JsonDocument.Parse(output);
         var root = json.RootElement;
-        Assert.Equal(new[] { "error", "tempo", "beatsPerBar", "beatUnit", "sections", "plays", "scores", "tempos", "meters", "sung" }, Keys(root));
+        Assert.Equal(new[] { "error", "tempo", "beatsPerBar", "beatUnit", "sections", "plays", "scores", "tempos", "meters", "sung", "strums" }, Keys(root));
         Assert.All(root.GetProperty("plays").EnumerateArray(), p => Assert.Equal(new[] { "name", "beats", "pickup" }, Keys(p)));
         Assert.All(root.GetProperty("tempos").EnumerateArray(), t => Assert.Equal(new[] { "beat", "bpm" }, Keys(t)));
         Assert.All(root.GetProperty("meters").EnumerateArray(), m => Assert.Equal(new[] { "beat", "beatsPerBar", "beatUnit" }, Keys(m)));
         // And what each says, all of it: the upbeat is a beat of Intro's nine, the tempo changes
         // in Intro's third bar (beat 5), the waltz's time from its first beat (9). "" is the unnamed score.
         Assert.Equal(
-            """{"error":null,"tempo":120,"beatsPerBar":4,"beatUnit":4,"sections":["Intro","Waltz"],"plays":[{"name":"Intro","beats":9,"pickup":1},{"name":"Waltz","beats":6,"pickup":0}],"scores":["","practice"],"tempos":[{"beat":0,"bpm":120},{"beat":5,"bpm":90}],"meters":[{"beat":0,"beatsPerBar":4,"beatUnit":4},{"beat":9,"beatsPerBar":3,"beatUnit":4}],"sung":[]}""",
+            """{"error":null,"tempo":120,"beatsPerBar":4,"beatUnit":4,"sections":["Intro","Waltz"],"plays":[{"name":"Intro","beats":9,"pickup":1},{"name":"Waltz","beats":6,"pickup":0}],"scores":["","practice"],"tempos":[{"beat":0,"bpm":120},{"beat":5,"bpm":90}],"meters":[{"beat":0,"beatsPerBar":4,"beatUnit":4},{"beat":9,"beatsPerBar":3,"beatUnit":4}],"sung":[],"strums":[]}""",
             output);
     }
 
@@ -200,6 +200,58 @@ public sealed class CliSongReadingTests : IDisposable
         Assert.Equal(
             """[{"part":"melody","singer":"alice","syllables":[[0,1,"night"],[1,1,"in"],[2,1,"Lit",true],[3,1,"tle"],[4,1,"sun",true],[5,2,"shine"],[7,1,"on"]]}]""",
             Readable(json.RootElement.GetProperty("sung")));
+    }
+
+    [Fact]
+    public void Strums_APartsShapeItems_AreItsStrokes_WithTheShapeHeldAndTheWay()
+    {
+        // Shosa's request 9: a guitar's chord(…) items, their bare values and q, as played (A twice).
+        // A tie strums nothing again; chord(G) names a chord only and is held in its usual shape.
+        string song = Write("strum.lys", """
+            tempo 120
+            part guitar { instrument guitar }
+            section A {
+              guitar { chord(C x32010)4@downBow 8@upBow 8 q2~ | q2 chord(G)2 | }
+            }
+            form { A A }
+            score { staff guitar }
+
+            """);
+        using var json = JsonDocument.Parse(Lysc("timeline", song).Out);
+        var strums = json.RootElement.GetProperty("strums");
+        Assert.All(strums.EnumerateArray(), s => Assert.Equal(new[] { "part", "row", "tuning", "capo", "strokes" }, Keys(s)));
+        string bar = """[0,1,"x32010","down"],[1,0.5,"x32010","up"],[1.5,0.5,"x32010",null],[2,4,"x32010",null],[6,2,"320003",null]""";
+        string again = """[8,1,"x32010","down"],[9,0.5,"x32010","up"],[9.5,0.5,"x32010",null],[10,4,"x32010",null],[14,2,"320003",null]""";
+        Assert.Equal(
+            $$"""[{"part":"guitar","row":null,"tuning":[40,45,50,55,59,64],"capo":0,"strokes":[{{bar}},{{again}}]}]""",
+            Readable(strums));
+    }
+
+    [Fact]
+    public void Strums_ARowThatPlaysAStrokesPart_StrumsItsChordsAtTheStrokes()
+    {
+        // `chords harmony plays rhythm`: the strokes part's slashes are the strokes, the row's chord in
+        // force at each is the shape (its usual one), the slash's own @downBow/@upBow the way. The shape
+        // is counted from the capo: under capo 2, D is held as C's shape and A as G's.
+        string song = Write("row.lys", """
+            tempo 120
+            capo 2
+            strokes rhythm { section A { 4@downBow 8@downBow 8@upBow 2 | % | } }
+            chords harmony { section A { D | A | } }
+            form { A }
+            score { chords harmony plays rhythm }
+
+            """);
+        using var json = JsonDocument.Parse(Lysc("timeline", song).Out);
+        var strums = json.RootElement.GetProperty("strums");
+        Assert.Single(strums.EnumerateArray());
+        var strum = strums[0];
+        Assert.Equal("rhythm", strum.GetProperty("part").GetString());
+        Assert.Equal("harmony", strum.GetProperty("row").GetString());
+        Assert.Equal(2, strum.GetProperty("capo").GetInt32());
+        Assert.Equal(
+            """[[0,1,"x32010","down"],[1,0.5,"x32010","down"],[1.5,0.5,"x32010","up"],[2,2,"x32010",null],[4,1,"320003","down"],[5,0.5,"320003","down"],[5.5,0.5,"320003","up"],[6,2,"320003",null]]""",
+            Readable(strum.GetProperty("strokes")));
     }
 
     [Fact]

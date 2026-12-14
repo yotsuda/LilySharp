@@ -184,8 +184,21 @@ public readonly record struct MidiNote(
     // The section play the note sounds in, counted in the order the form plays them (-1 in a
     // book without sections): a hairpin's reach stays in its section (SungVoices.Swells;
     // MidiExporter.SwellInstruments stamps it). Not written to .mid files.
-    int SectionPlay = -1
+    int SectionPlay = -1,
+    // A stroke of a fretted chord: a `chord(…)` / `diagram(…)` item (or its `q`, its bare value),
+    // or a row's chord at a stroke of the strokes part it plays — what the hand holds and which
+    // way it strums (`lysc timeline`'s `strums`, Shosa's request 9). Rides the note through the
+    // repeats as played. Null for any other note. Not written to .mid files.
+    StrumMark? Strum = null
 );
+
+/// <summary>
+/// A stroke of a fretted chord (<see cref="MidiNote.Strum"/>): the part whose hand strums it — the
+/// item's part, or the strokes part a chord row <c>plays</c>, then with that row's name in
+/// <paramref name="Row"/> — the shape held (<c>x32010</c>, frets from the capo; null where the
+/// chord has none on the tuning) and the way it strums: 1 <c>@downBow</c>, -1 <c>@upBow</c>, 0 unsaid.
+/// </summary>
+public sealed record StrumMark(string Part, string? Row, string? Shape, int Bow);
 
 /// <summary>
 /// The `%` a note sounds for (<see cref="MidiNote.Percent"/>): the mark's source offset and printed
