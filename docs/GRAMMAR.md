@@ -3040,7 +3040,14 @@ DisplayName    = String ;
      score { staff singer  lyrics words  chords harmony plays rhythm  strokes rhythm }
 
    'lyrics strum on rhythm' on a score's row puts words under the strokes, one syllable a stroke,
-   which is how a verse's words are placed when the tune is not written out. *)
+   which is how a verse's words are placed when the tune is not written out.
+   WHAT A ROW SOUNDS (owner's request 2026-12-15): where the score being played draws a diagram
+   under the row's chord ('chordDiagrams all', a written shape 'B7(x21202)', the chordShapes
+   table), the row sounds that diagram's strings - each open string plus the capo plus its fret,
+   a muted one silent - held or at each stroke alike; with no diagram drawn, the chord's tones
+   close, as a keyboard voices them. A row moved from what it writes (a transpose, a row typed for
+   a transposing part) draws another chord's diagram and keeps the close voicing
+   (MidiExporter.DrawnRowShape). *)
 
 (* WRITING THE CHORDS AS DEGREES. An entry may be an absolute symbol (C, Am, G7, F#m,
    Bb7/D) or a ROMAN DEGREE of the key at that bar:

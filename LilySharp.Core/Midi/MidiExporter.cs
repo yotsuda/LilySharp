@@ -877,6 +877,46 @@ public sealed class MidiExporter
     private int _capo = -1;
     private int _currentTransposeSemitones;
 
+    // The file's scores as chord diagrams read them (ChordDiagramScores.Of), read once per export.
+    private IReadOnlyList<Semantics.ChordDiagramScores.Score>? _diagramScores;
+
+    /// <summary>
+    /// The diagram the score being played draws under a chord row's <paramref name="entry"/> (the
+    /// page's <c>ChordNameCollector.DiagramOf</c>): its open strings, lowest first, its frets counted
+    /// from the capo, and the capo — or null where it draws none (no <c>chordDiagrams all</c>, no
+    /// written shape, no table entry; <c>chordDiagrams none</c>) or the row sounds moved from what it
+    /// writes (a transpose, a row typed for a transposing part), whose diagram is another chord's.
+    /// </summary>
+    private (int[] Open, System.Collections.Immutable.ImmutableArray<int> Frets, int Capo)? DrawnRowShape(
+        ChordEntrySyntax entry, Music.ChordStructure chord, string rowName, int drop)
+    {
+        if (_root == null || _playedSpec == null || drop != 0 || _fileShiftSemitones + _scoreTransposeSemitones != 0)
+            return null;
+        _diagramScores ??= Semantics.ChordDiagramScores.Of(_root);
+        var placing = Semantics.ChordDiagramScores.TuningsOfRowIn(_root, rowName, _diagramScores);
+        var (score, word) = placing.FirstOrDefault(p => p.Score.Spec?.Name == _playedSpec.Name);
+        if (score == null || word == null)
+            return null;
+        var (shapes, _) = Semantics.ChordDiagramScores.ShapesOf(entry);
+        if (shapes.IsEmpty && !score.DrawsNamesAlone)
+            return null;
+        var tuning = Tablature.Tunings.Parse(word);
+        string? section = score.Table != null ? Semantics.ChordDiagramScores.SectionNameOf(entry) : null;
+        return Music.ChordShapes.Drawn(tuning, shapes, score.All, chord, score.Table, section, score.Capo) is { } drawn
+            ? (Tablature.Tunings.GetTuning(tuning), drawn.Frets, score.Capo)
+            : null;
+    }
+
+    /// <summary>The sounding MIDI pitches of a drawn shape (<see cref="DrawnRowShape"/>), lowest string first.</summary>
+    private static List<int> ShapePitches((int[] Open, System.Collections.Immutable.ImmutableArray<int> Frets, int Capo) shape)
+    {
+        var pitches = new List<int>();
+        for (int i = 0; i < shape.Frets.Length && i < shape.Open.Length; i++)
+            if (shape.Frets[i] >= 0)
+                pitches.Add(shape.Open[i] + shape.Capo + shape.Frets[i]);
+        return pitches;
+    }
+
     /// <summary>Written pitch → MIDI key: the chromatic transpose. The ONE funnel every
     /// pitched emission uses, so the transpose cannot miss a path. (A phrase-scoped
     /// DIATONIC shift was applied here first, in the written key, until the reference
@@ -1081,6 +1121,7 @@ public sealed class MidiExporter
         var mainTrack = new MidiTrack { Name = "Track 1", Channel = 0 };
         _root = tree.GetRoot();
         _capo = -1;
+        _diagramScores = null;
         // Every section's voices and canonical bar count (SectionBarCounts, the semantic
         // counter): a part voice that writes fewer bars than its section-mates is padded
         // with silence when its play ends (PaddingTicks), as the page pads its staff.
@@ -2938,6 +2979,15 @@ public sealed class MidiExporter
                     continue;
                 int position = entry.SourceStart;
                 int ordinal = mark == null ? NextOrdinal(position) : 0;
+                // The keys the row sounds: the strings of the diagram the score draws under the
+                // name, where it draws one (owner's request 2026-12-15: the guitar's diagram showed
+                // one chord and the row sounded another voicing of it, a keyboard's); else the
+                // chord's tones as a keyboard voices them. Both are sounding pitch, moved only by the
+                // file's top-level `transpose` (FileTranspose) and this score's own.
+                var drawn = DrawnRowShape(entry, typed, rowName, typedDrop.Value);
+                var keys = drawn is { } diagram
+                    ? ShapePitches(diagram)
+                    : Music.ChordVoicing.Window(chord).Select(t => t.Midi + _fileShiftSemitones + _scoreTransposeSemitones).ToList();
                 // A row that strums to a strokes part (`chords NAME plays STROKES`, owner's design
                 // 2026-11-01) sounds the chord at each stroke within its span, for the stroke's
                 // length cut at the span's end, at the stroke's level (70%, as the row); a span
@@ -2956,7 +3006,9 @@ public sealed class MidiExporter
                     }
                     int strike = 0;
                     string? strokesPart = _strokesPartOfRow.GetValueOrDefault(rowName);
-                    string? shape = strokesPart != null ? RowShape(entry, typed, strokesPart) : null;
+                    string? shape = strokesPart == null ? null
+                        : drawn is { } shown ? Music.ChordVoicings.Spell(shown.Frets)
+                        : RowShape(typed, strokesPart);
                     foreach (var stroke in strokes)
                     {
                         if (stroke.Tick < onset || stroke.Tick >= onset + length)
@@ -2966,10 +3018,10 @@ public sealed class MidiExporter
                         // What the strumming hand holds and which way it goes (`lysc timeline`'s strums).
                         var held = strokesPart != null ? new StrumMark(strokesPart, rowName, shape, stroke.Bow) : null;
                         ringing.Clear();
-                        foreach (var tone in Music.ChordVoicing.Window(chord))
+                        foreach (int key in keys)
                         {
                             ringing.Add(track.Notes.Count);
-                            track.Notes.Add(new MidiNote(track.Channel, SoundKey(tone.Midi + _fileShiftSemitones + _scoreTransposeSemitones, position), level,
+                            track.Notes.Add(new MidiNote(track.Channel, SoundKey(key, position), level,
                                 stroke.Tick, Math.Max(1, strum), position, SourceOrdinal: ordinal, Timbre: timbre, Part: part, Strike: strike, Strum: held));
                         }
                         strike++;
@@ -2979,10 +3031,8 @@ public sealed class MidiExporter
                     }
                     continue;
                 }
-                // A row is sounding pitch once its letters are read (above), moved only by the
-                // file's top-level `transpose` (FileTranspose) and this score's own.
-                foreach (var tone in Music.ChordVoicing.Window(chord))
-                    track.Notes.Add(new MidiNote(track.Channel, SoundKey(tone.Midi + _fileShiftSemitones + _scoreTransposeSemitones, position), velocity,
+                foreach (int key in keys)
+                    track.Notes.Add(new MidiNote(track.Channel, SoundKey(key, position), velocity,
                         onset, length, position, SourceOrdinal: ordinal, Timbre: timbre, Part: part));
             }
             if (mark != null)
@@ -4575,13 +4625,11 @@ public sealed class MidiExporter
     internal static TuningType StrumTuning(Semantics.PartHeaderDefaults header)
         => Music.ShapeChords.TuningOf(header);
 
-    /// <summary>The shape a chord row's <paramref name="entry"/> is held in where it strums to
-    /// <paramref name="strokesPart"/>: the one the score draws for the name, else the usual shape on
-    /// that part's tuning, pressed above the capo; null where the tuning has none.</summary>
-    private string? RowShape(ChordEntrySyntax entry, Music.ChordStructure chord, string strokesPart)
+    /// <summary>The shape a chord row's chord is held in where it strums to <paramref name="strokesPart"/>
+    /// and the score draws no diagram for it (<see cref="DrawnRowShape"/> gives the one it draws): the
+    /// usual shape on that part's tuning, pressed above the capo; null where the tuning has none.</summary>
+    private string? RowShape(Music.ChordStructure chord, string strokesPart)
     {
-        if (Editing.NoteStepper.ShapeOfNameAlone(entry, chord) is { } drawn)
-            return Music.ChordVoicings.Spell(drawn.Frets);
         var tuning = StrumTuning(Header(strokesPart));
         return Music.ChordShapes.Default(tuning, chord.Pressed(Tablature.Tunings.CapoOn(tuning, Capo), 0)) is { } usual
             ? Music.ChordVoicings.Spell(usual.Frets)

@@ -314,6 +314,42 @@ public class StrokesTests
         Assert.Equal(5, midi.Tracks.Single(t => t.Name == "singer").Notes.Count);
     }
 
+    [Theory]
+    [InlineData(" plays rhythm")]
+    [InlineData("")]
+    public void ARowUnderItsDiagrams_SoundsTheStringsTheyShow(string plays)
+    {
+        // Owner's request 2026-12-15 (Shosa's kaerimichi.lys): a guitar's diagram showed G as 320003
+        // and the row sounded G B D close, a keyboard's voicing. Where the score draws a diagram the
+        // row sounds its strings: open string + capo + fret, a muted one silent; a written shape too.
+        string song = $$"""
+            capo 2
+            strokes rhythm { section A { 2 2 | 1 | } }
+            chords harmony { section A { A | C#7(x21202) | } }
+            layout { chordDiagrams all }
+            form { A }
+            score { chords harmony{{plays}} }
+
+            """.ReplaceLineEndings("\n");
+        var notes = new MidiExporter().Export(Parse(song)).Tracks.Where(t => t.Name == "harmony (chords)").SelectMany(t => t.Notes).ToList();
+        int[] At(int tick) => [.. notes.Where(n => n.StartTick == tick).Select(n => n.Pitch).Order()];
+        // Under capo 2 a shape is counted from it: A is held as G's shape, 320003 two frets up.
+        Assert.Equal(new[] { 45, 49, 52, 57, 61, 69 }, At(0));
+        // A written shape, x21202 two frets up.
+        Assert.Equal(new[] { 49, 53, 59, 61, 68 }, At(Bar));
+    }
+
+    [Fact]
+    public void ARowWithNoDiagram_SoundsItsChordClose()
+    {
+        // No diagram drawn (no `chordDiagrams all`, no written shape): C sounds as it did, close.
+        var notes = new MidiExporter().Export(Parse(Song)).Tracks.Where(t => t.Name == "harmony (chords)")
+            .SelectMany(t => t.Notes).Where(n => n.StartTick == 0).Select(n => n.Pitch % 12).Distinct().Order().ToArray();
+        Assert.Equal(new[] { 0, 4, 7 }, notes);
+        Assert.Equal(3, new MidiExporter().Export(Parse(Song)).Tracks.Where(t => t.Name == "harmony (chords)")
+            .SelectMany(t => t.Notes).Count(n => n.StartTick == 0));
+    }
+
     [Fact]
     public void ARowWithoutPlays_HoldsEachChord()
     {
