@@ -251,9 +251,7 @@ the free **Cantoria** extension. Where no voice is installed, **Download a Voice
 that sings on any computer with nothing else to install (the walkthrough *Have Lily# sing a score*
 leads the way, from the extension to a first song). To sing Japanese for the first time, choose
 NIT SONG070 F001 there: about 5 MB, no engine to install, no GPU (a work you publish with it credits
-it, CC BY 3.0). DiffSinger, VOICEVOX and UTAU voicebanks are the engines of your own; a NEUTRINO
-already installed (the older Tau v3.2.x) sings too, and its new Windows beta of December 15, 2026
-has not been tried with Cantoria yet.
+it, CC BY 3.0). DiffSinger, VOICEVOX and UTAU voicebanks are the engines of your own.
 
 **Your own instruments.** `"lilysharp.playback.MIDIOutput"` names a MIDI output port of your
 machine (**Lily#: Choose MIDI Output…** lists them), and the Play button, `Alt+P` / `Alt+M` and

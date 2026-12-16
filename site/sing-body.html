@@ -52,10 +52,9 @@
     here comes with Lily# Studio or Cantoria.</li>
     <li>Run <b>Cantoria: Check Setup</b> from the command palette to see that all is well.</li>
   </ol>
-  <p><b>A GPU makes the difference.</b> NEUTRINO sings on an NVIDIA GPU, and a DiffSinger voice on any
-  DirectX 12 GPU on Windows: there 43 seconds of song are sung in about 7. With no such GPU a voice
-  sings on the processor, and NEUTRINO then takes several times as long as the song itself (its
-  steps below have what was measured). Sinsy and UTAU voicebanks need no GPU. What was sung is kept,
+  <p><b>A GPU makes the difference.</b> A DiffSinger voice sings on any DirectX 12 GPU on Windows:
+  there 43 seconds of song are sung in about 7. With no such GPU it sings on the processor, and takes
+  longer than the song itself. Sinsy, UTAU voicebanks and VOICEVOX need no GPU. What was sung is kept,
   so after the first time only a phrase you change is sung again, and <a href="#slow">On a slow
   computer</a> says how to have the editor sing only when you press ▶.</p>
   <table class="g">
@@ -63,9 +62,6 @@
     <tr><td><a href="#install-diffsinger"><b>DiffSinger</b></a></td>
       <td>Voices published one by one by their authors, as folders</td>
       <td>Japanese, and English, Chinese or Korean where the voice has a dictionary for them</td></tr>
-    <tr><td><a href="#install-neutrino"><b>NEUTRINO</b></a></td>
-      <td>For a computer that has the older Tau v3.2.x already. Windows only</td>
-      <td>Japanese</td></tr>
     <tr><td><a href="#install-sinsy"><b>Sinsy</b></a></td>
       <td>Inside Cantoria: nothing to install. Its voice comes by Download a Voice</td>
       <td>Japanese</td></tr>
@@ -94,33 +90,6 @@
     <b>Cantoria: Choose Vocoder Folder… (DiffSinger)</b>. The vocoders have terms of their own, in the
     <code>NOTICE.txt</code> they come with.</li>
     <li>Write the voice by its folder's name: <code>singer "diffsinger/TIGER" on melody</code>.</li>
-  </ol>
-
-  <h3 id="install-neutrino">NEUTRINO</h3>
-  <p>These steps are for a computer that already has the older
-  <a href="https://studio-neutrino.com/">NEUTRINO</a> Tau v3.2.x, which Cantoria drives (on Windows
-  only, under NEUTRINO's own terms). Its makers stopped handing it out in November 2026, and the new
-  Windows beta published on December 15, 2026 has not been tried with Cantoria yet. To start singing
-  Japanese, take NIT SONG070 F001 with <b>Cantoria: Download a Voice…</b> (above).</p>
-  <ol class="llist">
-    <li>The package <b>with the tuning tool</b> (調声支援ツール同梱版) has a server that keeps the voice
-    loaded, so on an NVIDIA GPU a phrase you change is sung again in well under a second; the plain
-    package sings too, but loads the voice for every phrase. The package with the tuning tool came
-    with the voice MERROW, the plain one with five.</li>
-    <li><b>No NVIDIA GPU?</b> NEUTRINO then sings on the processor, which takes several times as long
-    as the song itself, and the package with the tuning tool matters all the more: on a laptop with
-    Intel graphics it sang a 36-second part in about 2¼ minutes, where the plain package took 4.
-    Set the editor to sing only when you press ▶ (<a href="#slow">On a slow computer</a>, below).</li>
-    <li>Run <b>Cantoria: Choose NEUTRINO Folder…</b> and choose the folder that holds
-    <code>bin</code>, <code>model</code> and <code>settings</code> (in the package with the tuning
-    tool, the inner folder <code>NEUTRINO 調声支援ツール</code>).</li>
-    <li>Write a voice: <code>singer "neutrino/MERROW" on melody</code>.</li>
-    <li>A voice you have for it (its <b>v3 Tau</b> version, the generation of your NEUTRINO) goes
-    under NEUTRINO's <code>model</code> folder: put the voice's folder, the one that holds
-    <code>info.toml</code>, there:
-    <code>model\ZUNDAMON\info.toml</code>. The voice is named by that folder,
-    <code>singer "neutrino/ZUNDAMON" on melody</code>, and the list after <code>singer "</code> shows
-    it. Each voice has terms of its own, in the files it comes with.</li>
   </ol>
 
   <h3 id="install-sinsy">Sinsy</h3>
@@ -159,7 +128,7 @@
   </ol>
 
   <p>A voice is named <code>engine/name</code>: <code>diffsinger/TIGER</code>,
-  <code>neutrino/MERROW</code>, <code>sinsy/nitech_jp_song070_f001</code>, <code>utau/NAME</code>,
+  <code>diffsinger/Qixuan</code>, <code>sinsy/nitech_jp_song070_f001</code>, <code>utau/NAME</code>,
   <code>voicevox/ずんだもん-ノーマル</code>. <b>Cantoria: Choose Default
   Female Voice…</b> and <b>Choose Default Male Voice…</b> pick the voices used when a score does not
   name one.</p>
@@ -231,15 +200,15 @@ singer female on sop</pre>
     <tr><th>Written</th><th>Who sings</th></tr>
     <tr><td><code>singer sings words</code></td><td>the default voice for the part: a man's for a bass, baritone or tenor part, otherwise a woman's</td></tr>
     <tr><td><code>singer female sings words</code></td><td>the default female voice (<code>male</code> for the default male voice)</td></tr>
-    <tr><td><code>singer "neutrino/MERROW" sings words</code></td><td>that voice</td></tr>
-    <tr><td><code>singer male "neutrino/SOMA" sings words</code></td><td>that voice; the word before it narrows what the editor offers to voices of that gender</td></tr>
+    <tr><td><code>singer "diffsinger/Qixuan" sings words</code></td><td>that voice</td></tr>
+    <tr><td><code>singer male "diffsinger/TIGER" sings words</code></td><td>that voice; the word before it narrows what the editor offers to voices of that gender</td></tr>
   </table>
   <p>A voice this computer does not have is replaced by the default voice of the part's gender, and
   Lily# Studio says so once, so a score you share still sings for someone with other voices.</p>
   <p><b>A choir</b> takes one line a part. <b>Two lines with the same words on one part</b> sing it
   together, and the voices may come from different engines:</p>
 <pre>singer male "diffsinger/TIGER" on bas sings words
-singer female "neutrino/MERROW" on sop sings words
+singer female "diffsinger/Qixuan" on sop sings words
 singer female "voicevox/ずんだもん-ノーマル" on sop sings words</pre>
   <p>A line inside a <code>score { }</code> takes the place of top-level lines in that score: a named
   singer's line replaces that singer's, and the others go on; a line with no name replaces every line for its part. So
@@ -321,7 +290,6 @@ singer female "voicevox/ずんだもん-ノーマル" on sop sings words</pre>
   <table class="g">
     <tr><th>Engine</th><th>Settings</th></tr>
     <tr><td><b>DiffSinger</b></td><td>what the voice's model was trained with, commonly <code>breathiness</code>, <code>tension</code>, <code>voicing</code> (each added to what the voice does by itself), <code>gender</code>, <code>velocity</code></td></tr>
-    <tr><td><b>NEUTRINO</b></td><td><code>support</code>: another NEUTRINO voice by name, as a support model</td></tr>
     <tr><td><b>VOICEVOX</b></td><td>none</td></tr>
   </table>
   <p><b>Inside the music</b> the same names go on a note, and hold from that note on as a dynamic
@@ -409,7 +377,7 @@ score { staff sop  lyrics "ラ" }       // prints it under the notes</pre>
     engine sings the phrases you changed and keeps the rest. A phrase ends at a rest. If it was still
     singing an older text, it lets go of it at once — a phrase it was on is finished only if the new
     text sings it too; pressing ▶ skips the wait.</li>
-    <li id="slow"><b>On a slow computer</b> — NEUTRINO or a DiffSinger voice with no GPU to run on —
+    <li id="slow"><b>On a slow computer</b> — a DiffSinger voice with no GPU to run on —
     singing again after every pause keeps the machine busy for minutes. Set the editor to sing only
     when you press ▶: open the settings (<kbd>Ctrl+,</kbd>), search for <code>prepareSinging</code> and
     choose <b>onPlay</b>, or write <code>"lilysharp.playback.prepareSinging": "onPlay"</code> in

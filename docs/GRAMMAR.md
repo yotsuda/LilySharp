@@ -444,7 +444,7 @@ SingerSetting  = Word , { '.' , Word } , ( [ '-' ] , Number | Word | String ) ;
                     one — a word Lily# keeps for itself too. *)
 SingerValue    = [ SingerName ] , { SingerGender | LanguageName } , [ String ] ;
                  (* What the singer is, in bare words before the voice: the gender, and the
-                    LANGUAGE sung ('singer alice female japanese "neutrino/SEVEN" on lead'),
+                    LANGUAGE sung ('singer alice female japanese "sinsy/nitech_jp_song070_f001" on lead'),
                     each once, in either order. The language narrows the voices the editor
                     offers, as the gender does, and — of a part that names SEVERAL lyrics — a
                     line that names none sings the ones in it: the line's own language, else the
@@ -466,7 +466,7 @@ SingerGender   = 'male' | 'female' ;
                     print; only this line sings. At the file's top level it is every score's
                     default; inside a score it replaces, in that score, the top level's lines of the
                     same singer where it is named (the file's other singers go on), and the top
-                    level's lines for its part where it is not. The value is a voice as engine/name ('neutrino/MERROW') or a
+                    level's lines for its part where it is not. The value is a voice as engine/name ('diffsinger/Qixuan') or a
                     gender; with nothing, the part's own default voice. Each line is one voice:
                     several lines with the same words on one part sing it together.
                     A gender before a name narrows what the editor offers; with no name (or an

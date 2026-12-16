@@ -22,7 +22,7 @@ scale. The design and the order of work are in `docs/review-tool-design.md`.
 
 The preview sings a part's words instead of playing its preset: the server resolves the sung
 part to a score in seconds (`lilysharp/sung`), a separate engine — Cantoria, the owner's
-Apache-2.0 repository, driving the user's own NEUTRINO today — renders a voice, and the webview
+Apache-2.0 repository, driving the engines the user installs — renders a voice, and the webview
 plays it beside the sound font; exports mix it in. Nothing is linked and no voice is shipped:
 the Cantoria extension is the engine (a developer's build of its program is Cantoria's `cantoria.developer.program`; Lily#'s own `lilysharp.playback.singer`, which ran a program past the extension, went away 2026-11-26). The design, the
 stages and the owner's open questions (kana for kanji lyrics, a choir, replace or double the

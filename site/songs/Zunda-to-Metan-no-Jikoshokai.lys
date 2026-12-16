@@ -291,8 +291,8 @@ section Coda {
   lyrics mw { | | | | }
 }
 
-singer Zundamon "neutrino/ZUNDAMON" sings on zunda
-singer Metan "neutrino/METAN" sings on metan
+singer Zundamon "voicevox/ずんだもん-ノーマル" sings on zunda
+singer Metan "voicevox/四国めたん-ノーマル" sings on metan
 
 // Guitar: chords cut on the off-beats (one bar each), three notes on strings 2-4 at frets 5-10, the roots left to the bass
 phrase gBb  { r8 <bes d f>8 r8 q r8 q r8 q | }      // xx876x

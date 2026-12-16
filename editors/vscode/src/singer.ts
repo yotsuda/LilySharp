@@ -67,7 +67,7 @@ export class CantoriaExtensionBackend implements VoiceBackend {
     /** The settings `voice` takes on a singer line's `with …`. */
     async parameters(voice: string): Promise<SingParameter[]> {
         // `transpose` is never a singer line's setting (Lily# refuses it: its own up / octave
-        // move a voice's notes), so NEUTRINO's is not passed on.
+        // move a voice's notes), so an engine's is not passed on.
         return (await this.api.parameters(voice)).filter(p => p.name !== 'transpose');
     }
     dispose(): void { /* the extension's engine is its own to keep */ }

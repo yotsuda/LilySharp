@@ -204,7 +204,7 @@ public static class AnnotationValues
     /// <remarks>
     /// A TRIAL (owner's request 2026-11-12, "try @vibrato on DiffSinger only"): it is for the
     /// singer and draws nothing yet, and only a DiffSinger voice sings it — Cantoria lays it on
-    /// the pitch curve; a NEUTRINO or VOICEVOX voice, an instrument and the MIDI ignore it.
+    /// the pitch curve; a VOICEVOX voice, an instrument and the MIDI ignore it.
     /// LILYSHARP-OWN: LilyPond has no vibrato script; what is written here is heard, not engraved.
     /// </remarks>
     public static (double Depth, double? Rate)? Vibrato(MusicMarkSyntax mark)

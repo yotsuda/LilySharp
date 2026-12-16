@@ -357,7 +357,7 @@ What makes it music:
     To name a voice, call `lilysharp_listVoices` first and copy a name it answers; never guess one.
     Called with nothing it lists every voice; narrow it with `language` (the words': `japanese` or
     `english`, `ja` or `en`), `gender` (`male` or `female`; a voice that does not state one is kept and
-    marked so) or `provider` (`neutrino`, `diffsinger` or `voicevox`). Each line is one voice:
+    marked so) or `provider` (`diffsinger`, `sinsy`, `utau` or `voicevox`). Each line is one voice:
     the name as a score writes it (`engine/name`) before the colon, then what it calls itself, its
     gender and the languages it sings. Take a voice that sings the words' language. If it answers
     that no voice can be listed or none is available, name none: `singer sings words`.
@@ -365,14 +365,14 @@ What makes it music:
     ```
     part sop { instrument soprano }
     lyrics words { … }
-    singer "neutrino/MERROW" on sop sings words
+    singer "diffsinger/Qixuan" on sop sings words
     score { staff sop  lyrics words }
     ```
     A choir's voices each take their own line, one a part. Two lines with the same words on one part
     sing it together. A line inside a score replaces the top level's there (a named singer's line that singer's, a line with no name every line for its part), which is how
     one score sings Japanese words and another English ones. `singer male sings
     words` or `singer female sings words` asks for that gender's default voice and needs no list.
-    `singer male "neutrino/SOMA" sings words` is a voice with its gender said, the gender narrowing
+    `singer male "diffsinger/TIGER" sings words` is a voice with its gender said, the gender narrowing
     what the editor offers. `staff sop sounds both` plays the instrument with the voice;
     `staff sop hidden` sings without drawing the staff.
     Where parts have different words, name each part's in its header, `part ten { instrument

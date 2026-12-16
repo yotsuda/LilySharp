@@ -54,7 +54,7 @@ export interface CantoriaNote { start: number; duration: number; pitch: number; 
     sing?: Record<string, number | string>; singTo?: Record<string, number | string> }
 export interface CantoriaScore { sampleRate: number; language: string; sing?: Record<string, number | string>; notes: CantoriaNote[] }
 
-/** The rate the voice is asked for — NEUTRINO's own, so nothing is resampled on the way. */
+/** The rate the voice is asked for. */
 export const VOICE_SAMPLE_RATE = 48000;
 
 /** The Cantoria extension, the engine's own home on the Marketplace (docs/singing-design.md §5). */
@@ -108,7 +108,7 @@ export function cantoriaIsOutdated(installed: string | undefined, newest: string
     return olderVersion(installed, newest) && upgradedTo !== newest;
 }
 
-/** A voice the Cantoria extension lists: `id` is `engine/name` (`neutrino/MERROW`), what its
+/** A voice the Cantoria extension lists: `id` is `engine/name` (`diffsinger/Qixuan`), what its
  *  `sing` takes and its setting holds. */
 export interface CantoriaVoice { id: string; engine: string; name: string; label?: string; language?: string; languages?: string[]; gender?: string; licence?: string }
 
@@ -127,7 +127,7 @@ export const FIRST_SONGS: Readonly<Record<string, string>> = { ja: 'first-song-j
  *
  *  The song to its end, or its opening alone (`first-song-ja-short.lys`) for a computer where a
  *  voice sings slowly (the owner, 2026-11-18): half a minute of song is minutes of waiting for a
- *  DiffSinger or NEUTRINO voice with no GPU, and a first song should be heard soon. The whole one
+ *  DiffSinger voice with no GPU, and a first song should be heard soon. The whole one
  *  where there is a GPU (`gpu`), or where a voice that sings the song's language is one a processor
  *  sings at once — Sinsy, UTAU, VOICEVOX (owner's decision 2026-12-03: Download a Voice brings
  *  Sinsy to a computer with no GPU, Japanese alone). `whole` given: that one, whatever the rest. */
@@ -145,7 +145,7 @@ export function firstSongFor(voices: readonly (Pick<CantoriaVoice, 'language' | 
 const CPU_ENGINES: ReadonlySet<string> = new Set(['sinsy', 'utau', 'voicevox']);
 
 /** Whether this computer has an NVIDIA GPU with its driver, by the program the driver installs
- *  (`nvidia-smi`): the GPU NEUTRINO sings on, and a fast one for a DiffSinger voice. Looked for
+ *  (`nvidia-smi`): a fast one for a DiffSinger voice. Looked for
  *  where it is put, not guessed from a name; no Mac has one. Another make's GPU sings a DiffSinger
  *  voice fast too and is not seen here: such a computer is offered the short song first, and the
  *  whole one is a click away. */
@@ -324,7 +324,6 @@ export function missingWrittenPhoneme(problem: Said): string | undefined {
  */
 export function singerFailureCause(problem: Said, voice?: Pick<SungVoiceDto, 'Notes'>): string | undefined {
     switch (problem.kind) {
-        case 'phrase-failed': return 'NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)';
         case 'engine-not-started': return "the engine's program did not start";
         case 'engine-timeout': return 'the engine took too long and was given up';
         case 'no-sound': {
@@ -352,7 +351,7 @@ export function singerFailureText(who: string, problem: Said, place?: string | n
 }
 
 /** Where a voice's `singer` line is and what it says, for a message about it: `alt (singer female
- *  "neutrino/REINA" on alt, line 54)`; the voice's key alone where no line of the file asks for it. */
+ *  "diffsinger/Qixuan" on alt, line 54)`; the voice's key alone where no line of the file asks for it. */
 export function voiceWho(voice: Pick<SungVoiceDto, 'Part' | 'Key' | 'SingerStart' | 'SingerEnd'>, text: string): string {
     const key = sungKey(voice);
     const start = voice.SingerStart, end = voice.SingerEnd;
@@ -586,7 +585,6 @@ const CHOOSE_UTAU = { label: 'Choose UTAU Folder…', command: 'cantoria.chooseU
 const VOICE_SETUP_ACTIONS: VoiceGuide['actions'] = [
     HOW_TO_INSTALL,
     CHOOSE_DIFFSINGER,
-    { label: 'Choose NEUTRINO Folder…', command: 'cantoria.chooseNeutrinoFolder' },
     CHOOSE_UTAU,
     { label: 'Choose VOICEVOX Folder…', command: 'cantoria.chooseVoicevoxFolder' },
 ];
@@ -602,12 +600,8 @@ function downloadVoice(language?: string): VoiceGuide['actions'] {
  *  installed (Cantoria's own Sinsy, no GPU); an engine of your own is the other way. */
 const DOWNLOAD_TEXT = 'it sings on any computer, with nothing else to install';
 const GUIDE_LINK = 'The steps for each engine: **Lily#: Set Up a Singing Voice**, in the command palette';
-/** The engines of your own to get, UTAU's voicebanks with them: Cantoria sings those itself (no UTAU).
- *  NEUTRINO is not one to get (Cantoria's request, 2026-12-16): its makers stopped handing out the
- *  Tau v3.2.x Cantoria drives in November 2026, and the new beta of 2026-12-15 is not yet tried with
- *  it — its folder is still chosen where it is installed already ({@link NEUTRINO_ALREADY}). */
+/** The engines of your own to get, UTAU's voicebanks with them: Cantoria sings those itself (no UTAU). */
 const OWN_ENGINES = '[DiffSinger](https://github.com/openvpi/DiffSinger) or [VOICEVOX](https://voicevox.hiroshiba.jp/), or an UTAU voicebank';
-const NEUTRINO_ALREADY = 'A NEUTRINO (the older Tau v3.2.x) already on this computer sings too: choose its folder.';
 /** The voice to take first for Japanese (Cantoria's request, 2026-12-16). */
 const FIRST_JAPANESE = 'Singing Japanese for the first time? Choose **NIT SONG070 F001** there: about 5 MB, no engine to install, no GPU (a work you publish with it credits it, CC BY 3.0).';
 const STILL_WRITTEN = 'The score can still be written: a name here is sung once that voice is installed.';
@@ -622,8 +616,8 @@ export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
             label: 'No singing voice is installed',
             detail: 'Set up a voice…',
             documentation: download.length
-                ? `Cantoria has no voice to sing with. Download one — ${DOWNLOAD_TEXT} —${language === 'ja' ? ` ${FIRST_JAPANESE}` : ''} or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
-                : `Cantoria has no voice to sing with. Set up an engine: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+                ? `Cantoria has no voice to sing with. Download one — ${DOWNLOAD_TEXT} —${language === 'ja' ? ` ${FIRST_JAPANESE}` : ''} or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
+                : `Cantoria has no voice to sing with. Set up an engine: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: download.length
                 ? 'Lily#: no singing voice is installed. Download one — it sings on any computer — or set up an engine of your own.'
                 : 'Lily#: no singing voice is installed. Set up an engine: DiffSinger, VOICEVOX or an UTAU voicebank.',
@@ -641,7 +635,7 @@ export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
 const LANGUAGE_NAMES: Record<string, string> = { ja: 'Japanese', en: 'English', zh: 'Chinese', ko: 'Korean', la: 'Latin' };
 
 /** What the editor says when voices are installed and none sings the words' language (owner's
- *  request 2026-11-10): what they do sing, and what would sing this one — NEUTRINO, VOICEVOX and Sinsy sing
+ *  request 2026-11-10): what they do sing, and what would sing this one — VOICEVOX and Sinsy sing
  *  Japanese, a DiffSinger voice Japanese and, with that language's dsdict, English, Chinese and Korean, an
  *  UTAU voicebank Japanese and, one made for it, English, Chinese and Korean (Cantoria's README). */
 export function noLanguageGuide(language: string, voices: readonly CantoriaVoice[]): VoiceGuide {
@@ -655,7 +649,7 @@ export function noLanguageGuide(language: string, voices: readonly CantoriaVoice
     const orDownload = download.length ? ' Or download one that does.' : '';
     if (language === 'ja') {
         return { ...base,
-            documentation: `${installed} Download one that sings it — ${DOWNLOAD_TEXT} — ${FIRST_JAPANESE} Or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            documentation: `${installed} Download one that sings it — ${DOWNLOAD_TEXT} — ${FIRST_JAPANESE} Or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: `Lily#: no installed voice sings ${wanted}. Download one — it sings on any computer — or set up an engine of your own.`,
             actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)] };
     }
@@ -678,7 +672,7 @@ export function sungKey(voice: Pick<SungVoiceDto, 'Part' | 'Key'>): string {
 }
 
 /** The name a voice goes by in the practice menu (docs/lyrics-singer-design.md §7): what follows its
- *  engine (`neutrino/MERROW` is MERROW). Undefined for the part's default voice. */
+ *  engine (`diffsinger/Qixuan` is Qixuan). Undefined for the part's default voice. */
 function voiceMenuName(singer: string | null | undefined): string | undefined {
     if (!singer) { return undefined; }
     return singer.includes('/') ? singer.slice(singer.indexOf('/') + 1) : singer;
@@ -714,7 +708,7 @@ export function voiceMenuTitle(label: string, track: string | null | undefined, 
 }
 
 /** What a voice's line says when hovered, of the voice itself: a named singer with the voice that
- *  sings her beside the name (`carol (MERROW) sings words on lead`), and — on the staff a score
+ *  sings her beside the name (`carol (Qixuan) sings words on lead`), and — on the staff a score
  *  prints for her, whose part and words are made for it — only that it is her staff. */
 export function voiceMenuTitleOf(voice: Pick<SungVoiceDto, 'Part' | 'Singer' | 'Name' | 'Track'>, label: string): string {
     if (!voice.Name) { return voiceMenuTitle(label, voice.Track, voice.Part); }
@@ -1307,7 +1301,7 @@ export interface ServeAnswer {
  *  what it does; and for a number its range, the value that changes nothing, its unit. */
 export interface SingParameter {
     name: string; scope: 'curve' | 'phrase' | 'voice'; what: string; min?: number; max?: number; default?: number; unit?: string;
-    /** The value is a NAME, not a number (NEUTRINO's support voice); `values` lists the names that mean something. */
+    /** The value is a NAME, not a number (a voice's name); `values` lists the names that mean something. */
     word?: boolean; values?: string[];
 }
 
@@ -1501,7 +1495,7 @@ export function parseServeLine(line: string): ServeAnswer | null {
 }
 
 /** One request of `cantoria serve`'s stdin: the score, where the WAV goes, and the engine's
- *  default voice (its `--voice`, else MERROW) — Lily# names none. */
+ *  default voice (its `--voice`, else the default `plan` answers for the words) — Lily# names none. */
 export function serveRequestLine(id: string, score: CantoriaScore, output: string, voice?: string): string {
     return JSON.stringify(voice ? { id, score, voice, output } : { id, score, output }) + '\n';
 }

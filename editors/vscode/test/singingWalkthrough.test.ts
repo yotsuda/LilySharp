@@ -86,7 +86,7 @@ describe('the singing walkthrough', () => {
     it('has a button for every step, on a command that is there', () => {
         const own = new Set<string>(manifest.contributes.commands.map((c: { command: string }) => c.command));
         // Cantoria's own, as its package.json names them.
-        const cantoria = new Set(['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
+        const cantoria = new Set(['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.checkSetup']);
         for (const step of steps) {
             const commands = commandsOf(step.description);
             assert.ok(commands.length > 0, step.id);
@@ -96,14 +96,14 @@ describe('the singing walkthrough', () => {
             }
         }
         // (a voice downloaded first: the quickest start, on any computer — owner's decision 2026-12-03)
-        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
+        assert.deepEqual(commandsOf(steps.find(s => s.id === 'engine')!.description), ['cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.chooseVoicesFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
     });
 
     it('checks a step off by what the step does', () => {
         const events = (id: string) => steps.find(s => s.id === id)!.completionEvents;
         assert.deepEqual(events('cantoria'), ['extensionInstalled:yotsuda.cantoria']);
         // (a Sinsy voice downloaded goes into its folder's default, ~/Cantoria/Sinsy, no setting changed: the command checks it off)
-        assert.deepEqual(events('engine'), ['onCommand:cantoria.downloadVoice', 'onSettingChanged:cantoria.diffsinger.voicesFolder', 'onSettingChanged:cantoria.neutrino.installFolder',
+        assert.deepEqual(events('engine'), ['onCommand:cantoria.downloadVoice', 'onSettingChanged:cantoria.diffsinger.voicesFolder',
             'onSettingChanged:cantoria.sinsy.voicesFolder', 'onSettingChanged:cantoria.utau.voicesFolder', 'onSettingChanged:cantoria.voicevox.installFolder']);
         assert.deepEqual(events('check'), ['onCommand:cantoria.checkSetup']);
         assert.deepEqual(events('first-song'), ['onCommand:lilysharp.openFirstSong', 'onCommand:lilysharp.openFirstSongWhole', 'onCommand:lilysharp.openFirstSongShort']);
@@ -120,11 +120,9 @@ describe('the singing walkthrough', () => {
         // …and the engines' page does link each engine's own site.
         const engines = fs.readFileSync(path.join(root, 'walkthrough', 'engines.md'), 'utf8');
         for (const address of ['https://github.com/openvpi/DiffSinger', 'https://voicevox.hiroshiba.jp/']) { assert.ok(engines.includes(address), address); }
-        // …but NEUTRINO's is not one to get (Cantoria's request, 2026-12-16): the Tau v3.2.x it drives is
-        // no longer handed out and the beta of 2026-12-15 is not yet tried; Japanese starts with NIT SONG070 F001.
-        assert.ok(!engines.includes('studio-neutrino.com'));
-        assert.match(engines, /already has the older NEUTRINO Tau v3\.2\.x/);
-        assert.match(engines, /December 15, 2026 has not been tried with Cantoria yet/);
+        // …but not NEUTRINO, which Cantoria no longer drives (its terms, revised 2026-12-11, restrict
+        // its use from other products); Japanese starts with NIT SONG070 F001.
+        assert.ok(!/NEUTRINO/i.test(engines));
         assert.match(engines, /Singing Japanese for the first time\?\*\* Choose \*\*NIT SONG070 F001\*\*/);
         const song = fs.readFileSync(path.join(root, 'walkthrough', 'first-song-ja.lys'), 'utf8');
         assert.match(song, /^singer female on melody$/m);

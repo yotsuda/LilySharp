@@ -692,7 +692,7 @@ static void ShowWavHelp()
 
         With --singer, the parts the score sings — a staff with its words under it — are
         sung by a cantoria program (https://github.com/yotsuda/cantoria; it drives the
-        voices installed on this machine, NEUTRINO or DiffSinger) and the voice is mixed
+        voices installed on this machine: DiffSinger, Sinsy, UTAU, VOICEVOX) and the voice is mixed
         into the file in the instrument's place, as the preview's Export does. A part the
         score also plays on a staff without words sounds both ways. A voice that cannot
         be sung (no engine set up) leaves the instrument, with a warning; a Japanese
@@ -707,7 +707,7 @@ static void ShowWavHelp()
           --mix <name>           Hear this named mix instead of the score's own
           --node <file>          The Node.js to render with (default: LILYSHARP_NODE, then the PATH's node)
           --singer <program>     The cantoria program that sings the lyrics (default: LILYSHARP_SINGER)
-          --voice <engine/name>  Its voice, e.g. neutrino/MERROW or diffsinger/TIGER (default: the program's)
+          --voice <engine/name>  Its voice, e.g. diffsinger/Qixuan or diffsinger/TIGER (default: the program's)
           -d, --out-dir <folder> Write into this folder (default: the input's folder)
           --score <name>         Write only the named score's form
           --order "A B A"        Play these sections in this order instead of the score's form
@@ -717,7 +717,7 @@ static void ShowWavHelp()
         Examples:
           lysc wav --soundfont GeneralUser.sf2 score.lys
           lysc wav --soundfont GeneralUser.sf2 -d out --score movement2 suite.lys
-          lysc wav --soundfont GeneralUser.sf2 --singer cantoria --voice neutrino/MERROW song.lys
+          lysc wav --soundfont GeneralUser.sf2 --singer cantoria --voice diffsinger/Qixuan song.lys
         """);
 }
 

@@ -195,15 +195,15 @@ public sealed class WavExportTests : IDisposable
     [Fact]
     public void AnEngineMessageLilySharpKnows_IsSaidInPlainWords_WithWhereToLook()
     {
-        // The owner's alto: NEUTRINO's "Failed to load phrase data", and a syllable that is not kana.
-        var singer = new FakeSinger { Error = new("phrase-failed", [], "Failed to load phrase data") };
+        // An engine that gave up, and a syllable that is not kana.
+        var singer = new FakeSinger { Error = new("engine-timeout", [], "no answer in 600 s") };
         string book = SungBook().Replace("か き く け", "か Wheee く け");
         var (_, result) = Export(book, singer);
 
         Assert.Contains("melody: 1 syllable(s) are not kana and are not sung (a Japanese voice sings kana — write each one's reading, e.g. Wheee[かな]): Wheee — the first at line 4 (section A, bar 1)", result.Warnings);
-        Assert.Contains(result.Warnings, w => w.StartsWith("melody (singer sings verse on melody, line 5) is not sung: NEUTRINO could not make a phrase out of the notes it was given", StringComparison.Ordinal)
+        Assert.Contains(result.Warnings, w => w.StartsWith("melody (singer sings verse on melody, line 5) is not sung: the engine took too long and was given up", StringComparison.Ordinal)
             && w.Contains("Its instrument plays instead. Look first at line 4 (section A, bar 1).", StringComparison.Ordinal)
-            && w.EndsWith("The engine said: Failed to load phrase data", StringComparison.Ordinal));
+            && w.EndsWith("The engine said: no answer in 600 s", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public sealed class WavExportTests : IDisposable
             [new(0, 1, 60, "我", false, false, 10), new(1, 1, 62, null, true, false, 14), new(2, 1, 64, "思", false, false, 18)], []);
         Assert.Equal(18, SingerFailure.UnsungAt(new("no-sound", [2], "…"), voice));
         Assert.Null(SingerFailure.UnsungAt(new("no-sound", [7], "…"), voice));
-        Assert.Null(SingerFailure.UnsungAt(new("phrase-failed", [2], "Failed to load phrase data"), voice));
+        Assert.Null(SingerFailure.UnsungAt(new("engine-timeout", [2], "no answer in 600 s"), voice));
         Assert.Null(SingerFailure.UnsungAt(null, voice));
     }
 

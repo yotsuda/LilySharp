@@ -144,6 +144,6 @@ public static partial class AiTools
             return $"{v.Id}: {string.Join(" · ", said)}";
         });
         return string.Join("\n", [$"{found.Count} voice{(found.Count == 1 ? "" : "s")}{(asked.Length > 0 ? $" ({asked})" : "")}:", .. lines, "",
-            "Write a name after singer, on a line of its own at the top level: singer \"neutrino/MERROW\" on melody. Two lines with the same words on one part sing it together. A voice sings only the languages it lists."]);
+            "Write a name after singer, on a line of its own at the top level: singer \"diffsinger/Qixuan\" on melody. Two lines with the same words on one part sing it together. A voice sings only the languages it lists."]);
     }
 }

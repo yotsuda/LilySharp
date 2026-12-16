@@ -154,7 +154,7 @@
               "body": { "type": "string", "description": "The lines of its part block, a line each, as the score's other parts have them: `instrument violin` (an instrument's name sets its clef, range and sound), or `clef treble` and `midiInstrument \"string ensemble 1\"`." },
               "after": { "type": "string", "description": "The part it stands after, in the file and in the scores. Leave it out to stand last." },
               "first": { "type": "boolean", "description": "true: it stands before every other part, in the file and in the scores (under a chords row) — a voice over a band. Not with `after`." },
-              "singer": { "type": "string", "description": "A sung part's singer: `female` or `male` (this machine's default voice), or a voice lilysharp_listVoices gave, in quotes (`\"neutrino/MERROW\"`); empty for the default voice. Written as `singer … sings on PART`; the part's body names its words (`lyrics words`), and its staff prints them. Leave it out for a part that only plays." }
+              "singer": { "type": "string", "description": "A sung part's singer: `female` or `male` (this machine's default voice), or a voice lilysharp_listVoices gave, in quotes (`\"diffsinger/Qixuan\"`); empty for the default voice. Written as `singer … sings on PART`; the part's body names its words (`lyrics words`), and its staff prints them. Leave it out for a part that only plays." }
             }, "required": ["part"] } },
             "note": { "type": "string", "description": "One or two sentences to the musician about the change, in their language." }
           },
@@ -216,7 +216,7 @@
         "inputSchema": {
           "type": "object",
           "properties": {
-            "provider": { "type": "string", "description": "Only this provider's voices: diffsinger, neutrino or voicevox (optional)." },
+            "provider": { "type": "string", "description": "Only this provider's voices: diffsinger, sinsy, utau or voicevox (optional)." },
             "gender": { "type": "string", "enum": ["male", "female"], "description": "Only voices of this gender, and those that do not state one (optional)." },
             "language": { "type": "string", "description": "Only voices that sing this language: japanese or english, or ja or en (optional)." }
           }
@@ -728,12 +728,11 @@
           {
             "id": "engine",
             "title": "Get a singing voice",
-            "description": "The quickest start: download a voice. Cantoria fetches one this computer sings fast, on any computer, with nothing else to install.\n[Download a Voice](command:cantoria.downloadVoice)\nSinging Japanese for the first time? Choose NIT SONG070 F001 there: about 5 MB, no engine, no GPU.\nOr set up an engine of your own, as the page on the right says, and tell Cantoria where it is (NEUTRINO: only the older Tau v3.2.x you have already). One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose NEUTRINO Folder](command:cantoria.chooseNeutrinoFolder)\n[Choose UTAU Voicebanks Folder](command:cantoria.chooseUtauFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
+            "description": "The quickest start: download a voice. Cantoria fetches one this computer sings fast, on any computer, with nothing else to install.\n[Download a Voice](command:cantoria.downloadVoice)\nSinging Japanese for the first time? Choose NIT SONG070 F001 there: about 5 MB, no engine, no GPU.\nOr set up an engine of your own, as the page on the right says, and tell Cantoria where it is. One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose UTAU Voicebanks Folder](command:cantoria.chooseUtauFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
             "media": { "markdown": "walkthrough/engines.md" },
             "completionEvents": [
               "onCommand:cantoria.downloadVoice",
               "onSettingChanged:cantoria.diffsinger.voicesFolder",
-              "onSettingChanged:cantoria.neutrino.installFolder",
               "onSettingChanged:cantoria.sinsy.voicesFolder",
               "onSettingChanged:cantoria.utau.voicesFolder",
               "onSettingChanged:cantoria.voicevox.installFolder"
@@ -749,7 +748,7 @@
           {
             "id": "first-song",
             "title": "Open a first song and play it",
-            "description": "A song you know, with its words and a singer line. Open its preview and press Play.\n[Open a First Song](command:lilysharp.openFirstSong)\nThe whole song with an NVIDIA GPU, or with a Sinsy, UTAU or VOICEVOX voice; otherwise its opening, which a DiffSinger or NEUTRINO voice on a processor sings in a minute or two. Either can be opened: [the whole song](command:lilysharp.openFirstSongWhole), [the short one](command:lilysharp.openFirstSongShort).",
+            "description": "A song you know, with its words and a singer line. Open its preview and press Play.\n[Open a First Song](command:lilysharp.openFirstSong)\nThe whole song with an NVIDIA GPU, or with a Sinsy, UTAU or VOICEVOX voice; otherwise its opening, which a DiffSinger voice on a processor sings in a minute or two. Either can be opened: [the whole song](command:lilysharp.openFirstSongWhole), [the short one](command:lilysharp.openFirstSongShort).",
             "media": { "markdown": "walkthrough/first-song.md" },
             "completionEvents": [ "onCommand:lilysharp.openFirstSong", "onCommand:lilysharp.openFirstSongWhole", "onCommand:lilysharp.openFirstSongShort" ]
           }

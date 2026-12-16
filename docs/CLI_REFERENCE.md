@@ -353,7 +353,7 @@ that prints several rows under one tune (the words, a singer's words, the note n
 one a voice sings. A `singer` line that sings other notes than its part's (`singer carol on lead
 up 3`, `octave -1`) is a track of its own after that part, named as the singer is (else
 `lead#2`), on the part's channel and sound, with its notes and its words. A track a voice sings
-carries the voice as its instrument name (meta 0x04): `neutrino/MERROW`, or `female` where the
+carries the voice as its instrument name (meta 0x04): `diffsinger/Qixuan`, or `female` where the
 line says only that. What a voice's `with …` and `@vibrato` say is not written: a .mid has no
 place for it. The sung sound itself is `lysc wav --singer`.
 
@@ -396,13 +396,13 @@ are then refused, with the reason.
 
 With `--singer`, the lyrics are sung. The parts a `singer` line sings (`singer on melody sings verse`) are given, with their syllables and seconds,
 to a [`cantoria`](https://github.com/yotsuda/cantoria) program (a separate Apache-2.0 project
-that drives the singing engines installed on the machine, NEUTRINO or a DiffSinger voice; Lily#
+that drives the singing engines installed on the machine: DiffSinger, Sinsy, UTAU or VOICEVOX; Lily#
 bundles none of it), and each voice is mixed into the file from the score's zero **in the
 instrument's place**, as the preview and its Export sing (`docs/singing-design.md` §3, §5). A
 part the score also **plays**, on a staff with no words under it, sounds both ways. Where the
 engine cannot sing a part — no engine set up — its instrument plays and a warning says why. A
 Japanese voice sings a few words in Latin letters as kana (`Ah` as あぁ) and rests on a syllable
-it cannot sing (a warning names them; `lysc check` says where, LYS4087). `--voice` names the engine's voice as `engine/name` (`neutrino/MERROW`,
+it cannot sing (a warning names them; `lysc check` says where, LYS4087). `--voice` names the engine's voice as `engine/name` (`diffsinger/Qixuan`,
 `diffsinger/TIGER`); without it the program's default sings. Where the engines and voices are is
 Cantoria's own configuration (its environment variables or `cantoria.json`).
 
@@ -443,7 +443,7 @@ One file holds one form, as for `midi`.
 lysc wav --soundfont GeneralUser.sf2 score.lys           # Creates score.wav (+ score-<name>.wav)
 lysc wav --soundfont GeneralUser.sf2 -d out score.lys    # The same, into out/
 lysc wav --soundfont MuseScore_General.sf3 --mix stage song.lys   # The mix named stage, through an .sf3
-lysc wav --soundfont GeneralUser.sf2 --singer cantoria --voice neutrino/MERROW song.lys   # The lyrics sung
+lysc wav --soundfont GeneralUser.sf2 --singer cantoria --voice diffsinger/Qixuan song.lys   # The lyrics sung
 ```
 
 ### xml - Export to MusicXML
@@ -835,7 +835,7 @@ where that is not the voice asked for:
 ```
 song.lys(19,1): warning: No installed voice can sing this line: no installed voice sings Latin (la); installed voices sing ja, en, zh, ko. The part's instrument plays instead.
 Singers:
-  line 18: singer "neutrino/MERROW" on melody sings ja -> neutrino/MERROW
+  line 18: singer "diffsinger/Qixuan" on melody sings ja -> diffsinger/Qixuan
 ```
 
 These warnings do not change the exit code: the file is right, and the part plays on its

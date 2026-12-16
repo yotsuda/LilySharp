@@ -17,18 +17,15 @@ Voice…**: about 5 MB, with no engine to install and no GPU. A work you publish
 One engine is enough. Each is its makers' work, downloaded from them and used under their
 terms: nothing here comes with Lily# or Cantoria.
 
-**A GPU makes the difference.** NEUTRINO sings on an NVIDIA GPU, and a DiffSinger voice on any
-DirectX 12 GPU on Windows: there 43 seconds of song are sung in about 7. With no such GPU a voice
-sings on the processor, and NEUTRINO then takes several times as long as the song itself: on a
-laptop with Intel graphics it sang a 36-second part in about 2¼ minutes with the package that has
-the tuning tool, and 4 with the plain one. Sinsy and UTAU voicebanks need no GPU. What was sung is
+**A GPU makes the difference.** A DiffSinger voice sings on any DirectX 12 GPU on Windows: there
+43 seconds of song are sung in about 7. With no such GPU it sings on the processor, and takes
+longer than the song itself. Sinsy, UTAU voicebanks and VOICEVOX need no GPU. What was sung is
 kept, so after the first time only a phrase you change is sung again. On a slow PC, have the editor
 sing only when you press ▶: in the settings, search for `prepareSinging` and choose **onPlay**.
 
 | Engine | What it is | Sings |
 |---|---|---|
 | **[DiffSinger](https://github.com/openvpi/DiffSinger)** | Voices published one by one by their authors, as folders | Japanese, and English, Chinese or Korean where the voice has a dictionary for them |
-| **NEUTRINO** | For a computer that has the older Tau v3.2.x already. Windows only | Japanese |
 | **[Sinsy](http://sinsy.sourceforge.net/)** | Inside Cantoria: nothing to install. Its voice comes by Download a Voice | Japanese |
 | **UTAU voicebanks** | Folders of recordings, sung by Cantoria itself: no UTAU program | Japanese, and English, Chinese or Korean with a voicebank made for them |
 | **[VOICEVOX](https://voicevox.hiroshiba.jp/)** | One download, many voices | Japanese |
@@ -48,20 +45,6 @@ sing only when you press ▶: in the settings, search for `prepareSinging` and c
    [vocoders](https://github.com/openvpi/vocoders)), rename it to `.zip`, unpack it into a folder, and run **Cantoria: Choose
    Vocoder Folder… (DiffSinger)** from the command palette. Lily# tells you when a voice
    you chose needs one.
-
-## NEUTRINO
-
-These steps are for a computer that already has the older NEUTRINO Tau v3.2.x, which Cantoria
-drives. Its makers stopped handing it out in November 2026, and the new Windows beta published on
-December 15, 2026 has not been tried with Cantoria yet. To start singing Japanese, take
-**NIT SONG070 F001** with **Download a Voice** (above).
-
-1. Choose the folder of your Tau v3.2.x that holds `bin`, `model` and `settings` with **Choose
-   NEUTRINO Folder** (in the package with the tuning tool, 調声支援ツール同梱版, the inner folder
-   `NEUTRINO 調声支援ツール`). That package keeps the voice loaded, so a phrase you change is sung
-   again in well under a second; the plain package sings too, but loads the voice for every phrase.
-2. A voice you have for it (its **v3 Tau** version) goes under NEUTRINO's `model` folder: the
-   folder that holds `info.toml`.
 
 ## Sinsy
 

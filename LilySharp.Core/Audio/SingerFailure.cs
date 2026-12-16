@@ -48,8 +48,6 @@ public static partial class SingerFailure
     {
         switch (problem?.Kind)
         {
-            case "phrase-failed":
-                return "NEUTRINO could not make a phrase out of the notes it was given (seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for)";
             case "engine-not-started":
                 return "the engine's program did not start";
             case "engine-timeout":

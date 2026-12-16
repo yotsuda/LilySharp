@@ -383,7 +383,7 @@ lyrics words {
       <li><b>Free voices, on your own computer.</b> Singing comes from a separate free
       extension, Cantoria. <b>Download a Voice</b> fetches one that sings on any computer with
       nothing else to install, or Cantoria drives an engine you install yourself —
-      <b>DiffSinger</b>, <b>NEUTRINO</b>, <b>VOICEVOX</b> or UTAU voicebanks. Nothing is sent
+      <b>DiffSinger</b>, <b>VOICEVOX</b> or UTAU voicebanks. Nothing is sent
       anywhere.</li>
       <li><b>Several singers, several languages.</b> Each part can have its own voice, and a
       voice sings Japanese — or English, Chinese or Korean where the voice knows them.</li>

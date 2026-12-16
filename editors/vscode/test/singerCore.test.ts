@@ -695,21 +695,18 @@ describe('noVoiceGuide', () => {
         for (const engine of ['DiffSinger', 'VOICEVOX', 'UTAU']) { assert.match(guide.documentation, new RegExp(engine)); }
         assert.match(guide.message, /Download one — it sings on any computer — or set up an engine of your own/);
         assert.match(noVoiceGuide(true, 'ko').message, /DiffSinger, VOICEVOX or an UTAU voicebank/);
-        // NEUTRINO is not one to get (Cantoria's request, 2026-12-16): only one already installed, and
-        // Japanese starts with NIT SONG070 F001.
+        // NEUTRINO is not offered: Cantoria no longer drives it (2026-12-16). Japanese starts with NIT SONG070 F001.
         for (const g of [guide, noVoiceGuide(true, 'ko'), noVoiceGuide(false), noLanguageGuide('ja', [])]) {
-            assert.doesNotMatch(g.documentation, /studio-neutrino/);
-            assert.doesNotMatch(g.message, /NEUTRINO/);
+            assert.doesNotMatch(g.documentation + g.message + g.actions.map(a => a.label).join(), /NEUTRINO/i);
         }
-        assert.match(guide.documentation, /A NEUTRINO \(the older Tau v3\.2\.x\) already on this computer sings too/);
         for (const g of [noVoiceGuide(true, 'ja'), noLanguageGuide('ja', [])]) { assert.match(g.documentation, /NIT SONG070 F001/); }
         assert.doesNotMatch(noVoiceGuide(true, 'en').documentation, /NIT SONG070/);
         assert.match(noVoiceGuide(false).message, /install it, then download a voice/);
-        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
+        assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
     });
     it('sets the engines\' folders in the alphabet\'s order, after the guide and Download a Voice… (the owner asked, 2026-11-18)', () => {
         assert.deepEqual(noVoiceGuide(true).actions.map(a => a.label),
-            ['How to Install a Voice', 'Download a Voice…', 'Choose DiffSinger Folder…', 'Choose NEUTRINO Folder…', 'Choose UTAU Folder…', 'Choose VOICEVOX Folder…']);
+            ['How to Install a Voice', 'Download a Voice…', 'Choose DiffSinger Folder…', 'Choose UTAU Folder…', 'Choose VOICEVOX Folder…']);
         const voices = [{ id: 'neutrino/X', engine: 'neutrino', name: 'X', language: 'ja' }];
         for (const g of [noVoiceGuide(true), ...['ja', 'en', 'zh', 'ko'].map(l => noLanguageGuide(l, voices))]) {
             const labels = g.actions.map(a => a.label);
@@ -766,7 +763,7 @@ describe('noLanguageGuide', () => {
     });
     it('for Japanese, offers every engine', () => {
         const english = [{ id: 'diffsinger/Y', engine: 'diffsinger', name: 'Y', languages: ['en'] }];
-        assert.equal(commands(noLanguageGuide('ja', english)).filter(c => c !== 'cantoria.downloadVoice').length, 4);
+        assert.equal(commands(noLanguageGuide('ja', english)).filter(c => c !== 'cantoria.downloadVoice').length, 3);
     });
     it('for Chinese and Korean, names that dictionary and offers the DiffSinger and UTAU folders', () => {
         for (const language of ['zh', 'ko']) {

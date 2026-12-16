@@ -199,7 +199,7 @@ const singerSettingCompletion: vscode.CompletionItemProvider = {
             outputChannel.appendLine(`singer: the voice's settings could not be listed — ${String(e)}`);
             return undefined;
         }
-        // `neutrino/MERROW` → neutrino: the engine the settings are of.
+        // `diffsinger/Qixuan` → diffsinger: the engine the settings are of.
         const engineName = voice.includes('/') ? voice.slice(0, voice.indexOf('/')) : voice;
         if (slot.kind === 'value') {
             // A setting that takes a NAME lists its names; a number, values across its range

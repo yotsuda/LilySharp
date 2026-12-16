@@ -29,7 +29,7 @@ namespace LilySharp.Core.Audio;
 
 /// <summary>
 /// What one sung voice asks a singing engine for: the voice its <c>singer</c> line names
-/// (<c>neutrino/MERROW</c>), or a gender alone, in the language of its words — one entry of the
+/// (<c>diffsinger/Qixuan</c>), or a gender alone, in the language of its words — one entry of the
 /// <c>asked</c> list <c>cantoria plan</c> reads (Cantoria's docs/design.md §4.3).
 /// </summary>
 /// <param name="Part">The part the voice sings.</param>

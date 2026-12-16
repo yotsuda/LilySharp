@@ -61,7 +61,7 @@ public sealed record EngineSaid(string Kind, IReadOnlyList<int> Notes, string Me
 /// </summary>
 public abstract class SingingEngine
 {
-    /// <summary>What the export reports the voice as ("neutrino/MERROW", or the program's own default).</summary>
+    /// <summary>What the export reports the voice as ("diffsinger/Qixuan", or the program's own default).</summary>
     public abstract string Name { get; }
 
     /// <summary>
@@ -141,7 +141,7 @@ public abstract class SingingEngine
 /// linked): <c>cantoria sing score.json -o voice.wav [--voice engine/name] --json</c>. Where its
 /// engines and voices are is its own configuration (its environment, its
 /// <c>cantoria.json</c>), as the Cantoria extension's settings are for the preview; the
-/// user names the voice here as <c>engine/name</c> (<c>neutrino/MERROW</c>,
+/// user names the voice here as <c>engine/name</c> (<c>diffsinger/Qixuan</c>,
 /// <c>diffsinger/TIGER</c>) or lets the program choose its default.
 /// </summary>
 public sealed class CantoriaProgram : SingingEngine

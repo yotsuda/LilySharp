@@ -43,24 +43,23 @@ const alto: SungVoiceDto = {
 };
 
 // What Cantoria says, as data (Lily#'s request 3, 2026-11-30): a kind, the notes by their place in the score sent, the sentence.
-const PHRASE: Said = { kind: 'phrase-failed', engine: 'neutrino', message: 'Failed to load phrase data' };
+const TIMEOUT: Said = { kind: 'engine-timeout', engine: 'diffsinger', message: 'no answer in 600 s' };
 const say = (message: string): Said => ({ kind: '', message });
 
 describe('what is said when the engine fails on a voice', () => {
     it('names the singer line, the cause in plain words, and the engine\'s own message last', () => {
-        const problem = engineFailureProblem(alto, PHRASE, TEXT);
+        const problem = engineFailureProblem(alto, TIMEOUT, TEXT);
         assert.equal(problem.message,
-            'alt (singer female "neutrino/REINA" on alt, line 3) is not sung: NEUTRINO could not make a phrase out of the notes it was given '
-            + '(seen when a phrase begins on a held note with no syllable, or a syllable is not one it has a sound for). '
-            + 'Its instrument plays instead. The engine said: Failed to load phrase data');
+            'alt (singer female "neutrino/REINA" on alt, line 3) is not sung: the engine took too long and was given up. '
+            + 'Its instrument plays instead. The engine said: no answer in 600 s');
         assert.equal(TEXT.slice(problem.start, problem.end), 'singer female "neutrino/REINA"   on alt');
         assert.equal(problem.related, undefined);
     });
 
     it('says where to look first when the server found a syllable that is not kana', () => {
         const voice = { ...alto, Warnings: ['1 syllable(s) are not kana'], WarningAt: strange, WarningPlace: 'line 5 (section Verse3, bar 1)' };
-        const problem = engineFailureProblem(voice, PHRASE, TEXT);
-        assert.match(problem.message, /Its instrument plays instead\. Look first at line 5 \(section Verse3, bar 1\)\. The engine said: Failed to load phrase data$/);
+        const problem = engineFailureProblem(voice, TIMEOUT, TEXT);
+        assert.match(problem.message, /Its instrument plays instead\. Look first at line 5 \(section Verse3, bar 1\)\. The engine said: no answer in 600 s$/);
         assert.equal(TEXT.slice(problem.related!.start, problem.related!.end), "a'4");
     });
 
@@ -90,7 +89,7 @@ describe('what is said when the engine fails on a voice', () => {
         // The notification stands away from the note: it says the line.
         assert.equal(unsungSyllableNotice(four, NO_SOUND, TEXT),
             'alt is not sung: diffsinger/V has no sound for the syllable "だ" (line 5). Write other words there, or give the singer line another voice.');
-        assert.equal(unsungSyllableNotice(four, PHRASE, TEXT), undefined);
+        assert.equal(unsungSyllableNotice(four, TIMEOUT, TEXT), undefined);
     });
 
     // Session 1375 (Cantoria's request 1): the file wrote the syllable's phonemes, `だ[/d.ax/]`, and
@@ -109,8 +108,8 @@ describe('what is said when the engine fails on a voice', () => {
 
     it('points at no note the voice does not have, nor for another failure', () => {
         assert.equal(unsungSyllable(alto, NO_SOUND), undefined);                                   // the voice has one note
-        assert.equal(unsungSyllableProblem(four, PHRASE, TEXT), undefined);
-        assert.equal(failurePlace({ ...four, WarningPlace: 'line 9' }, PHRASE, TEXT), 'line 9');
+        assert.equal(unsungSyllableProblem(four, TIMEOUT, TEXT), undefined);
+        assert.equal(failurePlace({ ...four, WarningPlace: 'line 9' }, TIMEOUT, TEXT), 'line 9');
         // The syllable is the voice's own note's, whatever the sentence says.
         assert.equal(singerFailureCause({ ...NO_SOUND, message: 'anything' }, four)?.includes('the syllable "だ"'), true);
     });

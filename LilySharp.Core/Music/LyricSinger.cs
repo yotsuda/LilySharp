@@ -201,7 +201,7 @@ public static class LyricSinger
     /// <summary>The word that names a singer. Contextual: a part or a track may be called it.</summary>
     public const string Keyword = "singer";
 
-    /// <summary>The words that may stand between <c>singer</c> and its name (<c>singer male "neutrino/SOMA"</c>,
+    /// <summary>The words that may stand between <c>singer</c> and its name (<c>singer male "diffsinger/TIGER"</c>,
     /// owner's decisions 2026-11-09, sessions 1173 and 1175): which voices the editor offers for it, and,
     /// written with no name, the singer itself (carried as the string <c>male</c>, for the engine to pick a
     /// voice of that gender). Lower-case, closed.</summary>
@@ -432,7 +432,7 @@ public static class LyricSinger
         return lines;
     }
 
-    /// <summary>The voice a singer line names (<c>"neutrino/MERROW"</c>), or null: a line that
+    /// <summary>The voice a singer line names (<c>"diffsinger/Qixuan"</c>), or null: a line that
     /// says a gender alone names none.</summary>
     public static string? VoiceOf(SingerDeclarationSyntax line)
         => line.NameToken is { } name && ValueOf(name.Text) is { Length: > 0 } voice ? voice : null;
@@ -678,7 +678,7 @@ public static class LyricSinger
     /// <summary>
     /// The one setting name Lily# refuses after <c>with</c>, whatever engine sings (owner's
     /// decision 2026-11-12): moving a voice's notes is the singer line's own work — <c>up 3</c>
-    /// along the key, <c>octave -1</c> — and an engine's semitone transpose (NEUTRINO's -f) is a
+    /// along the key, <c>octave -1</c> — and an engine's semitone transpose is a
     /// harmony out of the key. It is an error where written and never reaches a voice.
     /// </summary>
     public const string RefusedSetting = "transpose";

@@ -6,7 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
-- `[singing]` **NEUTRINO is no longer offered as an engine to get; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). NEUTRINO's makers stopped handing out the Tau v3.2.x Cantoria drives in November 2026, and their new Windows beta of December 15, 2026 has not been tried with Cantoria yet: its steps are now for a computer that has the older Tau already.
+- `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). Cantoria no longer sings through NEUTRINO, whose terms, revised on 11 December 2026, restrict its use from other products: the notices, the walkthrough, the docs and the site no longer name it, the examples of a voice name `diffsinger/Qixuan`, and the site's songs a voice that still sings.
 
 - `[audio]` **A chord row sounds the guitar diagram it shows.** Where the score draws a diagram under a row's chord (`chordDiagrams all`, a written shape such as `B7(x21202)`, the chordShapes table), the row — held, or struck at the strokes it `plays` — sounds that diagram's strings: each open string with the capo and its fret, a muted one silent. It sounded the chord's tones close, as a keyboard voices them, so G drawn as 320003 sounded G B D. A row with no diagram sounds as before.
 

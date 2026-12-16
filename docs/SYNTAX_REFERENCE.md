@@ -492,7 +492,7 @@ c''4@scoop d''4@plop e''4@fall f''4@doit |
 
 A note may take one of each side (`c''4@scoop@fall`), and a chord takes one curve
 (`<c'' e''>2@fall`). An instrument plays the note as it is; a **singer** sings the curve (a
-trial, DiffSinger voices only — NEUTRINO and VOICEVOX sing flat): the scoop rises two semitones
+trial, DiffSinger voices only — VOICEVOX sings flat): the scoop rises two semitones
 into the note and the plop falls as far, over its first 0.15 s; the fall drops four semitones
 and the doit rises as far, over its last 0.35 s (on a short note, at most a third and 40 % of
 it). A singer's `@glissando` or `@slide` goes to the next sung note's pitch over the note's
@@ -2882,7 +2882,7 @@ Chinese word its tables do not know. Write the voice's own symbols last on the s
 `[/` and `/]`, separated by `.`: `발 병[/pp.y.eo.NG/]` prints 병 and a DiffSinger voice sings
 pp y eo NG. They follow a reading too: `漢[かん][/k.a.N/]`. The symbols are the voice's — another
 singer may not know them, and says which one it lacks. Only the sung voice takes them, on the
-syllable's note; NEUTRINO and VOICEVOX read the word. An unclosed one, one that is not last, an
+syllable's note; VOICEVOX reads the word. An unclosed one, one that is not last, an
 empty one (`[/pp..y/]`) or one with nothing before it is LYS4036. (A space ends the syllable:
 `[/pp y/]` is unclosed — write the dots.)
 
@@ -2914,13 +2914,13 @@ say so. Which lines have a singer depends on the machine, so the plain check doe
 `lysc check --singer cantoria FILE` does, with a warning at each line nobody installed can sing
 (`docs/CLI_REFERENCE.md`, *check*).
 
-**Who sings** is a top-level line of its own: `singer "neutrino/MERROW" on melody sings verse`,
+**Who sings** is a top-level line of its own: `singer "diffsinger/Qixuan" on melody sings verse`,
 in that order. A score's `lyrics` row prints the words and sounds nothing; only a `singer` line
 sings, whether the page shows the words or not. A name with a `/` is a voice. Each line is one
 voice: several lines with the same words on one part sing it together.
 `male` or `female` is that gender's default voice (each machine's setting, else the first installed
 voice of that gender that sings the words' language), `singer sings verse` the part's own default
-voice, and the gender before a name (`singer male "neutrino/SOMA" sings verse`) leaves out of the
+voice, and the gender before a name (`singer male "diffsinger/TIGER" sings verse`) leaves out of the
 editor's offers the voices that say they are the other; another word there is an error (LYS4040).
 Leave out `on PART` when the file has one part, or every score prints the words under one part. A
 part sings one set of words in a scope (LYS4044): at the top level, or in one score, where a

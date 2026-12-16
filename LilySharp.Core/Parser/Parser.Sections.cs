@@ -273,7 +273,7 @@ internal sealed partial class Parser
         if (!Music.LyricSinger.Genders.Contains(gender.Text))
             _diagnostics.Error(new TextSpan(_textPosition - gender.FullWidth + gender.LeadingTriviaWidth, Math.Max(1, gender.Width)),
                 DiagnosticCodes.SingerGenderUnknown,
-                $"'{gender.Text}' is no gender of a singer, and no language: write male or female, and a language ({string.Join(", ", Music.LyricLanguage.Names)}), before the voice — singer male \"neutrino/SOMA\", singer alice female japanese.");
+                $"'{gender.Text}' is no gender of a singer, and no language: write male or female, and a language ({string.Join(", ", Music.LyricLanguage.Names)}), before the voice — singer male \"diffsinger/TIGER\", singer alice female japanese.");
     }
 
     /// <summary>The singer's string; an empty one is refused (LYS4039), a name is the engine's to resolve.
@@ -288,12 +288,12 @@ internal sealed partial class Parser
         if (!allowEmpty && name.Length == 0)
             _diagnostics.Error(new TextSpan(_textPosition - value.FullWidth + value.LeadingTriviaWidth, Math.Max(1, value.Width)),
                 DiagnosticCodes.SingerEmpty,
-                "'singer' names a voice as engine/name, singer \"neutrino/MERROW\" sings WORDS.");
+                "'singer' names a voice as engine/name, singer \"diffsinger/Qixuan\" sings WORDS.");
         else if (name.Contains(Music.LyricSinger.Joiner))
             _diagnostics.Error(new TextSpan(_textPosition - value.FullWidth + value.LeadingTriviaWidth, Math.Max(1, value.Width)),
                 DiagnosticCodes.SingerEmpty,
                 "A singer line names one voice. To have two voices sing a part together, write a line for each: "
-                + "singer \"neutrino/MERROW\" on PART, and under it singer \"diffsinger/TIGER\" on PART.");
+                + "singer \"diffsinger/Qixuan\" on PART, and under it singer \"diffsinger/TIGER\" on PART.");
         return value;
     }
 
@@ -571,7 +571,7 @@ internal sealed partial class Parser
 
     /// <summary>
     /// Whether <paramref name="token"/> is a bare word: what a setting's name or its word value
-    /// may be. ⚠️ A word the language keeps for itself too — <c>transpose</c> is NEUTRINO's own
+    /// may be. ⚠️ A word the language keeps for itself too — <c>transpose</c> is an engine's own
     /// setting and a keyword here — because the names after <c>with</c> are the ENGINE's, not
     /// Lily#'s. Until 2026-11-12 only an identifier was taken: <c>with transpose 3</c> ended the
     /// singer line at <c>with</c> (LYS4056) and the rest was read as the FILE's <c>transpose 3</c>,

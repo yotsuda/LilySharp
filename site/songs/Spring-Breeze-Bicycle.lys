@@ -270,7 +270,7 @@ score english_vocal {
 
 score japanese {
   title "春風の自転車"
-  singer "neutrino/MERROW" on vox sings ja
+  singer "diffsinger/Qixuan" on vox sings ja
   staff vox
   lyrics ja
   staff keys

@@ -69,7 +69,7 @@ public static partial class PartWriter
     /// <param name="First">True: it stands before every other part, in the file and in the scores — a
     /// voice over a band (Write a Song over These Chords, 2026-11-26). Not with <paramref name="After"/>.</param>
     /// <param name="Singer">The head of the line that sings its words — <c>female</c>,
-    /// <c>"neutrino/MERROW"</c>, empty for this machine's default voice — written at the top level
+    /// <c>"diffsinger/Qixuan"</c>, empty for this machine's default voice — written at the top level
     /// as <c>singer HEAD sings on PART</c>; null for none. The part names its words in
     /// <paramref name="Body"/> (<c>lyrics words</c>), and with a singer a score that shows the part
     /// prints them under its staff.</param>
@@ -125,7 +125,7 @@ public static partial class PartWriter
             else if (part.Singer != null && TrackOf(part.Body) == null)
                 problems.Add($"`{name}` has a singer, and its body names no words to sing: add `lyrics words` to it (a name for its words), and give them in `write`'s `lyrics`.");
             else if (part.Singer != null && part.Singer.Contains('\n'))
-                problems.Add($"`{name}`'s singer is the head of one line (`female`, `\"neutrino/MERROW\"`): '{part.Singer}' is several.");
+                problems.Add($"`{name}`'s singer is the head of one line (`female`, `\"diffsinger/Qixuan\"`): '{part.Singer}' is several.");
             else
                 added[name] = part with { Part = name, After = part.After?.Trim() is { Length: > 0 } a ? a : null };
         }

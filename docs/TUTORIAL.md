@@ -272,7 +272,7 @@ under another part's staff with `on` — `lyrics words on melody` — and you ge
 ONLY the words, at that melody's rhythm, without the melody's staff (chorus words
 on a horn part). Placing one verse under each staff of a chorale takes one row each.
 A row only prints. To hear the words sung, add a line of its own at the top level:
-`singer "neutrino/MERROW" sings words`, or `singer sings words` for the default voice.
+`singer "diffsinger/Qixuan" sings words`, or `singer sings words` for the default voice.
 
 ```
 part melody
