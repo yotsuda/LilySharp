@@ -692,9 +692,18 @@ describe('noVoiceGuide', () => {
         const guide = noVoiceGuide(true);
         assert.match(guide.label, /No singing voice is installed/);
         // (a voice downloaded first, the engines of your own after it, UTAU's voicebanks with them: owner's decision 2026-12-03)
-        for (const engine of ['NEUTRINO', 'DiffSinger', 'VOICEVOX', 'UTAU']) { assert.match(guide.documentation, new RegExp(engine)); }
+        for (const engine of ['DiffSinger', 'VOICEVOX', 'UTAU']) { assert.match(guide.documentation, new RegExp(engine)); }
         assert.match(guide.message, /Download one — it sings on any computer — or set up an engine of your own/);
-        assert.match(noVoiceGuide(true, 'ko').message, /DiffSinger, NEUTRINO, VOICEVOX or an UTAU voicebank/);
+        assert.match(noVoiceGuide(true, 'ko').message, /DiffSinger, VOICEVOX or an UTAU voicebank/);
+        // NEUTRINO is not one to get (Cantoria's request, 2026-12-16): only one already installed, and
+        // Japanese starts with NIT SONG070 F001.
+        for (const g of [guide, noVoiceGuide(true, 'ko'), noVoiceGuide(false), noLanguageGuide('ja', [])]) {
+            assert.doesNotMatch(g.documentation, /studio-neutrino/);
+            assert.doesNotMatch(g.message, /NEUTRINO/);
+        }
+        assert.match(guide.documentation, /A NEUTRINO \(the older Tau v3\.2\.x\) already on this computer sings too/);
+        for (const g of [noVoiceGuide(true, 'ja'), noLanguageGuide('ja', [])]) { assert.match(g.documentation, /NIT SONG070 F001/); }
+        assert.doesNotMatch(noVoiceGuide(true, 'en').documentation, /NIT SONG070/);
         assert.match(noVoiceGuide(false).message, /install it, then download a voice/);
         assert.deepEqual(guide.actions.flatMap(a => a.command?.startsWith('cantoria.') ? [a.command] : []), ['cantoria.downloadVoice', 'cantoria.chooseVoicesFolder', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVoicevoxFolder']);
     });

@@ -8,6 +8,10 @@ voice this computer sings that language fast with — on a computer with no GPU,
 5 MB Japanese voice (CC BY 3.0) that Cantoria's own Sinsy sings. Its voice is plainer than the
 engines' below; once it is in, the preview's Play sings at once.
 
+**Singing Japanese for the first time?** Choose **NIT SONG070 F001** in **Cantoria: Download a
+Voice…**: about 5 MB, with no engine to install and no GPU. A work you publish with it credits it
+(CC BY 3.0).
+
 ## An engine of your own
 
 One engine is enough. Each is its makers' work, downloaded from them and used under their
@@ -24,7 +28,7 @@ sing only when you press ▶: in the settings, search for `prepareSinging` and c
 | Engine | What it is | Sings |
 |---|---|---|
 | **[DiffSinger](https://github.com/openvpi/DiffSinger)** | Voices published one by one by their authors, as folders | Japanese, and English, Chinese or Korean where the voice has a dictionary for them |
-| **[NEUTRINO](https://studio-neutrino.com/)** | One download with a voice in it; more voices from its site. Windows only | Japanese |
+| **NEUTRINO** | For a computer that has the older Tau v3.2.x already. Windows only | Japanese |
 | **[Sinsy](http://sinsy.sourceforge.net/)** | Inside Cantoria: nothing to install. Its voice comes by Download a Voice | Japanese |
 | **UTAU voicebanks** | Folders of recordings, sung by Cantoria itself: no UTAU program | Japanese, and English, Chinese or Korean with a voicebank made for them |
 | **[VOICEVOX](https://voicevox.hiroshiba.jp/)** | One download, many voices | Japanese |
@@ -47,15 +51,17 @@ sing only when you press ▶: in the settings, search for `prepareSinging` and c
 
 ## NEUTRINO
 
-1. Download NEUTRINO (Tau, v3.2 or later) from [studio-neutrino.com](https://studio-neutrino.com/)
-   and unpack it: the
-   Windows package **with the tuning tool** (調声支援ツール同梱版). That package keeps the
-   voice loaded, so a phrase you change is sung again in well under a second; the plain
-   package sings too, but loads the voice for every phrase.
-2. Choose the folder that holds `bin`, `model` and `settings` with **Choose NEUTRINO
-   Folder** (in the package with the tuning tool, the inner folder `NEUTRINO 調声支援ツール`).
-3. To add a voice, download it from the same site (歌声ライブラリ, its **v3 Tau** version),
-   and put its folder, the one that holds `info.toml`, under NEUTRINO's `model` folder.
+These steps are for a computer that already has the older NEUTRINO Tau v3.2.x, which Cantoria
+drives. Its makers stopped handing it out in November 2026, and the new Windows beta published on
+December 15, 2026 has not been tried with Cantoria yet. To start singing Japanese, take
+**NIT SONG070 F001** with **Download a Voice** (above).
+
+1. Choose the folder of your Tau v3.2.x that holds `bin`, `model` and `settings` with **Choose
+   NEUTRINO Folder** (in the package with the tuning tool, 調声支援ツール同梱版, the inner folder
+   `NEUTRINO 調声支援ツール`). That package keeps the voice loaded, so a phrase you change is sung
+   again in well under a second; the plain package sings too, but loads the voice for every phrase.
+2. A voice you have for it (its **v3 Tau** version) goes under NEUTRINO's `model` folder: the
+   folder that holds `info.toml`.
 
 ## Sinsy
 

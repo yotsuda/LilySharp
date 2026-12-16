@@ -669,7 +669,7 @@
           {
             "id": "voice",
             "title": "Have a voice sing the words",
-            "description": "The first song is sung once a voice is on this computer. Download one: it sings on any computer, with nothing else to install — the free Cantoria extension, which sings it, comes first if it is not installed. Then press ▶ in the song again. DiffSinger, NEUTRINO, VOICEVOX and UTAU voicebanks are the engines of your own, on the site's singing page.\n[Download a Singing Voice…](command:lilysharp.downloadVoice)\n[Singing, on the Site](https://yotsuda.github.io/LilySharp/sing.html)",
+            "description": "The first song is sung once a voice is on this computer. Download one: it sings on any computer, with nothing else to install — the free Cantoria extension, which sings it, comes first if it is not installed. Then press ▶ in the song again. DiffSinger, VOICEVOX and UTAU voicebanks are the engines of your own, on the site's singing page.\n[Download a Singing Voice…](command:lilysharp.downloadVoice)\n[Singing, on the Site](https://yotsuda.github.io/LilySharp/sing.html)",
             "media": { "markdown": "walkthrough/start.md" },
             "completionEvents": [ "onCommand:lilysharp.downloadVoice" ]
           },
@@ -728,7 +728,7 @@
           {
             "id": "engine",
             "title": "Get a singing voice",
-            "description": "The quickest start: download a voice. Cantoria fetches one this computer sings fast, on any computer, with nothing else to install.\n[Download a Voice](command:cantoria.downloadVoice)\nOr set up an engine of your own, as the page on the right says, and tell Cantoria where it is. One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose NEUTRINO Folder](command:cantoria.chooseNeutrinoFolder)\n[Choose UTAU Voicebanks Folder](command:cantoria.chooseUtauFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
+            "description": "The quickest start: download a voice. Cantoria fetches one this computer sings fast, on any computer, with nothing else to install.\n[Download a Voice](command:cantoria.downloadVoice)\nSinging Japanese for the first time? Choose NIT SONG070 F001 there: about 5 MB, no engine, no GPU.\nOr set up an engine of your own, as the page on the right says, and tell Cantoria where it is (NEUTRINO: only the older Tau v3.2.x you have already). One is enough. An installed VOICEVOX, and OpenUtau's voices, are found for you.\n[Find Engines on This Computer](command:cantoria.findEngines)\n[Choose DiffSinger Voices Folder](command:cantoria.chooseVoicesFolder)\n[Choose NEUTRINO Folder](command:cantoria.chooseNeutrinoFolder)\n[Choose UTAU Voicebanks Folder](command:cantoria.chooseUtauFolder)\n[Choose VOICEVOX Folder](command:cantoria.chooseVoicevoxFolder)",
             "media": { "markdown": "walkthrough/engines.md" },
             "completionEvents": [
               "onCommand:cantoria.downloadVoice",

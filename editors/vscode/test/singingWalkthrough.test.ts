@@ -119,7 +119,13 @@ describe('the singing walkthrough', () => {
         }
         // …and the engines' page does link each engine's own site.
         const engines = fs.readFileSync(path.join(root, 'walkthrough', 'engines.md'), 'utf8');
-        for (const address of ['https://github.com/openvpi/DiffSinger', 'https://studio-neutrino.com/', 'https://voicevox.hiroshiba.jp/']) { assert.ok(engines.includes(address), address); }
+        for (const address of ['https://github.com/openvpi/DiffSinger', 'https://voicevox.hiroshiba.jp/']) { assert.ok(engines.includes(address), address); }
+        // …but NEUTRINO's is not one to get (Cantoria's request, 2026-12-16): the Tau v3.2.x it drives is
+        // no longer handed out and the beta of 2026-12-15 is not yet tried; Japanese starts with NIT SONG070 F001.
+        assert.ok(!engines.includes('studio-neutrino.com'));
+        assert.match(engines, /already has the older NEUTRINO Tau v3\.2\.x/);
+        assert.match(engines, /December 15, 2026 has not been tried with Cantoria yet/);
+        assert.match(engines, /Singing Japanese for the first time\?\*\* Choose \*\*NIT SONG070 F001\*\*/);
         const song = fs.readFileSync(path.join(root, 'walkthrough', 'first-song-ja.lys'), 'utf8');
         assert.match(song, /^singer female on melody$/m);
         assert.match(song, /lyrics words language japanese \{/);     // said, as the other three say theirs (the owner, 2026-11-18)

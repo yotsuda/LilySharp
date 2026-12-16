@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[singing]` **NEUTRINO is no longer offered as an engine to get; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). NEUTRINO's makers stopped handing out the Tau v3.2.x Cantoria drives in November 2026, and their new Windows beta of December 15, 2026 has not been tried with Cantoria yet: its steps are now for a computer that has the older Tau already.
+
 - `[audio]` **A chord row sounds the guitar diagram it shows.** Where the score draws a diagram under a row's chord (`chordDiagrams all`, a written shape such as `B7(x21202)`, the chordShapes table), the row — held, or struck at the strokes it `plays` — sounds that diagram's strings: each open string with the capo and its fret, a muted one silent. It sounded the chord's tones close, as a keyboard voices them, so G drawn as 320003 sounded G B D. A row with no diagram sounds as before.
 
 - `[cli]` **`lysc timeline` gives the strums: `strums`, a part each, `{part, row, tuning, capo, strokes}`, each stroke `[beat, beats, shape, way]`.** A part's `chord(…)` / `diagram(…)` items (their `q` and bare values too) and a chord row's chords at the strokes of the strokes part it `plays` are strummed: the shape held as `lysc shape` writes it, counted from the capo (a name alone in its usual shape, a row's chord in the shape the score draws), and the way, `"down"` for `@downBow`, `"up"` for `@upBow`, else `null`. A dancer holds and strums them (Shosa's request 9). The protocol stays 1.

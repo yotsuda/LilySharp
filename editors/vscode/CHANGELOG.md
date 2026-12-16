@@ -4,6 +4,8 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[singing]` **NEUTRINO is no longer offered as an engine to get; Japanese starts with NIT SONG070 F001.** NEUTRINO's makers stopped handing out the Tau v3.2.x Cantoria drives in November 2026, and their new Windows beta of December 15, 2026 has not been tried with Cantoria yet. The no-voice notices, the walkthrough's *Get a singing voice* and its page, the README and the site's singing page now say: to sing Japanese for the first time, choose NIT SONG070 F001 in *Cantoria: Download a Voice…* (about 5 MB, no engine, no GPU; a published work credits it, CC BY 3.0); NEUTRINO's steps are for a computer that has the older Tau v3.2.x already, whose folder is still chosen with *Choose NEUTRINO Folder…*.
+
 - `[singing]` **Choose UTAU Folder… stands among the engines' folders.** Where no voice is installed, or none sings the words' language, the editor's buttons — and the walkthrough's *Get a singing voice* — now offer Cantoria's *Choose UTAU Voicebanks Folder…* beside DiffSinger, NEUTRINO and VOICEVOX, in the alphabet's order; for English, Chinese and Korean it stands beside the DiffSinger folder, since a voicebank made for that language sings it. Lily# now needs Cantoria 0.7.1 or newer, which has that command: an older one is asked to update.
 
 ## 0.20.0

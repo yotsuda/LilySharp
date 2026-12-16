@@ -602,9 +602,14 @@ function downloadVoice(language?: string): VoiceGuide['actions'] {
  *  installed (Cantoria's own Sinsy, no GPU); an engine of your own is the other way. */
 const DOWNLOAD_TEXT = 'it sings on any computer, with nothing else to install';
 const GUIDE_LINK = 'The steps for each engine: **Lily#: Set Up a Singing Voice**, in the command palette';
-const ENGINE_LINKS = '[DiffSinger](https://github.com/openvpi/DiffSinger), [NEUTRINO](https://studio-neutrino.com/) or [VOICEVOX](https://voicevox.hiroshiba.jp/)';
-/** The engines of your own, UTAU's voicebanks with them: Cantoria sings those itself (no UTAU). */
-const OWN_ENGINES = `${ENGINE_LINKS}, or an UTAU voicebank`;
+/** The engines of your own to get, UTAU's voicebanks with them: Cantoria sings those itself (no UTAU).
+ *  NEUTRINO is not one to get (Cantoria's request, 2026-12-16): its makers stopped handing out the
+ *  Tau v3.2.x Cantoria drives in November 2026, and the new beta of 2026-12-15 is not yet tried with
+ *  it — its folder is still chosen where it is installed already ({@link NEUTRINO_ALREADY}). */
+const OWN_ENGINES = '[DiffSinger](https://github.com/openvpi/DiffSinger) or [VOICEVOX](https://voicevox.hiroshiba.jp/), or an UTAU voicebank';
+const NEUTRINO_ALREADY = 'A NEUTRINO (the older Tau v3.2.x) already on this computer sings too: choose its folder.';
+/** The voice to take first for Japanese (Cantoria's request, 2026-12-16). */
+const FIRST_JAPANESE = 'Singing Japanese for the first time? Choose **NIT SONG070 F001** there: about 5 MB, no engine to install, no GPU (a work you publish with it credits it, CC BY 3.0).';
 const STILL_WRITTEN = 'The score can still be written: a name here is sung once that voice is installed.';
 
 /** What the editor says when no singing voice is installed: with the Cantoria extension, that a voice is
@@ -617,11 +622,11 @@ export function noVoiceGuide(cantoria: boolean, language?: string): VoiceGuide {
             label: 'No singing voice is installed',
             detail: 'Set up a voice…',
             documentation: download.length
-                ? `Cantoria has no voice to sing with. Download one — ${DOWNLOAD_TEXT} — or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
-                : `Cantoria has no voice to sing with. Set up an engine: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+                ? `Cantoria has no voice to sing with. Download one — ${DOWNLOAD_TEXT} —${language === 'ja' ? ` ${FIRST_JAPANESE}` : ''} or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`
+                : `Cantoria has no voice to sing with. Set up an engine: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons.\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: download.length
                 ? 'Lily#: no singing voice is installed. Download one — it sings on any computer — or set up an engine of your own.'
-                : 'Lily#: no singing voice is installed. Set up an engine: DiffSinger, NEUTRINO, VOICEVOX or an UTAU voicebank.',
+                : 'Lily#: no singing voice is installed. Set up an engine: DiffSinger, VOICEVOX or an UTAU voicebank.',
             actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)],
         }
         : {
@@ -650,7 +655,7 @@ export function noLanguageGuide(language: string, voices: readonly CantoriaVoice
     const orDownload = download.length ? ' Or download one that does.' : '';
     if (language === 'ja') {
         return { ...base,
-            documentation: `${installed} Download one that sings it — ${DOWNLOAD_TEXT} — or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. Take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
+            documentation: `${installed} Download one that sings it — ${DOWNLOAD_TEXT} — ${FIRST_JAPANESE} Or set up an engine of your own: ${OWN_ENGINES}, its folder chosen. ${NEUTRINO_ALREADY} Take this line for the buttons. ${words}\n\n${GUIDE_LINK}.\n\n${STILL_WRITTEN}`,
             message: `Lily#: no installed voice sings ${wanted}. Download one — it sings on any computer — or set up an engine of your own.`,
             actions: [HOW_TO_INSTALL, ...download, ...VOICE_SETUP_ACTIONS.slice(1)] };
     }
