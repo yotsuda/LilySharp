@@ -16,6 +16,8 @@
 
 using System.Linq;
 using LilySharp.Core.Semantics;
+using LilySharp.Core.Svg.Collector;
+using LilySharp.Core.Svg.Model;
 using LilySharp.Core.Syntax;
 using Xunit;
 
@@ -76,6 +78,46 @@ public class BeamPairingValidatorTests
         Assert.Contains("grouping is discarded", d.Message);
         Assert.Contains("beamed automatically", d.Message);
         Assert.DoesNotContain("no beam is drawn", d.Message);
+    }
+
+    // --- Beams do not nest (external review 2026-12-21, item 19) ---
+    // LilyPond drops a '[' while a beam runs ("already have a beam") and ends the running beam
+    // at the next ']' (lily/beam-engraver.cc:120-143, :178-191; BeamPairing). The detector's
+    // per-measure pass kept the inner pair and its cross-measure pass both pairs, and the
+    // scan, a stack, said nothing.
+
+    [Theory]
+    [InlineData("c8[ d8[ e8] f8] g8 a8 b8 c8 |", 2)]          // the inner '[' and the extra ']'
+    [InlineData("c8[ d8[] e8] f8 g8 a8 b8 c8 |", 2)]          // '[]' inside: its '[' dropped, its ']' ends the beam; e's ']' is extra
+    [InlineData("c8[ d8 e8 f8 g8 a8 b8 c8 | d8[ e8] f8 g8 a8 b8 c8 d8 |", 1)]   // across the bar line
+    public void ANestedBracket_IsReported(string music, int count)
+    {
+        var found = Warnings(music);
+        Assert.Equal(count, found.Count);
+        Assert.Contains(found, d => d.Message.Contains("do not nest"));
+    }
+
+    private static List<BeamGroup> Groups(string music)
+    {
+        var score = new MeasureCollector().Collect(SyntaxTree.Parse("octave absolute\n{ " + music + " }"), null);
+        return new BeamDetector().DetectBeamGroups(score).ToList();
+    }
+
+    [Fact]
+    public void ANestedBracket_TheOuterBeamRunsToTheFirstClose()
+    {
+        var groups = Groups("c'8[ d'8[ e'8] f'8] g'8 a'8 b'8 c''8 |");
+        var manual = Assert.Single(groups, g => g.MeasureIndex == 0 && g.StartIndex == 0);
+        Assert.Equal(3, manual.Count);                                         // c d e
+        Assert.DoesNotContain(groups, g => g.MeasureIndex == 0 && g.StartIndex == 1);  // no d-e beam
+    }
+
+    [Fact]
+    public void ANestedBracket_AcrossTheBarLine_MakesOneBeam()
+    {
+        var groups = Groups("c'8[ d'8 e'8 f'8 g'8 a'8 b'8 c''8 | d''8[ e''8] f''8 g''8 a''8 b''8 c'''8 d'''8 |");
+        Assert.Contains(groups, g => g.Count == 10);                          // c' … e'' in one beam
+        Assert.DoesNotContain(groups, g => g.MeasureIndex == 1 && g.StartIndex == 0 && g.Count == 2);
     }
 
     [Fact]

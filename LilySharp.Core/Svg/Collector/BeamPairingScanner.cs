@@ -27,12 +27,10 @@ namespace LilySharp.Core.Svg.Collector;
 /// </summary>
 /// <remarks>
 /// <para>
-/// THE PAIRING RULE IS THE DETECTOR'S, not a second opinion about it. <see cref="BeamDetector"/>
-/// collects every <c>HasBeamStart</c>/<c>HasBeamEnd</c> marker of a voice in order and matches
-/// them with a STACK (DetectCrossMeasureManualBeams: "the i-th open <c>[</c> matches the i-th
-/// close <c>]</c>"); a pair landing inside one measure is handed to the per-measure pass, and
-/// a <c>]</c> arriving with an empty stack is dropped. This walk is that walk, so a bracket
-/// reported here is exactly a bracket the detector built no group from.
+/// THE PAIRING RULE IS THE DETECTOR'S, not a second opinion about it: both step through
+/// <see cref="BeamPairing"/> — one beam open at a time, a <c>[</c> while one is open dropped
+/// (reported here as nested), a <c>]</c> with none open dropped — so a bracket reported here
+/// is exactly a bracket the detector built no group from.
 /// </para>
 /// <para>
 /// The scan is PER VOICE for the same reason the slur scan is: the detector matches within one
@@ -51,8 +49,8 @@ internal static class BeamPairingScanner
 {
     public static void Scan(Voice voice, List<UnpairedBeamWarning> sink)
     {
-        // Source positions of the '[' marks still looking for a ']'.
-        var open = new Stack<int>();
+        // Source position of the '[' still looking for a ']': one at a time (BeamPairing).
+        int? open = null;
         var measures = voice.Measures;
         for (int mi = 0; mi < measures.Length; mi++)
         {
@@ -61,29 +59,39 @@ internal static class BeamPairingScanner
             {
                 if (!TryGetBeamFlags(items[ii], out bool hasStart, out bool hasEnd))
                     continue;
-                // A note carrying BOTH (`c8[]`) opens before it closes, the order the
-                // detector reads its markers in — so its ']' closes its own '[': a group of
-                // one note, which beams nothing. It was accepted in silence (found 2026-11-13,
-                // grammar evaluation 3: a writer took `c8[]` for "this note alone, unbeamed"
-                // and the note was beamed to its neighbours all the same).
-                if (hasStart && hasEnd)
-                    sink.Add(new UnpairedBeamWarning(items[ii].SourcePosition, IsOpen: true, IsEmpty: true));
-                if (hasStart)
-                    open.Push(items[ii].SourcePosition);
-                if (hasEnd)
+                int at = items[ii].SourcePosition;
+                switch (BeamPairing.Step(open != null, hasStart, hasEnd))
                 {
-                    if (open.Count > 0)
-                        open.Pop();
-                    else
-                        sink.Add(new UnpairedBeamWarning(items[ii].SourcePosition, IsOpen: false));
+                    case BeamPairing.Action.Open:
+                        open = at;
+                        break;
+                    // A note carrying BOTH (`c8[]`) opens before it closes, the order the
+                    // detector reads its markers in — so its ']' closes its own '[': a group of
+                    // one note, which beams nothing. It was accepted in silence (found 2026-11-13,
+                    // grammar evaluation 3: a writer took `c8[]` for "this note alone, unbeamed"
+                    // and the note was beamed to its neighbours all the same).
+                    case BeamPairing.Action.OpenAndClose:
+                        sink.Add(new UnpairedBeamWarning(at, IsOpen: true, IsEmpty: true));
+                        break;
+                    case BeamPairing.Action.Close:
+                        open = null;
+                        break;
+                    case BeamPairing.Action.NestedOpen:
+                        sink.Add(new UnpairedBeamWarning(at, IsOpen: true, IsNested: true));
+                        break;
+                    case BeamPairing.Action.NestedOpenAndClose:
+                        sink.Add(new UnpairedBeamWarning(at, IsOpen: true, IsNested: true));
+                        open = null;
+                        break;
+                    case BeamPairing.Action.UnpairedClose:
+                        sink.Add(new UnpairedBeamWarning(at, IsOpen: false));
+                        break;
                 }
             }
         }
 
-        // Whatever is still open when the voice ends builds no group. Reported in the order
-        // the brackets were WRITTEN (the stack pops innermost-first), so a reader walking
-        // down the file meets the complaints in the order of the marks.
-        foreach (var position in ReverseOf(open))
+        // A '[' still open when the voice ends builds no group.
+        if (open is int position)
             sink.Add(new UnpairedBeamWarning(position, IsOpen: true));
     }
 
@@ -115,13 +123,5 @@ internal static class BeamPairingScanner
                 hasStart = hasEnd = false;
                 return false;
         }
-    }
-
-    /// <summary>The stack's contents in WRITTEN order (a Stack enumerates newest-first).</summary>
-    private static IEnumerable<int> ReverseOf(Stack<int> open)
-    {
-        var written = new List<int>(open);
-        written.Reverse();
-        return written;
     }
 }

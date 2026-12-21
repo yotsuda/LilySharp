@@ -553,8 +553,8 @@ internal sealed class BeamDetector
     /// </summary>
     /// <remarks>
     /// LILYPOND-REF: lily/beam.cc — multi-measure manual beams.
-    /// Pairs are matched in order: the i-th open <c>[</c> matches the i-th close
-    /// <c>]</c>. When the pair lies entirely within one measure we leave it for
+    /// Pairs are matched as <see cref="BeamPairing"/> steps: one beam open at a time, closed
+    /// by the next <c>]</c>. When the pair lies entirely within one measure we leave it for
     /// the per-measure pass; only true cross-measure pairs are handled here.
     /// </remarks>
     private void DetectCrossMeasureManualBeams(
@@ -594,22 +594,31 @@ internal sealed class BeamDetector
             }
         }
 
-        // Match in order using a stack.
-        var openStack = new Stack<(int Measure, int Item)>();
-        foreach (var (mi, ii, isStart) in markers)
+        // One beam open at a time (BeamPairing): a '[' while one is open is dropped.
+        (int Measure, int Item)? open = null;
+        for (int k = 0; k < markers.Count; k++)
         {
-            if (isStart)
+            var (mi, ii, isStart) = markers[k];
+            // An item's own '[' and ']' are two markers, start first: read them as one step.
+            bool hasEnd = !isStart
+                || (k + 1 < markers.Count && markers[k + 1] is { IsStart: false } next
+                    && next.Measure == mi && next.Item == ii);
+            bool hasStart = isStart;
+            if (isStart && hasEnd)
+                k++;
+            switch (BeamPairing.Step(open != null, hasStart, hasEnd))
             {
-                openStack.Push((mi, ii));
-            }
-            else if (openStack.Count > 0)
-            {
-                var (startM, startI) = openStack.Pop();
-                if (startM == mi)
-                    continue; // within-measure: per-measure pass handles it.
-
-                BuildCrossMeasureBeamGroup(voice, timeSignature, startM, startI, mi, ii, beamGroups,
-                    consumed, tupletSpans, voiceIndex, forceStemUpAt);
+                case BeamPairing.Action.Open:
+                    open = (mi, ii);
+                    break;
+                case BeamPairing.Action.Close or BeamPairing.Action.NestedOpenAndClose:
+                    var (startM, startI) = open.GetValueOrDefault();   // set: an Open came first
+                    open = null;
+                    if (startM == mi)
+                        continue; // within-measure: per-measure pass handles it.
+                    BuildCrossMeasureBeamGroup(voice, timeSignature, startM, startI, mi, ii, beamGroups,
+                        consumed, tupletSpans, voiceIndex, forceStemUpAt);
+                    break;
             }
         }
     }
@@ -838,7 +847,7 @@ internal sealed class BeamDetector
 
         // Phase 0: Detect manual beam groups (c8[ d e f])
         var manualRanges = DetectManualBeamGroups(measure, measureIndex, beamOptions, beamGroups,
-            tupletSpans, voiceIndex, forceStemUpAt);
+            consumed, tupletSpans, voiceIndex, forceStemUpAt);
 
         // Lent (ListPool) and given back after the bar's last EndBeam: CreateBeamGroup reads
         // it by index and keeps nothing, and RecheckBeam's head / tail are lists of their own.
@@ -1958,11 +1967,17 @@ internal sealed class BeamDetector
     /// Detects manual beam groups from HasBeamStart/HasBeamEnd flags on notes/chords.
     /// Returns the list of (startIndex, endIndex) ranges that are manually beamed.
     /// </summary>
+    /// <remarks>
+    /// Beams do not nest: a <c>[</c> while one is open is ignored, and the first <c>]</c>
+    /// closes the open beam (<see cref="BeamPairing"/>). A bracket on an item a cross-measure
+    /// pair <paramref name="consumed"/> is that pair's and not this bar's.
+    /// </remarks>
     private List<(int start, int end)> DetectManualBeamGroups(
         Measure measure,
         int measureIndex,
         BeamingPattern.Options beamOptions,
         List<BeamGroup> beamGroups,
+        HashSet<(int, int)>? consumed = null,
         IReadOnlyDictionary<int, List<TupletSpan>>? tupletSpans = null,
         int voiceIndex = 0,
         Func<int, int, bool?>? forceStemUpAt = null)
@@ -1989,15 +2004,25 @@ internal sealed class BeamDetector
                 RestItem { IsSpacer: false } rest => rest.HasBeamEnd,
                 _ => false
             };
+            if (consumed != null && consumed.Contains((measureIndex, i)))
+                continue;
 
-            if (hasStart)
+            switch (BeamPairing.Step(beamStart != null, hasStart, hasEnd))
             {
-                beamStart = i;
+                case BeamPairing.Action.Open:
+                    beamStart = i;
+                    continue;
+                case BeamPairing.Action.OpenAndClose:
+                    beamStart = i;
+                    break;
+                case BeamPairing.Action.Close or BeamPairing.Action.NestedOpenAndClose:
+                    break;
+                default:
+                    continue;
             }
 
-            if (hasEnd && beamStart != null)
             {
-                int start = beamStart.Value;
+                int start = beamStart.GetValueOrDefault();   // set: an Open came first
                 int end = i;
 
                 // Collect beamable items in this range. A pickup measure's positions

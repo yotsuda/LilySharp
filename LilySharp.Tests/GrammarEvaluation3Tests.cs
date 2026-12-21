@@ -607,8 +607,11 @@ public class GrammarEvaluation3Tests
         Assert.Equal(DiagnosticCodes.UnpairedBeam, only.Code);
         Assert.Contains("'[]' opens and closes on the same note", only.Message);
         Assert.Contains("c8[ d8 e8]", only.Message);
-        // Inside an open group too, and a real pair says nothing.
-        Assert.Single(Said(Book("c''8[ d''[] e'' f''] g''2 |")));
+        // Inside an open group it is a nested '[' (LilyPond drops it and its ']' ends the open
+        // beam at d, BeamPairing), so f's ']' is left over: two words. A real pair says nothing.
+        var inside = Said(Book("c''8[ d''[] e'' f''] g''2 |"));
+        Assert.Equal(2, inside.Count);
+        Assert.Contains(inside, d => d.Message.Contains("do not nest"));
         Assert.Empty(Said(Book("c''8[ d''] e''[ f''] g''2 |")));
     }
 
