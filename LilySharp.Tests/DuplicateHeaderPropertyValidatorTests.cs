@@ -27,22 +27,52 @@ namespace LilySharp.Tests;
 /// MEASURED, <c>clef bass clef treble</c> engraved as treble (the LAST) while
 /// <c>lines 5 lines 3</c> engraved as five lines (the FIRST — byte-identical to
 /// <c>lines 5</c> alone). LYS7003 refuses the duplicate rather than freezing either
-/// accident as the rule.
+/// accident as the rule — and since the external review of 2026-12-21 (item 16), in a score
+/// header and for the file's own <c>transpose</c> / <c>pitch</c> too, where the first had won.
 /// </summary>
 [Trait("Category", "Unit")]
-public class DuplicatePartPropertyValidatorTests
+public class DuplicateHeaderPropertyValidatorTests
 {
-    private static IReadOnlyList<Diagnostic> Errors(string parts)
+    private static IReadOnlyList<Diagnostic> Errors(string parts, string top = "", string scoreOpts = "")
     {
-        var source = $"octave absolute\n{parts}\nsection Main {{ m {{ c4 d4 e4 f4 | }} }}\n"
-                     + "form { ~Main }\nscore { staff m }\n";
-        var validator = new DuplicatePartPropertyValidator();
+        var source = $"octave absolute\n{top}\n{parts}\nsection Main {{ m {{ c4 d4 e4 f4 | }} }}\n"
+                     + $"form {{ ~Main }}\nscore{scoreOpts} {{ staff m }}\n";
+        var validator = new DuplicateHeaderPropertyValidator();
         validator.Validate(SyntaxTree.Parse(source));
         return validator.Diagnostics
-            .Where(d => d.Code == DiagnosticCodes.DuplicatePartProperty
+            .Where(d => d.Code == DiagnosticCodes.DuplicateHeaderProperty
                         && d.Severity == DiagnosticSeverity.Error)
             .ToList();
     }
+
+    [Theory]
+    [InlineData("transpose d\ntranspose e")]
+    [InlineData("transpose +2\ntranspose d")]
+    [InlineData("pitch concert\npitch written")]
+    [InlineData("pitch concert\npitch concert")]
+    public void TheFilesOwnSettingTwiceIsReported(string top)
+    {
+        var d = Assert.Single(Errors("part m { }", top: top));
+        Assert.Contains("this file", d.Message);
+        // The SECOND is the one marked, as in a part header.
+        Assert.Equal("octave absolute\n".Length + top.IndexOf('\n') + 1, d.Span.Start);
+    }
+
+    [Theory]
+    [InlineData(" transpose d transpose e")]
+    [InlineData(" pitch concert pitch transposed")]
+    [InlineData(" transpose d pitch concert transpose e")]
+    public void AScoreHeaderSettingTwiceIsReported(string scoreOpts)
+        => Assert.Contains("this score header", Assert.Single(Errors("part m { }", scoreOpts: scoreOpts)).Message);
+
+    [Theory]
+    // One of each, wherever it stands: the file, a part, a score each hold their own.
+    [InlineData("part m { transpose d pitch concert }", "transpose e\npitch concert", " transpose f pitch concert")]
+    // `check` lines add up, and `capo` has its own last-wins warning (LYS4005).
+    [InlineData("part m { }", "check voiceLeading m\ncheck voiceLeading m", "")]
+    [InlineData("part m { }", "capo 2\ncapo 3", "")]
+    public void OnePerPlaceIsFine(string parts, string top, string scoreOpts)
+        => Assert.Empty(Errors(parts, top, scoreOpts));
 
     [Theory]
     [InlineData("part m { clef bass clef treble }")]     // measured: last won

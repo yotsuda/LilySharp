@@ -2248,14 +2248,15 @@ public static class DiagnosticCodes
     /// <summary>Structure error: a chords/lyrics track names the same section twice.</summary>
     public const string DuplicateTrackSection = "LYS7002";
 
-    /// <summary>Structure error: one part header sets the same property twice
-    /// (<c>part m { clef bass clef treble }</c>). Each property holds ONE value, and which
-    /// of the two won was not even consistent between properties — MEASURED:
-    /// <c>clef bass clef treble</c> engraved as treble (the LAST), while
+    /// <summary>Structure error: one header sets the same property twice — a part header
+    /// (<c>part m { clef bass clef treble }</c>), a score header (<c>score s transpose d
+    /// transpose e { … }</c>), or the file's top-level <c>transpose</c> / <c>pitch</c>. Each
+    /// property holds ONE value, and which of the two won was not even consistent between
+    /// properties — MEASURED: <c>clef bass clef treble</c> engraved as treble (the LAST), while
     /// <c>lines 5 lines 3</c> engraved as five lines (the FIRST, byte-identical to
     /// <c>lines 5</c> alone). Rather than freeze either accident as the rule, the
-    /// duplicate is refused: no book on disk writes one, so nothing has to choose.</summary>
-    public const string DuplicatePartProperty = "LYS7003";
+    /// duplicate is refused.</summary>
+    public const string DuplicateHeaderProperty = "LYS7003";
 
     /// <summary>Track error: <c>lyrics N on T</c> where T names no declared part.</summary>
     public const string SingsTargetUnknown = "LYS7004";

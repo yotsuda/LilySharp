@@ -466,7 +466,7 @@ public sealed class ConcertPitchTests
         => Assert.Equal(72, FirstMidiPitch("", "instrument alto-sax pitch concert"));
 
     /// <summary>The header refuses a third word (SymbolCaseValidator, the rule every other
-    /// header symbol obeys) and a second <c>pitch</c> (DuplicatePartPropertyValidator).</summary>
+    /// header symbol obeys) and a second <c>pitch</c> (DuplicateHeaderPropertyValidator).</summary>
     [Theory]
     [InlineData("instrument alto-sax pitch banana", "pitch")]
     [InlineData("instrument alto-sax pitch Concert", "pitch")]

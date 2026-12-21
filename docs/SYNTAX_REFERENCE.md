@@ -2284,8 +2284,8 @@ number of semitones or a pitch:
 
 ```
 transpose +2                                // the whole piece a tone up: C major prints, and plays, in D major
-transpose -1                                // a semitone down: C major is B major
-transpose +6 flat                           // a tritone up, in G♭ rather than F♯
+// transpose -1                             // or a semitone down: C major is B major
+// transpose +6 flat                        // or a tritone up, in G♭ rather than F♯ (one per file: LYS7003)
 part high { clef treble  transpose d }      // this part a tone up (LilyPond's \transpose c d)
 part low  { clef treble  transpose bes, }   // this part a tone down; 'transpose bes' is a minor seventh UP
 ```

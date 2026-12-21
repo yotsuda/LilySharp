@@ -162,7 +162,7 @@ public static class SemanticValidation
         new ScoreSettingInPartHeaderValidator(), // tempo/time as a part header property
         new PartSettingInSectionHeaderValidator(), // clef/octave beside a section's part cells
         new DuplicateGlobalSettingValidator(), // a top-level tempo/time/key/title/… written twice
-        new DuplicatePartPropertyValidator(),  // one part header setting the same property twice
+        new DuplicateHeaderPropertyValidator(), // one part / score header, or the file, setting a property twice
         new FontEmbedWarningValidator(),    // an embedded font with a restricted/unverified license
         new FontBindingValidator(),         // a fonts { } entry naming no such role, or one twice
         new PaperValidator(),               // a paper { } entry naming no such key, or a bad unit
