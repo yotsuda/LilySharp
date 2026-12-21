@@ -231,7 +231,7 @@ internal sealed class TabResolver
     /// <remarks>
     /// A pitch the strings can play but no FREE string can — the chord has more such notes than
     /// strings left for them — leaves the tab's copy of the chord and is said (LYS5006,
-    /// <paramref name="noString"/>), as LilyPond warns "No string for pitch" and kills the note
+    /// <see cref="NoStringWarnings"/>), as LilyPond warns "No string for pitch" and kills the note
     /// (scm/translation-functions.scm determine-frets, <c>kill-note!</c>). Until the external
     /// review of 2026-12-21 (item 21) it was put on a free string at a fret past the range, or on
     /// a string already taken: two fret numbers on one line, unplayable, without a word.
