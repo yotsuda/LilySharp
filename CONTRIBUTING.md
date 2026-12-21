@@ -4,6 +4,19 @@ Thanks for looking. A few things about this project are unusual, and they decide
 whether a patch can be merged — please read the two short sections at the end
 before writing engraving code.
 
+## What is where
+
+| Folder | What it is |
+|---|---|
+| `LilySharp.Core` | The compiler: parser, semantics, layout and engraving (the LilyPond port), SVG/PDF/PNG, MIDI, MusicXML, the LilyPond twin |
+| `LilySharp.Cli` | `lysc`: compile, export, check, and `lysc mcp`, the MCP server for AI apps |
+| `LilySharp.Lsp` | The language server the VS Code extension runs |
+| `LilySharp.Tests` | xUnit, about 19,000 tests |
+| `editors/vscode` | The extension (TypeScript): preview, playback, editing aids |
+| `docs` | The language (`GRAMMAR.md` is the specification, `SYNTAX_REFERENCE.md` the guide, `GRAMMAR_FOR_LLM.md` the short form for models), design notes (`*-design.md`), `RELEASING.md` |
+| `samples`, `site` | The books that ship and the website's; the tests compile every one |
+| `audit` | The LilyPond fidelity ledger and the inventories the tests keep current |
+
 ## Licence
 
 Lily# is **GPL-3.0-or-later**, and parts of the engraving engine are ported from
@@ -33,6 +46,20 @@ which is the more useful kind here.
 dotnet build LilySharp.slnx
 dotnet test  LilySharp.Tests/LilySharp.Tests.csproj
 ```
+
+The extension has its own suite: `cd editors/vscode`, `npm ci`, `npm test` (`tsc --noEmit`
+first, then `node --test`). It reaches the `*Core.ts` modules, which import no `vscode`.
+
+All of this runs with the repository alone (.NET 10 SDK, Node.js 20 or newer). Three things
+outside it are optional:
+
+- **LilyPond 2.26.0's source** (`git checkout v2.26.0`): the tests that check each
+  `LILYPOND-REF` citation against it look in `LILYSHARP_LILYPOND_SRC`, then a `lilypond-src`
+  folder beside the repository, and have nothing to check without it.
+- **LilyPond 2.26.0 itself**, to measure; never used by the build. Start it detached from the
+  console's input (`cmd /d /s /c "lilypond … < NUL"`), or it can wait for a key forever.
+- **The maintainers' private notes and corpora** (`LilySharp-Lab`, cited in `docs/HANDOFF.md`
+  as `sessions/pNNN/…`). Nothing builds or tests from there.
 
 `LilySharp.Core` is expected to build with **zero warnings**, XML documentation
 included. A broken `cref` or an unclosed tag fails that bar.
@@ -73,6 +100,34 @@ from moving. The test is the same one: which line of LilyPond has that branch?
 Byte-identical output is a welcome *result*. It is not evidence that a port is
 correct, and it is not a design constraint.
 
+## More rules, for any change
+
+- **Never return a plausible wrong score or sound in silence.** What is dropped, clamped or
+  changed is said as a diagnostic; `LilySharp.Core/Syntax/Diagnostic.cs` holds every code.
+- **One rule in one place.** Where two paths compute the same thing (the page and the MIDI,
+  grace notes and the main line, the preview and the `.mid`), make them share it: fixing one
+  leaves the defect alive in the other.
+- **A fix comes with a test that fails without it.** See it fail, fix, then undo the fix once
+  to see the test go red, and restore. A test that stays green against the bug proves nothing.
+- **Line endings**: the files are CRLF under `core.autocrlf=true`. Keep a file as it was; an
+  editor that writes LF leaves it mixed.
+- A decision of Lily#'s own, not LilyPond's, says so (`LILYSHARP-OWN:`) and why. The meaning
+  of the language (meter, repeats, what `q` repeats) is decided by what is musically right;
+  LilyPond decides the drawing.
+
+## Which document when
+
+| You are about to… | Read |
+|---|---|
+| change the language | `docs/GRAMMAR.md`: the rule, the decisions behind it, the tests it names |
+| port or fix layout | LilyPond's source at the cited line; `LilySharp.Tests/LpFidelity/` |
+| touch playback or MIDI | `docs/playback-design.md`, `docs/expressive-tempo-design.md`, `docs/pedal-playback-design.md` |
+| touch the extension | `editors/vscode/README.md`, and the `*Core.ts` beside the module you change |
+| continue the maintainers' work | `docs/HANDOFF.md` §0 and §1.0, then `docs/RULES.md` |
+
+`docs/HANDOFF-ARCHIVE.md` and `docs/RULES-CASES.md` are the verbatim history behind the
+rules: search them when a rule's reason matters; do not read them through.
+
 ## Pull requests
 
 - One concern per pull request.
@@ -89,6 +144,9 @@ publishes eight platform-specific VSIXs to the Marketplace and creates the GitHu
 Release — none of which can be taken back, since the Marketplace never accepts a version
 number twice. The packaging mechanics it builds on are in
 [`editors/vscode/DEPLOY.md`](editors/vscode/DEPLOY.md).
+
+The release has a last check by hand, about twenty minutes before every tag:
+[`editors/vscode/MANUAL-CHECKS.md`](editors/vscode/MANUAL-CHECKS.md) §R.
 
 ## Scope
 
