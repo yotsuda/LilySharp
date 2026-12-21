@@ -104,11 +104,10 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 外部レビュー 2026-12-21（Lab `sessions/p1433/review-20261221.md`）**: 1〜13・24 は済み（11 のフェンスの `using` は誤読＝網で固定）。14・15 はオーナー。**次は中の 16 から順に**。
-- **★ Recording → Audio の内部改名（第1431）**: 残りはオーナーの実機。
+- **★ 外部レビュー 2026-12-21（Lab `sessions/p1433/review-20261221.md`）**: 1〜13・16〜24 は済み。25 は 3/5 済み＝残りは反復の終わりのペダル（再現せず）と表現テンポの上書き（未調査）。14・15 はオーナー。**次は 25 の残り、それから 26 から**。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
-- **★ 第1427（2026-11-30〜12-01）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
+- **★ 第1427（2026-11-30〜12-01）・第1431（Recording → Audio の内部改名）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
 - **★ 2026-11-27 の実装（残りはオーナーの実機・`MANUAL-CHECKS`）**: 再生中の書き換えがすぐ聞こえる（`transport-mixer-design.md` §15）／ミキサーの行の順（§14）・Reset All・アイコン／サウンドフォントを替えても止まらず声も戻る（Shosa の依頼 7）・ガイド（site `editor.html#soundfonts`）／phrase の名前の小節が光り続けた（`MeasureBuilder.CallSite`）。
 - **★ Cantoria の依頼 1（音節の音素 `병[/pp.y.eo.NG/]`）・2（歌う `bend`・お試し）＝第1375 で実装済み**（`singing-design.md` §3）。残りは Cantoria の done とオーナーの耳（`MANUAL-CHECKS` 第1375）。
 - **★ コード行の中に書けるもの（オーナー決定 2026-11-16・第1285）**: `time`・`tempo`・`%`・`key` は済み（§1.1）。**残り＝コードに付ける印 `@rit`／`@accel`／`@rall`（`…@!rit`）・`@fermata`・`@text("…")`**（今は `@todo` だけ）。強弱は見送り。
@@ -160,15 +159,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1434セッション（2026-12-21・YT-DELL2）
+
+開始 full 19284/0/2・終了 19317/0/2（`26cc769cd`→`85c101c21`）。レビューの 16〜24 と 25 の 3 点（中身は commit 本文と CHANGELOG）。新診断 LYS4090・LYS5006。全 svg の掃きは差 0。第1432 は §1 を書かなかった＝ARCHIVE に継ぎ目の見出し。
+
+## 以下は第1433セッションの経緯
+
 ### 1.1 第1433セッション（2026-12-21・YT-DELL2）
 
 開始 full 19243/0/2・終了 19284/0/2・npm 1584/0/1（`c5312cbc2`→`f39b11a8b`・11 commit）。外部レビューの高 1〜13・中 24 を閉じた（中身は commit 本文と CHANGELOG）。⚠️ release.yml は版を照合する＝**タグの前に両 CHANGELOG の Unreleased を版へ**。
-
-## 以下は第1431セッションの経緯
-
-### 1.1 第1431セッション（2026-12-04・YT-DELL2）
-
-full 終了 19230/0/2・npm 1555/0/1。`5fbc0af16`。**オーナー決定 12-04: 内部も Audio に・別名なし**＝コマンド ID・設定・LSP・ファイル・型・線の種類・stems v2・link v2（経緯は `audio-design.md` 冒頭）。Shosa `4905065`・Hanamichi `56674a0`・Suonatore `71e9322`。
 
 ## 2. 開いている作業
 
