@@ -3321,6 +3321,16 @@ SlashNote      = '/' , [ DurationToken ] , { Annotation } ;
    event carries the ORIGINAL's absolute pitches (expansion happens after
    relative resolution, like `q`), re-derives accidentals through the measure's
    own state, and takes only its OWN post-events.
+   WHAT IS "PREVIOUS" — for a bare duration and for `q` alike: the item WRITTEN
+   before it in its own body, in the order of the text. A part, section, phrase or
+   part cell body starts with nothing; a phrase CALLED is not looked into (`<c e g>4
+   p q` repeats the C chord, whatever p ends on) — LILYSHARP-OWN, so that a phrase
+   means the same wherever it is called and the repeated item stands above it in the
+   text; LilyPond would read the variable's music in place. Within one body the run
+   goes on in document order through `voice { } { }` and grace notes, as LilyPond's
+   fold does (scm/music-functions.scm:943-945): a second voice's opening `q` repeats
+   the first voice's last chord. (ChordRepetitionTests; external review 2026-12-21,
+   item 22.)
    LILYPOND-REF: lily/parser.yy music_embedded — "duration post_events" builds a
    NoteEvent with no pitch; MEASURED against 2.26.0 (byte-identical SVGs): the
    pitch of a note, the FULL chord of a chord, and reads through rests.

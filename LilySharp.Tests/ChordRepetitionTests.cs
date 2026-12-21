@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using LilySharp.Core.LilyPond;
+using LilySharp.Core.Music;
 using LilySharp.Core.Semantics;
 using LilySharp.Core.Svg.Collector;
 using LilySharp.Core.Svg.Model;
@@ -69,6 +70,47 @@ public class ChordRepetitionTests
         var original = chords[0].Notes.Select(n => n.Midi).ToArray();
         Assert.Equal(original, chords[1].Notes.Select(n => n.Midi).ToArray());
         Assert.Equal(original, chords[2].Notes.Select(n => n.Midi).ToArray());
+    }
+
+    // --- What a q and a bare duration look back to: the TEXT before them in their own body
+    // (GRAMMAR, BareDuration; external review 2026-12-21, item 22 asked this be said and held).
+
+    private const string Scopes = """
+        part m { clef treble }
+        phrase p { <d' f' a'>4 }
+        phrase lone { q4 4 }
+        section A { m { <c' e' g'>4 p q 4 | voice { <b e' g'>4 q } { q4 4 } r2 | } }
+        form { ~A }
+        score { staff m }
+        """;
+
+    private static string TextOf(SyntaxNode? node) => node is null ? "(none)" : Scopes.Substring(node.Span.Start, node.Span.Length).Trim();
+
+    [Fact]
+    public void AfterAPhraseCall_QAndABareDurationRepeatWhatWasWrittenBeforeTheCall()
+    {
+        // LILYSHARP-OWN: a phrase is not looked into from where it is called (LilyPond would
+        // read the variable's music in place), so a phrase means the same wherever it is called
+        // and the chord repeated is one the reader sees above the q.
+        var root = SyntaxTree.Parse(Scopes).GetRoot();
+        var qs = root.DescendantNodes<ChordRepetitionSyntax>().ToList();
+        var bares = root.DescendantNodes<BareDurationSyntax>().ToList();
+        // In source order: lone's q, then the section's q after `p`, then the two voices' q.
+        Assert.Equal("(none)", TextOf(ChordRepetitions.OriginalOf(qs[0])));      // a phrase body starts empty
+        Assert.Equal("(none)", TextOf(BareDurations.OriginalOf(bares[0])));
+        Assert.Equal("<c' e' g'>4", TextOf(ChordRepetitions.OriginalOf(qs[1]))); // not p's <d f a>
+        Assert.Equal("<c' e' g'>4", TextOf(BareDurations.OriginalOf(bares[1])));   // the q threads as its chord
+    }
+
+    [Fact]
+    public void AcrossVoices_TheRunGoesOnInDocumentOrder_AsLilyPondsFoldDoes()
+    {
+        // scm/music-functions.scm:943-945 folds over a simultaneous music's elements in order,
+        // so the second voice's q repeats the first voice's last chord.
+        var root = SyntaxTree.Parse(Scopes).GetRoot();
+        var qs = root.DescendantNodes<ChordRepetitionSyntax>().ToList();
+        Assert.Equal("<b e' g'>4", TextOf(ChordRepetitions.OriginalOf(qs[2])));
+        Assert.Equal("<b e' g'>4", TextOf(ChordRepetitions.OriginalOf(qs[3])));
     }
 
     // --- Octave marks on a q (LILYSHARP-OWN; LilyPond's q takes none) ---
