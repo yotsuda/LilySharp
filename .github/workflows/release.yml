@@ -107,6 +107,11 @@ jobs:
           -p:PublishReadyToRun=true
           -p:Version=${GITHUB_REF_NAME#v}
           -o publish/${{ matrix.rid }}
+      - name: No SixLabors.ImageSharp in the archive
+        # Directory.Build.props keeps it out of every output (ExcludeAssets="runtime"), and
+        # the advisories it carries are suppressed for that reason alone: a dll here fails the
+        # release (external review 2026-12-21, item 31).
+        run: "! find publish/${{ matrix.rid }} -iname 'SixLabors.ImageSharp*' | grep ."
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: '20'
@@ -248,6 +253,9 @@ jobs:
           -p:PublishReadyToRun=true
           -p:Version=${GITHUB_REF_NAME#v}
           -o editors/vscode/server
+      - name: No SixLabors.ImageSharp in the server
+        # As in the cli job: kept out by Directory.Build.props, its advisories suppressed for that.
+        run: "! find editors/vscode/server -iname 'SixLabors.ImageSharp*' | grep ."
       - name: Mark the apphosts executable
         # The mode has to be right BEFORE vsce zips it: a server that ships without
         # +x fails to spawn on macOS and Linux with a bare EACCES, which reads like a
