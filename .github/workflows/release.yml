@@ -25,6 +25,27 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: The tag's version is written everywhere a release reads it
+        # docs/RELEASING.md §2: seven places, and the build catches none of them. Both
+        # CHANGELOGs' topmost section is what the Release and the Marketplace show, so it
+        # must be the tag's — an `## Unreleased` left on top would be published as the notes.
+        # A tag cannot be reused (the Marketplace refuses a version twice), so this runs
+        # before anything is built or uploaded (review 2026-12-21).
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          fail=0
+          has() { grep -qF -- "$2" "$1" || { echo "::error file=$1::does not say $v (looked for: $2)"; fail=1; }; }
+          has Directory.Build.props "<Version>$v</Version>"
+          has editors/vscode/package.json "\"version\": \"$v\""
+          has editors/vscode/README.md "**Version $v**"
+          has editors/vscode/DEPLOY.md "yotsuda.lilysharp-$v"
+          [ "$(grep -cF "\"version\": \"$v\"" editors/vscode/package-lock.json)" -ge 2 ] \
+            || { echo "::error file=editors/vscode/package-lock.json::does not say $v in both version fields"; fail=1; }
+          for c in CHANGELOG.md editors/vscode/CHANGELOG.md; do
+            top=$(grep -m1 '^## ' "$c")
+            case "$top" in "## $v"|"## $v "*) ;; *) echo "::error file=$c::its topmost section is '$top', not $v"; fail=1;; esac
+          done
+          exit $fail
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
         with:
           dotnet-version: '10.0.x'
@@ -32,10 +53,28 @@ jobs:
       - run: dotnet build --no-restore
       - run: dotnet test --no-build
 
+  # The extension's own tests, as ci.yml runs them: the tag starts the publishing, so the
+  # gate is here too, not only on the branch (review 2026-12-21).
+  extension-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run check-types
+      - run: npm test
+
   cli:
     permissions:
       contents: write   # the GitHub Release
-    needs: test
+    needs: [ test, extension-test ]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -116,7 +155,7 @@ jobs:
   vsix:
     permissions:
       contents: write   # the GitHub Release
-    needs: test
+    needs: [ test, extension-test ]
     runs-on: ubuntu-latest
     # ONE VSIX PER PLATFORM, each carrying its own .NET runtime.
     #

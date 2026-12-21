@@ -57,7 +57,12 @@ undone](#nothing-here-can-be-undone).
 
 ### 2. Bump the version everywhere
 
-Seven places. Missing one is not caught by the build.
+Seven places. Missing one is not caught by the build — the release workflow's first step is
+what catches it: `release.yml`'s `test` job checks every place below against the tag (both
+CHANGELOGs' topmost heading included, so an `## Unreleased` left on top stops the release)
+before anything is built or uploaded. The tag is spent by then (a version cannot be reused);
+the step only keeps a wrong one from reaching the Release and the Marketplace. It also runs
+the extension's tests (`extension-test`), as `ci.yml` does.
 
 ⚠️ **`editors/vscode/package.json` is stored CRLF while every file beside it is LF.**
 Editing it with a stream editor (`sed -i`, or anything that reads and rewrites the whole
