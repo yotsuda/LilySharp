@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[editor]` **The caret on a chord of a phrase two parts play sounds one part's chord**, the part that plays it first: with one part under its own `transpose`, both parts' pitches were struck as one chord.
+
 - `[playback]` **A pedal pressed in a first ending and released on the second ending's first note is released**: the jump over the first ending pressed it again at that very note, and the pedal stayed down to the end.
 
 - `[playback]` **A `tempo` written inside an `@rit` / `@rall` / `@accel` line ends the line there and stands**, as one written where the line ends already did: the line's steps were written over it, and its own tempo given back at its end.

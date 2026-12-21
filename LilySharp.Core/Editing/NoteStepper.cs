@@ -1984,7 +1984,13 @@ public static partial class NoteStepper
                     if (note.Part is { } part)
                     {
                         index.PartVoice.TryAdd(part, (note.Timbre, track.Program ?? NoProgram));
-                        index.PartAt.TryAdd(note.SourcePos, part);
+                        // One part's sound a position: a phrase played by two parts — a flute
+                        // and a B-flat clarinet, or a part under its own `transpose` — files the
+                        // same position twice, and its pitches were merged into one chord of
+                        // both (external review 2026-12-21, item 26). The part that plays it
+                        // first is the one heard, with its timbre and program, filed with it.
+                        if (!index.PartAt.TryAdd(note.SourcePos, part) && index.PartAt[note.SourcePos] != part)
+                            continue;
                     }
                     if (!index.Midi.TryGetValue(note.SourcePos, out var list))
                     {
