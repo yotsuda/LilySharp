@@ -315,8 +315,9 @@ public static class ScoreExport
 
             case "musicxml":
             {
-                var (parts, measures) = new MusicXmlExporter { Form = form, Score = spec }.ExportToFile(tree, outputPath);
-                return new ExportResult([outputPath], [$"Parts: {parts}", $"Measures: {measures}"], []);
+                var xml = new MusicXmlExporter { Form = form, Score = spec };
+                var (parts, measures) = xml.ExportToFile(tree, outputPath);
+                return new ExportResult([outputPath], [$"Parts: {parts}", $"Measures: {measures}"], [.. xml.Warnings]);
             }
 
             case "lrc":

@@ -37,6 +37,30 @@ public class MusicXmlExportShapeTests
         return new MusicXmlExporter().Export(tree).ToXml();
     }
 
+    /// <summary>
+    /// A score whose lengths need more divisions of a quarter than the exporter will write
+    /// (tuplets of 7, 11, 13, 17 and 19 together) is written cut to the division below — and
+    /// said. Until session 1433 nothing said it (review 2026-12-21, item 9). A plain score says
+    /// nothing.
+    /// </summary>
+    [Fact]
+    public void LengthsPastTheMostDivisions_AreSaid()
+    {
+        static string Book(string music) => "octave absolute\ntime 4/4\npart m { clef treble }\nsection A { m { "
+            + music + " } }\nform { A }\nscore { staff m }\n";
+        string Run(int n, int value) => string.Join(" ", Enumerable.Repeat($"c''{value}", n));
+        string many = $"tuplet 7/4 {{ {Run(7, 16)} }} tuplet 11/8 {{ {Run(11, 32)} }} tuplet 13/8 {{ {Run(13, 32)} }} "
+            + $"tuplet 17/16 {{ {Run(17, 64)} }} | tuplet 19/16 {{ {Run(19, 64)} }} c''2. |";
+
+        var exporter = new MusicXmlExporter();
+        exporter.Export(SyntaxTree.Parse(Book(many)));
+        Assert.Contains(exporter.Warnings, w => w.Contains("divisions of a quarter"));
+
+        var plain = new MusicXmlExporter();
+        plain.Export(SyntaxTree.Parse(Book("tuplet 3/2 { c''8 c'' c'' } c''4 c''2 |")));
+        Assert.Empty(plain.Warnings);
+    }
+
     [Fact]
     public void MultiVoice_MergesMeasuresWithBackup()
     {

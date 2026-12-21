@@ -345,11 +345,24 @@ public sealed class MusicXmlExporter
     /// the chords that draw wherever they are named, or null.</summary>
     private Music.ChordShapeTable? DiagramTable => _diagramsWord.Table;
 
+    /// <summary>What this export could not write as written — said, not dropped (review 2026-12-21:
+    /// MusicXML had no such channel, where the LilyPond twin and the MIDI file have one).</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
+    private readonly List<string> _warnings = [];
+
     internal MusicXmlDocument Export(SyntaxTree tree)
     {
         var document = ExportAtDivisions(tree);
+        if (_neededDivisions > MostDivisions)
+        {
+            // Past the most: every length is cut to the division below, and a voice can run short
+            // of its bar, so the notes after it stand early in a reader.
+            _warnings.Add($"some lengths in this score need more than {MostDivisions:N0} divisions of a quarter: "
+                + $"they are written to the nearest of {_divisions} below, and a voice may come out short of its bar");
+            return document;
+        }
         // Asked of a fresh exporter, the score's state being this one's to spend once.
-        if (_neededDivisions == _divisions || _neededDivisions > MostDivisions)
+        if (_neededDivisions == _divisions)
             return document;
         return new MusicXmlExporter { Form = Form, Score = Score, _divisions = (int)_neededDivisions, _neededDivisions = _neededDivisions }
             .ExportAtDivisions(tree);
@@ -8973,8 +8986,13 @@ public sealed class MusicXmlExporter
             _neededDivisions = _neededDivisions / common * reduced;
     }
 
-    /// <summary>A bar of the meter in force, in divisions.</summary>
-    private int MeterTicks() => 4 * _divisions * _bars.Meter.Beats / _bars.Meter.BeatType;
+    /// <summary>A bar of the meter in force, in divisions — asked for exactly, as a note's length
+    /// is (until session 1433 a bar of 3/64 was cut to the division below; review 2026-12-21).</summary>
+    private int MeterTicks()
+    {
+        NeedDivisions(4L * _bars.Meter.Beats, _bars.Meter.BeatType);
+        return (int)(4L * _divisions * _bars.Meter.Beats / _bars.Meter.BeatType);
+    }
 
     /// <summary>
     /// The cumulative tuplet ratio to stamp on a note as &lt;time-modification&gt;:
