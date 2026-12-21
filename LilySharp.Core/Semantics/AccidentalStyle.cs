@@ -99,6 +99,16 @@ public sealed record AccidentalStyleSpec(
         Accidentals.Concat(Cautionaries).All(r => r.Laziness <= 0);
 
     /// <summary>
+    /// True when an alteration shown in the bar holds, in its own octave, at least to the bar
+    /// line — every style but <c>forget</c>. Each of them is a Staff context's rule in
+    /// LilyPond (scm/music-functions.scm accidental-styles), so what one voice showed holds for
+    /// the other voices of the staff, and the staff pass (StaffAccidentals) owes the other
+    /// voices' heads their accidentals under it too.
+    /// </summary>
+    public bool HoldsToTheBarLine { get; } =
+        Accidentals.Any(r => r.Octaveness == AccidentalOctaveness.SameOctave && r.Laziness >= 0);
+
+    /// <summary>
     /// How many bar lines back the laziest rule still reads an entry: 0 when every rule
     /// forgets at the bar (<see cref="ForgetsAtBar"/>), <see cref="AccidentalRule.Forever"/>
     /// when any rule never forgets. An entry stamped further back is read by NO rule

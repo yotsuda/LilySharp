@@ -319,6 +319,32 @@ public class AccidentalStyleTests
         Assert.Equal(new string?[] { "doubleSharp", "sharp" }, Glyphs("cisis4 cis r2 |", "modern"));
     }
 
+    /// <summary>
+    /// Every style but <c>forget</c> is a Staff context's rule, so what one voice showed holds
+    /// for the staff's other voices to the bar line. Until session 1433 (review 2026-12-21)
+    /// the staff's pass ran under <c>default</c> alone: under <c>modern</c> the lower voice's
+    /// <c>f'</c> after the upper voice's <c>fis'</c> printed nothing, and read as f-sharp.
+    /// <c>forget</c> remembers nothing — the control.
+    /// </summary>
+    [Theory]
+    [InlineData("modern", "natural")]
+    [InlineData("modernCautionary", "natural")]
+    [InlineData("noReset", "natural")]
+    [InlineData("default", "natural")]
+    [InlineData("forget", null)]
+    public void EveryStyleThatHoldsToTheBarLine_HoldsForTheStaffsOtherVoices(string style, string? expected)
+    {
+        var tree = SyntaxTree.Parse(
+            $"layout {{ accidentals {style} }}\ntime 4/4\noctave absolute\npart mel {{ }}\nsection Main {{\n  mel {{ voice " +
+            "{ fis'4 r r2 | } { r4 f' r2 | } }\n" +
+            "}\nform { Main }\nscore { staff mel }\n");
+        Assert.False(tree.HasErrors, string.Join(", ", tree.Diagnostics.Select(d => d.Message)));
+        var score = SvgGenerator.CollectScore(tree, LilySharp.Core.Svg.Collector.RenderSpecParser.FindFirst(tree));
+        var lower = score.StaffGroups[0].Staves[0].Voices[1].Measures;
+        Assert.Equal(expected, Assert.IsType<LilySharp.Core.Svg.Model.NoteItem>(lower[0].Items[1]).Accidental);
+        Assert.Equal(style != "forget", AccidentalStyles.Find(style)!.HoldsToTheBarLine);
+    }
+
     // ================================================================================
     // modernCautionary, forget, noReset
     // ================================================================================

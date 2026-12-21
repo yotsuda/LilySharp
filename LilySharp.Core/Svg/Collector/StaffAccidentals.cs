@@ -55,8 +55,14 @@ namespace LilySharp.Core.Svg.Collector;
 /// <c>OwedWhereDrawn</c>). Only the callers that pass the opening key reach ⑶.
 /// </para>
 /// <para>
-/// Runs under the DEFAULT accidental style only: the other styles are rule sets of their own,
-/// and their contexts are not modelled here. A bar with a clef change skips the drawn-position
+/// Runs under every style whose alteration holds to the bar line
+/// (<see cref="Semantics.AccidentalStyleSpec.HoldsToTheBarLine"/>: all but <c>forget</c>) — each
+/// is a Staff context's rule in LilyPond. Until session 1433 (review 2026-12-21) it ran under
+/// <c>default</c> only, and under <c>modern</c> a lower voice's <c>f'</c> after the upper
+/// voice's <c>fis'</c> printed no natural. What the pass does NOT model of those styles: the
+/// other octaves (<c>modern</c>'s any-octave rule) and the bars after (laziness 1, and
+/// <c>noReset</c>'s forever) across voices; the restoring natural follows the style's
+/// <c>extraNatural</c>. A bar with a clef change skips the drawn-position
 /// rule (a line or space then names two notes). Two heads at the same moment in different
 /// voices do not see each other (LilyPond writes its memory at the end of the timestep). A
 /// head a tie carries in prints nothing, as in LilyPond.
@@ -99,7 +105,7 @@ internal static class StaffAccidentals
     public static ImmutableArray<Voice> Apply(ImmutableArray<Voice> voices, AccidentalStyleSpec style,
         KeySignature? openingKey = null)
     {
-        if (voices.IsDefaultOrEmpty || !ReferenceEquals(style, AccidentalStyles.Default))
+        if (voices.IsDefaultOrEmpty || !style.HoldsToTheBarLine)
             return voices;
 
         int measureCount = 0;
@@ -310,7 +316,7 @@ internal static class StaffAccidentals
         var result = new ImmutableArray<Voice>[staves.Length];
         for (int s = 0; s < staves.Length; s++)
             result[s] = staves[s].Voices;
-        if (!ReferenceEquals(style, AccidentalStyles.Default))
+        if (!style.HoldsToTheBarLine)
             return result;
 
         // Which staves' voices draw on which staff: a staff's own, and any voice with a note
