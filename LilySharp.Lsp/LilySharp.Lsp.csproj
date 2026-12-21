@@ -56,8 +56,12 @@
          2.5.301; the FIRST StreamJsonRpc that asks for a fixed one is 2.25.28
          (MessagePack 2.5.302) — 2.24.84 through 2.25.25 only reached 2.5.198,
          still inside the affected range. So the bump has to clear 2.25.28, and
-         no direct MessagePack reference is needed to force it. Still MIT. -->
-    <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
+         no direct MessagePack reference is needed to force it. Still MIT.
+         2026-12-21 (external review item 31): 2.5.302 carries GHSA-qhrr-8q5h-9q3h (NU1902 on
+         every build). StreamJsonRpc 2.26.154 asks for 2.5.307, which `dotnet list package` with its
+         vulnerable switch no longer names; the transitive set is the same packages. The server speaks
+         JSON and never reached MessagePack's code, but the warning was real noise. -->
+    <PackageReference Include="StreamJsonRpc" Version="2.26.154" />
     <!-- Windows' Media Foundation for a recording the preview cannot decode itself (an m4a:
          AudioDecoder, docs/audio-design.md §1 5). MIT. Used on Windows only. -->
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />

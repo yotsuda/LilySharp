@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[lsp]` **StreamJsonRpc 2.26.154**, which takes MessagePack 2.5.307: the 2.5.302 it took carried a known advisory (GHSA-qhrr-8q5h-9q3h). The language server speaks JSON and never ran MessagePack's code; the build no longer warns.
+
 - `[lsp]` **The language server says it counts positions in UTF-16** (`positionEncoding`, LSP 3.17), the encoding it always used and every client must accept, so a client that would rather have UTF-8 knows it is not given it.
 
 - `[editor]` **The pages of the extension take their script nonce from the system's cryptographic generator** (`Math.random` made four of them), and a test holds that text a file writes — a title, a part, words, a text mark — is text in the SVG the preview shows, never an element or an attribute.
