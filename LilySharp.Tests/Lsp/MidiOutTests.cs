@@ -372,6 +372,23 @@ public class MidiOutTests
     // ---- the machine's own port, where there is one ----
 
     /// <summary>
+    /// On macOS the CoreMIDI P/Invoke (CoreMidiPort) is reached as far as a machine with no
+    /// MIDI device lets it: the destinations listed — each name read through CoreFoundation —
+    /// and a port that is not there refused with the sentence the user reads, before any client
+    /// is made. The CI's macOS leg runs this (external review 2026-12-21, item 32: nothing there
+    /// had loaded CoreMIDI, so a wrong signature would have shown on a user's Mac first).
+    /// </summary>
+    [Fact]
+    public void OnMacOS_CoreMidiLists_AndRefusesAPortThatIsNotThere()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var names = MidiOutPorts.Names();
+        Assert.All(names, n => Assert.False(string.IsNullOrEmpty(n)));
+        var ex = Assert.Throws<InvalidOperationException>(() => MidiOutPorts.Open("no such port — lily# test"));
+        Assert.Contains("is not there", ex.Message);
+    }
+
+    /// <summary>
     /// The one net that touches the OS: on a Windows machine the Microsoft GS Wavetable Synth
     /// is always listed, so the winmm P/Invoke (WinMmPort) is exercised for real — opened,
     /// sent a program, three short notes, a strike and its release, silenced and closed — in
