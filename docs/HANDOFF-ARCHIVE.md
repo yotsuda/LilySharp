@@ -286,6 +286,12 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1430セッションの経緯
+
+### 1.1 第1430セッション（2026-12-03・YT-DELL2）
+
+full 終了 19229/0/2（途中 1 度の赤は不安定な `ScoreVideoShapeTests`）。`e636a9b7e`〜。和音の行の音色・書き出しに player の音・LRC（`lysc lrc`）・Download a Voice・Cantoria 0.7.0・walkthrough「Get started」・site を 0.19.0 に・Orecchiante 34／35・Suonatore 11〜16。**オーナー決定 12-04**: 「Get started」は入れたときに VS Code が開く（`readmeLinks.test.ts`）。
+
 ## 以下は第1429セッションの経緯
 
 ### 1.1 第1429セッション（2026-12-02・YT-DELL2）
