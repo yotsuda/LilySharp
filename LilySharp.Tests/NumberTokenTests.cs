@@ -48,6 +48,28 @@ public class NumberTokenTests
         Assert.Contains(example, d.Message);
     }
 
+    /// <summary>After the error, the rest of the compiler goes on: `time 4/0` threw "Denominator
+    /// cannot be zero" out of `lysc check`, the drawing and the MIDI export (review item 24).</summary>
+    [Theory]
+    [InlineData("time 4/0 c1 |")]
+    [InlineData("time 0/4 c1 |")]
+    [InlineData("time 3+0/8 c4. c4. c4 |")]
+    [InlineData("tuplet 3/0 { c8 d e } c2. |")]
+    [InlineData("tuplet 0/2 { c8 d e } c2. |")]
+    [InlineData("R1*0 | c1 |")]
+    [InlineData("repeat unfold 0 { c1 | }")]
+    [InlineData("c0 d e f |")]
+    [InlineData("c4 d e f :|*0")]
+    public void AfterAWrittenZero_TheRestOfTheCompilerGoesOn(string music)
+    {
+        var tree = SyntaxTree.Parse(MusicSource.Wrap(music));
+        var validation = LilySharp.Core.Semantics.SemanticValidation.Run(tree).ToList();
+        // Said: as a parse error, or (a note value of 0) by the validator.
+        Assert.True(tree.HasErrors || validation.Any(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Contains("<svg", LilySharp.Core.Svg.SvgGenerator.Generate(tree));
+        _ = new LilySharp.Core.Midi.MidiExporter().Export(tree);
+    }
+
     [Theory]
     [InlineData("R1*2 |")]
     [InlineData("|: c1 :|*3")]

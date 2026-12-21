@@ -451,12 +451,14 @@ public sealed class TupletExpressionSyntax : SyntaxNode
     /// <summary>
     /// Gets the tuplet ratio (e.g., 3 for triplets)
     /// </summary>
-    public int TupletRatio => int.TryParse(Numerator.Text, out int n) ? n : 3;
+    /// <remarks>A 0 is refused where it is written (Parser.ExpectCount) and read as a missing
+    /// number is, so nothing after the error divides by it (review 2026-12-21).</remarks>
+    public int TupletRatio => int.TryParse(Numerator.Text, out int n) && n > 0 ? n : 3;
 
     /// <summary>
     /// Gets the base division (e.g., 2 for triplets in place of 2)
     /// </summary>
-    public int BaseDivision => int.TryParse(Denominator.Text, out int d) ? d : 2;
+    public int BaseDivision => int.TryParse(Denominator.Text, out int d) && d > 0 ? d : 2;
 }
 
 /// <summary>

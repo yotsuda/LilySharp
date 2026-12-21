@@ -176,7 +176,9 @@ public sealed class TimeSignatureSyntax : SyntaxNode
                     any = true;
                 }
             }
-            return any ? sum : 4;
+            // A 0 is refused where it is written (Parser.ExpectCount); read as the missing number is,
+            // so nothing after the error divides by it (review 2026-12-21: `time 4/0` threw).
+            return any && sum > 0 ? sum : 4;
         }
     }
 
@@ -218,7 +220,7 @@ public sealed class TimeSignatureSyntax : SyntaxNode
     /// <summary>
     /// Gets the denominator value (e.g., 4 for 4/4).
     /// </summary>
-    public int BeatType => SecondDenominator?.Denominator ?? (int.TryParse(Denominator?.Text, out var n) ? n : 4);
+    public int BeatType => SecondDenominator?.Denominator ?? (int.TryParse(Denominator?.Text, out var n) && n > 0 ? n : 4);
 
     /// <summary>
     /// The bar of a meter written with two denominators — <c>time 2/4+3/8</c>, an ERROR
