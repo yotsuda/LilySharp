@@ -21,7 +21,7 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-    FenceCache, PIXELS_PER_STAFF_SPACE, fenceHtml, fenceKey, fenceLanguage, inlineSvg, isLysFence,
+    FenceCache, PIXELS_PER_STAFF_SPACE, Slots, fenceHtml, fenceKey, fenceLanguage, inlineSvg, isLysFence,
 } from '../src/markdownFenceCore';
 
 describe('the core is editor-free', () => {
@@ -136,5 +136,55 @@ describe('the manifest', () => {
         assert.ok(begin.includes('(lily#)'), 'lily# is the fence grammar\'s one word');
         assert.ok(!begin.includes('lilysharp'), 'the retired alias is gone from the grammar');
         assert.ok(!begin.includes('lys'), 'the retired lys spelling is gone from the grammar');
+    });
+});
+
+describe('the drawings go a few at a time', () => {
+    // Review 2026-12-21: a preview of a document with many fences asked for every drawing at once.
+    it('runs at most two at once, the rest in order, each answered', async () => {
+        const slots = new Slots(2);
+        let most = 0;
+        const order: number[] = [];
+        const releases: Array<() => void> = [];
+        const runs = [0, 1, 2, 3, 4].map(i => slots.run(async () => {
+            most = Math.max(most, slots.busy);
+            await new Promise<void>(resolve => releases.push(resolve));
+            order.push(i);
+            return i * 10;
+        }));
+        // Let each started one finish, one at a time, until all five have run.
+        for (let done = 0; done < 5; done++) {
+            while (releases.length === 0) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+            releases.shift()!();
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        assert.deepEqual(await Promise.all(runs), [0, 10, 20, 30, 40]);
+        assert.equal(most, 2);
+        assert.deepEqual(order, [0, 1, 2, 3, 4]);
+        assert.equal(slots.busy, 0);
+    });
+
+    it('hands a freed place to the one waiting, not to a newcomer', async () => {
+        const slots = new Slots(1);
+        let most = 0;
+        let releaseFirst!: () => void;
+        const first = slots.run(() => new Promise<void>(resolve => { releaseFirst = resolve; }));
+        const waiting = slots.run(async () => { most = Math.max(most, slots.busy); });
+        await new Promise(resolve => setImmediate(resolve));
+        releaseFirst();
+        await first;
+        // Arrives after the place was freed and before the waiting one has run.
+        const newcomer = slots.run(async () => { most = Math.max(most, slots.busy); });
+        await Promise.all([waiting, newcomer]);
+        assert.equal(most, 1);
+        assert.equal(slots.busy, 0);
+    });
+
+    it('frees its place when the work fails', async () => {
+        const slots = new Slots(1);
+        await assert.rejects(slots.run(async () => { throw new Error('no picture'); }));
+        assert.equal(await slots.run(async () => 'next'), 'next');
     });
 });

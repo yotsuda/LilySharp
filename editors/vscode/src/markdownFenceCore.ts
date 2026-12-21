@@ -147,3 +147,40 @@ export class FenceCache {
         return this.map.size;
     }
 }
+
+/**
+ * At most `max` pieces of work at once; the rest wait their turn, in order. A Markdown preview
+ * opened on a document with a hundred fences asked the server for a hundred drawings at the same
+ * moment, whoever wrote the document (review 2026-12-21, item 11): the fences now go a few at a time.
+ */
+export class Slots {
+    private running = 0;
+    private readonly waiting: Array<() => void> = [];
+
+    constructor(private readonly max = 2) { }
+
+    async run<T>(work: () => PromiseLike<T>): Promise<T> {
+        if (this.running >= this.max) {
+            // The place is handed over by the one that finishes: counted already.
+            await new Promise<void>(resolve => this.waiting.push(resolve));
+        } else {
+            this.running++;
+        }
+        try {
+            return await work();
+        } finally {
+            // Handed straight to the next in line, so no newcomer slips in between.
+            const next = this.waiting.shift();
+            if (next) {
+                next();
+            } else {
+                this.running--;
+            }
+        }
+    }
+
+    /** How many are running now. */
+    get busy(): number {
+        return this.running;
+    }
+}

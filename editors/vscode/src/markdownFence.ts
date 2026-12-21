@@ -30,7 +30,7 @@
 
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
-import { FenceCache, fenceHtml, fenceKey, isLysFence } from './markdownFenceCore';
+import { FenceCache, Slots, fenceHtml, fenceKey, isLysFence } from './markdownFenceCore';
 
 export interface MarkdownFenceDeps {
     getClient: () => LanguageClient | undefined;
@@ -56,6 +56,8 @@ const REFRESH_DELAY_MS = 120;
 
 export function createMarkdownFencePlugin(deps: MarkdownFenceDeps): (md: MarkdownIt) => void {
     const cache = new FenceCache();
+    // A few drawings at a time, however many fences the document holds (Slots).
+    const slots = new Slots();
     let refreshTimer: NodeJS.Timeout | undefined;
 
     // One refresh for a burst of answers: a document with ten fences must not
@@ -78,14 +80,14 @@ export function createMarkdownFencePlugin(deps: MarkdownFenceDeps): (md: Markdow
                 cache.set(key, { kind: 'error', message: 'language server not running — reload the window (Developer: Reload Window)' });
                 return;
             }
-            const response = await client.sendRequest<SvgResponse>('lilysharp/renderText', {
+            const response = await slots.run(() => client.sendRequest<SvgResponse>('lilysharp/renderText', {
                 text: code,
                 interactive: false,
                 // A fence draws one picture and writes its score: exactly one score { };
                 // none, or two or more → an error under the source (session 360; the
                 // implied-score reading of session 359 is gone).
                 fence: true,
-            });
+            }));
             if (response.Svg) {
                 cache.set(key, { kind: 'svg', svg: response.Svg });
             } else {

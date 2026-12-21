@@ -143,6 +143,42 @@ public class RenderTextRequestTests
     private static string MaskDataPos(string svg)
         => System.Text.RegularExpressions.Regex.Replace(svg, "data-pos=\"[^\"]*\"", "");
 
+    /// <summary>
+    /// A fence is drawn whenever a Markdown document is previewed, trusted or not, so it reads
+    /// no file: its <c>using</c> is not followed (review 2026-12-21, item 11, which read the fence
+    /// as following it — it does not, and this keeps it so). The control: the file's text written
+    /// into the fence draws something else.
+    /// </summary>
+    [Fact]
+    public void Fence_DoesNotReadTheFilesItsUsingNames()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "lys-fence-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string lib = Path.Combine(folder, "lib.lys");
+            const string phrase = "phrase Lick { c'4 d e f }\n";
+            File.WriteAllText(lib, phrase);
+            const string body = "time 4/4\npart melody { clef treble }\nsection Main { melody { Lick | g'1 | } }\nform { Main }\nscore { staff melody }\n";
+            string Draw(string text)
+            {
+                var r = Server().RenderText(new RenderTextParams { Text = text, Interactive = false, Fence = true });
+                return r.Svg is { } svg ? MaskDataPos(svg) : "error: " + r.Error;
+            }
+
+            string withUsing = Draw($"using \"{lib.Replace("\\", "\\\\")}\"\n" + body);
+            string without = Draw("\n" + body);
+            string inlined = Draw(phrase + body);
+
+            Assert.Equal(without, withUsing);
+            Assert.NotEqual(inlined, withUsing);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     [Fact]
     public void Fence_WithOneScore_DrawsIt_AsASnippet()
     {
