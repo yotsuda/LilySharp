@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[ai]` **The editor adds its MCP server to Claude Code from a folder whose path holds `&` or `%`**: on Windows `claude` is found on PATH and run without a shell, or as a `claude.cmd` shim with every argument escaped for cmd. The two commands it runs before asking (`claude --version`, `claude mcp get`) only read, and the extension README says so.
+
 - `[editor]` **The caret on a chord of a phrase two parts play sounds one part's chord**, the part that plays it first: with one part under its own `transpose`, both parts' pitches were struck as one chord.
 
 - `[playback]` **A pedal pressed in a first ending and released on the second ending's first note is released**: the jump over the first ending pressed it again at that very note, and the pedal stayed down to the end.

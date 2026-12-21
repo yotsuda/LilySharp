@@ -36,6 +36,35 @@ export function shellArg(arg: string): string {
     return /[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
 }
 
+/**
+ * An argument for `cmd.exe /d /s /c "…"` running a batch shim (`claude.cmd`): quoted as a program
+ * reads it, then every character cmd treats as its own escaped with `^` — twice, since cmd reads the
+ * line once and the shim reads `%*` again. The rule cross-spawn uses (lib/util/escape.js). Until
+ * the external review of 2026-12-21 (item 27) only a space or a quote was quoted, so `&` in a path
+ * ended the command there and `%NAME%` was expanded.
+ */
+export function cmdShimArg(arg: string): string {
+    let quoted = arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1');
+    quoted = `"${quoted}"`;
+    const meta = /([()\][%!^"`<>&|;, *?])/g;
+    return quoted.replace(meta, '^$1').replace(meta, '^$1');
+}
+
+/**
+ * Where `name` is found on `pathVar` as Windows finds a command: each folder in order, each
+ * extension of `pathExt` in order; undefined when nowhere. `exists` is asked of each candidate.
+ */
+export function findOnPath(name: string, pathVar: string, pathExt: string, exists: (file: string) => boolean): string | undefined {
+    const exts = pathExt.split(';').filter(e => e.length > 0);
+    for (const dir of pathVar.split(';').filter(d => d.length > 0)) {
+        for (const ext of exts) {
+            const file = path.win32.join(dir.replace(/^"(.*)"$/, '$1'), name + ext.toLowerCase());
+            if (exists(file)) { return file; }
+        }
+    }
+    return undefined;
+}
+
 /** The line to register the server with Claude Code by hand, where its command is not found. */
 export function claudeAddLine(lysc: string): string {
     return ['claude', ...claudeMcpArgs(lysc).add].map(shellArg).join(' ');

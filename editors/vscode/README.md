@@ -90,7 +90,9 @@ Uses the language models VS Code offers — GitHub Copilot's, or another provide
   without your saying so. **Lily#: Add the MCP Server to Claude Code** in the Command Palette adds it
   at any time, **Lily#: Remove the MCP Server from Claude Code** takes it off again. The server runs
   from a copy in `%LOCALAPPDATA%\LilySharp\mcp` (so an open Claude Code never stops the extension
-  from updating); removing it, or uninstalling the extension, deletes that copy.
+  from updating); removing it, or uninstalling the extension, deletes that copy. To know whether to ask, Lily# runs
+  `claude --version` and `claude mcp get lilysharp` when it starts — they only read; once the server is added, the
+  copy is brought up to each new version of Lily# without asking.
 
 ### Scans (Beta)
 

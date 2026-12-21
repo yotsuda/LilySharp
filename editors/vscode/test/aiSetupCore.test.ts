@@ -4,8 +4,8 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { claudeAddLine, claudeMcpArgs, claudeRemoveLine, mayAsk, mcpPlace, mcpServerLine, registeredCommand, registrationPlan, samePath, shellArg } from '../src/aiSetupCore';
-import { left, placeServer, removePlace } from '../src/mcpServerPlace';
+import { claudeAddLine, claudeMcpArgs, claudeRemoveLine, cmdShimArg, findOnPath, mayAsk, mcpPlace, mcpServerLine, registeredCommand, registrationPlan, samePath, shellArg } from '../src/aiSetupCore';
+import { left, placeServer, removePlace, runClaude } from '../src/mcpServerPlace';
 
 describe('the MCP server for Claude Code', () => {
     const extensions = 'C:\\Users\\a b\\.vscode\\extensions';
@@ -22,6 +22,35 @@ describe('the MCP server for Claude Code', () => {
         assert.equal(claudeRemoveLine(), 'claude mcp remove --scope user lilysharp');
         assert.equal(mcpServerLine('C:\\x\\lysc.exe'), 'C:\\x\\lysc.exe mcp');
         assert.equal(shellArg('a"b'), '"a\\"b"');
+    });
+
+    // External review 2026-12-21, item 27: a .cmd shim ran through cmd.exe with only a space or a
+    // quote quoted, so `&` ended the command and `%NAME%` was expanded. Run for real through cmd.exe.
+    it('hands Claude Code\'s shim its arguments as written, whatever cmd.exe would make of them', { skip: process.platform !== 'win32' }, async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lys-claude shim & %x%-'));
+        const savedPath = process.env.PATH, savedExt = process.env.PATHEXT;
+        try {
+            const echo = path.join(dir, 'echo.js');
+            fs.writeFileSync(echo, 'process.stdout.write(JSON.stringify(process.argv.slice(2)));');
+            fs.writeFileSync(path.join(dir, 'claude.cmd'), `@"${process.execPath}" "%~dp0echo.js" %*\r\n`);
+            process.env.PATH = `${dir};${savedPath}`;
+            process.env.PATHEXT = '.COM;.EXE;.BAT;.CMD';
+            const args = ['mcp', 'add', '--', 'C:\\a & b\\%PATH%\\x^y!z\\lysc.exe', 'say "hi" (now)', 'back\\slash\\', 'plain'];
+            const said = await runClaude(args);
+            assert.ok(said.ok, said.text);
+            assert.deepEqual(JSON.parse(said.text), args);
+        } finally {
+            process.env.PATH = savedPath; process.env.PATHEXT = savedExt;
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it('finds the command as Windows does: the folders in order, each extension in order', () => {
+        const there = new Set(['C:\\b\\claude.cmd', 'C:\\c\\claude.exe']);
+        assert.equal(findOnPath('claude', 'C:\\a;C:\\b;C:\\c', '.EXE;.CMD', f => there.has(f)), 'C:\\b\\claude.cmd');
+        assert.equal(findOnPath('claude', 'C:\\c;C:\\b', '.EXE;.CMD', f => there.has(f)), 'C:\\c\\claude.exe');
+        assert.equal(findOnPath('claude', 'C:\\a', '.EXE', f => there.has(f)), undefined);
+        assert.equal(cmdShimArg('a&b'), '^^^"a^^^&b^^^"');
     });
 
     it('runs from a place of its own, not from the extension\'s folder, which an open Claude Code would hold', () => {

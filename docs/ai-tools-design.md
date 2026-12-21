@@ -51,7 +51,7 @@ every Claude Code they start, on any work, so installing the extension adds noth
 - **Asked once**, five seconds after the extension starts: *"Lily#: add its MCP server to Claude
   Code? Claude Code can then write, read and check scores with Lily#'s tools."* — **Add** / **Not Now**
   / **Don't Ask Again**. Asked only in an installed extension (`ExtensionMode.Production`) with a
-  lysc, where `claude --version` runs and `claude mcp get lilysharp` finds nothing. Not Now, or the
+  lysc, where `claude --version` runs and `claude mcp get lilysharp` finds nothing (those two only read, and run before the question: the extension README says so, external review 2026-12-21 item 27). On Windows `claude` is found on PATH as Windows finds it: a `claude.exe` runs with no shell, a `claude.cmd` shim through `cmd /d /s /c` with every argument escaped for cmd and the shim (`aiSetupCore.cmdShimArg`, cross-spawn's rule) — before 2026-12-21 a path with `&` or `%NAME%` went to cmd as written. Not Now, or the
   notice closed, puts it off to the extension's next version; Don't Ask Again is for good. Found
   registered (by hand, or by an earlier version), it is remembered and not asked.
 - **Run from a place of its own** (owner's decision 2026-12-08, as Soro's, Shosa's and Kakiwari's;

@@ -24,7 +24,7 @@
 import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { shellArg } from './aiSetupCore';
+import { cmdShimArg, findOnPath } from './aiSetupCore';
 
 /** The file in the place that says which server it was copied from: copied again when that changes. */
 const COPIED_FROM = '.copied-from';
@@ -108,10 +108,22 @@ export function removePlace(target: string): void {
 
 /** Runs Claude Code's command: whether it succeeded, and what it said (its error's first line when it failed). */
 export function runClaude(args: string[]): Promise<{ ok: boolean; text: string }> {
-    // On Windows `claude` may be a .cmd shim, found through the shell.
-    const shell = process.platform === 'win32';
-    return new Promise(resolve => execFile('claude', shell ? args.map(shellArg) : args, { shell, timeout: 30000, windowsHide: true },
-        (error, stdout, stderr) => resolve(error
+    const answer = (resolve: (r: { ok: boolean; text: string }) => void) =>
+        (error: Error | null, stdout: string, stderr: string) => resolve(error
             ? { ok: false, text: (stderr.trim() || error.message).split(/\r?\n/)[0] }
-            : { ok: true, text: stdout })));
+            : { ok: true, text: stdout });
+    if (process.platform !== 'win32') {
+        return new Promise(resolve => execFile('claude', args, { timeout: 30000 }, answer(resolve)));
+    }
+    // Windows: no shell for a program (the native installer's claude.exe); a batch shim (npm's
+    // claude.cmd) needs cmd.exe, and gets its arguments escaped for it (cmdShimArg) — a path with
+    // `&` or `%NAME%` in it went to cmd as written (external review 2026-12-21, item 27).
+    const found = findOnPath('claude', process.env.PATH ?? '', process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD', f => fs.existsSync(f));
+    if (!found) { return Promise.resolve({ ok: false, text: 'the claude command was not found' }); }
+    if (!/\.(cmd|bat)$/i.test(found)) {
+        return new Promise(resolve => execFile(found, args, { timeout: 30000, windowsHide: true }, answer(resolve)));
+    }
+    const line = [found.replace(/([()\][%!^"`<>&|;, *?])/g, '^$1'), ...args.map(cmdShimArg)].join(' ');
+    return new Promise(resolve => execFile(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `"${line}"`],
+        { timeout: 30000, windowsHide: true, windowsVerbatimArguments: true }, answer(resolve)));
 }

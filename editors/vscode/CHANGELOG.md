@@ -4,6 +4,16 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[ai]` **Adding the MCP server to Claude Code works from a folder whose path holds `&` or `%`**: on Windows `claude` is now found on PATH and run without a shell, or, as npm's `claude.cmd`, with every argument escaped for cmd (a path with `&` ended the command there).
+
+- `[editor]` **The caret on a chord of a phrase two parts play sounds one part's chord**, not both parts' pitches struck together.
+
+- `[playback]` **A `tempo` written inside an `@rit` / `@accel` line ends the line there and stands; a pedal released on a second ending's first note is released** (it stayed down to the end). **Notes of one pitch that overlap on one channel**, and **a tie between a note and its quarter-tone neighbour**, sound as LilyPond plays them.
+
+- `[lang]` **A second `transpose` or `pitch` at the top level or in one score's header is LYS7003**; **`q` passes over an empty chord `<>`**; **a number glued to a drum in a chord is LYS0015**; **manual beams do not nest** (`c8[ d[ e] f]` beams c to e, and LYS4016 says so).
+
+- `[engraving]` **Ties between `@cross` chords stand on the staff the chords moved to.** `[tab]` **A chord note no free string can play is left out of the tab (LYS5006).** When the parts a score does not show cannot be read, **LYS4090** says the score lacks their marks.
+
 - `[lang]` **A number Lily# cannot read is an error, not its place's default.** Full-width digits (`c４`) are no number, one too large is LYS0050, and a written 0 in a count or a ratio (`R1*0`, `:|*0`, `tuplet 3/0`, `time 4/0` …) is refused with "at least 1", as `partial 8*0` was. They were read as a quarter, one bar, two plays or a length of nothing, with nothing said.
 
 - `[engraving]` **Under `accidentals modern`, `modernCautionary` and `noReset`, what one voice showed holds for the staff's other voices to the bar line**, as under `default`: the lower voice's `f'` after the upper voice's `fis'` prints its natural.
