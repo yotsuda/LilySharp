@@ -1327,7 +1327,8 @@ internal sealed partial class Parser
         {
             return new TimeSignatureGreen(timeKeyword, bang, null, Advance());
         }
-        var numerator = Expect(SyntaxKind.IntegerLiteral);
+        const string meterZero = "'time' needs numbers of at least 1, such as 'time 3/4'.";
+        var numerator = ExpectCount(meterZero);
         // Additive meter: time 3+2/8 — MusicXML <beats>3+2</beats>.
         if (Check(SyntaxKind.Plus))
         {
@@ -1335,15 +1336,15 @@ internal sealed partial class Parser
             while (Check(SyntaxKind.Plus))
             {
                 numTokens.Add(Advance()); // +
-                numTokens.Add(Expect(SyntaxKind.IntegerLiteral));
+                numTokens.Add(ExpectCount(meterZero));
             }
             var addSlash = Expect(SyntaxKind.Slash);
-            var addDen = Expect(SyntaxKind.IntegerLiteral);
+            var addDen = ExpectCount(meterZero);
             return new TimeSignatureGreen(timeKeyword, bang, null, [.. numTokens], addSlash, addDen,
                 ParseSecondDenominator(meterStart) ?? ParseBeatGrouping(null));
         }
         var slash = Expect(SyntaxKind.Slash);
-        var denominator = Expect(SyntaxKind.IntegerLiteral);
+        var denominator = ExpectCount(meterZero);
         return new TimeSignatureGreen(timeKeyword, bang, null, [numerator], slash, denominator,
             ParseSecondDenominator(meterStart) ?? ParseBeatGrouping(int.TryParse(numerator.Text, out int beats) ? beats : null));
     }

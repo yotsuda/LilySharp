@@ -348,6 +348,10 @@ public static class DiagnosticCodes
     /// <summary>Parser warning: a step that means nothing on its row — <c>o</c> (open the
     /// hi-hat) on a row that is not <c>hh</c>. It is played as <c>x</c>.</summary>
     public const string StepsMeaningless = "LYS0049";
+    /// <summary>Lexer error: a whole number too large to read (it does not fit a 32-bit
+    /// integer). Until session 1433 (review 2026-12-21) such a number was read as its
+    /// place's default — a duration of 4, a count of 1 — with nothing said.</summary>
+    public const string NumberTooLarge = "LYS0050";
 
     /// <summary>Lexer error: an unexpected character was encountered.</summary>
     /// <remarks>

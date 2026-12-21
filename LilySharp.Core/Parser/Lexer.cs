@@ -262,10 +262,10 @@ internal sealed class Lexer
             // make_duration value (a power of two); beams = log2(N) − 2, so N ≥ 8
             // is the range that draws at least one slash.
             // LILYPOND-REF: lily/parser.yy tremolo_type.
-            if (char.IsDigit(Current))
+            if (char.IsAsciiDigit(Current))
             {
                 int numStart = _position;
-                while (_position < _text.Length && char.IsDigit(_text[_position]))
+                while (_position < _text.Length && char.IsAsciiDigit(_text[_position]))
                     _position++;
                 string numText = _text.Substring(numStart, _position - numStart);
 
@@ -315,7 +315,7 @@ internal sealed class Lexer
         }
 
         // Number
-        if (char.IsDigit(Current))
+        if (char.IsAsciiDigit(Current))
         {
             return ScanNumber();
         }
@@ -429,7 +429,7 @@ internal sealed class Lexer
     private (SyntaxKind kind, string text) ScanNumber()
     {
         int start = _position;
-        while (char.IsDigit(Current))
+        while (char.IsAsciiDigit(Current))
             _position++;
         // A scale-degree accidental glued to the number (chord degree <d 3is 5es>):
         // capture it into one ScaleDegree token so `3es` stays atomic instead of
@@ -466,10 +466,10 @@ internal sealed class Lexer
         // ⚠️ This is a 2-character lookahead past the token's end, which is exactly
         // the guard IncrementalLexer already keeps for the trivia scanner — see the
         // note there before widening it.
-        if (Current == '.' && char.IsDigit(Peek(1)))
+        if (Current == '.' && char.IsAsciiDigit(Peek(1)))
         {
             _position++; // '.'
-            while (char.IsDigit(Current))
+            while (char.IsAsciiDigit(Current))
                 _position++;
             return (SyntaxKind.DecimalLiteral, _text[start.._position]);
         }
@@ -562,7 +562,7 @@ internal sealed class Lexer
     private string TrimDrumDuration(int start, string text)
     {
         int i = text.Length;
-        while (i > 0 && char.IsDigit(text[i - 1])) i--;
+        while (i > 0 && char.IsAsciiDigit(text[i - 1])) i--;
         if (i == 0 || i == text.Length) return text;
         string prefix = text[..i];
         if (prefix != "q" && !Syntax.DrumNameRegistry.Contains(prefix)) return text;

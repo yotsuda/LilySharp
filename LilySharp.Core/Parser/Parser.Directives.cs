@@ -76,7 +76,7 @@ internal sealed partial class Parser
         }
 
         // Expect count
-        var count = Expect(SyntaxKind.IntegerLiteral);
+        var count = ExpectCount("'repeat' needs a count of at least 1, such as 'repeat unfold 2 { … }'.");
 
         // Parse body
         var body = ParseMusicBlock();
@@ -435,9 +435,10 @@ internal sealed partial class Parser
     private TupletExpressionGreen ParseTupletExpression()
     {
         var tupletKeyword = Expect(SyntaxKind.TupletKeyword);
-        var numerator = Expect(SyntaxKind.IntegerLiteral);
+        const string tupletZero = "'tuplet' needs two numbers of at least 1, such as 'tuplet 3/2'.";
+        var numerator = ExpectCount(tupletZero);
         var slash = Expect(SyntaxKind.Slash);
-        var denominator = Expect(SyntaxKind.IntegerLiteral);
+        var denominator = ExpectCount(tupletZero);
         // How the tuplet looks, one word in this place and no other (owner's decision 2026-11-03):
         // `bare` draws no number and no bracket. A word here takes no name from anything.
         var appearance = Current.Kind == SyntaxKind.Identifier && Current.Text == TupletExpressionSyntax.BareWord ? Advance() : null;

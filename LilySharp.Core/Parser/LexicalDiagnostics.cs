@@ -52,6 +52,17 @@ internal static class LexicalDiagnostics
                         new TextSpan(tokenStart + offset, length),
                         DiagnosticCodes.InvalidEscape, message));
 
+            // A number the readers cannot hold would be read as its place's default (a
+            // duration of 4, a count of 1) — say so instead. A scale degree's digits too.
+            if (token.Kind is SyntaxKind.IntegerLiteral or SyntaxKind.ScaleDegree
+                && LeadingDigits(token.Text) is { Length: > 0 } digits
+                && !int.TryParse(digits, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out _))
+                diagnostics.Add(Diagnostic.Error(
+                    new TextSpan(tokenStart, digits.Length),
+                    DiagnosticCodes.NumberTooLarge,
+                    $"'{digits}' is too large a number to read here."));
+
             if (token.Kind == SyntaxKind.FencedText && !FencedText.Read(token.Text).Closed)
             {
                 int ticks = 0;
@@ -122,6 +133,16 @@ internal static class LexicalDiagnostics
             i++;
         }
         return false;
+    }
+
+    /// <summary>The ASCII digits a number token begins with (a scale degree's accidental
+    /// follows them).</summary>
+    private static string LeadingDigits(string text)
+    {
+        int i = 0;
+        while (i < text.Length && char.IsAsciiDigit(text[i]))
+            i++;
+        return text[..i];
     }
 
     /// <summary>A block comment is terminated iff it ends in "*/" (the lexer stops at

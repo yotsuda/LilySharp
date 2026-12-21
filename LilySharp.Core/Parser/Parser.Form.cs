@@ -509,7 +509,7 @@ internal sealed partial class Parser
         if (Check(SyntaxKind.Asterisk))
         {
             asterisk = Advance();
-            repeatCount = Expect(SyntaxKind.IntegerLiteral);
+            repeatCount = ExpectCount("':|*N' needs a count of at least 1, such as ':|*3'.");
         }
 
         // Final ending after :| — "[2. A2]", so a structure repeat reads exactly like the

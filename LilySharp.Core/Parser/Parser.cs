@@ -365,6 +365,33 @@ internal sealed partial class Parser
         return new SyntaxToken(kind, "", null, null);
     }
 
+    /// <summary>
+    /// A whole number the music is multiplied or divided by — a multi-measure rest's or a
+    /// repeat's count, a tuplet's or a meter's numbers. A written 0 is refused with
+    /// <paramref name="message"/>, as <c>partial 8*0</c> and <c>%0</c> are: until session 1433
+    /// (review 2026-12-21) <c>R1*0</c> was one bar, <c>:|*0</c> two plays, <c>tuplet 0/2</c>
+    /// no ratio at all and <c>tuplet 3/0</c> a length of zero, each with nothing said.
+    /// </summary>
+    private SyntaxToken ExpectCount(string message)
+    {
+        var token = Expect(SyntaxKind.IntegerLiteral);
+        RefuseZero(token, message);
+        return token;
+    }
+
+    /// <summary>The refusal of <see cref="ExpectCount"/>, for a count token just consumed.</summary>
+    private void RefuseZero(SyntaxToken token, string message)
+    {
+        if (token.Text.Length > 0
+            && int.TryParse(token.Text, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int n)
+            && n == 0)
+        {
+            int end = _textPosition - token.TrailingTriviaWidth;
+            _diagnostics.Error(new TextSpan(end - token.Width, token.Width), DiagnosticCodes.ExpectedToken, message);
+        }
+    }
+
     private SyntaxToken Expect(params SyntaxKind[] kinds)
     {
         if (CheckAny(kinds))

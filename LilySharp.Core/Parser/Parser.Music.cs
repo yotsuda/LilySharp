@@ -1089,6 +1089,7 @@ internal sealed partial class Parser
             if (Check(SyntaxKind.IntegerLiteral))
             {
                 measureCount = Advance();
+                RefuseZero(measureCount, "A multi-measure rest needs a count of at least 1, such as 'R1*4'.");
             }
             else
             {
@@ -1499,7 +1500,7 @@ internal sealed partial class Parser
         if (barToken.Kind == SyntaxKind.RepeatEndBar && Check(SyntaxKind.Asterisk))
         {
             var asterisk = Advance();
-            var count = Expect(SyntaxKind.IntegerLiteral);
+            var count = ExpectCount("':|*N' needs a count of at least 1, such as ':|*3'.");
             return new BarlineGreen(barToken, asterisk, count);
         }
 
