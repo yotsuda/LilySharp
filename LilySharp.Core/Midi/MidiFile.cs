@@ -482,8 +482,12 @@ public class MidiFile
         // (bend set once per channel); the fallback keeps in-channel bends,
         // switching the value only when it changes. Bend events sort BEFORE
         // note-on at the same tick (enum order).
+        // ⚠️ In the order the notes SOUND, as the program changes above: the track's list holds a
+        // part's voices one after the other, so in list order the second voice's first note was
+        // compared with the first voice's last bend and its own bend could go unwritten (external
+        // review 2026-12-21, item 25).
         var channelBend = new Dictionary<int, int>();
-        for (int ni = 0; ni < track.Notes.Count; ni++)
+        foreach (int ni in Enumerable.Range(0, track.Notes.Count).OrderBy(i => track.Notes[i].StartTick))
         {
             var note = track.Notes[ni];
             int channel = channelPlan != null ? channelPlan[ni] : note.Channel;
@@ -494,9 +498,8 @@ public class MidiFile
                     channel, 8192 + want * 2048, 0));
                 channelBend[channel] = want;
             }
-            events.Add(new MidiEvent(note.StartTick, MidiEventType.NoteOn, channel, note.Pitch, note.Velocity));
-            events.Add(new MidiEvent(note.StartTick + note.DurationTicks, MidiEventType.NoteOff, channel, note.Pitch, 0));
         }
+        AddNoteEvents(track, channelPlan, events);
 
         foreach (var (tick, fifths) in track.KeySignatures)
             events.Add(new MidiEvent(tick, MidiEventType.KeySignature, 0, fifths, 0));
@@ -515,6 +518,54 @@ public class MidiFile
         });
 
         return events;
+    }
+
+    /// <summary>
+    /// Each note's on and off, with notes of one pitch on one channel that overlap played as
+    /// LilyPond plays them: one MIDI channel can sound a pitch only once, and a note-off ends
+    /// it whichever note it was written for.
+    /// </summary>
+    /// <remarks>
+    /// LILYPOND-REF: lily/midi-walker.cc:88-147 Midi_walker::do_start_note — a note of a pitch
+    /// already sounding MERGES with it when the two start together (one note-on, held to the
+    /// later end), and otherwise INTERRUPTS it: the old note stops where the new one starts,
+    /// and the new one sounds to the later of the two ends. Until the external review of
+    /// 2026-12-21 (item 25) every note wrote its own on and off, so <c>voice { c'2 } { c'4 c'4 }</c>
+    /// ended the half note with the first quarter's off, and a note struck again while a longer
+    /// one rang was cut by the longer one's off later. Per track, as LilyPond's walker is per
+    /// staff; per channel, since the channel is what a player sounds a pitch on.
+    /// </remarks>
+    private static void AddNoteEvents(MidiTrack track, int[]? channelPlan, List<MidiEvent> events)
+    {
+        var order = Enumerable.Range(0, track.Notes.Count).OrderBy(i => track.Notes[i].StartTick).ToArray();
+        // (channel, pitch) → the note sounding there: its start and its end.
+        var sounding = new Dictionary<(int Channel, int Pitch), (int Start, int Stop)>();
+        foreach (int ni in order)
+        {
+            var note = track.Notes[ni];
+            int channel = channelPlan != null ? channelPlan[ni] : note.Channel;
+            int start = note.StartTick, stop = note.StartTick + note.DurationTicks;
+            var key = (channel, note.Pitch);
+            if (sounding.TryGetValue(key, out var held))
+            {
+                if (held.Stop > start && held.Start == start)
+                {
+                    sounding[key] = (held.Start, Math.Max(held.Stop, stop));   // merged
+                    continue;
+                }
+                if (held.Stop > start)
+                {
+                    stop = Math.Max(held.Stop, stop);                         // interrupted
+                    events.Add(new MidiEvent(start, MidiEventType.NoteOff, channel, note.Pitch, 0));
+                }
+                else
+                    events.Add(new MidiEvent(held.Stop, MidiEventType.NoteOff, channel, note.Pitch, 0));
+            }
+            events.Add(new MidiEvent(start, MidiEventType.NoteOn, channel, note.Pitch, note.Velocity));
+            sounding[key] = (start, stop);
+        }
+        foreach (var ((channel, pitch), held) in sounding)
+            events.Add(new MidiEvent(held.Stop, MidiEventType.NoteOff, channel, pitch, 0));
     }
 
     private static void WriteBigEndian16(BinaryWriter writer, int value)

@@ -727,13 +727,22 @@ public sealed class MidiExporter
     /// <remarks>The extension is the full written <paramref name="durationTicks"/>, not an
     /// articulation-shortened length: a staccato note that is tied-FROM gains full length
     /// on the merge. Rare (tie-over-staccato); kept deliberately, matching the intent of a
-    /// sustained tied note.</remarks>
-    private int ExtendTied(MidiTrack track, List<int> targets, int midiPitch, int durationTicks)
+    /// sustained tied note.
+    /// <para>
+    /// The SAME pitch is the key and the quarter tone both (<paramref name="quarterBend"/>):
+    /// <c>c~ cih</c> sounds two notes, the second bent, as LilyPond's tie joins only equal
+    /// pitches (lily/tie-engraver.cc:158-165 compares <c>tone_pitch</c>, which counts the quarter
+    /// tone; an enharmonic pair, one key and no bend, still ties). The key
+    /// alone was compared until the external review of 2026-12-21 (item 25), so the c was held
+    /// unbent through the c quarter-sharp.
+    /// </para></remarks>
+    private int ExtendTied(MidiTrack track, List<int> targets, int midiPitch, int durationTicks, int quarterBend = 0)
     {
         for (int k = 0; k < targets.Count; k++)
         {
             int i = targets[k];
-            if (i < 0 || i >= track.Notes.Count || track.Notes[i].Pitch != midiPitch) continue;
+            if (i < 0 || i >= track.Notes.Count || track.Notes[i].Pitch != midiPitch
+                || track.Notes[i].QuarterBend != quarterBend) continue;
             track.Notes[i] = track.Notes[i] with
             {
                 DurationTicks = track.Notes[i].DurationTicks + durationTicks,
@@ -4260,7 +4269,7 @@ public sealed class MidiExporter
         // If the previous onset tied into this one (same pitch on the same track),
         // extend that note instead of emitting a new note-on/off pair.
         var targets = OpenTieTargets(track);
-        int tiedInto = ExtendTied(track, targets, midiPitch, durationTicks);
+        int tiedInto = ExtendTied(track, targets, midiPitch, durationTicks, note.Pitch.QuarterOffset);
         if (tiedInto >= 0)
         {
             MarkForSinger(track, [tiedInto], note.Articulations);
@@ -4470,7 +4479,7 @@ public sealed class MidiExporter
             case NoteSyntax note when _resolvedNoteSound.TryGetValue(note, out var sound):
             {
                 var targets = OpenTieTargets(track);
-                int tiedInto = ExtendTied(track, targets, sound.MidiPitch, durationTicks);
+                int tiedInto = ExtendTied(track, targets, sound.MidiPitch, durationTicks, sound.QuarterBend);
                 if (tiedInto >= 0)
                 {
                     MarkForSinger(track, [tiedInto], bare.Articulations);
@@ -4515,7 +4524,7 @@ public sealed class MidiExporter
                         StrikeAgain(track, pitch, n.QuarterBend, velocity, startTick, actualDuration, bare.SourceStart, ordinal);
                         continue;
                     }
-                    int tiedInto = ExtendTied(track, tieTargets, pitch, durationTicks);
+                    int tiedInto = ExtendTied(track, tieTargets, pitch, durationTicks, n.QuarterBend);
                     if (tiedInto >= 0) { onset.Add(tiedInto); continue; }
                     track.Notes.Add(new MidiNote(track.Channel, pitch, velocity, startTick, actualDuration,
                         bare.SourceStart, QuarterBend: n.QuarterBend, SourceOrdinal: ordinal, Timbre: _currentTimbre, Part: _currentPart,
@@ -4808,7 +4817,7 @@ public sealed class MidiExporter
                     Accent: velocity - _velocity, Sforzando: _struckBy));
                 continue;
             }
-            int tiedInto = ExtendTied(track, tieTargets, midiPitch, durationTicks);
+            int tiedInto = ExtendTied(track, tieTargets, midiPitch, durationTicks, pitch.QuarterOffset);
             if (tiedInto >= 0)
                 onset.Add(tiedInto);
             else
@@ -4987,7 +4996,7 @@ public sealed class MidiExporter
                     StrikeAgain(track, pitch, n.QuarterBend, velocity, startTick, soundTicks, rep.SourceStart, ordinal);
                     continue;
                 }
-                int tiedInto = ExtendTied(track, tieTargets, pitch, durationTicks);
+                int tiedInto = ExtendTied(track, tieTargets, pitch, durationTicks, n.QuarterBend);
                 if (tiedInto >= 0) { onset.Add(tiedInto); continue; }
                 track.Notes.Add(new MidiNote(track.Channel, pitch, velocity, startTick, soundTicks,
                     rep.SourceStart, QuarterBend: n.QuarterBend, SourceOrdinal: ordinal, Timbre: _currentTimbre, Part: _currentPart,

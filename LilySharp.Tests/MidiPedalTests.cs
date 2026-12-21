@@ -123,7 +123,7 @@ public class MidiPedalTests
         Assert.Equal(Notes(written), Notes(pedalled));
     }
 
-    private static List<string> FileEvents(MidiFile midi)
+    internal static List<string> FileEvents(MidiFile midi)
     {
         using var stream = new MemoryStream();
         midi.WriteTo(stream);

@@ -6,6 +6,10 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[midi]` **Notes of one pitch that overlap on one channel are written as LilyPond writes them:** starting together they are one note to the later end, and a note struck while another of its pitch sounds stops that one and sounds to the later end. Each wrote its own on and off, so in `voice { c'2 } { c'4 c'4 }` the first quarter's off ended the half note.
+
+- `[midi]` **A tie joins the same pitch, quarter tone included:** `c'~ cih'` sounds two notes, the second bent (the c' was held, unbent, through the c quarter-sharp). **A part bent on its own channel** (when every channel is taken) **writes each bend where the notes change it in time**, not in the order its voices were listed.
+
 - `[engraving]` **Ties between chords moved with `@cross` stand on the staff the chords moved to**, as a moved note's tie does (they were drawn at the voice's own staff, and their room reserved there).
 
 - `[tab]` **A chord note no free string can play is left out of the tab and warned (LYS5006)**, as LilyPond's "No string for pitch": with more playable notes than strings, the last one was put past fret 24 or on a string already sounding another note.
