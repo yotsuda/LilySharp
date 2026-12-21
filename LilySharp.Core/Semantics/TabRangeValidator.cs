@@ -44,6 +44,7 @@ internal sealed class TabRangeValidator : ISemanticValidator
         var seenStrings = new HashSet<(int, int, int)>();
         var seenOneString = new HashSet<(int, int)>();
         var seenSlides = new HashSet<int>();
+        var seenNoString = new HashSet<(int, int)>();
         var advised = new HashSet<int>();
         foreach (var spec in RenderSpecParser.FindAll(tree).Where(s => s.HasTab))
         {
@@ -51,6 +52,7 @@ internal sealed class TabRangeValidator : ISemanticValidator
             IReadOnlyList<TabStringUnplayableWarning> stringWarnings;
             IReadOnlyList<TabChordOneStringWarning> oneStringWarnings;
             IReadOnlyList<TabSlideAcrossStringsWarning> slideWarnings;
+            IReadOnlyList<TabNoStringWarning> noStringWarnings;
             IReadOnlyList<TabFit> fits;
             try
             {
@@ -60,6 +62,7 @@ internal sealed class TabRangeValidator : ISemanticValidator
                 stringWarnings = collector.TabStringWarnings;
                 oneStringWarnings = collector.TabChordOneStringWarnings;
                 slideWarnings = collector.TabSlideWarnings;
+                noStringWarnings = collector.TabNoStringWarnings;
                 fits = collector.TabFits;
             }
             catch
@@ -131,6 +134,18 @@ internal sealed class TabRangeValidator : ISemanticValidator
                     $"two notes of this chord are written on string {w.StringNumber}, and one string "
                     + "sounds one note - give one of them another string (a \\N after a chord numbers "
                     + "all its notes), or leave the strings to the tab");
+            }
+
+            // LYS5006 — one a chord member, however many times a repeat plays it (LilyPond:
+            // "No string for pitch", and the note is killed; external review 2026-12-21, item 21).
+            foreach (var w in noStringWarnings)
+            {
+                if (!seenNoString.Add((w.SourcePosition, w.Midi))) continue;
+                _diagnostics.Warning(new TextSpan(w.SourcePosition, 1),
+                    DiagnosticCodes.TabNoStringForPitch,
+                    $"no string is left for {LilySharp.Core.Midi.PartRanges.SpelledFromPitch(w.Midi)} in this chord: "
+                    + "every string that plays it already sounds another of its notes, so it was omitted "
+                    + "from the tab (it shows only on the notation staff) - a chord sounds one note a string");
             }
         }
     }

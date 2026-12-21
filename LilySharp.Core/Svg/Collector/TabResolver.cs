@@ -228,11 +228,20 @@ internal sealed class TabResolver
     /// assigned highest pitch first, each taking its lowest-fret FREE string (a free
     /// playable string failing only for genuinely out-of-range pitches).
     /// </summary>
-    private static ImmutableArray<ChordNoteInfo> AssignChordStrings(
-        ImmutableArray<ChordNoteInfo> notes, int[] tun, int shift)
+    /// <remarks>
+    /// A pitch the strings can play but no FREE string can — the chord has more such notes than
+    /// strings left for them — leaves the tab's copy of the chord and is said (LYS5006,
+    /// <paramref name="noString"/>), as LilyPond warns "No string for pitch" and kills the note
+    /// (scm/translation-functions.scm determine-frets, <c>kill-note!</c>). Until the external
+    /// review of 2026-12-21 (item 21) it was put on a free string at a fret past the range, or on
+    /// a string already taken: two fret numbers on one line, unplayable, without a word.
+    /// </remarks>
+    private ImmutableArray<ChordNoteInfo> AssignChordStrings(
+        ImmutableArray<ChordNoteInfo> notes, int[] tun, int shift, int sourcePosition)
     {
         int n = tun.Length;
         var result = notes.ToArray();
+        var dropped = new bool[notes.Length];
         var used = new bool[n + 1]; // 1-based string numbers
 
         foreach (var cn in notes)
@@ -251,6 +260,13 @@ internal sealed class TabResolver
                 int fret = midi - tun[n - str]; // string `str` → tuning index n-str
                 if (fret < 0 || fret > 24) continue;
                 if (fret < bestFret) { bestFret = fret; best = str; }
+            }
+            if (best == -1 && IsTabPlaceable(midi, tun))
+            {
+                // Playable, but every string that plays it is taken (the remarks).
+                _noStringWarnings.Add(new TabNoStringWarning(sourcePosition, midi));
+                dropped[i] = true;
+                continue;
             }
             if (best == -1)
             {
@@ -273,8 +289,20 @@ internal sealed class TabResolver
                 used[best] = true;
             result[i] = notes[i] with { StringNumber = best };
         }
-        return System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray(result);
+        if (System.Array.IndexOf(dropped, true) < 0)
+            return System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray(result);
+        var kept = ImmutableArray.CreateBuilder<ChordNoteInfo>(result.Length);
+        for (int i = 0; i < result.Length; i++)
+            if (!dropped[i])
+                kept.Add(result[i]);
+        return kept.ToImmutable();
     }
+
+    private readonly List<TabNoStringWarning> _noStringWarnings = new();
+
+    /// <summary>Chord members the strings play but no free string can, left out of the tab
+    /// (LYS5006).</summary>
+    public IReadOnlyList<TabNoStringWarning> NoStringWarnings => _noStringWarnings;
 
     /// <summary>
     /// Takes every accidental away from a tab staff's own copy of a voice: a tablature
@@ -556,7 +584,7 @@ internal sealed class TabResolver
                     var members = chord.Notes;
                     if (members.Any(cn => cn.Midi + shift < lowestOpen) && members.Any(cn => cn.Midi + shift >= lowestOpen))
                         members = members.RemoveAll(cn => cn.Midi + shift < lowestOpen);
-                    var newNotes = AssignChordStrings(members, tun, shift);
+                    var newNotes = AssignChordStrings(members, tun, shift, chord.SourcePosition);
                     Work(mi)[ii] = chord with { Notes = newNotes };
                     if (newNotes.Length == 0) continue;
                     var low = newNotes.MinBy(cn => cn.Midi)!;

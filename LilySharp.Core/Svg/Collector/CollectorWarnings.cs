@@ -113,6 +113,11 @@ public record TabSlideAcrossStringsWarning(int SourcePosition, int FromString, i
 /// points at the chord.</summary>
 public record TabChordOneStringWarning(int SourcePosition, int StringNumber);
 
+/// <summary>A chord member the strings play but no FREE string can — every string that plays it
+/// sounds another member — left out of the tab (LYS5006; LilyPond's "No string for pitch").
+/// <paramref name="Midi"/> is the pitch as the tab sounds it.</summary>
+public record TabNoStringWarning(int SourcePosition, int Midi);
+
 /// <summary>A rehearsal mark (<c>@mark("A")</c>) written at a bar a section label opens:
 /// the label is engraved and the mark is not (one mark a moment —
 /// <c>Layout.MusicMarkEngraver.ShadowedBySectionLabel</c>). <see cref="SourcePosition"/>
@@ -353,6 +358,14 @@ public record UnpairedBeamWarning(
     bool IsEmpty = false,  // '[]' on one note: its ']' closes its own '[' and groups nothing
     bool IsNested = false  // a '[' while another is open: dropped (BeamPairing)
 );
+
+/// <summary>
+/// The pass that reads the score-level structure of the parts a score does not show —
+/// rehearsal marks, tempos, navigation marks, repeat bar lines, volta brackets, a part
+/// sheet's text spanners — threw. The render goes on without them, which until the external
+/// review of 2026-12-21 (item 20) it did in silence.
+/// </summary>
+public record HarvestFailureWarning(System.Collections.Immutable.ImmutableArray<string> Parts, string Reason);
 
 /// <summary>
 /// A <c>|:</c> that no <c>:|</c> ever closes — a repeat whose end nobody wrote.

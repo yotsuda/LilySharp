@@ -103,6 +103,7 @@ public static class SemanticValidation
         new BareDurationValidator(),        // a bare duration with nothing before it to repeat
         new SlurPairingValidator(),         // a slur mark that pairs with nothing
         new BeamPairingValidator(),         // a manual beam bracket that pairs with nothing
+        new HarvestFailureValidator(),      // the unshown parts' marks could not be read
         new SpanPairingValidator(),         // a span mark ('@rit', '@ottava', '@!') that pairs with nothing
         new SpanEndNameValidator(),         // a '@!' not named as its span was opened ('@8va … @!15ma')
         new ArticulationRunValidator(),     // a '@!staccato' with no '@staccato' before it; a phrase called inside a run

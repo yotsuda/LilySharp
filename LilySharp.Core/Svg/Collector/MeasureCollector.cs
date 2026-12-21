@@ -365,6 +365,8 @@ public sealed partial class MeasureCollector
     public IReadOnlyList<TabStringUnplayableWarning> TabStringWarnings => _tabResolver.StringWarnings;
     /// <summary>Chords with two notes written on one string (LYS1063).</summary>
     public IReadOnlyList<TabChordOneStringWarning> TabChordOneStringWarnings => _tabResolver.ChordOneStringWarnings;
+    /// <summary>Chord members no free string plays, left out of the tab (LYS5006).</summary>
+    public IReadOnlyList<TabNoStringWarning> TabNoStringWarnings => _tabResolver.NoStringWarnings;
     /// <summary>Tied note pairs with conflicting explicit tab string numbers.
     /// Populated as a side effect of Collect.</summary>
     public IReadOnlyList<TabTieStringWarning> TabTieWarnings => _tabResolver.TieWarnings;
@@ -612,6 +614,10 @@ public sealed partial class MeasureCollector
     /// <summary>Manual beam brackets — a <c>[</c> never closed or a <c>]</c> with none
     /// open — whose grouping is discarded. Populated as a side effect of Collect.</summary>
     public IReadOnlyList<UnpairedBeamWarning> UnpairedBeamWarnings => _unpairedBeamWarnings.ToList();
+    /// <summary>The last collect's harvest of the parts its score does not show, when it
+    /// failed (<see cref="HarvestOmittedStructure"/>): null when it ran or had nothing to do.
+    /// Surfaced by HarvestFailureValidator.</summary>
+    public HarvestFailureWarning? HarvestFailure { get; internal set; }
     /// <summary>Chord-row grid faults — a bar whose slot count fits no beat-grid
     /// shape, or a '.' at a bar's head. Recorded by the row walk that also places
     /// the symbols (ChordNameCollector); surfaced by ChordRowGridValidator.</summary>
@@ -2915,8 +2921,16 @@ public sealed partial class MeasureCollector
             .Select(n => (RenderItemSpec)new SingleStaffSpec(new StaffSpec(ClefType.Treble, n)))
             .ToImmutableArray();
         MultiStaffScore harvested;
+        HarvestFailure = null;
         try { harvested = CollectNested("harvest", tree, renderSpec with { Items = items }, harvestStructureMarks: false); }
-        catch { return System.Array.Empty<Voice>(); } // a harvest failure must never break the render
+        catch (Exception e)
+        {
+            // A harvest failure must never break the render — but the score then lacks every
+            // mark, repeat and volta the unshown parts write, so it is said (LYS4090,
+            // HarvestFailureValidator; external review 2026-12-21, item 20: it was silent).
+            HarvestFailure = new HarvestFailureWarning(omitted.ToImmutableArray(), e.Message);
+            return System.Array.Empty<Voice>();
+        }
 
         var harvestedPrimary = harvested.StaffGroups.SelectMany(g => g.Staves).Select(s => s.PrimaryVoice).ToList();
         bool spanTaken = false;

@@ -1791,6 +1791,13 @@ public static class DiagnosticCodes
     /// lines and score rows refer to it by that name. The parser; such words print and sing nowhere.</summary>
     public const string LyricsNeedsName = "LYS4089";
 
+    /// <summary>Warning: reading the parts a score does not show failed, so the score lacks
+    /// the rehearsal marks, tempos, navigation marks, repeats and voltas they write
+    /// (Svg.Collector.HarvestFailureWarning; external review 2026-12-21, item 20 — the failure
+    /// was swallowed in silence). Not a fault of the file: an error of Lily#'s, said so that
+    /// the missing marks are not taken for the file's.</summary>
+    public const string StructureHarvestFailed = "LYS4090";
+
     /// <summary>Error: a span end whose name is not the one the span was opened with —
     /// <c>@8va … @!15ma</c> (owner's decision 2026-10-28: a span is closed by its own name;
     /// <c>Semantics.SpanNames</c>). The quick fix writes the start's name.</summary>
@@ -2079,6 +2086,12 @@ public static class DiagnosticCodes
     /// 2026-11-13, grammar evaluation 4): wherever a string plays both notes the tab keeps
     /// them on it, guitar and bass; this is the case it cannot.</summary>
     public const string TabSlideAcrossStrings = "LYS5005";
+
+    /// <summary>Tab warning: a chord member the strings play, but every string that plays it
+    /// already sounds another member — left out of the tab, as LilyPond warns "No string for
+    /// pitch" and kills the note (scm/translation-functions.scm determine-frets). It was put
+    /// past the fret range or on a taken string in silence (external review 2026-12-21, item 21).</summary>
+    public const string TabNoStringForPitch = "LYS5006";
 
     // Render/score declaration errors (LYS6xxx)
 
