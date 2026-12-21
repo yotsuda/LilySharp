@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[lsp]` **The language server says it counts positions in UTF-16** (`positionEncoding`, LSP 3.17), the encoding it always used and every client must accept, so a client that would rather have UTF-8 knows it is not given it.
+
 - `[editor]` **The pages of the extension take their script nonce from the system's cryptographic generator** (`Math.random` made four of them), and a test holds that text a file writes — a title, a part, words, a text mark — is text in the SVG the preview shows, never an element or an attribute.
 
 - `[ai]` **The editor adds its MCP server to Claude Code from a folder whose path holds `&` or `%`**: on Windows `claude` is found on PATH and run without a shell, or as a `claude.cmd` shim with every argument escaped for cmd. The two commands it runs before asking (`claude --version`, `claude mcp get`) only read, and the extension README says so.

@@ -246,6 +246,13 @@ public class InitializeResult
 [JsonObject(ItemNullValueHandling = NullValueHandling.Ignore)]
 public class ServerCapabilities
 {
+    /// <summary>How positions count characters (LSP 3.17): always <c>utf-16</c>, the encoding every
+    /// client must accept — the server's text is .NET strings, which count UTF-16 code units. Said
+    /// rather than left to the default, so a client that would rather have UTF-8 knows it is not
+    /// given it (external review 2026-12-21, item 29).</summary>
+    [JsonProperty("positionEncoding")]
+    public string? PositionEncoding { get; set; }
+
     [JsonProperty("textDocumentSync")]
     public TextDocumentSyncOptions? TextDocumentSync { get; set; }
 

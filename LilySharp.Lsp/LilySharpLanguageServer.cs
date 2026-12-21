@@ -180,6 +180,7 @@ public sealed partial class LilySharpLanguageServer
         {
             Capabilities = new ServerCapabilities
             {
+                PositionEncoding = "utf-16",
                 TextDocumentSync = new TextDocumentSyncOptions
                 {
                     OpenClose = true,
