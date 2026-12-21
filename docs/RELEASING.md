@@ -153,6 +153,12 @@ beyond `omrSeedCore`.
 written by hand. The setting and the commands are not in `package.json` (`orecchianteSeed.test.ts`
 checks), not in the CHANGELOG or the README; the VSIX carries the code alone.
 
+**Then the owner's hands and ears: `editors/vscode/MANUAL-CHECKS.md` §R** (the owner's decision
+2026-12-21), about twenty minutes in a VS Code with the built VSIX installed — the preview, typing,
+the clicks, playback, the keys, the exports, the pedal and the voice by ear. Any of it wrong: do not
+tag, write one line in HANDOFF §1.0. All of it right: say so in the release commit's body
+(`MANUAL-CHECKS §R all passed`). The rest of that file is optional and does not hold a release.
+
 ### 5. Push, and wait for CI to be green
 
 Do not tag a commit whose CI you have not seen pass. The `test` job in `release.yml`
