@@ -104,7 +104,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ Shosa の導線の第 2〜4 段（オーナー決定 2026-11-26）＝実装済み**: Write a Song…（`docs/song-over-chords-design.md`）・From a Song to a Dance（`song-to-dance-design.md`）・Arrange an Accompaniment…＝Accept で録音は `"silent"`（`accompaniment-design.md`）。残りはオーナーの実機と Shosa 側の `"silent"`。
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
-- **★ 外部レビュー 2026-12-21（Lab `sessions/p1433/review-20261221.md`）**: 1〜13・16〜29 は済み（26 は SoundIndex だけ直し、残りは読んで直さない理由を commit 本文に）。14・15 はオーナー。同日の修正ブリーフ（オーナーの Downloads）も同じ指摘＝残る差は 4-3（同意前の `claude` 実行・オーナー判断）。**次は 30〜32（文書の量・依存の固定と NU1902・CI）＝向きはオーナーに**。
+- **★ 外部レビュー 2026-12-21（Lab `sessions/p1433/review-20261221.md`）**: 1〜13・16〜29 は済み（26 は SoundIndex だけ直し、残りは読んで直さない理由を commit 本文に）。15 はオーナー。同日の修正ブリーフも同じ指摘。オーナー決定 12-21: 4-3 は今の形・14 は MANUAL-CHECKS §R（タグ前に約 20 分・残りは任意）。**次は 30〜32（文書の量・依存の固定と NU1902・CI）＝向きはオーナーに**。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）・第1431（Recording → Audio の内部改名）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
