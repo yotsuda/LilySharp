@@ -569,9 +569,16 @@ public sealed partial class LilyPondExporter
     /// </remarks>
     public bool PinFonts { get; init; }
 
-    /// <summary>Exports the tree and returns the complete <c>.ly</c> text.</summary>
+    private bool _exported;
+
+    /// <summary>Exports the tree and returns the complete <c>.ly</c> text. An exporter exports ONE tree:
+    /// the text it builds is not reset, so a second call would return the first one's text before its
+    /// own — it throws instead (review 2026-12-21). Make a new one.</summary>
     public string Export(SyntaxTree tree)
     {
+        if (_exported)
+            throw new InvalidOperationException("A LilyPondExporter exports one tree; make a new one for the next.");
+        _exported = true;
         var root = tree.GetRoot();
         _rePedals = RePedalStarts(root);
         _closingFermataWritten = false;

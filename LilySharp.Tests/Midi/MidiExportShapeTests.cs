@@ -183,6 +183,20 @@ public class MidiExportShapeTests
         Assert.Contains(exporter.Warnings, w => w.StartsWith("tempo 2 to the quarter", StringComparison.Ordinal));
     }
 
+    // Review 2026-12-21, session 1433: an exporter's walk state is not reset, so a second Export
+    // started where the first ended (the LilyPond twin returned the first text before its own).
+    [Fact]
+    public void AnExporter_ExportsOneTree()
+    {
+        var tree = SyntaxTree.Parse("part m { clef treble }\nsection A { m { c'1 | } }\nform { A }\nscore { staff m }\n");
+        var midi = new MidiExporter();
+        midi.Export(tree);
+        Assert.Throws<InvalidOperationException>(() => midi.Export(tree));
+        var ly = new LilySharp.Core.LilyPond.LilyPondExporter();
+        ly.Export(tree);
+        Assert.Throws<InvalidOperationException>(() => ly.Export(tree));
+    }
+
     // A phrase reference's trailing marks move the frame its body sounds in. Relative
     // mode moves the running frame; absolute mode has none, so the shift lands on the
     // absolute anchor (_partAbsoluteBase here, OctaveBase in the collector). Until

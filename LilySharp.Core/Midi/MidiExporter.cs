@@ -1101,10 +1101,16 @@ public sealed class MidiExporter
     }
 
     private Dictionary<string, DrumInfo>? _drumOverrides; // drummap { } per-score
+    private bool _exported;
 
-    /// <summary>Exports the given syntax tree to a <see cref="MidiFile"/>.</summary>
+    /// <summary>Exports the given syntax tree to a <see cref="MidiFile"/>. An exporter exports ONE tree:
+    /// its walk state (the clock, the frames, the warnings) is not reset, so a second call would start
+    /// where the first ended — it throws instead (review 2026-12-21). Make a new one.</summary>
     public MidiFile Export(SyntaxTree tree)
     {
+        if (_exported)
+            throw new InvalidOperationException("A MidiExporter exports one tree; make a new one for the next.");
+        _exported = true;
         _drumOverrides = DrumOverrides.Build(tree.GetRoot());
         var midi = new MidiFile { TicksPerQuarterNote = _ticksPerQuarter };
         _barTicks = midi.BarTicks;
