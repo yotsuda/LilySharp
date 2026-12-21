@@ -961,6 +961,7 @@ public sealed class MidiExporter
         .Select(o => $"pitch out of MIDI range at offset {o.Position}: key {o.Key} "
             + $"sounds as {Math.Clamp(o.Key, 0, 127)} (the page and the MusicXML keep the written octave)")
         .Concat(_channelWarnings)
+        .Concat(_tempoWarnings.Distinct())
         .ToList();
 
     // Phrase auto-transpose (movable motif): a phrase written in the score's home
@@ -4500,7 +4501,9 @@ public sealed class MidiExporter
                         drums.Add(track.Notes.Count - 1);
                         continue;
                     }
-                    int pitch = n.MidiPitch + semitones;
+                    // Through the one place the MIDI range is held (SoundKey): the shift can carry a
+                    // chord near the edge off it (review 2026-12-21).
+                    int pitch = SoundKey(n.MidiPitch + semitones, bare.SourceStart);
                     if (n.IsStruck)
                     {
                         StrikeAgain(track, pitch, n.QuarterBend, velocity, startTick, actualDuration, bare.SourceStart, ordinal);
@@ -4972,7 +4975,7 @@ public sealed class MidiExporter
                     drumHits.Add(track.Notes.Count - 1);
                     continue;
                 }
-                int pitch = n.MidiPitch + semitones;
+                int pitch = SoundKey(n.MidiPitch + semitones, rep.SourceStart);
                 if (n.IsStruck)
                 {
                     StrikeAgain(track, pitch, n.QuarterBend, velocity, startTick, soundTicks, rep.SourceStart, ordinal);
@@ -5275,7 +5278,19 @@ public sealed class MidiExporter
 
     // Truncated, as the integer division before it was: a rounding here moved the tempo meta of
     // 157 books by one microsecond in the session-398 sweep, for no reader's benefit.
-    private static int BpmToMicroseconds(double bpm) => (int)(60_000_000 / Math.Max(1.0, bpm));
+    // A written tempo past what the event holds (MidiTrack.SetTempo keeps it to the edge) is said
+    // (review 2026-12-21): slower than about 3.58 bpm, or so fast a quarter is under a microsecond.
+    private int BpmToMicroseconds(double bpm)
+    {
+        long us = (long)(60_000_000 / Math.Max(1.0, bpm));
+        if (us is >= 1 and <= MidiTrack.MaxMicrosecondsPerBeat)
+            return (int)us;
+        int held = (int)Math.Clamp(us, 1, MidiTrack.MaxMicrosecondsPerBeat);
+        _tempoWarnings.Add($"tempo {bpm:0.###} to the quarter is past what a MIDI file can say: it plays at {60_000_000.0 / held:0.##}");
+        return held;
+    }
+
+    private readonly List<string> _tempoWarnings = new();
 
     /// <summary>
     /// An afterGrace's run, played as a leading grace would be (<see cref="ProcessGrace"/>:
@@ -5546,8 +5561,35 @@ public sealed class MidiExporter
                                 SourceOrdinal: chordOrdinal, Timbre: _currentTimbre, Part: _currentPart,
                                 IsGrace: true));
                     }
+                    // Scale-degree and drum members, as ProcessChord plays them. Until session 1433
+                    // (review 2026-12-21) a grace chord of degrees or of drums kept its time and
+                    // sounded nothing. An omitted root anchors the degrees on the key's tonic.
+                    bool degrees = chord.Degrees.Any();
+                    if (isFirst && degrees)
+                    {
+                        int tonicStep = _ambientTonic.Valid ? _ambientTonic.Step : 0;
+                        firstOctave = RelativeOctave.Resolve(_currentNoteName, _currentOctave, tonicStep, 0) + chord.ChordOctaveOffset;
+                        firstNoteName = tonicStep;
+                    }
+                    foreach (var degree in chord.Degrees)
+                    {
+                        var (step, alter, octave) = ChordDegrees.Resolve(
+                            firstNoteName, firstOctave, degree.Number, degree.Alteration,
+                            degree.OctaveOffset, _keySharps);
+                        track.Notes.Add(new MidiNote(track.Channel, SoundKey(WrittenToMidi(step, alter, octave), chord.SourceStart),
+                            graceVelocity, _currentTick, graceLength, chord.SourceStart,
+                            SourceOrdinal: chordOrdinal, Timbre: _currentTimbre, Part: _currentPart,
+                            IsGrace: true, MemberPos: degree.SourceStart));
+                    }
+                    foreach (var member in chord.DrumNames)
+                    {
+                        var dinfo = DrumOverrides.Resolve(_drumOverrides, member.DrumName);
+                        track.Notes.Add(new MidiNote(9, dinfo.GmKey, IsGhost(member) ? GhostVelocity(graceVelocity) : graceVelocity,
+                            _currentTick, graceLength, chord.SourceStart,
+                            SourceOrdinal: chordOrdinal, Timbre: 9, Part: _currentPart, IsGrace: true));
+                    }
                     // The chord's anchor is the next note's frame — ProcessChord's rule.
-                    bool anchored = !_octaveAbsolute && !isFirst;
+                    bool anchored = !_octaveAbsolute && (!isFirst || degrees);
                     _currentNoteName = anchored ? firstNoteName : frameNameIn;
                     _currentOctave = anchored ? firstOctave : frameOctaveIn + chord.ChordOctaveOffset;
                     if (graceLowest is { } gl && !_octaveAbsolute)

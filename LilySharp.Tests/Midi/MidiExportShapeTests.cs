@@ -114,6 +114,75 @@ public class MidiExportShapeTests
         Assert.Equal(notes[0].StartTick, notes[1].StartTick);
     }
 
+    // Review 2026-12-21, session 1433: a grace chord of scale degrees or of drums kept its time and
+    // sounded nothing (the grace arm played pitch and shape members only).
+    [Fact]
+    public void AGraceChordOfDegrees_SoundsItsMembers()
+    {
+        var notes = ExportNotes("""
+            octave absolute
+            key c major
+            part m { clef treble }
+            section A { m { grace { <c'' 3 5>16 } d''4 r r2 | } }
+            form { A }
+            score { staff m }
+            """);
+        var grace = notes.Where(n => n.IsGrace).Select(n => n.Pitch).Order().ToArray();
+        Assert.Equal(new[] { 72, 76, 79 }, grace);
+    }
+
+    [Fact]
+    public void AGraceChordOfDrums_SoundsItsMembers()
+    {
+        var notes = ExportNotes("""
+            part kit { clef percussion }
+            section A { kit { grace { <bd hh>16 } sn4 r r2 | } }
+            form { A }
+            score { staff kit }
+            """);
+        Assert.Equal(new[] { 36, 42 }, notes.Where(n => n.IsGrace).Select(n => n.Pitch).Order());
+        Assert.All(notes, n => Assert.Equal(9, n.Channel));
+    }
+
+    // Review 2026-12-21, session 1433: `q'` and a bare duration after a displaced repetition added
+    // the octave after the range was held, and wrote a key past 127 — no warning, an invalid file.
+    [Theory]
+    [InlineData("<c''''' a'''''>4 q' r r |")]
+    [InlineData("<c''''' a'''''>4 q' 4 r |")]
+    public void ARepetitionShiftedOffTheTop_IsHeldToTheRange_AndSaid(string music)
+    {
+        var exporter = new MidiExporter();
+        var file = exporter.Export(SyntaxTree.Parse($$"""
+            octave absolute
+            part m { clef treble }
+            section A { m { {{music}} } }
+            form { A }
+            score { staff m }
+            """));
+        Assert.All(file.Tracks.SelectMany(t => t.Notes), n => Assert.InRange(n.Pitch, 0, 127));
+        Assert.Contains(exporter.Warnings, w => w.StartsWith("pitch out of MIDI range", StringComparison.Ordinal));
+    }
+
+    // Review 2026-12-21, session 1433: the Set Tempo event holds three bytes; a tempo slower than
+    // about 3.58 bpm wrapped to another tempo in the written file.
+    [Fact]
+    public void ATempoTooSlowForTheFile_IsHeldAtTheEdge_AndSaid()
+    {
+        var exporter = new MidiExporter();
+        var file = exporter.Export(SyntaxTree.Parse("""
+            octave absolute
+            tempo 4 = 2
+            part m { clef treble }
+            section A { m { c''1 | } }
+            form { A }
+            score { staff m }
+            """));
+        Assert.All(file.Tracks.SelectMany(t => t.TempoChanges),
+            t => Assert.InRange(t.MicrosecondsPerBeat, 1, MidiTrack.MaxMicrosecondsPerBeat));
+        Assert.Contains(file.Tracks.SelectMany(t => t.TempoChanges), t => t.MicrosecondsPerBeat == MidiTrack.MaxMicrosecondsPerBeat);
+        Assert.Contains(exporter.Warnings, w => w.StartsWith("tempo 2 to the quarter", StringComparison.Ordinal));
+    }
+
     // A phrase reference's trailing marks move the frame its body sounds in. Relative
     // mode moves the running frame; absolute mode has none, so the shift lands on the
     // absolute anchor (_partAbsoluteBase here, OctaveBase in the collector). Until

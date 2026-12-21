@@ -70,12 +70,17 @@ public class MidiTrack
     /// file has them; the preview does not read them.</summary>
     public List<(int Tick, string Text)> Markers { get; } = [];
 
+    /// <summary>The longest quarter a Set Tempo meta event can say: three bytes of microseconds,
+    /// about 3.58 beats a minute.</summary>
+    public const int MaxMicrosecondsPerBeat = 0xFF_FFFF;
+
     /// <summary>
     /// Sets the tempo from <paramref name="tick"/> on: ONE event per moment — a tempo already
     /// at that tick is replaced (the last writer wins), and a tempo equal to the one in force
     /// before it writes nothing. The list stays in tick order.
     /// </summary>
     /// <remarks>
+    /// The value is held to 1..<see cref="MaxMicrosecondsPerBeat"/>, what the event can say.
     /// LILYPOND-REF: lily/tempo-performer.cc:60-68 Tempo_performer::process_music — an
     /// Audio_tempo only when tempoWholesPerMinute differs from the last one announced.
     /// Until 2026-10-03 the exporter appended every tempo it met, so the file opened with
@@ -83,6 +88,9 @@ public class MidiTrack
     /// </remarks>
     public void SetTempo(int tick, int microsecondsPerBeat)
     {
+        // The Set Tempo meta event holds three bytes: a tempo past them is held at the edge, never
+        // wrapped (review 2026-12-21: under about 3.58 bpm the low three bytes made another tempo).
+        microsecondsPerBeat = Math.Clamp(microsecondsPerBeat, 1, MaxMicrosecondsPerBeat);
         int at = LastAtOrBefore(TempoChanges, tick, t => t.Tick);
         if (at >= 0 && TempoChanges[at].Tick == tick)
         {
