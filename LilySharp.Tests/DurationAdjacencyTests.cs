@@ -43,6 +43,10 @@ public class DurationAdjacencyTests
     [InlineData("{ <c e g2.> }")]    // glued dots are swallowed with it
     [InlineData("{ << c8 e g >> }")] // arpeggio members carry no durations either
     [InlineData("{ << c e8 g >> }")]
+    // A drum member is a member: a number glued to it is a duration, not the opening degree
+    // of a degree chord (external review 2026-12-21, item 23).
+    [InlineData("{ <bd4 sn> }")]
+    [InlineData("{ <sn bd4> }")]
     public void GluedNumberOnAMember_IsADurationError(string source)
         => Assert.True(Has(source, DiagnosticCodes.DurationInsideChord));
 

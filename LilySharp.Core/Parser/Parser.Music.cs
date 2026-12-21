@@ -1174,6 +1174,10 @@ internal sealed partial class Parser
             {
                 var name = Advance();
                 pitches.Add(new DrumNoteGreen(name, null, null, ParseArticulations(), isChordMember: true));
+                // A member like any other: a number glued after it is a duration written
+                // inside the brackets, not the chord's opening degree (external review
+                // 2026-12-21, item 23 — `<bd4 sn>` anchored a degree chord on the 4).
+                first = false;
                 continue;
             }
             // A slur mark on a pitch MEMBER (<c e( g>4 <d f) a>): the bow starts or ends on
