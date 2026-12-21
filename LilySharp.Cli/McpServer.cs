@@ -144,12 +144,19 @@ internal static class McpServer
             string tool = name.StartsWith("lilysharp_", StringComparison.Ordinal) ? name["lilysharp_".Length..] : name;
             JsonObject arguments = @params["arguments"] as JsonObject ?? [];
             bool known = AiTools.Names.Contains(tool);
+            string? file = arguments["file"] is JsonValue f && f.TryGetValue<string>(out var path) ? path : null;
+            if (known && file is not null && !IsScoreFile(file))
+                return new JsonObject
+                {
+                    ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = NotAScore(file) }),
+                    ["isError"] = true,
+                };
             string text = known
                 ? Carried(AiTools.Invoke(new AiCall
                 {
                     Tool = tool,
                     Input = arguments.ToJsonString(),
-                    Score = FromDisk(arguments["file"] is JsonValue f && f.TryGetValue<string>(out var path) ? path : null),
+                    Score = FromDisk(file),
                     HasEditor = false,
                     Session = _ai,
                     Host = _host,
@@ -171,6 +178,8 @@ internal static class McpServer
                 Console.Error.WriteLine(line);
             if (answer.Show is not { } show)
                 return answer.Text;
+            if (!IsScoreFile(show.File))
+                return NotAScore(show.File);
             try
             {
                 File.WriteAllText(show.File, show.Text, new UTF8Encoding(false));
@@ -181,6 +190,18 @@ internal static class McpServer
             }
             return show.Written;
         }
+
+        /// <summary>
+        /// Whether a path is one these tools may read or write: a .lys file. Nothing stands between this server and
+        /// the disk — no editor, no musician deciding — so a model told to (a prompt injected into what it reads)
+        /// could otherwise have read any file whole, or written a score over a settings file or a script (review
+        /// 2026-12-21, item 10).
+        /// </summary>
+        internal static bool IsScoreFile(string file)
+            => string.Equals(Path.GetExtension(file), ".lys", StringComparison.OrdinalIgnoreCase);
+
+        private static string NotAScore(string file)
+            => $"Nothing done: {file} is not a .lys file. Lily#'s tools read and write .lys files only.";
 
         /// <summary>The score a call names, as saved; null when there is none.</summary>
         private static AiScore? FromDisk(string? file)

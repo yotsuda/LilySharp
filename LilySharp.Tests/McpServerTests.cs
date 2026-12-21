@@ -111,4 +111,50 @@ public class McpServerTests
             Directory.Delete(folder, true);
         }
     }
+
+    /// <summary>
+    /// Nothing stands between this server and the disk, so its tools read and write .lys files only: a file of
+    /// any other kind is neither read nor written over, whatever the call (review 2026-12-21, item 10 — the score
+    /// a new piece is would have been written over a settings file, and the reading tool returned any file whole).
+    /// </summary>
+    [Fact]
+    public void A_file_that_is_not_a_score_is_neither_read_nor_written()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "lys-mcp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string settings = Path.Combine(folder, "settings.json");
+            const string secret = "{ \"token\": \"do-not-read\" }";
+            System.IO.File.WriteAllText(settings, secret);
+            const string piece = "octave absolute\ntitle \"New\"\ntime 4/4\npart melody { instrument flute }\n"
+                + "section A {\n  melody { c''1 | }\n}\nform { A }\nscore { staff melody }\n";
+            var session = new McpServer.Session();
+            JsonElement Call(string tool, object arguments) => Ask(session, JsonSerializer.Serialize(new
+            {
+                jsonrpc = "2.0", id = 8, method = "tools/call",
+                @params = new { name = "lilysharp_" + tool, arguments },
+            })).GetProperty("result");
+
+            var proposed = Call("proposeScore", new { file = settings, text = piece });
+            Assert.True(proposed.GetProperty("isError").GetBoolean());
+            Assert.StartsWith("Nothing done: ", proposed.GetProperty("content")[0].GetProperty("text").GetString());
+            Assert.Equal(secret, System.IO.File.ReadAllText(settings));
+
+            var read = Call("readScore", new { file = settings });
+            Assert.True(read.GetProperty("isError").GetBoolean());
+            Assert.DoesNotContain("do-not-read", read.GetProperty("content")[0].GetProperty("text").GetString());
+
+            // The control: the same piece in a .lys file is read.
+            string tune = Path.Combine(folder, "New.lys");
+            System.IO.File.WriteAllText(tune, piece);
+            var score = Call("readScore", new { file = tune });
+            Assert.False(score.GetProperty("isError").GetBoolean());
+            Assert.Contains("title \"New\"", score.GetProperty("content")[0].GetProperty("text").GetString());
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
 }
