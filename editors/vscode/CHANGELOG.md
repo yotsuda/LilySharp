@@ -4,6 +4,14 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[lang]` **A number Lily# cannot read is an error, not its place's default.** Full-width digits (`c４`) are no number, one too large is LYS0050, and a written 0 in a count or a ratio (`R1*0`, `:|*0`, `tuplet 3/0`, `time 4/0` …) is refused with "at least 1", as `partial 8*0` was. They were read as a quarter, one bar, two plays or a length of nothing, with nothing said.
+
+- `[engraving]` **Under `accidentals modern`, `modernCautionary` and `noReset`, what one voice showed holds for the staff's other voices to the bar line**, as under `default`: the lower voice's `f'` after the upper voice's `fis'` prints its natural.
+
+- `[editor]` **The Markdown preview draws its `lily#` fences two at a time**, not all at once.
+
+- `[ai]` **Lily#'s MCP server reads and writes `.lys` files only**: a `file` of another kind is turned away before it is read, and a proposal is written only to a `.lys` file.
+
 - `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001.** Cantoria no longer sings through NEUTRINO: its terms, revised on 11 December 2026, restrict its use from other products. The no-voice notices, the walkthrough's *Get a singing voice* and its page, the README and the site's singing page no longer name it, and *Choose NEUTRINO Folder…* is gone from the buttons; to sing Japanese for the first time, they say, choose NIT SONG070 F001 in *Cantoria: Download a Voice…* (about 5 MB, no engine, no GPU; a published work credits it, CC BY 3.0). The examples of a voice, in the docs, the AI's guides and the messages, name `diffsinger/Qixuan` where they named `neutrino/MERROW`, and the site's songs a voice that still sings. A failure only NEUTRINO reported (`phrase-failed`) is no longer explained.
 
 - `[singing]` **Choose UTAU Folder… stands among the engines' folders.** Where no voice is installed, or none sings the words' language, the editor's buttons — and the walkthrough's *Get a singing voice* — now offer Cantoria's *Choose UTAU Voicebanks Folder…* beside DiffSinger and VOICEVOX, in the alphabet's order; for English, Chinese and Korean it stands beside the DiffSinger folder, since a voicebank made for that language sings it. Lily# now needs Cantoria 0.7.1 or newer, which has that command: an older one is asked to update.

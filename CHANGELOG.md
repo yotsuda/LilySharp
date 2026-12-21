@@ -6,6 +6,20 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[lang]` **A number Lily# cannot read is an error, not its place's default.** A number written in full-width digits (`c４`) is no number (it was read as a quarter); one too large for a whole number is LYS0050 (it was read as a quarter, a count of 1, a tuplet of 3/2). A written 0 where the music is multiplied or divided — `R1*0`, `:|*0`, `repeat unfold 0`, `tuplet 0/2`, `tuplet 3/0`, `time 4/0`, `time 0/4` — is refused with "at least 1", as `partial 8*0` and `%0` were: they were one bar, two plays, no ratio, a length of nothing.
+
+- `[engraving]` **Under `accidentals modern`, `modernCautionary` and `noReset`, what one voice showed holds for the staff's other voices to the bar line**, as under `default`: the lower voice's `f'` after the upper voice's `fis'` prints its natural (it printed nothing and read as f-sharp). `forget` remembers nothing and is unchanged.
+
+- `[engraving]` **Two bars that differ only in a caesura against a breathing sign, a cue note, a note moved with `@cross` or a rest written at a place are beamed each as written.** The second could take the first one's beams.
+
+- `[midi]` **`q'` and a bare duration after it keep to the MIDI range**, and say so when they leave it (they wrote keys past 127 — a file a player may refuse). **A grace chord of scale degrees or of drums sounds them** (it kept its time and sounded nothing). **A tempo slower than about 3.6 beats a minute is held at the slowest a MIDI file can say, and said** (it wrapped round to another tempo).
+
+- `[export]` **The MusicXML export says what it could not write as written:** lengths that need more than a million divisions of a quarter are cut to the division below, and the export's warnings say so (nothing did).
+
+- `[ai]` **`lysc mcp` reads and writes `.lys` files only.** A `file` of any other kind is turned away before it is read, and a proposal is written only to a `.lys` file: a model told to by something it read could have read any file whole, or written a score over a settings file.
+
+- `[editor]` **A Markdown preview draws its `lily#` fences two at a time** (a document of many fences asked the language server for all of them at once).
+
 - `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). Cantoria no longer sings through NEUTRINO, whose terms, revised on 11 December 2026, restrict its use from other products: the notices, the walkthrough, the docs and the site no longer name it, the examples of a voice name `diffsinger/Qixuan`, and the site's songs a voice that still sings.
 
 - `[audio]` **A chord row sounds the guitar diagram it shows.** Where the score draws a diagram under a row's chord (`chordDiagrams all`, a written shape such as `B7(x21202)`, the chordShapes table), the row — held, or struck at the strokes it `plays` — sounds that diagram's strings: each open string with the capo and its fret, a muted one silent. It sounded the chord's tones close, as a keyboard voices them, so G drawn as 320003 sounded G B D. A row with no diagram sounds as before.
