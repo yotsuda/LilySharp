@@ -991,6 +991,20 @@ public class CrossStaffDrawingTests
         Assert.True(tie.StartYUp > plain.StartYUp);
     }
 
+    /// <summary>The same from a chord: its ties start on stand-in notes, which did not carry the
+    /// staff the chord moved to, so the bows stayed at the voice's staff (external review
+    /// 2026-12-21, item 18).</summary>
+    [Fact]
+    public void TiesBetweenMovedChordsStandOnTheirStaff()
+    {
+        var ties = new LayoutEngine().Layout(Score(Book("r1 |", "<c e>4@cross~ <c e>4@cross r2 |"))).TieLayouts;
+        var plain = new LayoutEngine().Layout(Score(Book("r1 |", "<c e>4~ <c e>4 r2 |"))).TieLayouts;
+        Assert.Equal(2, ties.Length);
+        Assert.Equal(2, plain.Length);
+        Assert.All(ties, t => Assert.True(t.StartYUp > plain.Max(p => p.StartYUp)));
+        Assert.All(ties, t => Assert.Equal(0, t.Tie.StartNote.CrossStaffIndex));
+    }
+
     [Fact]
     public void AScriptOnAMovedNoteIsAddressedToItsStaff()
     {

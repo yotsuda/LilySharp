@@ -360,7 +360,13 @@ internal sealed class TieDetector
             baseDuration: chord.BaseDuration,
             dots: chord.Dots,
             accidental: info.Accidental,
-            sourcePosition: chord.SourcePosition);
+            sourcePosition: chord.SourcePosition)
+        {
+            // The staff an @cross chord moved to: the bow and its room are read about it
+            // (LayoutEngine.TiesOnTheirNotesStaff, SkylineBuilder) — lost on the stand-in until
+            // the external review of 2026-12-21 (item 18), so a moved chord's ties stood at home.
+            CrossStaffIndex = chord.CrossStaffIndex,
+        };
     }
 
 }
