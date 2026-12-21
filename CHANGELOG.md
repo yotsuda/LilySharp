@@ -6,6 +6,12 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[engraving]` **Ties between chords moved with `@cross` stand on the staff the chords moved to**, as a moved note's tie does (they were drawn at the voice's own staff, and their room reserved there).
+
+- `[tab]` **A chord note no free string can play is left out of the tab and warned (LYS5006)**, as LilyPond's "No string for pitch": with more playable notes than strings, the last one was put past fret 24 or on a string already sounding another note.
+
+- `[engraving]` **When Lily# cannot read the parts a score does not show, it says so (LYS4090)**: the score then lacks the rehearsal marks, tempos, repeats and voltas they write, and nothing said why.
+
 - `[lang]` **A second `transpose` or `pitch` at the top level, or in one score's header, is an error (LYS7003)**, as one in a part header was: the first won and the second said nothing.
 
 - `[lang]` **`q` passes over an empty chord `<>` to the chord before it**, as a bare duration does and as LilyPond's `q` does: `<c' e g>4 <>@f q` repeats the C chord (it repeated the empty chord and sounded nothing).
