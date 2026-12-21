@@ -259,8 +259,8 @@ public static class BareDurations
     }
 
     /// <summary><see cref="ChordSyntax.IsEmpty"/> on the green: no pitch, degree or drum
-    /// member among the slots.</summary>
-    private static bool ChordIsEmpty(Syntax.InternalSyntax.GreenNode chord)
+    /// member among the slots. <see cref="ChordRepetitions"/> asks it too.</summary>
+    internal static bool ChordIsEmpty(Syntax.InternalSyntax.GreenNode chord)
     {
         // diagram(SYMBOL SHAPE) — ChordSyntax.IsShapeChord: never empty.
         if (chord.GetSlot(0) is { Kind: SyntaxKind.Identifier })

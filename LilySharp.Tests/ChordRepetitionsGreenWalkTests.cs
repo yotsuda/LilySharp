@@ -99,7 +99,8 @@ public class ChordRepetitionsGreenWalkTests
 
     private static string Describe(SyntaxNode? n) => n is null ? "null" : $"{n.Kind}@{n.Position}";
 
-    // The RED walk ChordRepetitions.Thread was until session 603 — verbatim, the oracle.
+    // The RED walk ChordRepetitions.Thread was until session 603 — the oracle, verbatim but for
+    // the empty chord, which leaves the origin alone since the review of 2026-12-21 (item 17).
     private static void RedThread(SyntaxNode node,
         Dictionary<ChordRepetitionSyntax, (ChordSyntax Chord, int Octave)> map,
         ref ChordSyntax? chord, ref int octave)
@@ -107,8 +108,11 @@ public class ChordRepetitionsGreenWalkTests
         switch (node)
         {
             case ChordSyntax c:
-                chord = c;
-                octave = 0;
+                if (!c.IsEmpty)
+                {
+                    chord = c;
+                    octave = 0;
+                }
                 return;
             case ChordRepetitionSyntax q:
                 if (chord != null)

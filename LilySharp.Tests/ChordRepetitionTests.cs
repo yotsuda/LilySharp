@@ -56,6 +56,21 @@ public class ChordRepetitionTests
             Assert.Equal(original, copy.Notes.Select(n => n.Midi).ToArray());
     }
 
+    [Theory]
+    // The empty chord carries marks and holds no notes: q passes over it to the chord before,
+    // as LP's fold does (scm/music-functions.scm:931-936) and as a bare duration does. It took
+    // the empty chord as its origin until the review of 2026-12-21 (item 17) and sounded nothing.
+    [InlineData("<c' e g>4 <>@f q q")]
+    [InlineData("<c' e g>4 <>4 q q")]
+    public void Repetition_PassesOverAnEmptyChord(string source)
+    {
+        var chords = Items(source).OfType<ChordItem>().Where(c => c.Notes.Any()).ToList();
+        Assert.Equal(3, chords.Count);
+        var original = chords[0].Notes.Select(n => n.Midi).ToArray();
+        Assert.Equal(original, chords[1].Notes.Select(n => n.Midi).ToArray());
+        Assert.Equal(original, chords[2].Notes.Select(n => n.Midi).ToArray());
+    }
+
     // --- Octave marks on a q (LILYSHARP-OWN; LilyPond's q takes none) ---
 
     [Theory]

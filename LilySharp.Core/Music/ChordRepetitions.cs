@@ -144,10 +144,18 @@ public static class ChordRepetitions
         switch (node.Kind)
         {
             case SyntaxKind.Chord:
-                // A written chord is the new origin, at its own octave.
-                running.Chord = node;
-                running.ChordPosition = position;
-                running.Octave = 0;
+                // A written chord is the new origin, at its own octave — but not the empty
+                // chord <>, a carrier of marks with no notes to repeat: LP's fold returns the
+                // last chord unchanged for a chord none of whose elements has a duration
+                // (scm/music-functions.scm:931-936), and a bare duration passes over it too
+                // (BareDurations). It replaced the origin until the external review of
+                // 2026-12-21 (item 17), so `<c e g>4 <>@f q` repeated nothing.
+                if (!BareDurations.ChordIsEmpty(node))
+                {
+                    running.Chord = node;
+                    running.ChordPosition = position;
+                    running.Octave = 0;
+                }
                 return; // a chord holds no chords
             case SyntaxKind.ChordRepetition:
                 if (running.Chord != null)
