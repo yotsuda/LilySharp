@@ -580,7 +580,9 @@ PagePitchMode  = 'transposed' | 'concert' ;  (* a score header and a staff: how 
                     word is refused at the word, and each place refuses the other place's word
                     with the fix: 'written' is how notes are typed, 'transposed' how a page
                     prints (owner's decision 2026-10-11, option D — until then both places took
-                    'written'). Semantics.ConcertPitch holds the rule. *)
+                    'written'). Semantics.ConcertPitch holds the rule. One 'pitch' a place: a
+                    second at the top level, in one part header or in one score header is
+                    LYS7003 (until 2026-12-21 the first won in silence). *)
 TransposeDecl  = 'transpose' , TransposeValue ;
 TransposeValue = PitchToken
                | [ '+' | '-' ] , Integer , [ 'sharp' | 'flat' ] ;
@@ -605,7 +607,8 @@ TransposeValue = PitchToken
                     preset (the 'transposition' note under PartProperty). The same TransposeValue is a part header's 'transpose'
                     (that part, its number spelled from the file's first key) and a score
                     header's (that score, outside the file's, its number spelled from the key the
-                    file's transpose lands in). *)
+                    file's transpose lands in). One 'transpose' a place, as 'pitch': a second
+                    is LYS7003. *)
 
 TempoDecl      = 'tempo' , [ '!' ] , [ Marking ] , [ DurationBase , [ Dots ] , '=' ] , [ Integer ] ,
                  [ FeelWord , [ Integer ] ] , [ 'bare' ] ;
@@ -2532,7 +2535,8 @@ ScoreOption    = 'transpose' , PitchToken       (* this score's transpose, compo
                                                    chromatically transposing part at what it sounds (the
                                                    conductor's score), 'transposed' as its player reads it
                                                    (a part sheet). None written: each part in its
-                                                   letters' own convention — nothing moves (§2.3). *)
+                                                   letters' own convention — nothing moves (§2.3).
+                                                   Each option once: a second is LYS7003. *)
                  (* The Identifier is THE SCORE'S OWN NAME. The unnamed score is the file's default: it
                     writes <input>.svg, the preview shows it first and lists it as '(Default)',
                     and a second unnamed score is an error (LYS6001). 'score NAME' writes
@@ -3679,7 +3683,10 @@ Slur           = '(' | ')' ;      (* over notes OR chords: c4( d e) , <c e>4( <d
                                      note belongs to none. Marks pair innermost-first and do not
                                      carry into another voice; one that pairs with nothing draws no
                                      slur and warns (LYS4010). *)
-Beam           = '[' | ']' ;      (* manual; beaming is automatic otherwise *)
+Beam           = '[' | ']' ;      (* manual; beaming is automatic otherwise. One beam is open at a
+                                     time, as in LilyPond: a '[' while one is open is dropped and the
+                                     next ']' ends the open beam ('c8[ d[ e] f]' beams c to e); a
+                                     bracket that pairs with nothing, or a nested '[', warns (LYS4016) *)
 
 (* SECTION CARRY RULE (owner's decisions 2026-09-28; the '@' spans 2026-09-29): a slur, phrasing
    slur, tie or hairpin — and a text spanner ('@rit' … '@!rit'), an ottava, a pedal and a trill

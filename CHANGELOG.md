@@ -6,6 +6,14 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[lang]` **A second `transpose` or `pitch` at the top level, or in one score's header, is an error (LYS7003)**, as one in a part header was: the first won and the second said nothing.
+
+- `[lang]` **`q` passes over an empty chord `<>` to the chord before it**, as a bare duration does and as LilyPond's `q` does: `<c' e g>4 <>@f q` repeats the C chord (it repeated the empty chord and sounded nothing).
+
+- `[lang]` **A number glued to a drum in a chord is a duration written inside the brackets (LYS0015), as on a pitch**: `<bd4 sn>` read the 4 as the opening scale degree of a degree chord.
+
+- `[engraving]` **Manual beams do not nest, as in LilyPond:** a `[` while a beam is open is dropped and the next `]` ends the open beam, so `c8[ d[ e] f]` beams c to e, and LYS4016 says so for the inner `[` and the extra `]`. The inner pair alone was beamed and nothing was said; across a bar line both pairs were beamed over the same notes.
+
 - `[lang]` **A number Lily# cannot read is an error, not its place's default.** A number written in full-width digits (`c４`) is no number (it was read as a quarter); one too large for a whole number is LYS0050 (it was read as a quarter, a count of 1, a tuplet of 3/2). A written 0 where the music is multiplied or divided — `R1*0`, `:|*0`, `repeat unfold 0`, `tuplet 0/2`, `tuplet 3/0`, `time 4/0`, `time 0/4` — is refused with "at least 1", as `partial 8*0` and `%0` were: they were one bar, two plays, no ratio, a length of nothing.
 
 - `[engraving]` **Under `accidentals modern`, `modernCautionary` and `noReset`, what one voice showed holds for the staff's other voices to the bar line**, as under `default`: the lower voice's `f'` after the upper voice's `fis'` prints its natural (it printed nothing and read as f-sharp). `forget` remembers nothing and is unchanged.
