@@ -187,6 +187,28 @@ public class BeamDetectionMemoTests
         }
     }
 
+    /// <summary>Two bars that differ only in a caesura against a breathing sign are two
+    /// detections: the caesura stands outside the Voice's beaming (one beam over the three),
+    /// the breath ends the beam (d flagged, e f beamed). Until session 1433 the memo key read
+    /// only the sign's KIND, so the second bar took the first one's grouping in Release
+    /// (review 2026-12-21; Debug threw at the replay check).</summary>
+    [Theory]
+    [InlineData("c4 d16@caesura e16 f8 c2 | c4 d16@breath e16 f8 c2 | c1 |")]
+    [InlineData("c4 d16@breath e16 f8 c2 | c4 d16@caesura e16 f8 c2 | c1 |")]
+    public void ACaesuraBarAndABreathBar_AreNotTheSameMeasure(string music)
+    {
+        var (voice, sig, tuplets) = FirstStaffDetectionInput(
+            "time 4/4\npart melody { clef treble }\nsection Main { melody { " + music + " } }\nform { Main }\nscore x { staff melody }\n");
+        var memo = new BeamDetectionMemo();
+        memo.BeginCollect();
+        var served = new BeamDetector().DetectBeamGroups(voice, sig, tuplets, memo: memo);
+        var live = new BeamDetector().DetectBeamGroups(voice, sig, tuplets);
+
+        Assert.Equal(live.Select(Surface).ToArray(), served.Select(Surface).ToArray());
+        Assert.Equal(new[] { 3, 2 }, live.Select(g => g.Members.Length).OrderByDescending(n => n).ToArray());
+        Assert.Equal(0, memo.Hits);   // the two bars are two entries
+    }
+
     // ---------- helpers ----------
 
     private static (Voice Voice, TimeSignature Sig, System.Collections.Immutable.ImmutableArray<TupletBracketItem> Tuplets)

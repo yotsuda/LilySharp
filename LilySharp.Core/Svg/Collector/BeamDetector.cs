@@ -371,7 +371,12 @@ internal sealed class BeamDetector
     /// <c>FeatherDirection</c> (grow direction), a rest's <c>IsSpacer</c>/
     /// <c>IsMultiMeasure</c>, a mid-measure \time item's <c>NewTime</c> (the
     /// effective-signature update), and every item's <c>BeamBreakBefore</c> (the walk: a
-    /// syllable's first note ends the run).
+    /// syllable's first note ends the run), a stem's <c>IsCue</c> (<see cref="IsCueStem"/>),
+    /// every item's <c>CrossStaffIndex</c> (the baked member's target staff), a breathing
+    /// sign's <c>Type</c> (a caesura is skipped, a breath ends the beam) and whether a rest
+    /// has a written <c>StaffPosition</c> (the rest stem's <c>PrePositioned</c>). Those four
+    /// were missing until session 1433 (review 2026-12-21): two bars that differed only in a
+    /// caesura against a breath took the first one's grouping in Release.
     /// <para>
     /// ⚠️ DRIFT GUARD: a hand-rolled read set can silently fall behind the readers
     /// (HANDOFF §2C's skip-list lesson), and a missing field here is a FALSE REUSE. Two
@@ -398,10 +403,14 @@ internal sealed class BeamDetector
             hc.Add((int)item.VoiceContext);
             // …and so does a note that starts a syllable in a `beaming syllabic` part.
             hc.Add(item.BeamBreakBefore);
+            // The staff a head is drawn on (`@cross`): the baked member's target staff.
+            hc.Add(item.CrossStaffIndex);
             switch (item)
             {
                 case NoteItem n:
                     hc.Add(1);
+                    // A cue stem and a full-size stem never share a beam (IsCueStem).
+                    hc.Add(n.IsCue);
                     AddFraction(ref hc, n.Duration);
                     AddFraction(ref hc, n.BaseDuration);
                     hc.Add(n.HasBeamStart);
@@ -413,6 +422,7 @@ internal sealed class BeamDetector
                     break;
                 case ChordItem c:
                     hc.Add(2);
+                    hc.Add(c.IsCue);
                     AddFraction(ref hc, c.Duration);
                     AddFraction(ref hc, c.BaseDuration);
                     hc.Add(c.HasBeamStart);
@@ -433,10 +443,18 @@ internal sealed class BeamDetector
                     // differ only in it are not the same measure to this memo.
                     hc.Add(r.HasBeamStart);
                     hc.Add(r.HasBeamEnd);
+                    // A rest written at a place rides the beam as a pre-positioned stem.
+                    hc.Add(r.StaffPosition is not null);
                     break;
                 case TimeSignatureChangeItem tsc:
                     hc.Add(4);
                     hc.Add(tsc.NewTime);
+                    break;
+                case BreathingSignItem b:
+                    // A caesura stands outside the Voice's beaming and is skipped; a breathing
+                    // sign ends the beam — the same KIND, two different walks.
+                    hc.Add(6);
+                    hc.Add((int)b.Type);
                     break;
                 default:
                     // Zero duration, not beamable — the KIND still matters: it ends a
