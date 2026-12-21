@@ -209,11 +209,16 @@ internal static class PlayedTimeline
                 }
 
                 // A pedal is where the printed music has it at the place jumped to.
+                // ⚠️ Save a press where the printed music RELEASES at that very tick (the loop
+                // below lays that release there): the file writes an up before a down at one
+                // tick, so `[1. d@sustain :| [2. e@!sustain` left the pedal down to the end
+                // (external review 2026-12-21, item 25). A made-up release before a press written
+                // there is the re-pedal it should be, and stays.
                 if (k > 0)
                     foreach (int controller in pedals.Select(p => p.Controller).Distinct())
                     {
                         bool was = Down(pedals, controller, route[k - 1].To), now = Down(pedals, controller, from);
-                        if (was != now)
+                        if (was != now && !(now && pedals.Any(p => p.Controller == controller && p.Tick == from && !p.Down)))
                             track.Pedals.Add(new PedalChange(starts[k], now, controller));
                     }
                 // …and the last stretch keeps what stands at its very end: the release that

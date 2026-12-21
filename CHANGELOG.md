@@ -6,6 +6,10 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[playback]` **A pedal pressed in a first ending and released on the second ending's first note is released**: the jump over the first ending pressed it again at that very note, and the pedal stayed down to the end.
+
+- `[playback]` **A `tempo` written inside an `@rit` / `@rall` / `@accel` line ends the line there and stands**, as one written where the line ends already did: the line's steps were written over it, and its own tempo given back at its end.
+
 - `[midi]` **Notes of one pitch that overlap on one channel are written as LilyPond writes them:** starting together they are one note to the later end, and a note struck while another of its pitch sounds stops that one and sounds to the later end. Each wrote its own on and off, so in `voice { c'2 } { c'4 c'4 }` the first quarter's off ended the half note.
 
 - `[midi]` **A tie joins the same pitch, quarter tone included:** `c'~ cih'` sounds two notes, the second bent (the c' was held, unbent, through the c quarter-sharp). **A part bent on its own channel** (when every channel is taken) **writes each bend where the notes change it in time**, not in the order its voices were listed.

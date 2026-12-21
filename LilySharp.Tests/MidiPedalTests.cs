@@ -166,6 +166,25 @@ public class MidiPedalTests
         Assert.Contains("1920 ch0 cc64=127", events);
     }
 
+    /// <summary>A pedal pressed in the first ending and released on the second ending's first
+    /// note: the jump over the first ending made up a press at that very tick, the file wrote the
+    /// release before it (an up sorts before a down), and the pedal stayed down to the end
+    /// (external review 2026-12-21, item 25). The release stands alone there now; a jump that
+    /// re-presses a pedal still lifts it first.</summary>
+    [Theory]
+    [InlineData("|: c'1 [1. d'1@sustain :| [2. e'1@!sustain ] |", "v1 ^2 ^3")]
+    [InlineData("|: c'1@sustain :| d'1@!sustain |", "v0 ^1 v1 ^2")]
+    [InlineData("|: c'1@sustain [1. d'1@!sustain :| [2. e'1@!sustain ] |", "v0 ^1 v2 ^3")]
+    public void AJump_LeavesThePedalAsThePrintedMusicHasIt(string music, string changes)
+    {
+        var midi = Midi("octave absolute\npart p { instrument piano }\nsection A { p { " + music + " } }\nform { ~A }\nscore { staff p }\n");
+        var track = midi.Tracks.Single(t => t.Notes.Count > 0);
+        int bar = midi.TicksPerQuarterNote * 4;
+        Assert.Equal(changes, string.Join(" ", track.Pedals.Select(c => (c.Down ? "v" : "^") + c.Tick / bar)));
+        // And the file ends with the pedal up.
+        Assert.EndsWith("cc64=0", FileEvents(midi).Last(e => e.Contains("cc64=")));
+    }
+
     // MeltySynth, the road `lysc wav` takes: a note released under the pedal goes on sounding.
     [Fact]
     public void ARealSynth_RingsUnderThePedal_AndStopsWhenItLifts()
