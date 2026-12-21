@@ -5778,20 +5778,28 @@ public sealed class MidiExporter
                 else break;
             return at;
         }
-        bool Written(int tick) => conductor.TempoChanges.Any(c => c.Tick == tick);
+        // The tempos the FILE writes, before any span adds its steps: a written `tempo` is stronger
+        // than the span (docs/expressive-tempo-design.md §2).
+        var written = conductor.TempoChanges.Select(c => c.Tick).ToHashSet();
         int step = Math.Max(1, _ticksPerQuarter / 4);
         foreach (var (start, end, faster) in _tempoSpans.OrderBy(s => s.Start))
         {
             int baseTempo = TempoAt(start);
-            bool restoreWritten = Written(end);
+            // A `tempo` written inside the span ends it there and stands: the span's steps went on
+            // over it until the external review of 2026-12-21 (item 25), so the written tempo was
+            // heard for a sixteenth at most and the span's own tempo given back at its end.
+            int stop = end;
+            foreach (int tick in written)
+                if (tick > start && tick < stop)
+                    stop = tick;
             double arrival = faster ? AccelerandoArrival : RitardandoArrival;
-            for (int tick = start; tick < end; tick += step)
+            for (int tick = start; tick < stop; tick += step)
             {
                 // From the tempo it began at, its first step, to the arrival at its end.
                 double speed = 1 + (arrival - 1) * (tick - start) / (double)System.Math.Max(1, end - start - step);
                 conductor.SetTempo(tick, (int)Math.Round(baseTempo / Math.Max(0.1, speed)));
             }
-            if (!restoreWritten)
+            if (stop == end && !written.Contains(end))
                 conductor.SetTempo(end, baseTempo);
         }
         // One fermata a moment, whichever parts write it: the longest note under it.

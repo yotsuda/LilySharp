@@ -82,6 +82,20 @@ public sealed class ExpressiveTempoTests
         Assert.Equal(1_200_000, TempoAt(midi, 4 * midi.TicksPerQuarterNote));
     }
 
+    /// <summary>A `tempo` written INSIDE the line is stronger too (design §2): the line ends there
+    /// and the written tempo stands to the end and after. The line's steps went on over it and
+    /// gave the line's own tempo back at its end (external review 2026-12-21, item 25).</summary>
+    [Fact]
+    public void ATempoWrittenInsideTheRitEndsItAndStands()
+    {
+        var midi = Export(Book("c''4@rit d'' e'' f'' | tempo 4 = 50 g''4 a'' b'' c'''4@!rit | c''1 |"));
+        int q = midi.TicksPerQuarterNote;
+        Assert.True(TempoAt(midi, 4 * q - 1) > Beat);              // slowing before it
+        Assert.Equal(1_200_000, TempoAt(midi, 4 * q));             // the written tempo, from its bar
+        Assert.Equal(1_200_000, TempoAt(midi, 8 * q - 1));         // through the rest of the line
+        Assert.Equal(1_200_000, TempoAt(midi, 8 * q));             // and after it
+    }
+
     [Fact]
     public void AFermataHoldsTheTimeHalfAgain_AndItsNoteIsAsWritten()
     {
