@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import * as vscode from 'vscode';
+import { webviewNonce } from './webviewNonce';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -2321,7 +2322,7 @@ function openPreview(context: vscode.ExtensionContext, viewColumn: vscode.ViewCo
 
     // Set initial HTML structure with font
     outputChannel.appendLine('Setting webview HTML');
-    panel.webview.html = getPreviewHtml(fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, getNonce(), getPreviewTheme(),
+    panel.webview.html = getPreviewHtml(fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, webviewNonce(), getPreviewTheme(),
         textFontFaceCss(panel.webview, context.extensionUri), synthUrls(panel.webview, context.extensionUri),
         midiOutputSetting(), getDeckSkin());
 
@@ -2893,20 +2894,6 @@ class EventLoopLagProbe {
         if (this.timer) { clearInterval(this.timer); this.timer = undefined; }
         return Math.max(0, this.maxLag);
     }
-}
-
-// Webview scripts must be nonce-allowed: newer VS Code builds reject
-// script-src 'unsafe-inline' outright — the preview script then never runs
-// and the panel sits on "Loading preview…" while the extension happily posts
-// SVG into the void.
-// https://code.visualstudio.com/api/extension-guides/webview#content-security-policy
-function getNonce(): string {
-    let text = '';
-    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    for (let i = 0; i < 32; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
-    }
-    return text;
 }
 
 /** The preview's color scheme, as the `lilysharp.preview.theme` setting spells it:

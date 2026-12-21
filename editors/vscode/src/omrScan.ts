@@ -23,6 +23,7 @@
 // read.
 
 import * as vscode from 'vscode';
+import { webviewNonce } from './webviewNonce';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -511,7 +512,7 @@ function select(editor: vscode.TextEditor, offset: number): void {
 
 function render(view: ScanView): void {
     const { panel, side } = view;
-    const nonce = [...Array(16)].map(() => Math.floor(Math.random() * 36).toString(36)).join('');
+    const nonce = webviewNonce();
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const rect = (b: readonly number[]) => `x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}"`;
 

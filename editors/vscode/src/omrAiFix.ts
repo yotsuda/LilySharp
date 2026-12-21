@@ -24,6 +24,7 @@
 // half; the scan's image goes to the model at M2 (here it is shown to the person only).
 
 import * as vscode from 'vscode';
+import { webviewNonce } from './webviewNonce';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -1631,10 +1632,6 @@ function piecesHtml(pieces: readonly DiffPiece[]): string {
     }).join('');
 }
 
-function nonceOf(): string {
-    return [...Array(24)].map(() => Math.floor(Math.random() * 36).toString(36)).join('');
-}
-
 /** The score SVG's root attributes and inner markup, so it can be put in a <symbol> and drawn
  *  cropped by many <use>s (one copy of the big "before" score, not one per row). */
 function symbolOf(svg: string): { viewBox: string; x: number; y: number; w: number; h: number; inner: string } | undefined {
@@ -1900,7 +1897,7 @@ function rowHtml(run: FixRun, r: FixRow, pageUris: ReadonlyMap<number, { uri: st
 }
 
 function panelHtml(deps: OmrAiFixDeps, webview: vscode.Webview, run: FixRun): string {
-    const nonce = nonceOf();
+    const nonce = webviewNonce();
     const fontUri = webview.asWebviewUri(vscode.Uri.joinPath(deps.extensionUri, 'media', 'fonts', 'emmentaler-20.woff2'));
     const braceUri = webview.asWebviewUri(vscode.Uri.joinPath(deps.extensionUri, 'media', 'fonts', 'emmentaler-brace.woff2'));
     const pageUris = pageUrisOf(webview, run);

@@ -32,6 +32,7 @@
 // untouched (candidates are compiled/rendered offscreen).
 
 import * as vscode from 'vscode';
+import { webviewNonce } from './webviewNonce';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -1775,7 +1776,7 @@ async function reviewOnScore(
         vscode.Uri.joinPath(deps.extensionUri, 'media', 'fonts', 'emmentaler-brace.woff2'));
 
     panel.webview.html = getCandidateHtml(
-        fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, getNonce(),
+        fontUri.toString(), braceFontUri.toString(), panel.webview.cspSource, webviewNonce(),
         renderBefore.Svg, renderAfter.Svg, renderAfter.Error, caption, candidateHtml, changed,
         textFontFaceCss(panel.webview, deps.extensionUri), note, deps.synthFor?.(panel.webview));
     // Where it stands: Beside would be beside the panel itself once Ask Again is clicked in it,
@@ -2821,15 +2822,6 @@ interface Snapshot {
 
 function escapeHtml(s: string): string {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function getNonce(): string {
-    let text = '';
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    for (let i = 0; i < 32; i++) {
-        text += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return text;
 }
 
 /** The score a command over a score's chords works on: the one right-clicked, else the .lys in the

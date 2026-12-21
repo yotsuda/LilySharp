@@ -35,6 +35,12 @@ export interface SynthUrls { script: string; processor: string; soundFont: strin
 // decoder is WebAssembly ('wasm-unsafe-eval'), and previewSynth.ts re-adds the processor
 // from a blob when the host will not hand a worklet a cross-origin module; the sound
 // font is fetch()ed (connect-src). The deck's pictures (previewDeck.ts) are data: URLs (img-src).
+// The server's SVG goes into the page as markup, unsanitized: a sanitizer over every keystroke's
+// score would cost the preview its speed. Two things hold instead (external review 2026-12-21,
+// item 28): the generator writes what a file says as text (SvgTextEscapingTests: a title, a part,
+// words, a text mark holding `<script>` or `" onload="` make no element and no attribute), and
+// with no 'unsafe-inline' here a script or a handler that slipped in would not run. The nonce is
+// 128 random bits (webviewNonce).
 export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource: string, nonce: string,
                         theme: 'auto' | 'light' | 'dark', textFontCss: string,
                         synth: SynthUrls = { script: '', processor: '', soundFont: '', stretch: '' },

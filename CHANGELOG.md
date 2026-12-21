@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[editor]` **The pages of the extension take their script nonce from the system's cryptographic generator** (`Math.random` made four of them), and a test holds that text a file writes — a title, a part, words, a text mark — is text in the SVG the preview shows, never an element or an attribute.
+
 - `[ai]` **The editor adds its MCP server to Claude Code from a folder whose path holds `&` or `%`**: on Windows `claude` is found on PATH and run without a shell, or as a `claude.cmd` shim with every argument escaped for cmd. The two commands it runs before asking (`claude --version`, `claude mcp get`) only read, and the extension README says so.
 
 - `[editor]` **The caret on a chord of a phrase two parts play sounds one part's chord**, the part that plays it first: with one part under its own `transpose`, both parts' pitches were struck as one chord.
