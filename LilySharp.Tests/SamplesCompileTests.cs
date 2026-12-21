@@ -58,6 +58,30 @@ public class SamplesCompileTests
             string.IsNullOrWhiteSpace(o.Svg), $"{fileName}: empty SVG for {o.Filename}"));
     }
 
+    /// <summary>The site's books (`site/**/*.lys`, the pages' scores and the examples): kept by
+    /// nothing until the external review of 2026-12-21 (item 32), so a change of the language
+    /// could break the site's examples with every test green.</summary>
+    public static IEnumerable<object[]> SiteFiles()
+    {
+        var site = Path.Combine(Path.GetDirectoryName(FindSamplesDir())!, "site");
+        foreach (var f in Directory.EnumerateFiles(site, "*.lys", SearchOption.AllDirectories))
+            yield return new object[] { Path.GetRelativePath(site, f).Replace('\\', '/') };
+    }
+
+    [Theory]
+    [MemberData(nameof(SiteFiles))]
+    public void SiteBook_HasNoErrorAndRenders(string relative)
+    {
+        var path = Path.Combine(Path.GetDirectoryName(FindSamplesDir())!, "site", relative);
+        var tree = SyntaxTree.Parse(File.ReadAllText(path));
+        var errors = tree.Diagnostics.Concat(LilySharp.Core.Semantics.SemanticValidation.Run(tree))
+            .Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+        Assert.True(errors.Count == 0, $"{relative}:\n" + string.Join("\n", errors.Select(d => $"  {d.Code}: {d.Message}")));
+        var outputs = SvgGenerator.GenerateAll(tree);
+        Assert.NotEmpty(outputs);
+        Assert.All(outputs, o => Assert.False(string.IsNullOrWhiteSpace(o.Svg), $"{relative}: empty SVG for {o.Filename}"));
+    }
+
     private static string FindSamplesDir()
     {
         var dir = AppContext.BaseDirectory;
