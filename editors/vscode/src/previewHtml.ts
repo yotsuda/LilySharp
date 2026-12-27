@@ -4273,6 +4273,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             return freeViewOf(mainContent.getBoundingClientRect(), covers);
         }
         function keepSoundingInView(current, ahead) {
+            // The scrollTop a vertical move of dy goes to: where the pane can scroll (a target past its end
+            // is never reached, and would be taken for a move still under way).
+            const scrollTarget = (dy) => {
+                const to = mainContent.scrollTop + dy;
+                const end = mainContent.scrollHeight - mainContent.clientHeight;
+                return Number.isFinite(end) ? Math.max(0, Math.min(end, to)) : to;
+            };
+            // A sideways move while a move down is still on its way (followTopTarget not reached): both at
+            // once, smoothly, so the sideways one does not stop the other short. True when it moved so.
+            const goesOnThere = (dx) => {
+                if (followTopTarget === null || Math.abs(mainContent.scrollTop - followTopTarget) <= 2) return false;
+                mainContent.scrollTo({ top: followTopTarget, left: mainContent.scrollLeft + dx, behavior: 'smooth' });
+                return true;
+            };
             // The system is told by every part's notes to come: the followed part resting there
             // must not send the view back to the system it is leaving (MEASURED 2026-11-16: 5471 →
             // 6343 → 5383 when the part's notes to come were none and its sounding ones led).
@@ -4420,20 +4434,24 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     : Math.abs(box.top - (m.top + margin)) > margin / 2;
                 const dy = !off ? 0 : fits ? (box.top + box.bottom) / 2 - (m.top + m.bottom) / 2 : box.top - (m.top + margin);
                 if (dy === 0 && dx === 0) return;
-                // A move down here ends a page's turn (followTopTarget): left standing, the turn's place
-                // was taken for a turn still under way, and the next note sent the view back to it — up
-                // and down note after note while the page's first line played (Ripresa's report
+                if (dy === 0 && goesOnThere(dx)) return;
+                // A move down here is where the view is going now (followTopTarget): the turn's place left
+                // standing was taken for a turn still under way, and the next note sent the view back to it
+                // — up and down note after note while the page's first line played (Ripresa's report
                 // 2026-12-27, the mixer open: the free view left of it too low for the line under the
                 // page's head; MEASURED in Lab sessions/p1437/scroll, a 505 px pane: 0 → 155 → 0 every
-                // 250 ms).
-                if (dy !== 0) followTopTarget = null;
+                // 250 ms). And a sideways move while this one runs carries it on (the held rule above): an
+                // instant scrollTo stopped it short — 163 → 570 of 640 — and the rest came at the next
+                // restart (a part soloed: Ripresa's scroll log, lily-band-probe, the score wider than its pane).
+                if (dy !== 0) followTopTarget = scrollTarget(dy);
                 mainContent.scrollBy({ top: dy, left: dx, behavior: dy !== 0 ? 'smooth' : 'auto' });
                 return;
             }
             const down = pick('top', 'bottom', m.height);
             const dy = shift(down.top, down.bottom, m.top, m.bottom);
             if (dy === 0 && dx === 0) return;
-            if (dy !== 0) followTopTarget = null;   // (…as above)
+            if (dy === 0 && goesOnThere(dx)) return;
+            if (dy !== 0) followTopTarget = scrollTarget(dy);   // (…as above)
             mainContent.scrollBy({ top: dy, left: dx, behavior: dy !== 0 ? 'smooth' : 'auto' });
         }
         // The fallback: oscillator patches, one node pair per note, built up front (fine

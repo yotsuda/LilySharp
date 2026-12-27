@@ -479,7 +479,8 @@ function pageFunction(name: string, context: Record<string, unknown>): unknown {
     // (the view the notes are followed in: the whole pane, no window open over it — unless the test says another)
     const pane = context.mainContent as { getBoundingClientRect?: () => unknown } | undefined;
     const view = pane && pane.getBoundingClientRect ? { followView: () => pane.getBoundingClientRect!() } : {};
-    return new vm.Script('(' + html.slice(at, close) + ')').runInNewContext({ Math, Infinity, Array, ...view, ...context });
+    // (the page's own state the follow-along reads, as the page declares it, unless the test says otherwise)
+    return new vm.Script('(' + html.slice(at, close) + ')').runInNewContext({ Math, Infinity, Array, Number, followTopTarget: null, ...view, ...context });
 }
 
 // Owner's reports 2026-10-29: in `form { A B A }` playing A lit both of its printed copies, and a
@@ -725,6 +726,51 @@ describe('the preview follows the notes in the view the open windows leave free'
         }
         // Centred in the view once — (200 + 620) / 2 − 250 — and held there while the line plays.
         assert.deepEqual(tops, Array(8).fill(160));
+    });
+
+    // Ripresa's scroll log (2026-12-27, lily-band-probe): the move to the next line, a smooth scroll, was stopped short
+    // — 163 → 570 of 640 — by the sideways move of the next note (an instant scrollTo at the place the smooth one had
+    // reached); the rest came only when a part soloed played it again. A sideways move now carries a move down still
+    // on its way on to where it goes.
+    it('does not stop the move to the next line short with a sideways move while it runs', () => {
+        // A smooth scroll goes four fifths of the way before the next note; an instant one stops it where it is.
+        const view = { scrollTop: 160, scrollLeft: 0, going: null as null | { top: number; left: number } };
+        const go = (o: { top: number; left: number; behavior?: string }) => {
+            if (o.behavior === 'smooth') {
+                view.going = { top: o.top, left: o.left };
+                view.scrollTop += (o.top - view.scrollTop) * 0.8; view.scrollLeft = o.left;
+            } else { view.going = null; view.scrollTop = o.top; view.scrollLeft = o.left; }
+        };
+        const mainContent = {
+            getBoundingClientRect: () => ({ top: 0, bottom: 500, left: 0, right: 800, width: 800, height: 500 }),
+            get scrollTop() { return view.scrollTop; }, get scrollLeft() { return view.scrollLeft; },
+            scrollHeight: 5000, clientHeight: 500,
+            scrollTo: (o: { top: number; left: number; behavior?: string }) => go(o),
+            scrollBy: (o: { top: number; left: number; behavior?: string }) => go({ top: view.scrollTop + o.top, left: view.scrollLeft + o.left, behavior: o.behavior }),
+        };
+        const doc = (top: number, bottom: number, left: number, right: number) => () => {
+            const t = top - view.scrollTop, l = left - view.scrollLeft;
+            return { top: t, bottom: t + bottom - top, left: l, right: l + right - left, width: right - left, height: bottom - top };
+        };
+        // The page's first line (200–620, placed already) and the next (700–1120), each 420 high in the 440 the view
+        // has inside its margins.
+        const first = { getBoundingClientRect: doc(200, 620, 0, 3000) }, second = { getBoundingClientRect: doc(700, 1120, 0, 3000) };
+        const note = (line: typeof first, top: number, x: number) => ({ getBoundingClientRect: doc(top, top + 10, x, x + 10), closest: () => line, line });
+        const keep = pageFunction('keepSoundingInView', { mainContent,
+            followView: () => ({ top: 0, bottom: 500, left: 0, right: 400, width: 400, height: 500 }),   // (narrow, beside the mixer)
+            extentOf: pageFunction('extentOf', {}), followStaff: -1,
+            systemElOf: (els: { line: unknown }[]) => els && els[0] ? els[0].line : null,
+            pageFirstSystem: () => first, pageIndexOf: () => 0, pageScrollTop: () => 0,
+            systemBoxOf: (el: { line: typeof first }) => el.line.getBoundingClientRect(),
+            barBoxOf: (el: { line: typeof first }) => el.line.getBoundingClientRect(), pageTopSystem: 0,
+            followSystemDocTop: null, followSystemOffset: null, followTopTarget: null }) as (els: unknown[], ahead?: unknown[]) => void;
+        // The first line's last notes sound (out of the narrow view to the right), the next line's to come.
+        keep([note(first, 400, 900)], [note(second, 750, 120)]);
+        assert.ok(view.going, 'the move to the next line is a smooth one');
+        const to = view.going!.top;
+        assert.equal(Math.round(to), 660);    // (700 + 1120) / 2 − 250
+        keep([note(first, 400, 960)], [note(second, 750, 180)]);   // the next note, the move still on its way
+        assert.equal(Math.round(view.going ? view.going.top : view.scrollTop), Math.round(to), 'still going to the next line');
     });
 });
 
