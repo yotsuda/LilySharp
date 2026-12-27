@@ -54,6 +54,32 @@ public class GrandStaffStrikeMidiTests
         Assert.Equal(new[] { P, Sfz, P, P }, Velocities(Hands("c'4@p d' e' f' |", "c4 c@sfz c c |"), "rh"));
     }
 
+    /// <summary>
+    /// With grace notes: a stroke is its WRITTEN moment's, and a grace note — which sounds from
+    /// the beat, its note a little after — is that beat's ornament. Until session 1440 a stroke
+    /// was matched where the notes sound: the right hand's <c>grace { e'16 } d'4@sfz</c> struck
+    /// no left-hand note of that beat, the right hand's grace stroke struck the left hand's grace
+    /// and not its note, and a grace's own stroke, read as its level, was moved down with the
+    /// level the hands share (84, not 104). Lab sessions/p1440/grace g1–g4.
+    /// </summary>
+    [Theory]
+    // The grace's own stroke: the other hand's note of that beat.
+    [InlineData("c'4@p grace { e'16@sfz } d'4 e' f' |", "c4 c c c |", new[] { P, Sfz, P, P, P }, new[] { P, Sfz, P, P })]
+    // …a later grace of the run too: the run is the beat's.
+    [InlineData("c'4@p grace { d'16 e'16@sfz } d'4 e' f' |", "c4 c c c |", new[] { P, P, Sfz, P, P, P }, new[] { P, Sfz, P, P })]
+    // The stroke on the note a grace leads in: the other hand's note of its beat.
+    [InlineData("c'4@p grace { e'16 } d'4@sfz e' f' |", "c4 c c c |", new[] { P, P, Sfz, P, P }, new[] { P, Sfz, P, P })]
+    // The other hand's grace is not struck, its note is.
+    [InlineData("c'4@p grace { e'16@sfz } d'4 e' f' |", "c4 grace { e16 } c c c |", new[] { P, Sfz, P, P, P }, new[] { P, P, Sfz, P, P })]
+    // A left-hand grace's stroke is its own 104 under the right hand's p, and strikes the right.
+    [InlineData("c'4@p d'4 e' f' |", "c4 grace { e16@sfz } c c c |", new[] { P, Sfz, P, P }, new[] { P, Sfz, P, P, P })]
+    public void WithGraceNotes_AStrokeIsItsWrittenMoments(string rh, string lh, int[] right, int[] left)
+    {
+        string book = Hands(rh, lh);
+        Assert.Equal(right, Velocities(book, "rh"));
+        Assert.Equal(left, Velocities(book, "lh"));
+    }
+
     [Fact]
     public void AHandThatStartsNoNoteThere_PlaysOnAsItWas()
     {

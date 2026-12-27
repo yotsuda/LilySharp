@@ -201,6 +201,19 @@ public sealed class MidiExporter
     // the attack. ShareGrandStaffStrikes reads it.
     private readonly List<(string? Part, int Tick, int Own, int Attack)> _strikeLog = new();
 
+    // The beat each note led in by grace notes is written on, by its part and where it sounds:
+    // the graces sound from the beat (they steal from the note), the note a little after it.
+    // An accent dynamic is a stroke of its WRITTEN moment (ShareGrandStaffStrikes), and until
+    // session 1440 it was logged where the note sounds: c'4@p grace { e'16 } d'4@sfz over the
+    // left hand's c4 c struck no left-hand note (Lab sessions/p1440/grace g2).
+    private readonly Dictionary<(string Part, int Tick), int> _graceLeadIns = new();
+
+    /// <summary>The written moment of the note sounding now from <see cref="_currentTick"/>: its
+    /// beat when grace notes lead it in, else where it sounds. A grace's own is its run's beat.</summary>
+    private int WrittenTick(bool grace = false)
+        => grace ? _currentTick - _pendingGraceSteal
+           : _graceLeadIns.TryGetValue((_currentPart ?? "", _currentTick), out int beat) ? beat : _currentTick;
+
     /// <summary>
     /// The velocity of the note a dynamic is written on, with the level standing after it set: a
     /// level (<c>@p</c>, <c>@ff</c>) stands from here on; <c>@sf</c>, <c>@sfz</c>, <c>@fz</c>,
@@ -228,12 +241,12 @@ public sealed class MidiExporter
             case DynamicLevel.SF or DynamicLevel.SFZ or DynamicLevel.FZ or DynamicLevel.SFFZ or DynamicLevel.RF or DynamicLevel.RFZ:
                 int own = dynamic.Level == DynamicLevel.SF ? (int)DynamicLevel.SFZ : dynamic.Velocity;
                 _struckBy = own;
-                _strikeLog.Add((_currentPart, _currentTick, own, 0));
+                _strikeLog.Add((_currentPart, WrittenTick(_inGraceScripts), own, 0));
                 return (int)AccentAt(own, _velocity);
             case DynamicLevel.FP or DynamicLevel.SFP:
                 // Struck no softer than the level it is written in (`@fp` in a forte passage).
                 int attack = Math.Max(dynamic.Velocity, _velocity);
-                _strikeLog.Add((_currentPart, _currentTick, 0, attack));
+                _strikeLog.Add((_currentPart, WrittenTick(_inGraceScripts), 0, attack));
                 SetLevel((int)DynamicLevel.P, written: true);
                 _struckBy = 0;
                 return attack;
@@ -377,12 +390,17 @@ public sealed class MidiExporter
             for (int i = 0; i < track.Notes.Count; i++)
             {
                 var n = track.Notes[i];
-                if (n.Part is not { } part || !group.Contains(part) || !strikes.Contains(n.StartTick))
+                // A note is struck at its written moment (a note led in by graces, at its beat);
+                // a grace note is the beat's ornament, and the stroke is its note's.
+                if (n.Part is not { } part || !group.Contains(part) || n.IsGrace || n.IsAfterGrace)
+                    continue;
+                int written = _graceLeadIns.TryGetValue((part, n.StartTick), out int beat) ? beat : n.StartTick;
+                if (!strikes.Contains(written))
                     continue;
                 // Its own hand's accent dynamic at this moment is the one it plays.
                 bool own = false;
                 (string? Part, int Tick, int Own, int Attack) strike = default;
-                foreach (var s in strikes[n.StartTick])
+                foreach (var s in strikes[written])
                 {
                     own |= s.Part == part;
                     // Two other hands' at one moment: the louder.
@@ -1214,6 +1232,7 @@ public sealed class MidiExporter
         _holds.Clear();
         _sectionPlayStarts.Clear(); // (no net uses one exporter twice — the same open as the logs around it)
         _strikeLog.Clear();
+        _graceLeadIns.Clear();
         _pedalLog.Clear();
         _anyPedal = tree.GetRoot().DescendantNodes().Any(n => PedalMark(n) != null);
         _guitarLines.Clear();
@@ -5513,7 +5532,7 @@ public sealed class MidiExporter
                     track.Notes.Add(new MidiNote(track.Channel, midiPitch, graceVelocity, _currentTick, graceLength,
                         note.SourceStart, QuarterBend: note.Pitch.QuarterOffset,
                         SourceOrdinal: NextOrdinal(note.SourceStart), Timbre: _currentTimbre, Part: _currentPart,
-                        IsGrace: true));
+                        IsGrace: true, Accent: graceVelocity - _velocity, Sforzando: _graceStruckBy));
                     _currentTick += g;
                     _pendingGraceSteal += g;
                     break;
@@ -5529,7 +5548,7 @@ public sealed class MidiExporter
                     var (graceVelocity, graceLength) = GraceScripts(drum.Articulations, g);
                     track.Notes.Add(new MidiNote(9, info.GmKey, graceVelocity, _currentTick, graceLength,
                         drum.SourceStart, SourceOrdinal: NextOrdinal(drum.SourceStart),
-                        Timbre: 9, Part: _currentPart, IsGrace: true));
+                        Timbre: 9, Part: _currentPart, IsGrace: true, Accent: graceVelocity - _velocity, Sforzando: _graceStruckBy));
                     _currentTick += g;
                     _pendingGraceSteal += g;
                     break;
@@ -5561,7 +5580,7 @@ public sealed class MidiExporter
                         track.Notes.Add(new MidiNote(track.Channel, mp, graceVelocity, _currentTick, graceLength,
                             chord.SourceStart, QuarterBend: pitch.QuarterOffset,
                             SourceOrdinal: chordOrdinal, Timbre: _currentTimbre, Part: _currentPart,
-                            IsGrace: true, MemberPos: pitch.SourceStart));
+                            IsGrace: true, Accent: graceVelocity - _velocity, Sforzando: _graceStruckBy, MemberPos: pitch.SourceStart));
                     }
                     // A diagram(…) item in a grace body: its strings, as ProcessChord plays them.
                     Music.ShapeNote? graceLowest = null;
@@ -5574,7 +5593,7 @@ public sealed class MidiExporter
                                 SoundKey(WrittenToMidi(sn.Step, sn.Alter, sn.Octave), chord.SourceStart),
                                 graceVelocity, _currentTick, graceLength, chord.SourceStart,
                                 SourceOrdinal: chordOrdinal, Timbre: _currentTimbre, Part: _currentPart,
-                                IsGrace: true));
+                                IsGrace: true, Accent: graceVelocity - _velocity, Sforzando: _graceStruckBy));
                     }
                     // Scale-degree and drum members, as ProcessChord plays them. Until session 1433
                     // (review 2026-12-21) a grace chord of degrees or of drums kept its time and
@@ -5594,14 +5613,16 @@ public sealed class MidiExporter
                         track.Notes.Add(new MidiNote(track.Channel, SoundKey(WrittenToMidi(step, alter, octave), chord.SourceStart),
                             graceVelocity, _currentTick, graceLength, chord.SourceStart,
                             SourceOrdinal: chordOrdinal, Timbre: _currentTimbre, Part: _currentPart,
-                            IsGrace: true, MemberPos: degree.SourceStart));
+                            IsGrace: true, Accent: graceVelocity - _velocity, Sforzando: _graceStruckBy, MemberPos: degree.SourceStart));
                     }
                     foreach (var member in chord.DrumNames)
                     {
                         var dinfo = DrumOverrides.Resolve(_drumOverrides, member.DrumName);
-                        track.Notes.Add(new MidiNote(9, dinfo.GmKey, IsGhost(member) ? GhostVelocity(graceVelocity) : graceVelocity,
+                        int memberVelocity = IsGhost(member) ? GhostVelocity(graceVelocity) : graceVelocity;
+                        track.Notes.Add(new MidiNote(9, dinfo.GmKey, memberVelocity,
                             _currentTick, graceLength, chord.SourceStart,
-                            SourceOrdinal: chordOrdinal, Timbre: 9, Part: _currentPart, IsGrace: true));
+                            SourceOrdinal: chordOrdinal, Timbre: 9, Part: _currentPart, IsGrace: true,
+                            Accent: memberVelocity - _velocity, Sforzando: _graceStruckBy));
                     }
                     // The chord's anchor is the next note's frame — ProcessChord's rule.
                     bool anchored = !_octaveAbsolute && (!isFirst || degrees);
@@ -5643,6 +5664,7 @@ public sealed class MidiExporter
     {
         if (_pendingGraceSteal <= 0)
             return 0;
+        _graceLeadIns[(_currentPart ?? "", _currentTick)] = _currentTick - _pendingGraceSteal;
         int steal = Math.Min(_pendingGraceSteal, Math.Max(0, durationTicks - 1));
         _pendingGraceSteal = 0;
         return steal;
@@ -5664,6 +5686,17 @@ public sealed class MidiExporter
         return (velocity, durationPercent);
     }
 
+    /// <summary>The accent dynamic the grace just read by <see cref="GraceScripts"/> was struck with
+    /// (<see cref="MidiNote.Sforzando"/>; 0 for none): a grace is a note of the hand, whose level a
+    /// shared dynamic moves (<see cref="Releveled"/>) and whose stroke the other hand shares.
+    /// Until session 1440 a grace carried neither it nor its <c>Accent</c>, so its whole velocity was
+    /// read as its level: a left-hand <c>grace { e16@sfz }</c> under the right hand's <c>@p</c> sounded
+    /// at 84, not 104 (Lab sessions/p1440/grace g4).</summary>
+    private int _graceStruckBy;
+
+    // A grace's dynamic is being struck (GraceScripts): Strike logs it at its run's beat.
+    private bool _inGraceScripts;
+
     /// <summary>The velocity and the sounding length of a grace that takes <paramref name="ticks"/>:
     /// the scripts the page draws on it (GraceBodySupport.IsCarriedScript) and those an empty chord
     /// before it wrote (<see cref="_heldScripts"/>: the grace begins at its moment), played as a
@@ -5679,9 +5712,15 @@ public sealed class MidiExporter
         IEnumerable<ArticulationType>? memberScripts = null)
     {
         int velocity = _velocity, durationPercent = 100;
+        _graceStruckBy = 0;
         foreach (var annotation in annotations)
             if (annotation is DynamicSyntax { Level: not DynamicLevel.None } dynamic)
+            {
+                _inGraceScripts = true;
                 velocity = Strike(dynamic);
+                _inGraceScripts = false;
+                _graceStruckBy = _struckBy;
+            }
             else if (annotation is ArticulationSyntax script && Semantics.GraceBodySupport.IsCarriedScript(script))
                 (velocity, durationPercent) = ApplyArticulationType(script.Type, velocity, durationPercent);
         foreach (var type in memberScripts ?? [])
