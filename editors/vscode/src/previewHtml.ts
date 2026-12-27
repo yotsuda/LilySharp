@@ -3613,10 +3613,14 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         var midiLevelsTold = {};
         function startPlayback(notes, offset, plainTones, here, countFix, origin, span) {
             offset = offset || 0;
+            // (the same playback going on from the moment now sounding: followGoesOn, set by its caller)
+            const goesOn = followGoesOn;
+            followGoesOn = false;
             // A wait below (the context, the sound font) plays this Play again once it is over;
             // what the caller set after this call returned (loopEntry) is kept through that.
             function replay(tones = plainTones) {
                 const entry = loopEntry;
+                followGoesOn = goesOn;
                 startPlayback(notes, offset, tones, here, countFix, origin, span);
                 loopEntry = entry;
             }
@@ -3656,7 +3660,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // there comes back as an error, and the list plays here instead. (Nothing for
                 // the port - the voices alone - plays here.)
                 const gen = ++playGeneration;
-                midiPlayPending = { gen, notes, offset };
+                midiPlayPending = { gen, notes, offset, goesOn };
                 midiLevelsTold = {};
                 setPlayUi(true);
                 vscode.postMessage({ type: 'midiPlay', port: midiOutput, notes: played, offset, clock: midiClockMap(origin, span) });
@@ -3721,7 +3725,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             playingNotes = notes;
             playEdited = false;
             playClock = () => audioCtx ? audioCtx.currentTime - t0 : 0;
-            followAlong(notes, offset, playClock);
+            followAlong(notes, offset, playClock, false, goesOn);
         }
 
         // The server's answer to a midiPlay: started (the wall-clock zero and the end), or
@@ -3745,7 +3749,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             playEndTimer = setTimeout(playEnded, (message.end - pending.offset + (loopList ? 0 : 0.5)) * 1000);
             playOffset = pending.offset;
             playClock = () => (Date.now() - t0Ms) / 1000;
-            followAlong(pending.notes, pending.offset, playClock);
+            followAlong(pending.notes, pending.offset, playClock, false, pending.goesOn);
         }
 
         // Following the DAW (docs/daw-link-design.md §6; Suonatore tells where the DAW plays — the
@@ -4030,7 +4034,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // keepPlace: the same playback, its notes at new places in the text (an edit while it plays that
         // changed no time — liveRefresh): the cursors are built again from them, and the view keeps its
         // place, its page turned and the staff it follows (a new Play finds its place anew).
-        function followAlong(notes, offset, elapsed, keepPlace) {
+        // goesOn: the same playback played again from the moment now sounding — a part soloed or muted, the
+        // speed, a flag moved (practiceChanged, resumeHere): the view keeps the page it turned, its place in
+        // the system and the part it follows, as an edit's keepPlace does, and follows again (Ripresa's
+        // report 2026-12-27: the drums soloed at the end of a page's first line, the next line in view
+        // already — the playback, begun anew there, turned the page again, and the view went up to the
+        // page's top and down again).
+        function followAlong(notes, offset, elapsed, keepPlace, goesOn) {
             const Cursor = window.LysSynth ? window.LysSynth.SoundingCursor : null;
             if (!Cursor) { return; }
             const relay = notes.some(n => n.R !== undefined);
@@ -4042,8 +4052,10 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (playheadTimer) { clearInterval(playheadTimer); playheadTimer = null; }
             if (!keepPlace) {
                 if (!relay) follow.start();
-                followSystemDocTop = null; followSystemOffset = null; followTopTarget = null; pageTopSystem = null;   // a new Play finds its place anew
-                followStaff = relay ? -1 : followStaffOfCaret();
+                if (!goesOn || relay) {
+                    followSystemDocTop = null; followSystemOffset = null; followTopTarget = null; pageTopSystem = null;   // a new Play finds its place anew
+                    followStaff = relay ? -1 : followStaffOfCaret();
+                }
             }
             // A note's printed measure (PlaybackNote.M) picks its copy of a phrase (copyOf), and the
             // copies sounding in one bar are counted from the notes themselves.
@@ -4164,6 +4176,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         // is: MEASURED 2026-11-16, the next system reached 2315 of 6483), and not the reader's place
         // while it runs.
         var followSystemDocTop = null, followSystemOffset = null, followTopTarget = null;
+        // The next startPlayback is the same playback going on from the moment now sounding (followAlong's goesOn).
+        var followGoesOn = false;
         // The notes about to sound lead the view (owner's request 2026-11-16): ahead are the
         // elements of the notes FOLLOW_LEAD seconds on, current those sounding. Both are kept in
         // view when they fit together; when they do not, the notes to come win — the next line,
@@ -4942,6 +4956,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             playbackNotes = practiced(rawNotes);
             const span = abOn ? { ab: [abFrom, abTo] } : loopOn ? null : undefined;
             lastSpan = span;
+            // (a start below from the moment now sounding is this playback going on: followAlong)
+            followGoesOn = true;
             if (span === undefined) {
                 // The whole score once, from the moment now sounding (as a Play from there).
                 loopList = null;
@@ -4958,6 +4974,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 before += b - a;
             }
             loopList = loopOn ? list : null;
+            followGoesOn = at !== null;   // (from the stretch's start, it is found anew)
             if (loopOn) {
                 // Round and round: on from here — in a count-in, on with it; not in the new
                 // stretch, from its start, its count-in first.
@@ -6251,6 +6268,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             playbackNotes = practiced(rawNotes);
             const u2 = playBasis.warp ? window.LysSynth.warpTime(playBasis.warp, t) : t;
             const p = u2 / playBasis.speed;
+            // (a start below from the moment now sounding is this playback going on: followAlong)
+            followGoesOn = true;
             if (lastSpan === undefined) {
                 voicePlan = { pieces: null, rounds: 1 };
                 startPlayback(playbackNotes, Math.max(0, p), false, false, 0, 0);
@@ -6260,6 +6279,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             loopList = loopOn ? list : null;
             const at = p - spanStart;
             const inside = at >= 0 && (!loopOn || at < loopRound);
+            followGoesOn = inside;   // (from the stretch's start, it is found anew)
             if (loopOn) {
                 const rounds = looped(list);
                 voicePlan = loopVoicePlan();

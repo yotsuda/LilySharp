@@ -65,7 +65,7 @@ describe('the preview routes its sounds to the MIDI output', () => {
         assert.match(playBody, /if \(midiOutput && !here && played\.length > 0\)/);
         // The port plays the instruments' list: a part sung by its voice here leaves it
         // (docs/singing-design.md §5); the highlight keeps the whole list.
-        assert.match(playBody, /midiPlayPending = \{ gen, notes, offset \};/);
+        assert.match(playBody, /midiPlayPending = \{ gen, notes, offset, goesOn \};/);
         assert.match(playBody, /type: 'midiPlay', port: midiOutput, notes: played, offset/);
         const hold = html.indexOf('function holdNotes(');
         const holdBody = html.slice(hold, html.indexOf('function auditionNote(', hold));

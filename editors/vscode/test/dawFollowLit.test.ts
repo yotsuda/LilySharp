@@ -46,7 +46,7 @@ describe('the notes the DAW\'s place lights', () => {
     it('leave no timer of a walk before running on: a loop\'s turn walks again with no stop between', () => {
         // (owner's report 2026-11-29: each turn left a timer whose cursor stood at the old place, taking the ticks'
         // turn; the notes lit later and later)
-        assert.match(page, /function followAlong\(notes, offset, elapsed, keepPlace\) \{[\s\S]{0,900}if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{/);
+        assert.match(page, /function followAlong\(notes, offset, elapsed, keepPlace, goesOn\) \{[\s\S]{0,900}if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{/);
     });
     it('light the editor again from the edited text when its notes come, the DAW playing on', () => {
         assert.match(page, /dawFollow\.beats = beats;[\s\S]{0,500}if \(sourceLit\) \{ sourceLit = false; vscode\.postMessage\(\{ type: 'soundingSource', positions: \[\], ended: true \}\); \}\s*followAlong\(dawNotes\(\), 0, dawClock, true\);/);

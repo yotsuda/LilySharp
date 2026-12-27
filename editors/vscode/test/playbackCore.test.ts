@@ -944,9 +944,16 @@ describe('An edit heard while it plays', () => {
         assert.match(live, /moved\.set\(b\.S, a\.S\)/);
         assert.match(live, /if \(playingNotes\) playingNotes = renew\(playingNotes\);\s*if \(loopList\) loopList = renew\(loopList\);/);
         assert.match(live, /followAlong\(playingNotes, playOffset, playClock, true\)/);
-        const follow = /function followAlong\(notes, offset, elapsed, keepPlace\) \{([^]*?)\n {8}\}/.exec(page)?.[1] ?? '';
-        // (keeping its place: the old tick stopped, nothing of the view's state reset)
-        assert.match(follow, /if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{\s*if \(!relay\) follow\.start\(\);\s*followSystemDocTop = null;/);
+        const follow = /function followAlong\(notes, offset, elapsed, keepPlace, goesOn\) \{([^]*?)\n {8}\}/.exec(page)?.[1] ?? '';
+        // (keeping its place: the old tick stopped, nothing of the view's state reset — nor when the
+        // same playback goes on from the moment now sounding, goesOn: a part soloed, Ripresa's report 2026-12-27)
+        assert.match(follow, /if \(playheadTimer\) \{ clearInterval\(playheadTimer\); playheadTimer = null; \}\s*if \(!keepPlace\) \{\s*if \(!relay\) follow\.start\(\);\s*if \(!goesOn \|\| relay\) \{\s*followSystemDocTop = null;/);
+        // …which practiceChanged says of a start from the moment now sounding, and startPlayback carries through its waits.
+        const changed = /function practiceChanged\(oldSpeed\) \{([^]*?)\n {8}\}/.exec(page)?.[1] ?? '';
+        assert.match(changed, /followGoesOn = true;\s*if \(lastSpan === undefined\)/);
+        assert.match(changed, /followGoesOn = inside;/);
+        assert.match(page, /const goesOn = followGoesOn;\s*followGoesOn = false;/);
+        assert.match(page, /followGoesOn = goesOn;\s*startPlayback\(notes, offset, tones, here, countFix, origin, span\);/);
         assert.match(follow, /const tick = \(\) => \{\s*if \(followHeld && performance\.now\(\) < followHeld\) return;/);
     });
 });

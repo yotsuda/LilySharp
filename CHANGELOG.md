@@ -6,7 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
-- `[editor]` **The preview holds still while a line plays in a view too low for the page's first line under the page's head** (the mixer open beside the score, a small window): the view went back to the page's top and down to the line again with every note. The line is brought into view once, and the view moves again only for the next line.
+- `[editor]` **The preview holds still while a line plays in a view too low for the page's first line under the page's head** (the mixer open beside the score, a small window): the view went back to the page's top and down to the line again with every note. The line is brought into view once, and the view moves again only for the next line. A part soloed or muted while it plays (or the speed, or a flag moved) no longer sends the view back to the page's top: the playback that goes on keeps the view's place.
 
 - `[import]` **`lysc import` reads a grace note's own marks.** A grace note came back bare: the accent, staccato, tenuto, fermata, scoop or fall that `lysc xml` writes in its notations — and another program's ornament or dynamic there — were all dropped, so `grace { e''16@accent }` went out and came back as `grace { e''16 }`. They are read now, a grace chord's said once on the chord.
 
