@@ -772,6 +772,40 @@ describe('the preview follows the notes in the view the open windows leave free'
         keep([note(first, 400, 960)], [note(second, 750, 180)]);   // the next note, the move still on its way
         assert.equal(Math.round(view.going ? view.going.top : view.scrollTop), Math.round(to), 'still going to the next line');
     });
+
+    // …and the next page's first line, to come, goes where the page is turned to: centred first, the turn moved
+    // the view again a moment later, as the line began to sound (Ripresa's scroll log 2026-12-27: 2324 → 2334).
+    it('brings the next page\'s first line where its page is turned to, once', () => {
+        const view = { scrollTop: 160, scrollLeft: 0 };
+        const tops: number[] = [];
+        const mainContent = {
+            getBoundingClientRect: () => ({ top: 0, bottom: 500, left: 0, right: 800, width: 800, height: 500 }),
+            get scrollTop() { return view.scrollTop; }, get scrollLeft() { return view.scrollLeft; },
+            scrollHeight: 5000, clientHeight: 500,
+            scrollTo: (o: { top: number; left: number }) => { view.scrollTop = o.top; view.scrollLeft = o.left; },
+            scrollBy: (o: { top: number; left: number }) => { view.scrollTop += o.top; view.scrollLeft += o.left; },
+        };
+        const doc = (top: number, bottom: number, left: number, right: number) => () => {
+            const t = top - view.scrollTop, l = left - view.scrollLeft;
+            return { top: t, bottom: t + bottom - top, left: l, right: l + right - left, width: right - left, height: bottom - top };
+        };
+        // Page 1's first line 200–620; page 2 from 680, its first line 700–1120.
+        const first = { getBoundingClientRect: doc(200, 620, 0, 800), page: 0 }, second = { getBoundingClientRect: doc(700, 1120, 0, 800), page: 1 };
+        const note = (line: typeof first, top: number) => ({ getBoundingClientRect: doc(top, top + 10, 300, 310), closest: () => line, line });
+        const keep = pageFunction('keepSoundingInView', { mainContent,
+            extentOf: pageFunction('extentOf', {}), followStaff: -1,
+            systemElOf: (els: { line: unknown }[]) => els && els[0] ? els[0].line : null,
+            pageFirstSystem: (line: unknown) => line, pageIndexOf: (line: typeof first) => line.page,
+            pageScrollTop: (page: number) => page === 0 ? 0 : 680,
+            systemBoxOf: (el: { line: typeof first }) => el.line.getBoundingClientRect(),
+            barBoxOf: (el: { line: typeof first }) => el.line.getBoundingClientRect(), pageTopSystem: 0,
+            followSystemDocTop: null, followSystemOffset: null }) as (els: unknown[], ahead?: unknown[]) => void;
+        keep([note(first, 600)], [note(second, 750)]);    // page 1's last notes, page 2's first to come
+        tops.push(Math.round(view.scrollTop));
+        keep([note(second, 750)], [note(second, 900)]);   // page 2's first line sounds: turned to already
+        tops.push(Math.round(view.scrollTop));
+        assert.deepEqual(tops, [680, 680]);
+    });
 });
 
 // Owner's report 2026-10-29: a song's system was taller than half the view, and following one

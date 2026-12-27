@@ -4357,10 +4357,13 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 const room = m.height - 2 * margin;
                 const leadBar = leading ? barBoxOf(leading) : null;
                 const keepsItsPlace = !!leadBar && leadBar.height > room;
-                // (…which they do only when the notes to come are below the view, the page turned: held, else)
-                const turnLeavesItOut = !keepsItsPlace && !!next && next.bottom - turn > m.bottom - margin / 2 && (lineBox.bottom - lineBox.top <= room
+                // A line that fits the view is turned to only when it stands whole under the page's head, as
+                // the rules below bring a page's first line to come there (they and the turn said otherwise
+                // of a line cut a few pixels short: centred, then turned 36 px up a second later). A taller
+                // one is left to them only when the notes to come are below the view, the page turned: held, else.
+                const turnLeavesItOut = !keepsItsPlace && (lineBox.bottom - lineBox.top <= room
                     ? lineBox.bottom - turn > m.bottom - margin / 2
-                    : Math.abs(lineBox.top - turn - (m.top + margin)) > margin / 2);
+                    : !!next && next.bottom - turn > m.bottom - margin / 2 && Math.abs(lineBox.top - turn - (m.top + margin)) > margin / 2);
                 if (pageTopSystem !== page && turnLeavesItOut) { pageTopSystem = page; followTopTarget = null; }
                 else if (pageTopSystem !== page) {
                     pageTopSystem = page;
@@ -4432,7 +4435,16 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 // Centred when it fits; else its top at the margin (what stands over the staves first).
                 const off = fits ? box.top < m.top + margin / 2 || box.bottom > m.bottom - margin / 2
                     : Math.abs(box.top - (m.top + margin)) > margin / 2;
-                const dy = !off ? 0 : fits ? (box.top + box.bottom) / 2 - (m.top + m.bottom) / 2 : box.top - (m.top + margin);
+                let dy = !off ? 0 : fits ? (box.top + box.bottom) / 2 - (m.top + m.bottom) / 2 : box.top - (m.top + margin);
+                // A page's first line to come goes where its page is turned to (its top at the view's top,
+                // above) when it stands whole in the view there: centred first, the turn moved it again a
+                // moment later, when it began to sound (Ripresa's scroll log 2026-12-27: 2324 → 2334).
+                const toLine = dy !== 0 ? systemElOf([leading]) : null;
+                if (toLine && pageFirstSystem(toLine) === toLine) {
+                    const turnTo = pageScrollTop(pageIndexOf(toLine)) - mainContent.scrollTop - (m.top - pane.top);
+                    const at = toLine.getBoundingClientRect();
+                    if (at.top - turnTo >= m.top && at.bottom - turnTo <= m.bottom - margin / 2) dy = turnTo;
+                }
                 if (dy === 0 && dx === 0) return;
                 if (dy === 0 && goesOnThere(dx)) return;
                 // A move down here is where the view is going now (followTopTarget): the turn's place left
