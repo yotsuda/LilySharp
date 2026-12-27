@@ -4,6 +4,8 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[playback]` **In a grand staff, an `@sfz` with grace notes strikes the other hand's note of its beat**, and a grace's own `@sfz` sounds at its full strength in the left hand.
+
 - `[engraving]` **Two parts of a condensed staff writing one `@niente@cresc … @f` show one circled hairpin and one f**: a second, uncircled hairpin and a second f were drawn. Exported MusicXML gives the later part's wedge its niente too.
 
 - `[export]` **Exported MusicXML stops a condensed staff's part's wedge at a repeat sign**, where Lily# lets no line cross: it ran on to that part's level in the next section.

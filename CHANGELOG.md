@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[playback]` **In a grand staff, an `@sfz` with grace notes strikes the other hand's note of its beat.** The beat was read where the notes sound — a grace from the beat, its note a little after — so `grace { e'16 } d'4@sfz` in the right hand struck no left-hand note of that beat, and a grace's stroke struck the other hand's grace instead of its note. A left-hand `grace { e16@sfz }` under the right hand's `@p` sounds at the sforzando's own strength (it was moved down with the shared level, to 84).
+
 - `[engraving]` **Two parts of a `condensedStaff` writing one `@niente@cresc … @f` print one circled hairpin and one f.** The later part's niente was taken for a level printed twice before the two hairpins were compared, so its hairpin had no circle and was drawn as a second one, uncircled, under a second f. In `lysc xml` the later part's wedge says `niente="yes"` too, with no bare `<n/>` beside it.
 
 - `[export]` **`lysc xml` stops a `condensedStaff` part's wedge where the section rule cuts it.** Such a wedge runs to its own part's next level, not to the other part's the page ends the hairpin at; it was not judged at a section's edge, so in `|: A :| B` it ran over the repeat sign to its level in B. It stops at its section's end now when no line may cross there, as the page's hairpins do.
