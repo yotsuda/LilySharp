@@ -4,6 +4,10 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
+## Unreleased
+
+- `[import]` **`lysc import` reads the side a MusicXML file puts on a dynamic itself.** A file may say `placement` on the `<dynamics>` element and not only on its `<direction>`; that side was not read, so an `f` placed above came back as the staff's own side. It is read now, and where both say a side, the dynamic's own is the one kept (`@f.up` / `@f.down` as before, only where it is not the side the mark gets unsaid).
+
 ## 0.21.0
 
 **Before you update:** this Lily# sings only with **Cantoria 0.8.0** or newer, which no longer drives NEUTRINO (`[singing]` below); an older Cantoria is asked to update and does not sing. And some numbers read silently before are now errors: full-width digits (`c４`), a number too large to read (LYS0050), and a written 0 in a count or a ratio (`R1*0`, `tuplet 3/0`, `time 4/0` …); a second `transpose` or `pitch` at the top level or in one score's header (LYS7003); a number glued to a drum in a chord (LYS0015).

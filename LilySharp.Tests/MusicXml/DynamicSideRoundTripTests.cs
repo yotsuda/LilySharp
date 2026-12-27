@@ -217,4 +217,21 @@ public class DynamicSideRoundTripTests
             Level("f", "above") + Level("p", "below", 1) + Level("mf", null, 2))).Item1;
         Assert.Contains("c'4@f.up d'4@p e'4@mf f'4", lys);
     }
+
+    private static string LevelPlacedItself(string name, string? own, string? direction, int offset = 0)
+        => "<direction" + (direction != null ? $" placement=\"{direction}\"" : "") + "><direction-type><dynamics"
+           + (own != null ? $" placement=\"{own}\"" : "") + $"><{name}/></dynamics></direction-type>"
+           + (offset > 0 ? $"<offset>{offset}</offset>" : "") + "</direction>";
+
+    /// <summary>The side said on the <c>&lt;dynamics&gt;</c> element itself is read, and it
+    /// says more than its direction does (session 1437: until then only the direction's was
+    /// read, so these came back as the staff's own side).</summary>
+    [Fact]
+    public void AForeignFile_TheSideOnTheDynamicsItself_IsRead()
+    {
+        string lys = new MusicXmlImporter().Import(Foreign(
+            LevelPlacedItself("f", "above", null) + LevelPlacedItself("p", "above", "below", 1)
+            + LevelPlacedItself("mf", "below", "above", 2) + LevelPlacedItself("ff", null, "above", 3))).Item1;
+        Assert.Contains("c'4@f.up d'4@p.up e'4@mf f'4@ff.up", lys);
+    }
 }

@@ -426,9 +426,9 @@ internal static partial class MusicXmlReader
                             ? (string?)opening.Attribute("number") ?? "1" : null;
                         // The side the direction stands on (SayDynamicSides); a niente rides no line.
                         bool? dirAbove = (string?)el.Attribute("placement") switch { "above" => true, "below" => false, _ => null };
-                        foreach (var dyn in ReadDirectionDynamics(el))
+                        foreach (var (dyn, ownAbove) in ReadDirectionDynamics(el))
                             pendingDynamics.Add(new(dyn, at, dirStaff, dirVoice, dyn is "cresc" or "decresc" ? opened : null,
-                                dyn == "niente" ? null : dirAbove));
+                                dyn == "niente" ? null : ownAbove ?? dirAbove));
                         foreach (var number in wedges.Where(w => (string?)w.Attribute("type") == "stop")
                                      .Select(w => (string?)w.Attribute("number") ?? "1").Distinct())
                             wedgeStops.Add((measureNo, at, dirStaff, number));
@@ -1864,8 +1864,12 @@ internal static partial class MusicXmlReader
     /// <summary>Dynamic mark names from a &lt;direction&gt;: each &lt;dynamics&gt; level
     /// (f, ff, p, mf, …) and an OPENING hairpin wedge (crescendo → cresc, diminuendo →
     /// decresc). A wedge stop is read apart (<see cref="EndWedges"/>), but for a diminuendo's al
-    /// niente stop, which is a mark.</summary>
-    private static IEnumerable<string> ReadDirectionDynamics(XElement dir)
+    /// niente stop, which is a mark. Each comes with the side its own element says, if it says
+    /// one: a <c>&lt;dynamics&gt;</c> may carry <c>placement</c> itself (MusicXML 3.0 on), and
+    /// that says more of it than its direction does (session 1437; read only the direction's
+    /// until then, so <c>&lt;dynamics placement="above"&gt;</c> came back as the staff's own side).
+    /// A wedge has no placement of its own.</summary>
+    private static IEnumerable<(string Mark, bool? Above)> ReadDirectionDynamics(XElement dir)
     {
         // Every <direction-type>: one direction may hold "cresc." and its wedge side by side, and
         // until 2026-11-04 only the first was read, so the wedge after a word was lost.
@@ -1874,11 +1878,14 @@ internal static partial class MusicXmlReader
         foreach (var dt in Els(dir, "direction-type"))
         {
             foreach (var dyn in Els(dt, "dynamics"))
+            {
+                bool? above = (string?)dyn.Attribute("placement") switch { "above" => true, "below" => false, _ => null };
                 foreach (var level in dyn.Elements())
                     if (level.Name.LocalName != "other-dynamics")
                         // <n/> is MusicXML's niente.
-                        yield return level.Name.LocalName == "n" ? "niente"
-                            : level.Name.LocalName + (editorial ? "(editorial)" : "");
+                        yield return (level.Name.LocalName == "n" ? "niente"
+                            : level.Name.LocalName + (editorial ? "(editorial)" : ""), above);
+            }
             foreach (var wedge in Els(dt, "wedge"))
             {
                 // niente="yes" is the circle at the tip: a crescendo from nothing, or the stop of
@@ -1887,12 +1894,12 @@ internal static partial class MusicXmlReader
                 switch ((string?)wedge.Attribute("type"))
                 {
                     case "crescendo":
-                        if (niente) yield return "niente";
-                        yield return "cresc";
+                        if (niente) yield return ("niente", null);
+                        yield return ("cresc", null);
                         break;
-                    case "diminuendo": yield return "decresc"; break;
+                    case "diminuendo": yield return ("decresc", null); break;
                     case "stop":
-                        if (niente) yield return "niente";
+                        if (niente) yield return ("niente", null);
                         break;
                 }
             }

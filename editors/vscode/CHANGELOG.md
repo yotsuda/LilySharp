@@ -2,6 +2,10 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
+## Unreleased
+
+- `[import]` **Importing MusicXML keeps the side a file puts on a dynamic itself**: a `<dynamics placement="above">` came back on the staff's own side, as only the side of its direction was read.
+
 ## 0.21.0
 
 **Before you update:** this Lily# sings only with **Cantoria 0.8.0** or newer, which no longer drives NEUTRINO (`[singing]` below); VS Code updates Cantoria by itself, and an older one is asked to update. Some numbers read silently before are now errors (LYS0050, LYS7003, LYS0015; `[lang]` below).
