@@ -27,9 +27,10 @@
   the chord of every bar — and, where the recording has them, the <a href="#staves">bass line,
   the drums and the sung melody with its words</a>.</p>
   <figure class="demo-video">
-    <video poster="videos/from-a-recording.png" controls playsinline preload="none"><source src="videos/from-a-recording.mp4" type="video/mp4"></video>
+    <a class="yt-film" href="https://youtu.be/o6m6mSmoqFs" data-yt="o6m6mSmoqFs" title="Play the film (it plays here, from YouTube)" style="position:relative;display:block;aspect-ratio:16/9;max-width:960px;border:1px solid var(--rule);border-radius:8px;overflow:hidden"><img src="videos/from-a-recording.png" alt="Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording" style="display:block;width:100%;height:100%;object-fit:cover"><svg viewBox="0 0 68 48" width="88" aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)"><rect width="68" height="48" rx="12" fill="#212121" fill-opacity=".85"/><path d="M27 14v20l18-10z" fill="#fff"/></svg></a>
+    <script>document.querySelectorAll("a.yt-film").forEach(a => a.addEventListener("click", e => { e.preventDefault(); const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + a.dataset.yt + "?autoplay=1&rel=0"; f.title = "The film, played from YouTube"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.style.cssText = "display:block;width:100%;max-width:960px;aspect-ratio:16/9;border:0"; a.replaceWith(f); }));</script>
     <figcaption>From an MP3 to a score with its words, then the voice and the bass of the
-    recording alone (1:45, with sound). Music: <a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting
+    recording alone (1:45, with sound; it plays here, from YouTube). Music: <a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting
     Takes Time”</a> by Josh Woodward, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
   </figure>
   <p>Then it does what a chart on paper cannot. Press ▶ and <b>the recording plays under the

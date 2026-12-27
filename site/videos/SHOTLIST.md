@@ -59,7 +59,11 @@
 20 は手で撮った物ではない: Ripresa の台本 `C:\MyProj\Ripresa\samples\lily-stems\lily-stems.ripresa` から作った
 紹介動画（声つき、2026-12-27）を 1280×720 に落とした物。作り方と撮り直し方は Ripresa の `docs/HANDOFF.md`。
 曲は Josh Woodward の "Waiting Takes Time"（CC BY 4.0）で、載せる所には題名・作者・ライセンスを必ず書く。
-`from-a-recording.png` はその 36.5 秒のコマで、`poster` と README の絵に使う。
+`from-a-recording.png` はその 36.5 秒のコマで、ページの表紙の絵と README の絵に使う。
+動画そのものは YouTube の Lily# Studio チャンネルにある（https://youtu.be/o6m6mSmoqFs、2026-12-27）。
+`from-a-recording.mp4` はリポジトリから外した。ページは表紙の絵を出し、押されたら YouTube のプレーヤー
+（`youtube-nocookie.com`）に替わる。README は絵から YouTube へのリンク。作り直したら YouTube に上げ直し、
+`site/build-preview.ps1` の `$filmOnYouTube` と `site/recording-body.html`、`README.md` の ID を替える。
 
 **一部だけ撮るなら 11・12・13 を先に**（2026-10-12 追加）: 11 と 12 は初めての人が最初に見るページ
 （Get started・Learn）、13 は静止画では説明できないコマンド。10 と 15 はあれば良い程度。

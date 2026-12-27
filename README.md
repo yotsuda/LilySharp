@@ -11,9 +11,9 @@ from plain text, with an IDE-first toolchain.
 editor at work, a gallery of engraved scores, and the
 [language manual](https://yotsuda.github.io/LilySharp/grammar.html).
 
-**From a recording to a score** — in VS Code, Lily# Studio reads an MP3 into a score with the sung melody and its words, the chords, the bass and the drums, and plays each part of the recording alone. Click the picture to watch (1:45, with sound):
+**From a recording to a score** — in VS Code, Lily# Studio reads an MP3 into a score with the sung melody and its words, the chords, the bass and the drums, and plays each part of the recording alone. Click the picture to watch it on YouTube (1:45, with sound):
 
-[![Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording](site/videos/from-a-recording.png)](https://yotsuda.github.io/LilySharp/videos/from-a-recording.mp4)
+[![Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording](site/videos/from-a-recording.png)](https://youtu.be/o6m6mSmoqFs)
 
 Music in the video: [“Waiting Takes Time”](https://www.joshwoodward.com/song/WaitingTakesTime) by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

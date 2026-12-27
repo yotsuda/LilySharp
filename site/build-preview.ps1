@@ -737,27 +737,34 @@ flowchart LR
     show -- "ask again" --> model
 '@
 
-# The hero is the film of a recording read into a score (`videos/from-a-recording.mp4`, made
-# with Ripresa: see videos/SHOTLIST.md) when it is there, else a screenshot (`hero-vscode.png`
-# or .jpg). The film has a narrator and music, so it does not start by itself (a browser lets
-# nothing with sound start, and muted it says little): the reader presses play, and until then
-# sees its poster. Its music is another's, given under CC BY: the line under it
-# names the song, its author and the licence. Until either exists the page shows a placeholder
-# saying what to capture.
+# The hero is the film of a recording read into a score (made with Ripresa: see
+# videos/SHOTLIST.md), which is on YouTube. The page shows its poster
+# (`videos/from-a-recording.png`) with a play mark; pressed, the poster gives way to YouTube's
+# player, which starts with sound. Until then nothing is asked of YouTube, and without scripts
+# the poster is a link to the film there. Without the poster the hero is a screenshot
+# (`hero-vscode.png` or .jpg). The film's music is another's, given under CC BY: the line under
+# it names the song, its author and the licence. Until either picture exists the page shows a
+# placeholder saying what to capture.
 $shotFile = @('hero-vscode.png','hero-vscode.jpg') | Where-Object { Test-Path $_ } | Select-Object -First 1
-$film = 'videos/from-a-recording.mp4'
+$filmPoster = 'videos/from-a-recording.png'
+$filmOnYouTube = 'o6m6mSmoqFs'
 $heroCaption = 'The source and the engraving, side by side. The preview follows your keystrokes — it does not wait for a save.'
-if (Test-Path $film) {
+if (Test-Path $filmPoster) {
     $heroCaption = 'A recording read into a score with its words, then the voice and the bass of the recording alone. ' +
-                   'Press play: the film has sound and a narrator (1:45). Music: ' +
+                   'Press play: the film plays here, from YouTube, with sound and a narrator (1:45). Music: ' +
                    '<a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting Takes Time”</a> by Josh Woodward, ' +
                    '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'
-    $filmPoster = 'videos/from-a-recording.png'
-    $poster = if (Test-Path $filmPoster) { ' poster="' + $filmPoster + '"' } else { '' }
-    $heroShot = '<div class="shot"><video class="hero-clip" controls playsinline preload="metadata"' + $poster +
-                ' aria-label="Lily# Studio in VS Code: an MP3 is read into a score with its words, and the mixer plays the voice and the bass of the recording alone">' +
-                '<source src="' + $film + '" type="video/mp4"></video></div>'
-    Write-Host "Hero film: $film$(if ($poster) { " (poster $filmPoster)" })"
+    $heroShot = '<div class="shot"><a class="yt-film" href="https://youtu.be/' + $filmOnYouTube + '" data-yt="' + $filmOnYouTube + '"' +
+                ' title="Play the film (it plays here, from YouTube)" style="position:relative;display:block;aspect-ratio:16/9">' +
+                '<img src="' + $filmPoster + '" alt="Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording"' +
+                ' style="display:block;width:100%;height:100%;object-fit:cover">' +
+                '<svg viewBox="0 0 68 48" width="88" aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">' +
+                '<rect width="68" height="48" rx="12" fill="#212121" fill-opacity=".85"/><path d="M27 14v20l18-10z" fill="#fff"/></svg></a></div>' +
+                '<script>document.querySelectorAll("a.yt-film").forEach(a => a.addEventListener("click", e => { e.preventDefault();' +
+                ' const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + a.dataset.yt + "?autoplay=1&rel=0";' +
+                ' f.title = "The film, played from YouTube"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;' +
+                ' f.style.cssText = "display:block;width:100%;aspect-ratio:16/9;border:0"; a.replaceWith(f); }));</script>'
+    Write-Host "Hero film: YouTube $filmOnYouTube (poster $filmPoster)"
 } elseif ($shotFile) {
     $heroShot = '<div class="shot"><img src="' + $shotFile +
                 '" alt="A .lys file open in VS Code with the live score preview beside it"></div>'
