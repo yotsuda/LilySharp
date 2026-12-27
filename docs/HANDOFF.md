@@ -105,7 +105,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **★ AI の道具を 1 か所に（2026-12-02）＝`docs/ai-tools-design.md`・1〜5 段済み（§3）・Copilot のフィードバックの 3 件も（§4）**。残りはオーナーの実機＝VS Code の Copilot で新曲・パネル・`writePart`・`listVoices`（MCP は確認済み）と第1226 の 4 点（`MANUAL-CHECKS` 第1226）。
 - **★ 歌詞の訳・変更の即書き込み（第1429・`ai-tools-design.md` §5・§6）**。残りは実機・Orecchiante 33・Suonatore 1。
 - **★ 外部レビュー 2026-12-21（Lab `sessions/p1433/review-20261221.md`）**: 1〜13・16〜32 は済み（26 の残りの理由は commit 本文）。15 はオーナー。オーナー決定 12-21: 4-3 は今の形・14 は §R（タグ前に約 20 分）。**次は 32-D（拡張の e2e を CI に）と §R の機械化＝別の便**。
-- **★ 0.21.0（12-27）**: 版・Cantoria 最低版 0.8.0・CHANGELOG は済み。Cantoria 0.8.0 が先。残り＝§R と site の NEUTRINO の動画 2 本。
+- **0.21.0 リリース済み（12-27、run 52082584906、8/8）**: Cantoria 0.8.0 以上が要る。残り＝site の NEUTRINO の動画 2 本（オーナー）。
 - **★ 道具**: `Deploy-Lsp` は MCP の写しを登録し直す（閉じずにデプロイ）。`npm test` は先に `tsc --noEmit`。
 - **★ ドラムの `steps { }`（Orecchiante の依頼 24・第1399）＝実装済み**（`docs/drum-steps-design.md`・第1400 で §3 の 2 つも）。Orecchiante は done（`639cc26e7` の lysc で 3 曲）。残りはオーナーの実機（`MANUAL-CHECKS`「ドラムの `steps { }`」）。
 - **★ 第1427（2026-11-30〜12-01）・第1431（Recording → Audio の内部改名）＝残りはオーナーの実機**（`MANUAL-CHECKS` の 11-30・12-01）。
