@@ -161,7 +161,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1437セッション（2026-12-27・YT-DELL2）
 
-開始 19402・終了 19416/0/2。leftovers＝`lysc import` の強弱と装飾音の印（`e0cb713aa`〜`4105468c4`）。Ripresa の依頼＝追従の揺れ `e39472e31`・`d2cb580fe`（再現 Lab `p1437/scroll`）。
+開始 19402・終了 19416/0/2。leftovers＝`lysc import` の強弱と装飾音の印（`e0cb713aa`〜`4105468c4`）。Ripresa の依頼＝追従の揺れ `e39472e31`・`d2cb580fe`・`11ca9e935`（再現 Lab `p1437/scroll`）。
 
 ## 以下は第1436セッションの経緯
 
