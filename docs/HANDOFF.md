@@ -161,7 +161,7 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 
 ### 1.1 第1437セッション（2026-12-27・YT-DELL2）
 
-開始 19402/0/2（`1f023f335`）・終了 19406/0/2。「leftovers をやって」＝`lysc import` の強弱: `e0cb713aa` `<dynamics>` 自身の placement／`e2a3ef76f` 音符の `<notations><dynamics>`（黙って落ちていた）／`b25729f8f` 和音の後の音のもの。網 +4・毒 4 本赤。**次**: 装飾音の分（`ImportGraceNote` は印を持たない）か一覧の他の形。
+開始 19402/0/2（`1f023f335`）・終了 19406/0/2。「leftovers をやって」＝`lysc import` の強弱: `e0cb713aa` `<dynamics>` 自身の placement／`e2a3ef76f` 音符の `<notations><dynamics>`（黙って落ちていた）／`b25729f8f` 和音の後の音のもの。網 +4・毒 4 本赤。`4105468c4` 装飾音の印（`ImportGraceNote.Marks`）。**Ripresa の依頼**（オーナー）＝プレビューの追従が上下に揺れる: `e39472e31`（ページの最初の段がページの頭の下に収まらない低い窓・ミキサーの横）・`d2cb580fe`（ソロで鳴らし直すとページの頭へ戻る）。再現は実物の VS Code を CDP で＝Lab `sessions/p1437/scroll`（go.js・size.ps1）。**次**: 一覧の他の形。
 
 ## 以下は第1436セッションの経緯
 
