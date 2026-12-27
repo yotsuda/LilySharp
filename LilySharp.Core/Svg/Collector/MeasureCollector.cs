@@ -559,6 +559,14 @@ public sealed partial class MeasureCollector
             ? []
             : _musicMarks.Where(m => _condensedStaffDuplicateDynamics.Contains(m)).ToList();
 
+    /// <summary>The levels among them (a niente too), in the order they were collected: what the
+    /// later part's own hairpins in <see cref="CondensedStaffDuplicateHairpinStarts"/> start from
+    /// and end at, for a document that writes each part alone.</summary>
+    public IReadOnlyList<DynamicItem> CondensedStaffDuplicateLevels
+        => _condensedStaffDuplicateDynamics.Count == 0
+            ? []
+            : _dynamics.Where(d => _condensedStaffDuplicateDynamics.Contains(d)).ToList();
+
     private readonly List<MusicMarkItem> _combinedStaffUnengravedHairpinMarks = new();
     /// <summary>
     /// The hairpin starts and stops a combined staff's page does not draw — a unison's second
@@ -4341,8 +4349,11 @@ public sealed partial class MeasureCollector
             // plays here — the two parts' hairpins are compared with one another and both
             // are read the same way, with them or without; asked without, session 1241's
             // poison left the suite green.)
+            // (A part's niente is read even where the staff prints the earlier part's: it is
+            // its own hairpin's circle. Left out, two parts' `@niente@cresc … @f` were two
+            // hairpins, one circled and one not, under two f's — Lab sessions/p1439/cs n1.)
             var hairpins = Layout.HairpinEngraver.DetectHairpins(marks,
-                _dynamics.Where(d => !_condensedStaffDuplicateDynamics.Contains(d)).ToImmutableArray(),
+                _dynamics.Where(d => !_condensedStaffDuplicateDynamics.Contains(d) || d.Level == Syntax.DynamicLevel.Niente).ToImmutableArray(),
                 SectionPlays.Of(staffVoices.Values.SelectMany(voices => voices)));
             foreach (var later in hairpins)
             {

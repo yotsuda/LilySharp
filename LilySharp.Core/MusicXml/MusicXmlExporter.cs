@@ -1397,6 +1397,10 @@ public sealed class MusicXmlExporter
     /// are this walk's then, else every key's play is 0.</summary>
     private bool _pageHasPlays;
 
+    /// <summary>The page's plays (null when it counts none): what judges a condensed staff's
+    /// hairpin carried past its section (<see cref="CloseCutWedge"/>).</summary>
+    private Svg.Collector.SectionPlays? _pagePlays;
+
     /// <summary>The play the page files the music now being written under.</summary>
     private int PagePlay => _pageHasPlays ? _xmlPlaySerial - 1 : 0;
 
@@ -1468,6 +1472,7 @@ public sealed class MusicXmlExporter
         _endsWritten.Clear();
         _barEndStops.Clear();
         _pageHasPlays = false;
+        _pagePlays = null;
         bool sections = tree.GetRoot().DescendantNodes().OfType<SectionDeclarationSyntax>().Any();
         bool hairpins = tree.GetRoot().DescendantNodes<DynamicSyntax>()
             .Any(d => d.DynamicToken.Text is "cresc" or "decresc" or "dim");
@@ -1484,6 +1489,8 @@ public sealed class MusicXmlExporter
             return;
         var plays = Svg.Collector.SectionPlays.For(page);
         _pageHasPlays = plays != null;
+        _pagePlays = plays;
+        var circles = new List<Svg.Model.DynamicItem>();
         foreach (var h in Svg.Layout.HairpinEngraver.DetectHairpins(page.MusicMarks, page.Dynamics, plays)
                      .OrderBy(h => h.StaffIndex).ThenBy(h => h.StartMeasureIndex)
                      .ThenBy(h => h.VoiceIndex).ThenBy(h => h.StartItemIndex))
@@ -1503,7 +1510,10 @@ public sealed class MusicXmlExporter
                 _meetsHairpins.Add(h);
             playings.Enqueue((h, plays?.PlayAt(h.EndMeasureIndex) ?? 0, onStaffOfParts));
             if (h.CircledNiente is { } circled)
+            {
                 _circledNientes.Add((circled.SourcePosition, plays?.PlayAt(circled.MeasureIndex) ?? 0));
+                circles.Add(circled);
+            }
         }
         // The hairpins a condensed staff prints ONCE for two of its parts
         // (MeasureCollector.JunkCondensedStaffDuplicateDynamics): the page holds the earlier
@@ -1522,7 +1532,12 @@ public sealed class MusicXmlExporter
         if (duplicates.Count == 0 && unengraved.Count == 0)
             return;
         int pageMarks = page.MusicMarks.Length;
-        foreach (var h in Svg.Layout.HairpinEngraver.DetectHairpins(page.MusicMarks.AddRange(duplicates).AddRange(unengraved), page.Dynamics, plays)
+        // (…read with the later part's own levels the page prints once too: its niente is the
+        // circle its own hairpin grows from or dies into. Until session 1439 the copy found none,
+        // so the later part wrote a wedge without niente="yes" and a bare <n/> beside it — Lab
+        // sessions/p1439/cs n1.)
+        var levels = page.Dynamics.AddRange(collector.CondensedStaffDuplicateLevels);
+        foreach (var h in Svg.Layout.HairpinEngraver.DetectHairpins(page.MusicMarks.AddRange(duplicates).AddRange(unengraved), levels, plays)
                      .Where(h => h.SourceIndex >= pageMarks)
                      .OrderBy(h => h.StaffIndex).ThenBy(h => h.StartMeasureIndex)
                      .ThenBy(h => h.VoiceIndex).ThenBy(h => h.StartItemIndex))
@@ -1532,6 +1547,12 @@ public sealed class MusicXmlExporter
                 _pageHairpins[key] = playings = new();
             playings.Enqueue((h, plays?.PlayAt(h.EndMeasureIndex) ?? 0, true));
         }
+        // A later part's niente beside the circle the staff prints for both parts is that circle
+        // in its own part too: its wedge says niente="yes", and no <n/> stands beside it.
+        foreach (var niente in collector.CondensedStaffDuplicateLevels)
+            if (niente.Level == Syntax.DynamicLevel.Niente && niente.Moment is { } at
+                && circles.Any(c => c.StaffIndex == niente.StaffIndex && c.MeasureIndex == niente.MeasureIndex && c.Moment == at))
+                _circledNientes.Add((niente.SourcePosition, plays?.PlayAt(niente.MeasureIndex) ?? 0));
     }
 
     /// <summary>Whether the slur mark on the onset from <paramref name="host"/> — its open, or
@@ -1551,7 +1572,7 @@ public sealed class MusicXmlExporter
         for (int i = 0; i < _openWedges.Count; i++)
         {
             var open = _openWedges[i];
-            if (open.Part != part || !open.Page.CutAtSectionEnd)
+            if (open.Part != part || !(open.Page.CutAtSectionEnd || CarryRefused(open)))
                 continue;
             _openWedges.RemoveAt(i--);
             if (measure == null)
@@ -1561,6 +1582,17 @@ public sealed class MusicXmlExporter
             measure.Directions.Add(stop);
         }
     }
+
+    /// <summary>
+    /// Whether a condensed staff's wedge still open at its play's end may run on into the next
+    /// play, by the page's carry rule (<see cref="Svg.Collector.SectionPlays.Judge"/>): it stops at
+    /// its own part's next end, which the page did not judge (the page ended the hairpin at the
+    /// other part's level). Until session 1439 such a wedge ran over a repeat sign to its part's
+    /// level in the next section, where no line of Lily#'s goes (Lab sessions/p1439/carry k1).
+    /// </summary>
+    private bool CarryRefused(OpenWedge open)
+        => open.EndsInItsPart && _pagePlays is { } plays && PagePlay + 1 < plays.Count
+           && plays.Judge(open.Page.StartMeasureIndex, plays.StartOf(PagePlay + 1)) != null;
 
     /// <summary>The stop of a wedge: on the side its start stands and under its number.</summary>
     private static MusicXmlDirection WedgeStop(OpenWedge open) => new()

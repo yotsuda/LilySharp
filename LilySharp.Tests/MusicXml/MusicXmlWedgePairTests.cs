@@ -359,6 +359,60 @@ public class MusicXmlWedgePairTests
         Assert.Equal(own, Say(phrase, 1));
     }
 
+    /// <summary>
+    /// A condensed staff's wedge runs to its own part's next end, which the page does not judge
+    /// (it ends the hairpin at the other part's level): the carry rule judges it here. Over a
+    /// repeat sign, or past the section after its own, it stops at its play's end. Until
+    /// session 1439 it ran on to that end (Lab sessions/p1439/carry k1, k2).
+    /// </summary>
+    [Theory]
+    [InlineData("|: A :| B", "", new[] { "bar 1 crescendo", "bar 1 +96 stop", "bar 2 f" })]
+    // Over a plain edge into the next section it is carried, as any line is…
+    [InlineData("A B", "", new[] { "bar 1 crescendo", "bar 2 stop", "bar 2 f" })]
+    // …but no further.
+    [InlineData("A C B", "section C {\n  a { c''1 | }\n  b { e'1 | }\n}\n", new[] { "bar 1 crescendo", "bar 2 +96 stop", "bar 3 f" })]
+    public void OnACondensedStaff_AHairpinCarriedToItsOwnEnd_StopsWhereTheCarryRuleCutsIt(string form, string more, string[] said)
+    {
+        var doc = Document("octave absolute\npart a { instrument violin }\npart b { instrument violin }\n"
+            + "section A {\n  a { c''2@cresc d''2 | }\n  b { e'2 f'2@mf | }\n}\n" + more
+            + "section B {\n  a { c''1@f | }\n  b { e'1 | }\n}\nform { " + form + " }\nscore { condensedStaff { a b } }\n");
+        Assert.Equal(said, Say(doc, 0));
+        Assert.Equal(["bar 1 +48 mf"], Say(doc, 1));
+    }
+
+    /// <summary>
+    /// …and its niente too: the circle the staff prints once for both parts is each part's own
+    /// wedge's <c>niente="yes"</c>, with no <c>&lt;n/&gt;</c> beside it. Until session 1439 the
+    /// later part's niente was dropped as a level printed twice before the hairpins were
+    /// compared, so its hairpin had no circle and was not the earlier part's: the page drew two
+    /// hairpins (one circled) under two f's, and the document wrote the later part a bare
+    /// <c>&lt;n/&gt;</c> beside a wedge without niente (Lab sessions/p1439/cs n1, n3, n4).
+    /// </summary>
+    [Theory]
+    [InlineData("c''2@niente@cresc d''2@f | c''1 |", "e'2@niente@cresc f'2@f | e'1 |",
+        new[] { "bar 1 crescendo niente", "bar 1 +48 stop", "bar 1 +48 f" },
+        new[] { "bar 1 crescendo niente", "bar 1 +48 stop", "bar 1 +48 f" })]
+    [InlineData("c''2@f@decresc d''2@niente | c''1 |", "e'2@f@decresc f'2@niente | e'1 |",
+        new[] { "bar 1 f", "bar 1 diminuendo", "bar 1 +48 stop niente" },
+        new[] { "bar 1 f", "bar 1 diminuendo", "bar 1 +48 stop niente" })]
+    // The later part's own end is its own (owner's decision 2026-11-15), its circle the same.
+    [InlineData("c''2@niente@cresc d''2@f | c''1 |", "e'2@niente@cresc f'2 | e'1@f |",
+        new[] { "bar 1 crescendo niente", "bar 1 +48 stop", "bar 1 +48 f" },
+        new[] { "bar 1 crescendo niente", "bar 2 stop", "bar 2 f" })]
+    public void OnACondensedStaff_TheNienteBothPartsWrite_IsEachPartsOwnCircle(string a, string b, string[] first, string[] second)
+    {
+        var doc = Condensed(a, b);
+        Assert.Equal(first, Say(doc, 0));
+        Assert.Equal(second, Say(doc, 1));
+        // The page: one hairpin, one circle, one f where both parts end on it.
+        var tree = SyntaxTree.Parse("octave absolute\npart a { instrument violin }\npart b { instrument violin }\n"
+            + "section S {\n  a { " + a + " }\n  b { " + b + " }\n}\nform { ~S }\nscore { condensedStaff { a b } }\n");
+        var layout = new LilySharp.Core.Svg.Layout.LayoutEngine().Layout(LilySharp.Core.Svg.SvgGenerator.CollectScore(
+            tree, LilySharp.Core.Svg.Collector.RenderSpecParser.FindFirst(tree)));
+        Assert.Single(layout.HairpinLayouts);
+        Assert.Equal(b.Contains("e'1@f") ? 2 : 1, layout.DynamicLayouts.Count(d => d.Text == "f"));
+    }
+
     /// <summary>…in every play of its section, and a hairpin carried into the next section
     /// (the diminuendo of T ends at S's p) as the earlier part's is.</summary>
     [Fact]
