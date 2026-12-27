@@ -254,6 +254,78 @@ public class DynamicSideRoundTripTests
         Assert.Contains("c'4@p d'4 e'4@sfz.up f'4@f", lys);
     }
 
+    /// <summary>A level on a grace note's own <c>&lt;notations&gt;</c> is a moment of the line
+    /// as a main note's level is (the page reads a grace as an item of its voice): its side is
+    /// said only where the line would give the other. Until session 1438 one placed above was
+    /// always written <c>.up</c> and one placed below never <c>.down</c>, so over lyrics (where
+    /// the staff's side is above) a level placed below came back above (Lab
+    /// sessions/p1438/grace).</summary>
+    [Theory]
+    [InlineData(false, "", "below", "grace { d''8@p } c''4")]
+    [InlineData(false, "", "above", "grace { d''8@p.up } c''4")]
+    [InlineData(true, "", "below", "grace { d''8@p.down } c''4")]
+    [InlineData(true, "", "above", "grace { d''8@p } c''4")]
+    [InlineData(true, "", null, "grace { d''8@p } c''4")]
+    // A hairpin opened above keeps its line open: a level placed above follows it, unsaid…
+    [InlineData(false, "above", "above", "b'4@cresc.up grace { d''8@p } c''4")]
+    // …one placed below breaks off.
+    [InlineData(false, "above", "below", "b'4@cresc.up grace { d''8@p.down } c''4")]
+    public void AForeignFile_AGraceNotesLevel_SaysOnlyTheSideItsLineWouldNotGive(
+        bool lyrics, string wedge, string? placement, string expected)
+    {
+        string lyric = lyrics ? "<lyric number=\"1\"><syllabic>single</syllabic><text>la</text></lyric>" : "";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>2</beats>"
+            + "<beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>"
+            + (wedge.Length > 0 ? $"<direction placement=\"{wedge}\"><direction-type><wedge type=\"crescendo\"/></direction-type></direction>" : "")
+            + "<note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>" + lyric + "</note>"
+            + "<note><grace/><pitch><step>D</step><octave>5</octave></pitch><voice>1</voice><type>eighth</type><notations><dynamics"
+            + (placement != null ? $" placement=\"{placement}\"" : "") + "><p/></dynamics></notations></note>"
+            + "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>" + lyric + "</note>"
+            + "</measure></part></score-partwise>";
+        Assert.Contains(expected, new MusicXmlImporter().Import(xml).Item1);
+    }
+
+    /// <summary>The grace note's level ends the hairpin, as a level does on the page: the line
+    /// closes with its moment, so the main note's level placed above is said again.</summary>
+    [Fact]
+    public void AForeignFile_AGraceNotesLevel_EndsTheHairpinsLine()
+    {
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>2</beats>"
+            + "<beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>"
+            + "<direction placement=\"above\"><direction-type><wedge type=\"crescendo\"/></direction-type></direction>"
+            + "<note><pitch><step>B</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>"
+            + "<direction placement=\"above\"><direction-type><dynamics><f/></dynamics></direction-type></direction>"
+            + "<note><grace/><pitch><step>D</step><octave>5</octave></pitch><voice>1</voice><type>eighth</type>"
+            + "<notations><dynamics placement=\"above\"><p/></dynamics></notations></note>"
+            + "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>"
+            + "</measure></part></score-partwise>";
+        Assert.Contains("b'4@cresc.up grace { d''8@p } c''4@f.up", new MusicXmlImporter().Import(xml).Item1);
+    }
+
+    /// <summary>A level whose direction names the lower staff, met first by a right-hand note
+    /// written on that staff, goes home to the left hand (MusicXmlReader.SendDirectedMarksHome)
+    /// with the side it was placed on (no net held either until session 1438; Lab
+    /// sessions/p1438/home h2).</summary>
+    [Fact]
+    public void AForeignFile_ALevelSentToItsStaff_TakesItsSideAlong()
+    {
+        static string Note(string step, int octave, int voice, int staff)
+            => $"<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>1</duration><voice>{voice}</voice>"
+               + $"<type>quarter</type><staff>{staff}</staff></note>";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time>"
+            + "<staves>2</staves><clef number=\"1\"><sign>G</sign><line>2</line></clef><clef number=\"2\"><sign>F</sign><line>4</line></clef></attributes>"
+            + Note("C", 5, 1, 1)
+            + "<direction placement=\"above\"><direction-type><dynamics><f/></dynamics></direction-type><staff>2</staff></direction>"
+            + Note("D", 3, 1, 2) + "<backup><duration>2</duration></backup>" + Note("C", 3, 5, 2) + Note("B", 2, 5, 2)
+            + "</measure></part></score-partwise>";
+        string lys = new MusicXmlImporter().Import(xml).Item1;
+        Assert.Contains("c''4 d4@cross |", lys);
+        Assert.Contains("c4 b,4@f.up |", lys);
+    }
+
     /// <summary>…and one on a chord's later head is the chord's, as its slur is; a chord
     /// prints one level, so the head's own stands.</summary>
     [Theory]

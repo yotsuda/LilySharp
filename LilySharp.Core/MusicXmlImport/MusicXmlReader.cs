@@ -754,7 +754,8 @@ internal static partial class MusicXmlReader
     /// </remarks>
     private static void SayDynamicSides(IReadOnlyList<ImportPart> parts, Dictionary<(ImportNote Note, string Mark), bool> placed)
     {
-        if (placed.Count == 0)
+        if (placed.Count == 0 && !parts.Any(p => p.Measures.Any(m => m.VoiceItems.Values.Any(items =>
+                items.Any(i => i is ImportNote n && n.LeadingGrace.Any(g => g.PlacedLevels != null))))))
             return;
         foreach (var part in parts)
         {
@@ -768,6 +769,33 @@ internal static partial class MusicXmlReader
                         continue;
                     foreach (var note in items.OfType<ImportNote>())
                     {
+                        // Its grace notes come first, each a moment of its own on the line, as
+                        // the page reads them (DynamicLineSides.Resolve: a grace is an item).
+                        foreach (var grace in note.LeadingGrace)
+                        {
+                            bool any = false;
+                            for (int i = 0; i < grace.Marks.Count; i++)
+                            {
+                                string mark = grace.Marks[i];
+                                if (mark != "niente" && !LysWriter.IsDynamic(mark))
+                                    continue;
+                                any = true;
+                                // A niente rides no line; it ends the hairpin as a level does.
+                                if (mark != "niente")
+                                {
+                                    var unsaid = line;
+                                    bool follows = unsaid.Join(null, staffAbove);
+                                    bool? written = grace.PlacedLevels != null && grace.PlacedLevels.TryGetValue(mark, out bool up)
+                                        && up != follows ? up : null;
+                                    line.Join(written, staffAbove);
+                                    if (written is { } side)
+                                        grace.Marks[i] = mark + (side ? ".up" : ".down");
+                                }
+                                line.HairpinEnds();
+                            }
+                            if (any)
+                                line.MomentEnds();
+                        }
                         var marks = note.Articulations;
                         void Say(string mark)
                         {
@@ -1871,7 +1899,8 @@ internal static partial class MusicXmlReader
                 && (string?)s.Attribute("number") is null or "1"),
         };
         // Its own marks, as a main note's are (session 1437: none were read). A line (a trill's
-        // wavy line, a glissando) is not a grace note's to start; a level said above says so.
+        // wavy line, a glissando) is not a grace note's to start. A level's side is said where
+        // its line's would differ (SayDynamicSides), as a main note's is.
         if (Local(el, "notations") is { } notations)
         {
             ReadMarks(notations, grace.Marks);
@@ -1879,7 +1908,11 @@ internal static partial class MusicXmlReader
                 if (OrnamentMark(o.Name.LocalName) is { } mark && !grace.Marks.Contains(mark))
                     grace.Marks.Add(mark);
             foreach (var (level, above) in NotationLevels(el))
-                grace.Marks.Add(level + (above == true && level != "niente" ? ".up" : ""));
+            {
+                grace.Marks.Add(level);
+                if (above is { } side && level != "niente")
+                    (grace.PlacedLevels ??= new())[level] = side;
+            }
         }
         return grace;
     }

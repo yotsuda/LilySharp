@@ -432,6 +432,10 @@ internal sealed class ImportGraceNote
     /// (session 1437; a grace note carried none until then, so <c>lysc xml</c>'s own
     /// <c>grace { e''16@accent }</c> came back bare).</summary>
     public List<string> Marks { get; } = new();
+    /// <summary>The side each level of <see cref="Marks"/> was placed on (true above), by its
+    /// <c>&lt;dynamics placement&gt;</c>; null when none said one. The level's side is written
+    /// only where it differs from its line's (<c>MusicXmlReader.SayDynamicSides</c>).</summary>
+    public Dictionary<string, bool>? PlacedLevels { get; set; }
 }
 
 /// <summary>One sung syllable on a note.</summary>
