@@ -797,14 +797,15 @@ internal static partial class MusicXmlReader
                                 line.MomentEnds();
                         }
                         var marks = note.Articulations;
-                        void Say(string mark)
+                        bool Say(string mark)
                         {
                             var unsaid = line;
                             bool follows = unsaid.Join(null, staffAbove);
                             bool? written = placed.TryGetValue((note, mark), out bool above) && above != follows ? above : null;
-                            line.Join(written, staffAbove);
+                            bool stands = line.Join(written, staffAbove);
                             if (written is { } side)
                                 (note.SaidSides ??= new())[mark] = side;
+                            return stands;
                         }
                         int lastStop = marks.FindLastIndex(m => m is "!cresc" or "!decresc");
                         int lastStart = marks.FindLastIndex(m => m is "cresc" or "decresc");
@@ -815,7 +816,8 @@ internal static partial class MusicXmlReader
                             line.HairpinEnds();
                         foreach (var mark in marks.Where(m => m is "cresc" or "decresc").ToList())
                         {
-                            Say(mark);
+                            // (Where it stands, which a cut at a section's edge carries: LysWriter.CutSpan.)
+                            (note.HairpinSides ??= new())[mark] = Say(mark);
                             line.HairpinStarts();
                         }
                         foreach (var mark in marks.Where(m => m == "niente" || LysWriter.IsDynamic(m)).ToList())

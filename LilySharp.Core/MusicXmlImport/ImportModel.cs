@@ -300,6 +300,11 @@ internal sealed class ImportNote : ImportItem
     /// to say, by its name: true <c>.up</c>, false <c>.down</c> (the reader's
     /// <c>SayDynamicSides</c>); null when none does.</summary>
     public Dictionary<string, bool>? SaidSides { get; set; }
+    /// <summary>The side each opening hairpin of <see cref="Articulations"/> stands on, said or
+    /// given by its line (true above; the reader's <c>SayDynamicSides</c>): what a hairpin cut
+    /// at a section's edge and started again on the next section's first note carries there
+    /// (<c>LysWriter.CutSpan</c>). Null when no mark of the part was placed.</summary>
+    public Dictionary<string, bool>? HairpinSides { get; set; }
     /// <summary>A <c>&lt;wavy-line&gt;</c> started and stopped on this one note with no
     /// trill-mark: a fretted part's <c>@vibrato</c> (<c>MusicXmlReader.DeclareFretted</c> adds
     /// the mark once the part is known to be one), and nothing on any other part.</summary>

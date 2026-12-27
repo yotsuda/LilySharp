@@ -326,6 +326,73 @@ public class DynamicSideRoundTripTests
         Assert.Contains("c4 b,4@f.up |", lys);
     }
 
+    /// <summary>A hairpin over a repeat sign is cut at the section's edge and started again on
+    /// the next section's first note (LysWriter.CutSpan); started again, it stands where it
+    /// stood, and so does the level that ends it. Until session 1438 it took the staff's side,
+    /// and the level, written to follow the uncut line, went down with it (Lab
+    /// sessions/p1438/cut c1).</summary>
+    [Theory]
+    [InlineData("", "above", "above", false, "d''4@cresc.up e''4 f''4@!cresc", "g''4@cresc.up a''4 b''4@f c'''4", true, true)]
+    // (At one moment the hairpin joins the line before the level: the level follows it.)
+    [InlineData("above", "above", "above", false, "d''4@f@cresc.up e''4 f''4@!cresc", "g''4@cresc.up a''4 b''4@f c'''4", true, true)]
+    [InlineData("", "above", "below", false, "d''4@cresc.up e''4 f''4@!cresc", "g''4@cresc.up a''4 b''4@f.down c'''4", true, false)]
+    [InlineData("", "below", "below", false, "d''4@cresc e''4 f''4@!cresc", "g''4@cresc a''4 b''4@f c'''4", false, false)]
+    // Over lyrics the staff's own side is above: there nothing is said.
+    [InlineData("", "above", "above", true, "d''4@cresc e''4 f''4@!cresc", "g''4@cresc a''4 b''4@f c'''4", true, true)]
+    public void AForeignFile_AHairpinCutAtARepeat_StartsAgainOnItsSide(string levelBefore, string wedge, string levelEnd,
+        bool lyrics, string first, string second, bool hairpinsAbove, bool endAbove)
+    {
+        string lyric = lyrics ? "<lyric number=\"1\"><syllabic>single</syllabic><text>la</text></lyric>" : "";
+        string Note(string step, int octave) => $"<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>1</duration>"
+            + "<voice>1</voice><type>quarter</type>" + lyric + "</note>";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>"
+            + "<clef><sign>G</sign><line>2</line></clef></attributes>"
+            + "<barline location=\"left\"><bar-style>heavy-light</bar-style><repeat direction=\"forward\"/></barline>"
+            + Note("C", 5)
+            + (levelBefore.Length > 0 ? $"<direction placement=\"{levelBefore}\"><direction-type><dynamics><f/></dynamics></direction-type></direction>" : "")
+            + $"<direction placement=\"{wedge}\"><direction-type><wedge type=\"crescendo\"/></direction-type></direction>"
+            + Note("D", 5) + Note("E", 5) + Note("F", 5)
+            + "<barline location=\"right\"><bar-style>light-heavy</bar-style><repeat direction=\"backward\"/></barline></measure>"
+            + "<measure number=\"2\">" + Note("G", 5) + Note("A", 5)
+            + $"<direction placement=\"{levelEnd}\"><direction-type><wedge type=\"stop\"/></direction-type></direction>"
+            + $"<direction placement=\"{levelEnd}\"><direction-type><dynamics><f/></dynamics></direction-type></direction>"
+            + Note("B", 5) + Note("C", 6) + "</measure></part></score-partwise>";
+        string lys = new MusicXmlImporter().Import(xml).Item1;
+        Assert.Contains(first, lys);
+        Assert.Contains(second, lys);
+        // …as the page draws the book read back.
+        var tree = SyntaxTree.Parse(lys);
+        Assert.False(tree.HasErrors, string.Join(", ", tree.Diagnostics.Select(d => d.Message)));
+        var layout = new LayoutEngine().Layout(SvgGenerator.CollectScore(tree, RenderSpecParser.FindFirst(tree)));
+        Assert.Equal(2, layout.HairpinLayouts.Count(h => h.IsAbove == hairpinsAbove));
+        Assert.Equal(endAbove, layout.DynamicLayouts.Last(d => d.Text == "f").IsAbove);
+    }
+
+    /// <summary>…and a hairpin said nowhere, following the line a hairpin before it opened above,
+    /// is said above where it starts again: there it opens a line of its own (Lab
+    /// sessions/p1438/cut c3).</summary>
+    [Fact]
+    public void AForeignFile_AHairpinThatFollowedItsLine_StartsAgainOnThatSide()
+    {
+        static string Note(string step, int octave) => $"<note><pitch><step>{step}</step><octave>{octave}</octave></pitch>"
+            + "<duration>1</duration><voice>1</voice><type>quarter</type></note>";
+        static string Above(string type) => $"<direction placement=\"above\"><direction-type>{type}</direction-type></direction>";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>"
+            + "<clef><sign>G</sign><line>2</line></clef></attributes>"
+            + "<barline location=\"left\"><bar-style>heavy-light</bar-style><repeat direction=\"forward\"/></barline>"
+            + Above("<dynamics><f/></dynamics>") + Above("<wedge type=\"diminuendo\"/>") + Note("C", 5)
+            + Above("<wedge type=\"stop\"/>") + Above("<dynamics><p/></dynamics>") + Above("<wedge type=\"crescendo\"/>")
+            + Note("D", 5) + Note("E", 5) + Note("F", 5)
+            + "<barline location=\"right\"><bar-style>light-heavy</bar-style><repeat direction=\"backward\"/></barline></measure>"
+            + "<measure number=\"2\">" + Note("G", 5) + Note("A", 5) + Above("<wedge type=\"stop\"/>") + Above("<dynamics><f/></dynamics>")
+            + Note("B", 5) + Note("C", 6) + "</measure></part></score-partwise>";
+        string lys = new MusicXmlImporter().Import(xml).Item1;
+        Assert.Contains("c''4@f@decresc.up d''4@p@cresc e''4 f''4@!cresc", lys);
+        Assert.Contains("g''4@cresc.up a''4 b''4@f c'''4", lys);
+    }
+
     /// <summary>…and one on a chord's later head is the chord's, as its slur is; a chord
     /// prints one level, so the head's own stands.</summary>
     [Theory]

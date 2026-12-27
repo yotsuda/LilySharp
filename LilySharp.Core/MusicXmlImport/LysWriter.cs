@@ -592,6 +592,8 @@ internal static partial class LysWriter
                 + Regex.Escape(HiddenLabel(layout.Segments[k].Name)) + "(?![A-Za-z0-9_])").IsMatch(layout.Structure);
 
         foreach (var part in doc.Parts)
+        {
+            bool staffAbove = HasLyrics(part);
             foreach (int voice in part.Measures.SelectMany(m => m.VoiceItems.Keys).Distinct().ToList())
             {
                 var open = new Dictionary<string, OpenSpan>();
@@ -609,7 +611,7 @@ internal static partial class LysWriter
                             open.Remove(span.Family);
                             bool curve = span.Family is "slur" or "phrasing";
                             var next = FirstNoteFrom(part, voice, i, curve);
-                            CutSpan(span, curve ? lastPitched : last, next);
+                            CutSpan(span, curve ? lastPitched : last, next, staffAbove);
                             report.Warn(i + 1, $"a {span.Family} line crosses a section edge Lily# lets no line cross, "
                                 + "so it ends on the last note before the edge.");
                         }
@@ -625,6 +627,7 @@ internal static partial class LysWriter
                     }
                 }
             }
+        }
     }
 
     private static ImportNote? FirstNoteFrom(ImportPart part, int voice, int measure, bool pitched)
@@ -667,7 +670,9 @@ internal static partial class LysWriter
 
     /// <summary>Ends <paramref name="span"/> on <paramref name="last"/> instead of carrying it on to
     /// <paramref name="next"/>; a span that goes on past <paramref name="next"/> starts again there.</summary>
-    private static void CutSpan(OpenSpan span, ImportNote? last, ImportNote? next)
+    /// <param name="staffAbove">The staff's own side for a hairpin (above over lyrics): a hairpin
+    /// started again stands on the side it stood on, said where that is not the staff's.</param>
+    private static void CutSpan(OpenSpan span, ImportNote? last, ImportNote? next, bool staffAbove)
     {
         if (last == null)
             return;
@@ -699,7 +704,7 @@ internal static partial class LysWriter
         else
             AddEnd(span, last);
         if (!endsThere && next != null)
-            AddOpen(span, next);
+            AddOpen(span, next, staffAbove);
     }
 
     private static void RemoveOpen(OpenSpan span)
@@ -722,7 +727,7 @@ internal static partial class LysWriter
         }
     }
 
-    private static void AddOpen(OpenSpan span, ImportNote note)
+    private static void AddOpen(OpenSpan span, ImportNote note, bool staffAbove)
     {
         switch (span.Family)
         {
@@ -732,7 +737,19 @@ internal static partial class LysWriter
                 note.PhrasingSlurPlacement = span.Opener.PhrasingSlurPlacement;
                 note.PhrasingSlurLine = span.Opener.PhrasingSlurLine;
                 break;
-            default: note.Articulations.Add(span.Name); break;
+            default:
+                note.Articulations.Add(span.Name);
+                // A hairpin starts a line of its own on the next section's first note, so where
+                // it stood before the edge is said there unless it is the staff's own. Until
+                // session 1438 it took the staff's side, and the level that ended it, written to
+                // follow the uncut line, went with it (Lab sessions/p1438/cut c1).
+                if (span.Family == "hairpin" && span.Opener.HairpinSides is { } sides && sides.TryGetValue(span.Name, out bool above))
+                {
+                    (note.HairpinSides ??= new())[span.Name] = above;
+                    if (above != staffAbove)
+                        (note.SaidSides ??= new())[span.Name] = above;
+                }
+                break;
         }
     }
 
