@@ -572,14 +572,8 @@ internal static partial class MusicXmlReader
                             // A level written on the note itself (<notations><dynamics>, the other
                             // place MusicXML has for one) marks this note as a direction at its
                             // moment would, with the side it says (session 1437: dropped until then).
-                            foreach (var dyn in Els(Local(el, "notations"), "dynamics"))
-                            {
-                                bool? above = (string?)dyn.Attribute("placement") switch { "above" => true, "below" => false, _ => null };
-                                foreach (var level in dyn.Elements().Where(l => l.Name.LocalName != "other-dynamics"))
-                                    pendingDynamics.Add(level.Name.LocalName == "n"
-                                        ? new("niente", position, staff, voice)
-                                        : new(level.Name.LocalName, position, staff, voice, null, above));
-                            }
+                            foreach (var (level, above) in NotationLevels(el))
+                                pendingDynamics.Add(new(level, position, staff, voice, null, level == "niente" ? null : above));
                             AttachDue(note, staff, voice);
                             note.LeadingGrace.AddRange(pendingGrace);
                             pendingGrace.Clear();
@@ -592,6 +586,18 @@ internal static partial class MusicXmlReader
                             lastNoteOfStaff[staff] = note;
                             partLastNote = note;
                             noteStaff[note] = staff;
+                        }
+                        else if (slurHost != note)
+                        {
+                            // …and one on a chord's later head is the chord's, as its slur is: a
+                            // chord prints one level. The head's own, or one due at the chord, stands.
+                            foreach (var (level, above) in NotationLevels(el))
+                                if (!slurHost.Articulations.Any(LysWriter.IsDynamic))
+                                {
+                                    slurHost.Articulations.Insert(0, level);
+                                    if (above is { } side && level != "niente")
+                                        placed[(slurHost, level)] = side;
+                                }
                         }
                         target.Add(note);
                         break;
@@ -1863,6 +1869,20 @@ internal static partial class MusicXmlReader
                 (string?)s.Attribute("type") == "start"
                 && (string?)s.Attribute("number") is null or "1"),
         };
+    }
+
+    /// <summary>The levels a note writes on itself, in its <c>&lt;notations&gt;</c> (MusicXML's
+    /// other place for one, beside a direction), each with the side its <c>&lt;dynamics&gt;</c>
+    /// says; <c>&lt;n/&gt;</c> is niente. Read since session 1437: dropped whole until then.</summary>
+    private static IEnumerable<(string Level, bool? Above)> NotationLevels(XElement note)
+    {
+        foreach (var dyn in Els(Local(note, "notations"), "dynamics"))
+        {
+            bool? above = (string?)dyn.Attribute("placement") switch { "above" => true, "below" => false, _ => null };
+            foreach (var level in dyn.Elements())
+                if (level.Name.LocalName != "other-dynamics")
+                    yield return (level.Name.LocalName == "n" ? "niente" : level.Name.LocalName, above);
+        }
     }
 
     /// <summary>Whether <paramref name="dir"/> is an EDITORIAL dynamic as the exporter writes

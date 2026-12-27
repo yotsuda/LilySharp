@@ -253,4 +253,22 @@ public class DynamicSideRoundTripTests
         string lys = new MusicXmlImporter().Import(xml).Item1;
         Assert.Contains("c'4@p d'4 e'4@sfz.up f'4@f", lys);
     }
+
+    /// <summary>…and one on a chord's later head is the chord's, as its slur is; a chord
+    /// prints one level, so the head's own stands.</summary>
+    [Theory]
+    [InlineData("", "<dynamics placement=\"above\"><mf/></dynamics>", "<c' e'>4@mf.up d'4")]
+    [InlineData("<dynamics><p/></dynamics>", "<dynamics><f/></dynamics>", "<c' e'>4@p d'4")]
+    public void AForeignFile_ALevelOnAChordsLaterHead_IsTheChords(string head, string later, string expected)
+    {
+        static string Note(string step, string notations, bool chord = false, string type = "quarter", int duration = 1)
+            => "<note>" + (chord ? "<chord/>" : "") + $"<pitch><step>{step}</step><octave>4</octave></pitch><duration>{duration}</duration><voice>1</voice><type>{type}</type>"
+               + (notations.Length > 0 ? "<notations>" + notations + "</notations>" : "") + "</note>";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>2</beats>"
+            + "<beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>"
+            + Note("C", head) + Note("E", later, chord: true) + Note("D", "")
+            + "</measure></part></score-partwise>";
+        Assert.Contains(expected, new MusicXmlImporter().Import(xml).Item1);
+    }
 }
