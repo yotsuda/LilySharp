@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[import]` **`lysc import` writes the score's TAB staff back, and the file's capo.** A TAB staff beside the notation staff, or a part on a TAB staff alone, came back as `staff x`, the TAB lost; now the score says `tab x` under the staff, or `tab x` alone. And `<capo>` was not read, so a book with `capo 2` came back with none and its frets counted from the nut. A second, different capo is said and left (a file has one).
+
 - `[playback]` **In a grand staff, an `@sfz` with grace notes strikes the other hand's note of its beat.** The beat was read where the notes sound — a grace from the beat, its note a little after — so `grace { e'16 } d'4@sfz` in the right hand struck no left-hand note of that beat, and a grace's stroke struck the other hand's grace instead of its note. A left-hand `grace { e16@sfz }` under the right hand's `@p` sounds at the sforzando's own strength (it was moved down with the shared level, to 84).
 
 - `[engraving]` **Two parts of a `condensedStaff` writing one `@niente@cresc … @f` print one circled hairpin and one f.** The later part's niente was taken for a level printed twice before the two hairpins were compared, so its hairpin had no circle and was drawn as a second one, uncircled, under a second f. In `lysc xml` the later part's wedge says `niente="yes"` too, with no bare `<n/>` beside it.
