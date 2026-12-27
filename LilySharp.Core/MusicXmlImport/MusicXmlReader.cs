@@ -382,6 +382,7 @@ internal static partial class MusicXmlReader
                                                pendingDynamics.Add(new(mark, position, staves > 1 ? staff : null));
                                        }, ref keyInForce, percent);
                         ReadStaffDetails(el, staffStrings, staffLines);
+                        ReadCapo(el, doc, report, measureNo);
                         break;
 
                     case "direction":
@@ -696,6 +697,9 @@ internal static partial class MusicXmlReader
         // copy, not more music, and are dropped rather than split into a part of their own.
         var tabStaves = staves.Where(s => staffClefs.GetValueOrDefault(s) == TabClef).ToList();
         DeclareFretted(part, staffClefs, staffStrings, staffLines);
+        // (The score writes the TAB back: beside the notation staff, or as the part's only staff.)
+        if (tabStaves.Count > 0)
+            part.Tab = tabStaves.Count < staves.Count ? ImportTab.Beside : ImportTab.Only;
         if (tabStaves.Count > 0 && tabStaves.Count < staves.Count)
         {
             foreach (var measure in part.Measures)
@@ -1463,6 +1467,25 @@ internal static partial class MusicXmlReader
                 strings[line] = 12 * (octave + 1) + StepSemitones[step] + (int)alter;
             }
             staffStrings.TryAdd(staff, [.. strings.Values]);
+        }
+    }
+
+    /// <summary>
+    /// The capo a staff's <c>&lt;staff-details&gt;</c> says (<c>&lt;capo&gt;</c>, which lysc xml writes
+    /// for the file's <c>capo N</c>): the file's, as Lily# has one capo a file. Until session 1441
+    /// it was not read, so a book with a capo came back without one and its TAB counted the frets
+    /// from the nut (Lab sessions/p1441/tab t3). A second, different capo is said and left.
+    /// </summary>
+    private static void ReadCapo(XElement attributes, ImportDocument doc, ImportReport report, int measureNo)
+    {
+        foreach (var details in Els(attributes, "staff-details"))
+        {
+            if (!int.TryParse(Local(details, "capo")?.Value, out int capo) || capo < 0)
+                continue;
+            if (doc.Capo == null)
+                doc.Capo = capo;
+            else if (doc.Capo != capo)
+                report.Warn(measureNo, $"a capo at fret {capo} is not the file's capo at {doc.Capo}: Lily# has one capo a file, so it is left.");
         }
     }
 

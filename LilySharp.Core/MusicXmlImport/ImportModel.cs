@@ -49,6 +49,10 @@ internal sealed class ImportDocument
     /// <summary>The page the document states (<c>&lt;defaults&gt;&lt;page-layout&gt;</c>),
     /// or null when it states none.</summary>
     public ImportPaper? Paper { get; set; }
+    /// <summary>The capo the file's TAB staves count from (<c>&lt;staff-details&gt;&lt;capo&gt;</c>),
+    /// written as the file's <c>capo N</c>; null when none says one. Lily# has one capo a
+    /// file: the first part's that says one.</summary>
+    public int? Capo { get; set; }
     public List<ImportPart> Parts { get; } = new();
 }
 
@@ -67,6 +71,9 @@ internal sealed class ImportPaper
     public double? TopMm { get; set; }
     public double? BottomMm { get; set; }
 }
+
+/// <summary>The TAB staff a part had (<see cref="ImportPart.Tab"/>).</summary>
+internal enum ImportTab { None, Beside, Only }
 
 /// <summary>One part (staff) of the score.</summary>
 internal sealed class ImportPart
@@ -97,6 +104,10 @@ internal sealed class ImportPart
     /// a tuning word (<c>guitarDropD</c>) or a quoted list (<c>"d, a, d g a d'"</c>). Null with
     /// <see cref="Instrument"/>, and for a part that is not fretted.</summary>
     public string? Tuning { get; set; }
+    /// <summary>The TAB staff the part had in the file: none, one beside its notation staff
+    /// (written <c>staff x  tab x</c> in the score), or the part's only staff (<c>tab x</c>).
+    /// Until session 1441 the score said <c>staff x</c> either way, and the TAB was lost.</summary>
+    public ImportTab Tab { get; set; }
     /// <summary>The part's opening clef as a Lily# clef name ("treble", "bass", ...).</summary>
     public string Clef { get; set; } = "treble";
 

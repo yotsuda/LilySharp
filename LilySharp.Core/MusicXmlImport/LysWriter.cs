@@ -96,6 +96,8 @@ internal static partial class LysWriter
             sb.Append("time ").Append(t0.Beats).Append('/').Append(t0.BeatType).Append('\n');
         if (firstKey is { } k0)
             sb.Append("key ").Append(KeyToLily(k0, report)).Append('\n');
+        if (doc.Capo is { } capo and > 0)
+            sb.Append("capo ").Append(capo).Append('\n');
         sb.Append('\n');
 
         // ---- part declarations ----
@@ -177,8 +179,11 @@ internal static partial class LysWriter
                 open.Add(path[d].Key);
             }
             string indent = new(' ', 2 + 2 * open.Count);
-            sb.Append(indent).Append("staff ").Append(part.SafeName).Append(StaffLabel(part))
+            sb.Append(indent).Append(part.Tab == ImportTab.Only ? "tab " : "staff ").Append(part.SafeName).Append(StaffLabel(part))
                 .Append(LyricRowLines(part, scoreLyricPart, indent)).Append('\n');
+            // The TAB staff the file set under the notation staff (MusicXmlReader: Tab).
+            if (part.Tab == ImportTab.Beside)
+                sb.Append(indent).Append("tab ").Append(part.SafeName).Append('\n');
         }
         while (open.Count > 0)
         {

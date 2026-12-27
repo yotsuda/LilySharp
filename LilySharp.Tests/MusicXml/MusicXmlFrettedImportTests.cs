@@ -101,6 +101,39 @@ public class MusicXmlFrettedImportTests
         Assert.Contains("<c' e' g'>2@vibrato", lys);
     }
 
+    /// <summary>The score comes back with its TAB staff — beside the notation staff, or alone —
+    /// and the file's capo with it. Until session 1441 the score said <c>staff gt</c> either way
+    /// and <c>&lt;capo&gt;</c> was not read, so the TAB was lost and a capo's frets counted from
+    /// the nut (Lab sessions/p1441/tab t1–t3).</summary>
+    [Theory]
+    [InlineData("", "staff gt\n tab gt", "  staff guitar\n  tab guitar\n}")]
+    [InlineData("", "tab gt", "score {\n  tab gt\n}")]
+    [InlineData("capo 2\n", "staff gt\n tab gt", "  staff guitar\n  tab guitar\n}")]
+    public void TheScoresTabStaff_AndTheCapo_ComeBack(string capo, string score, string written)
+    {
+        var tree = SyntaxTree.Parse($"octave absolute\ntime 4/4\n{capo}part gt {{ instrument guitar }}\n"
+            + $"section A {{ gt {{ fis4 b4 e'4 a'4 | }} }}\nform {{ A }}\nscore {{ {score} }}");
+        Assert.False(tree.HasErrors, string.Join("; ", tree.Diagnostics));
+        string lys = Read(new MusicXmlExporter().Export(tree).ToXml().ToString());
+        Assert.EndsWith(written, lys.TrimEnd());
+        if (capo.Length > 0)
+            Assert.Contains("\ncapo 2\n", lys);
+        else
+            Assert.DoesNotContain("capo", lys);
+    }
+
+    /// <summary>A second capo that is not the first is said and left: Lily# has one a file.</summary>
+    [Fact]
+    public void ASecondCapo_IsSaidAndLeft()
+    {
+        string details(int capo) => $"<staff-details><staff-lines>6</staff-lines><capo>{capo}</capo></staff-details>";
+        string xml = Foreign(TabClef + details(3), Bar(""))
+            .Replace("</measure></part>", "</measure><measure number=\"2\"><attributes>" + details(5) + "</attributes>" + Bar("") + "</measure></part>");
+        var (lys, report) = new MusicXmlImporter().Import(xml);
+        Assert.Contains("\ncapo 3\n", lys.Replace("\r", ""));
+        Assert.Contains(report.Warnings, w => w.Contains("capo at fret 5"));
+    }
+
     /// <summary>The strings that are a preset's come back as that preset — a bass with the octave
     /// it is written above its sound.</summary>
     [Theory]
