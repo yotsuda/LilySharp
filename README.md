@@ -11,6 +11,12 @@ from plain text, with an IDE-first toolchain.
 editor at work, a gallery of engraved scores, and the
 [language manual](https://yotsuda.github.io/LilySharp/grammar.html).
 
+**From a recording to a score** — in VS Code, Lily# Studio reads an MP3 into a score with the sung melody and its words, the chords, the bass and the drums, and plays each part of the recording alone. Click the picture to watch (1:50, with sound):
+
+[![Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording](site/videos/from-a-recording.png)](https://yotsuda.github.io/LilySharp/videos/from-a-recording.mp4)
+
+Music in the video: [“Waiting Takes Time”](https://www.joshwoodward.com/song/WaitingTakesTime) by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 *Harbour Lights* — music, words and source composed by an AI (Claude, by Anthropic) — engraved by Lily#. Play it in the VS Code preview and each note lights up as it sounds. The preview's Export writes the same as an MP4 video, voice and all (or as WAV or MP3):
 
 https://github.com/user-attachments/assets/a5b2c904-20e5-4475-bfdd-d712bbf5ec71

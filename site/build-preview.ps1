@@ -236,6 +236,12 @@ $template = @'
       <h3>Audio → a score, by Orecchiante</h3>
       <p class="sub">Give it a song. About a minute later the whole song is written down: the
       melody with its words, the chords, the bass and the drums.</p>
+      <figure class="demo-video" style="margin:0 0 14px">
+        <video poster="videos/from-a-recording.png" controls playsinline preload="none"><source src="videos/from-a-recording.mp4" type="video/mp4"></video>
+        <figcaption>From an MP3 to a score with its words, then the voice and the bass of the
+        recording alone (1:50, with sound). Music: <a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting
+        Takes Time”</a> by Josh Woodward, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
+      </figure>
       <div class="paper"><img src="songs/Spring-Breeze-Bicycle-heard-verse.svg" alt="Eight bars heard from a recording of a sung pop song: chords F, C/E, Dm7, B-flat, Gm7, C over a vocal staff with Japanese words under its notes, a bass staff and a drum staff" loading="lazy"></div>
       <p class="note" style="margin:6px 0 0">The first verse as Orecchiante wrote it, nothing
       corrected, from the recording of this site's own <a href="songs.html#spring-breeze-bicycle">Spring
@@ -551,7 +557,7 @@ score vocal {           // the singer's part alone
 <section id="share"><div class="wrap">
   <p class="eyebrow">08 — Share</p>
   <h2>A video anyone can follow, and every format a musician asks for</h2>
-  <p class="lede">The videos on this page were not filmed. <b>Export as MP4</b> writes the
+  <p class="lede">The videos of the songs on this page were not filmed. <b>Export as MP4</b> writes the
   engraved pages with their sound, each note lit while it plays and the page turning by
   itself — so someone with no software at all can read along.</p>
   <div class="cols4">
