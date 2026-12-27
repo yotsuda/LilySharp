@@ -6,6 +6,12 @@ live score preview that plays back, and the editor gets completion, diagnostics,
 formatting and navigation over it — the compiler and its language server are bundled, so
 there is nothing else to install.
 
+**From a recording to a score** — Lily# Studio reads an MP3 into a score with the sung melody and its words, the chords, the bass and the drums, and plays each part of the recording alone. Click the picture to watch it on YouTube (1:45, with sound):
+
+[![Lily# Studio in VS Code: the words of a song in the source, and the same words under the notes of the score read from its recording](https://raw.githubusercontent.com/yotsuda/LilySharp/master/site/videos/from-a-recording.png)](https://youtu.be/o6m6mSmoqFs)
+
+Music in the video: [“Waiting Takes Time”](https://www.joshwoodward.com/song/WaitingTakesTime) by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Start here: File > New File… → Lily# Score…
 
 **File > New File… → *Lily# Score…*** is the door to everything: it asks where the piece
