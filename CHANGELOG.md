@@ -6,6 +6,7 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[import]` **`lysc import` tunes a part to its TAB's strings, and says a retuning.** Where a notation staff named other strings than the TAB beside it, the first staff's stood: the standard strings beside a TAB in drop D dropped every low D from the TAB. Now the TAB's strings are the part's and the other staff's are said. A staff retuned in the course of the piece keeps its first strings, as a part has one tuning, and the retuning is said; it was left in silence.
 - `[import]` **`lysc import` writes the score's TAB staff back, and the file's capo.** A TAB staff beside the notation staff, or a part on a TAB staff alone, came back as `staff x`, the TAB lost; now the score says `tab x` under the staff, or `tab x` alone. And `<capo>` was not read, so a book with `capo 2` came back with none and its frets counted from the nut. A second, different capo is said and left (a file has one).
 
 - `[playback]` **In a grand staff, an `@sfz` with grace notes strikes the other hand's note of its beat.** The beat was read where the notes sound — a grace from the beat, its note a little after — so `grace { e'16 } d'4@sfz` in the right hand struck no left-hand note of that beat, and a grace's stroke struck the other hand's grace instead of its note. A left-hand `grace { e16@sfz }` under the right hand's `@p` sounds at the sforzando's own strength (it was moved down with the shared level, to 84).
