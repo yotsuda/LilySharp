@@ -93,3 +93,52 @@ jobs:
 
     - name: Test
       run: npm test
+
+  # The extension in a real VS Code (editors/vscode/e2e; review 2026-12-21, item 32): what
+  # MANUAL-CHECKS §R asks that a machine can see - New Score, a note redrawn, a problem and its
+  # quick fix, completion, the click and the caret, Export to every file, a Markdown fence, the
+  # server's version and no exception in the channel. On Windows, where it was written and run;
+  # the latest stable VS Code, as the users have it.
+  extension-e2e:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      with:
+        persist-credentials: false
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Setup Node
+      uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
+      with:
+        node-version: '22'
+
+    - name: Build the language server
+      run: dotnet build LilySharp.Lsp --configuration Debug
+
+    - name: Install the extension's packages
+      working-directory: editors/vscode
+      run: npm ci
+
+    - name: Download VS Code
+      shell: pwsh
+      run: |
+        Invoke-WebRequest 'https://update.code.visualstudio.com/latest/win32-x64-archive/stable' -OutFile "$env:RUNNER_TEMP\vscode.zip"
+        Expand-Archive "$env:RUNNER_TEMP\vscode.zip" "$env:RUNNER_TEMP\vscode"
+        "LYS_E2E_CODE=$env:RUNNER_TEMP\vscode\Code.exe" >> $env:GITHUB_ENV
+        "LYS_E2E_TEMP=$env:RUNNER_TEMP\lys-e2e" >> $env:GITHUB_ENV
+
+    - name: Run
+      working-directory: editors/vscode
+      run: npm run e2e
+
+    - name: Keep what VS Code wrote
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
+      with:
+        name: extension-e2e
+        path: ${{ runner.temp }}/lys-e2e

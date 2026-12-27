@@ -2053,6 +2053,7 @@
     "check-types": "tsc --noEmit",
     "test": "tsc --noEmit && tsc -p tsconfig.test.json && node --test \"out-test/test/**/*.test.js\"",
     "bench": "tsc -p tsconfig.test.json && node out-test/test/bench.js",
+    "e2e": "tsc -p e2e && node esbuild.js && node e2e/run.js",
     "watch": "node esbuild.js --watch",
     "deploy-server": "pwsh -Command \"dotnet publish ../../LilySharp.Lsp -c Release -r win-x64 --self-contained true -o ./server\"",
     "package": "vsce package",

@@ -49,6 +49,10 @@ dotnet test  LilySharp.Tests/LilySharp.Tests.csproj
 
 The extension has its own suite: `cd editors/vscode`, `npm ci`, `npm test` (`tsc --noEmit`
 first, then `node --test`). It reaches the `*Core.ts` modules, which import no `vscode`.
+The rest is checked in a real VS Code: `npm run e2e` (after `dotnet build LilySharp.Lsp`) opens
+an isolated window with the extension of the working tree and runs `e2e/suite.js` inside it —
+the preview, the problems, completion, Export; on Windows it finds the `code` on PATH, elsewhere
+set `LYS_E2E_CODE` to VS Code's executable. CI runs it on Windows.
 
 All of this runs with the repository alone (.NET 10 SDK, Node.js 20 or newer). Three things
 outside it are optional:
@@ -145,8 +149,9 @@ Release — none of which can be taken back, since the Marketplace never accepts
 number twice. The packaging mechanics it builds on are in
 [`editors/vscode/DEPLOY.md`](editors/vscode/DEPLOY.md).
 
-The release has a last check by hand, about twenty minutes before every tag:
-[`editors/vscode/MANUAL-CHECKS.md`](editors/vscode/MANUAL-CHECKS.md) §R.
+The release has a last check before every tag:
+[`editors/vscode/MANUAL-CHECKS.md`](editors/vscode/MANUAL-CHECKS.md) §R — CI's real-VS Code run
+green, then about ten minutes by hand and ear.
 
 ## Scope
 

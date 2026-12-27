@@ -153,11 +153,15 @@ beyond `omrSeedCore`.
 written by hand. The setting and the commands are not in `package.json` (`orecchianteSeed.test.ts`
 checks), not in the CHANGELOG or the README; the VSIX carries the code alone.
 
-**Then the owner's hands and ears: `editors/vscode/MANUAL-CHECKS.md` §R** (the owner's decision
-2026-12-21), about twenty minutes in a VS Code with the built VSIX installed — the preview, typing,
-the clicks, playback, the keys, the exports, the pedal and the voice by ear. Any of it wrong: do not
-tag, write one line in HANDOFF §1.0. All of it right: say so in the release commit's body
-(`MANUAL-CHECKS §R all passed`). The rest of that file is optional and does not hold a release.
+**Then `editors/vscode/MANUAL-CHECKS.md` §R** (the owner's decision 2026-12-21). Its machine half
+is the real-VS Code check `editors/vscode/e2e` (`npm run e2e`; CI's `extension-e2e` job runs it on
+every push): New Score, the preview redrawn, a problem and its quick fix, completion, the click and
+the caret, Export to every file, a Markdown fence, the server's version, no exception — see it
+green on the commit to tag. Its other half is the owner's hands and ears, about ten minutes in a
+VS Code with the built VSIX installed — the preview's look, the mouse, playback, the keys, the
+pedal and the voice by ear. Any of it wrong: do not tag, write one line in HANDOFF §1.0. All of it
+right: say so in the release commit's body (`MANUAL-CHECKS §R all passed`). The rest of that file
+is optional and does not hold a release.
 
 ### 5. Push, and wait for CI to be green
 

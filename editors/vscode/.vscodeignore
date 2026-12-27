@@ -8,6 +8,8 @@ tsconfig.json
 tsconfig.test.json
 test/**
 out-test/**
+# The real-VS Code checks (npm run e2e) and their book.
+e2e/**
 **/*.map
 *.vsix
 dist/**

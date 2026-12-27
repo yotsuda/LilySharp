@@ -1,0 +1,14 @@
+{
+    // The e2e files are plain JavaScript (run as they are by node and by VS Code), checked here.
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "target": "es2022",
+        "module": "commonjs",
+        "moduleResolution": "node",
+        "types": ["node", "vscode"],
+        "skipLibCheck": true
+    },
+    "include": ["*.js"]
+}

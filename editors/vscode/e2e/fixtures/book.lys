@@ -1,0 +1,6 @@
+title "The e2e book"
+part melody { clef treble }
+part bass { clef bass }
+section A { melody { c'4 d e f | g a b c | } bass { c1 | g1 | } }
+form { A }
+score { staff melody  staff bass }
