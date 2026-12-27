@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[editor]` **The preview holds still while a line plays in a view too low for the page's first line under the page's head** (the mixer open beside the score, a small window): the view went back to the page's top and down to the line again with every note. The line is brought into view once, and the view moves again only for the next line.
+
 - `[import]` **`lysc import` reads a grace note's own marks.** A grace note came back bare: the accent, staccato, tenuto, fermata, scoop or fall that `lysc xml` writes in its notations — and another program's ornament or dynamic there — were all dropped, so `grace { e''16@accent }` went out and came back as `grace { e''16 }`. They are read now, a grace chord's said once on the chord.
 
 - `[import]` **`lysc import` reads a dynamic written on the note itself.** MusicXML has two places for a level: a `<direction>` at its moment, or the note's own `<notations>`. The second was not read at all, so such an `f` or `sfz` was dropped with no word. It marks its note now, with the side it says; on a chord's later head it is the chord's, unless the chord has one already.

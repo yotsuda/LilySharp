@@ -685,7 +685,46 @@ describe('the preview follows the notes in the view the open windows leave free'
         const source = extensionSource();
         assert.match(source, /const pane = mainContent\.getBoundingClientRect\(\);\s*const m = followView\(\);/);
         assert.match(source, /for \(const id of \['tempoPanel', 'practicePanel', 'rangePanel'\]\) \{\s*const p = document\.getElementById\(id\);\s*if \(p && !p\.hidden\) covers\.push\(p\.getBoundingClientRect\(\)\);/);
-        assert.match(source, /const dy = pageScrollTop\(page\) - mainContent\.scrollTop - \(m\.top - pane\.top\);/);
+        assert.match(source, /const turn = pageTopSystem !== page \? pageScrollTop\(page\) - mainContent\.scrollTop - \(m\.top - pane\.top\) : 0;/);
+    });
+
+    // Ripresa's report 2026-12-27 (the owner's: "the score scrolls up and down hard"): the mixer open, the view
+    // left free beside it too low for the page's first line under the page's head. The page was turned (its top
+    // to the view's top), the notes to come were then below the view and the next rule moved it down — and the
+    // turn's place, left standing, was taken for a turn still under way: the next note sent the view back up to
+    // it, note after note (MEASURED in a real VS Code, Lab sessions/p1437/scroll: 0 → 155 → 0 every 250 ms).
+    // Now the line is not turned to; the rules place it once, and it holds while the line plays.
+    it('places a page\'s first line once when it does not fit under the page\'s head, and holds it there', () => {
+        const view = { scrollTop: 0, scrollLeft: 0 };
+        // In the content's own coordinates: the page's head 0–200, its first line 200–620 (it fits the
+        // 500 px view less its margins, 440, but not under the head), the notes to come at its foot.
+        const doc = (top: number, bottom: number, left: number, right: number) => () => {
+            const t = top - view.scrollTop, l = left - view.scrollLeft;
+            return { top: t, bottom: t + bottom - top, left: l, right: l + right - left, width: right - left, height: bottom - top };
+        };
+        const tops: number[] = [];
+        const mainContent = {
+            getBoundingClientRect: () => ({ top: 0, bottom: 500, left: 0, right: 800, width: 800, height: 500 }),
+            get scrollTop() { return view.scrollTop; }, get scrollLeft() { return view.scrollLeft; },
+            scrollTo: (o: { top: number; left: number }) => { view.scrollTop = o.top; view.scrollLeft = o.left; },
+            scrollBy: (o: { top: number; left: number }) => { view.scrollTop += o.top; view.scrollLeft += o.left; },
+        };
+        const line = { getBoundingClientRect: doc(200, 620, 0, 2000) };
+        const keep = pageFunction('keepSoundingInView', { mainContent,
+            // (the free view, narrow beside the mixer: the notes go out of it sideways as they play)
+            followView: () => ({ top: 0, bottom: 500, left: 0, right: 400, width: 400, height: 500 }),
+            extentOf: pageFunction('extentOf', {}), followStaff: -1, systemElOf: () => line, pageFirstSystem: () => line,
+            pageIndexOf: () => 0, pageScrollTop: () => 0, systemBoxOf: () => line.getBoundingClientRect(),
+            barBoxOf: () => doc(230, 600, 0, 2000)(), pageTopSystem: null,
+            followSystemDocTop: null, followSystemOffset: null, followTopTarget: null }) as (els: unknown[], ahead?: unknown[]) => void;
+        for (let i = 0; i < 8; i++) {
+            const x = 300 + 120 * i;
+            keep([{ getBoundingClientRect: doc(250, 260, x, x + 10), closest: () => line }],
+                [{ getBoundingClientRect: doc(590, 600, x + 60, x + 70), closest: () => line }]);
+            tops.push(Math.round(view.scrollTop));
+        }
+        // Centred in the view once — (200 + 620) / 2 − 250 — and held there while the line plays.
+        assert.deepEqual(tops, Array(8).fill(160));
     });
 });
 

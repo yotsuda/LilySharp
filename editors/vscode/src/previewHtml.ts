@@ -4317,10 +4317,26 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             if (line && !firstLine) pageTopSystem = null;
             if (firstLine) {
                 const page = pageIndexOf(firstLine);
-                if (pageTopSystem !== page) {
+                // (the page's top at the free view's top: under the windows over the pane's top, below them)
+                const turn = pageTopSystem !== page ? pageScrollTop(page) - mainContent.scrollTop - (m.top - pane.top) : 0;
+                // A line the rules below would move again at once, the page turned, is not turned to: they
+                // place it, once — whole in the free view when it fits there, else its top at the margin.
+                // Turned to, the next note moved it from under the page's head again: up and then down at
+                // the line's first notes (Ripresa's report 2026-12-27: the mixer open, the free view left
+                // of it too low for the line under the head; Lab sessions/p1437/scroll). A line whose
+                // staves are taller than the view is turned to as before: the view keeps that place in it.
+                const lineBox = firstLine.getBoundingClientRect();
+                const room = m.height - 2 * margin;
+                const leadBar = leading ? barBoxOf(leading) : null;
+                const keepsItsPlace = !!leadBar && leadBar.height > room;
+                // (…which they do only when the notes to come are below the view, the page turned: held, else)
+                const turnLeavesItOut = !keepsItsPlace && !!next && next.bottom - turn > m.bottom - margin / 2 && (lineBox.bottom - lineBox.top <= room
+                    ? lineBox.bottom - turn > m.bottom - margin / 2
+                    : Math.abs(lineBox.top - turn - (m.top + margin)) > margin / 2);
+                if (pageTopSystem !== page && turnLeavesItOut) { pageTopSystem = page; followTopTarget = null; }
+                else if (pageTopSystem !== page) {
                     pageTopSystem = page;
-                    // (the page's top at the free view's top: under the windows over the pane's top, below them)
-                    const dy = pageScrollTop(page) - mainContent.scrollTop - (m.top - pane.top);
+                    const dy = turn;
                     // A system taller than the view keeps this place in it (followSystemOffset, below).
                     const box = barBoxOf(sounding.find(el => el.closest && el.closest('g.system') === firstLine) || sounding[0]);
                     followTopTarget = Math.abs(dy) > 1 ? mainContent.scrollTop + dy : null;
@@ -4328,9 +4344,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     if (Math.abs(dy) > 1 || dx !== 0) mainContent.scrollTo({ top: mainContent.scrollTop + dy, left: mainContent.scrollLeft + dx, behavior: Math.abs(dy) > 1 ? 'smooth' : 'auto' });
                     return;
                 }
-                // Held while the notes to come are in view; when they are below it, the rules below.
-                const next = extentOf(ahead);
-                if (!next || next.bottom <= m.bottom - margin / 2) {
+                // Held while the notes to come (next, above) are in view; when they are below it, the rules below.
+                if (!turnLeavesItOut && (!next || next.bottom <= m.bottom - margin / 2)) {
                     if (dx !== 0) {
                         // Sideways without cutting short the turn still moving down.
                         const moving = followTopTarget !== null && Math.abs(mainContent.scrollTop - followTopTarget) > 2;
@@ -4391,12 +4406,20 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                     : Math.abs(box.top - (m.top + margin)) > margin / 2;
                 const dy = !off ? 0 : fits ? (box.top + box.bottom) / 2 - (m.top + m.bottom) / 2 : box.top - (m.top + margin);
                 if (dy === 0 && dx === 0) return;
+                // A move down here ends a page's turn (followTopTarget): left standing, the turn's place
+                // was taken for a turn still under way, and the next note sent the view back to it — up
+                // and down note after note while the page's first line played (Ripresa's report
+                // 2026-12-27, the mixer open: the free view left of it too low for the line under the
+                // page's head; MEASURED in Lab sessions/p1437/scroll, a 505 px pane: 0 → 155 → 0 every
+                // 250 ms).
+                if (dy !== 0) followTopTarget = null;
                 mainContent.scrollBy({ top: dy, left: dx, behavior: dy !== 0 ? 'smooth' : 'auto' });
                 return;
             }
             const down = pick('top', 'bottom', m.height);
             const dy = shift(down.top, down.bottom, m.top, m.bottom);
             if (dy === 0 && dx === 0) return;
+            if (dy !== 0) followTopTarget = null;   // (…as above)
             mainContent.scrollBy({ top: dy, left: dx, behavior: dy !== 0 ? 'smooth' : 'auto' });
         }
         // The fallback: oscillator patches, one node pair per note, built up front (fine
