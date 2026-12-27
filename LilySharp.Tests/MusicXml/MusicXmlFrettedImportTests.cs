@@ -310,4 +310,64 @@ public class MusicXmlFrettedImportTests
         Assert.Contains("e'4@vibrato", lys);
         Assert.Contains("e4@vibrato", lys);
     }
+
+    private static readonly (string, int)[] DropDStrings = [("D", 2), .. GuitarStrings[1..]];
+
+    /// <summary>The strings under a staff's number.</summary>
+    private static string StringsOf(int staff, (string, int)[] strings)
+        => Strings(strings).Replace("<staff-details>", $"<staff-details number=\"{staff}\">");
+
+    /// <summary>A notation staff and a TAB that name other strings: the TAB's are the part's, as
+    /// its frets count from them, whichever staff comes first — and the other is said. Until
+    /// session 1442 the lowest-numbered staff's stood, so the standard strings a notation staff
+    /// named beside a TAB in drop D dropped its low D from the TAB (Lab sessions/p1442/tun s1).</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(1)]
+    public void ATabsStrings_StandOverANotationStaffs(int tabStaff)
+    {
+        int notation = 3 - tabStaff;
+        string xml = Foreign($"<staves>2</staves><clef number=\"{notation}\"><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>"
+            + $"<clef number=\"{tabStaff}\"><sign>TAB</sign><line>5</line></clef>"
+            + StringsOf(notation, GuitarStrings) + StringsOf(tabStaff, DropDStrings),
+            Note("D", 3, staff: 1) + Note("A", 3, staff: 1) + Note("D", 4, staff: 1) + Note("G", 4, staff: 1)
+            + "<backup><duration>4</duration></backup>"
+            + Note("D", 3, staff: 2) + Note("A", 3, staff: 2) + Note("D", 4, staff: 2) + Note("G", 4, staff: 2));
+        var (lys, report) = new MusicXmlImporter().Import(xml);
+        Assert.EndsWith("tuning guitarDropD }", Header(lys.Replace("\r", "")));
+        Assert.Contains(report.Warnings, w => w.Contains($"staff {notation} names other strings than staff {tabStaff}"));
+    }
+
+    /// <summary>A TAB whose strings cannot be read gives way to a staff whose strings can.</summary>
+    [Fact]
+    public void ATabsUnreadableStrings_GiveWayToAStaffsThatCanBeRead()
+    {
+        string unreadable = StringsOf(2, GuitarStrings).Replace("<tuning-step>B</tuning-step>", "<tuning-step>H</tuning-step>");
+        string xml = Foreign("<staves>2</staves><clef number=\"1\"><sign>G</sign><line>2</line></clef>"
+            + "<clef number=\"2\"><sign>TAB</sign><line>5</line></clef>" + StringsOf(1, GuitarStrings) + unreadable,
+            Note("E", 3, staff: 1) + Note("G", 3, staff: 1) + Note("A", 3, staff: 1) + Note("B", 3, staff: 1)
+            + "<backup><duration>4</duration></backup>"
+            + Note("E", 3, staff: 2) + Note("G", 3, staff: 2) + Note("A", 3, staff: 2) + Note("B", 3, staff: 2));
+        Assert.EndsWith("instrument guitar }", Header(Read(xml)));
+    }
+
+    /// <summary>A staff retuned in the course of the piece keeps its first strings — a part has
+    /// one tuning — and the retuning is said; strings stated again as they were are not. Until
+    /// session 1442 nothing was said, and a TAB retuned to drop D lost its low D's frets (Lab
+    /// sessions/p1442/tun s4).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARetunedStaff_KeepsItsFirstStrings_AndSaysSo(bool retuned)
+    {
+        string xml = Foreign(TabClef + Strings(GuitarStrings), Bar(""))
+            .Replace("</measure></part>", "</measure><measure number=\"2\"><attributes>"
+                + Strings(retuned ? DropDStrings : GuitarStrings) + "</attributes>" + Bar("") + "</measure></part>");
+        var (lys, report) = new MusicXmlImporter().Import(xml);
+        Assert.EndsWith("instrument guitar }", Header(lys.Replace("\r", "")));
+        if (retuned)
+            Assert.Contains(report.Warnings, w => w.StartsWith("m.2: staff 1 is retuned here"));
+        else
+            Assert.DoesNotContain(report.Warnings, w => w.Contains("retuned"));
+    }
 }

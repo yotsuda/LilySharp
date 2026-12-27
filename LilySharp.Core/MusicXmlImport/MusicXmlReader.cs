@@ -381,7 +381,7 @@ internal static partial class MusicXmlReader
                                            else
                                                pendingDynamics.Add(new(mark, position, staves > 1 ? staff : null));
                                        }, ref keyInForce, percent);
-                        ReadStaffDetails(el, staffStrings, staffLines);
+                        ReadStaffDetails(el, staffStrings, staffLines, report, measureNo);
                         ReadCapo(el, doc, report, measureNo);
                         break;
 
@@ -696,7 +696,7 @@ internal static partial class MusicXmlReader
         // and frets (what MusicXmlExporter writes for `staff gt  tab gt`): its voices are a
         // copy, not more music, and are dropped rather than split into a part of their own.
         var tabStaves = staves.Where(s => staffClefs.GetValueOrDefault(s) == TabClef).ToList();
-        DeclareFretted(part, staffClefs, staffStrings, staffLines);
+        DeclareFretted(part, staffClefs, staffStrings, staffLines, report);
         // (The score writes the TAB back: beside the notation staff, or as the part's only staff.)
         if (tabStaves.Count > 0)
             part.Tab = tabStaves.Count < staves.Count ? ImportTab.Beside : ImportTab.Only;
@@ -1439,7 +1439,13 @@ internal static partial class MusicXmlReader
     /// MIDI pitches from line 1 up — the order of <see cref="Tablature.Tunings"/>' table, the
     /// highest string number first (<c>MusicXmlTab.Details</c> writes them so). A staff's first
     /// statement stands; strings that cannot be read are an empty list.</summary>
-    private static void ReadStaffDetails(XElement attributes, Dictionary<int, int[]> staffStrings, Dictionary<int, int> staffLines)
+    /// <remarks>Lily# has one tuning a part (the header's <c>tuning</c>), so a staff retuned in
+    /// the course of the piece keeps its first strings and the retuning is said: until session
+    /// 1442 it was left in silence, and a TAB retuned to drop D at bar 2 lost every low D from
+    /// its frets (Lab sessions/p1442/tun s4).</remarks>
+    private static void ReadStaffDetails(
+        XElement attributes, Dictionary<int, int[]> staffStrings, Dictionary<int, int> staffLines,
+        ImportReport report, int measureNo)
     {
         foreach (var details in Els(attributes, "staff-details"))
         {
@@ -1466,7 +1472,14 @@ internal static partial class MusicXmlReader
                 }
                 strings[line] = 12 * (octave + 1) + StepSemitones[step] + (int)alter;
             }
-            staffStrings.TryAdd(staff, [.. strings.Values]);
+            int[] read = [.. strings.Values];
+            if (staffStrings.TryGetValue(staff, out var first))
+            {
+                if (first.Length > 0 && read.Length > 0 && !first.AsSpan().SequenceEqual(read))
+                    report.Warn(measureNo, $"staff {staff} is retuned here: Lily# has one tuning a part, so its first strings are kept and the frets after this bar are counted from them.");
+                continue;
+            }
+            staffStrings[staff] = read;
         }
     }
 
@@ -1520,13 +1533,13 @@ internal static partial class MusicXmlReader
     /// </remarks>
     private static void DeclareFretted(
         ImportPart part, Dictionary<int, string> staffClefs, Dictionary<int, int[]> staffStrings,
-        Dictionary<int, int> staffLines)
+        Dictionary<int, int> staffLines, ImportReport report)
     {
         var tabStaves = staffClefs.Where(c => c.Value == TabClef).Select(c => c.Key).OrderBy(s => s).ToList();
         if (tabStaves.Count == 0 && staffStrings.Count == 0)
             return;
         var (instrument, tuning) = staffStrings.Count > 0
-            ? FrettedWords(staffStrings[staffStrings.Keys.Min()])
+            ? FrettedWords(PartStrings(tabStaves, staffStrings, report))
             : (staffLines.GetValueOrDefault(tabStaves[0]) == 4 ? "bass" : "guitar", null);
         if (instrument == null && tuning == null)
             return;
@@ -1537,6 +1550,26 @@ internal static partial class MusicXmlReader
                 foreach (var item in items)
                     if (item is ImportNote { WavyLineOnItself: true } note)
                         note.Articulations.Add("vibrato");
+    }
+
+    /// <summary>
+    /// The open strings the part is tuned to, of all its staves' <c>&lt;staff-tuning&gt;</c>s: a
+    /// TAB staff's first, as its frets count from them, then the other staves' in their order —
+    /// the first that can be read. Strings another staff names otherwise are said and left: a
+    /// part has one tuning. Until session 1442 the lowest staff's stood, so a notation staff that
+    /// named the standard strings beside a TAB in drop D dropped the TAB's low D
+    /// (Lab sessions/p1442/tun s1).
+    /// </summary>
+    private static int[] PartStrings(List<int> tabStaves, Dictionary<int, int[]> staffStrings, ImportReport report)
+    {
+        var order = tabStaves.Where(staffStrings.ContainsKey)
+            .Concat(staffStrings.Keys.Where(s => !tabStaves.Contains(s)).OrderBy(s => s)).ToList();
+        int chosen = order.FirstOrDefault(s => staffStrings[s].Length > 0, order[0]);
+        var strings = staffStrings[chosen];
+        foreach (int staff in order)
+            if (staff != chosen && staffStrings[staff].Length > 0 && !staffStrings[staff].AsSpan().SequenceEqual(strings))
+                report.Warn($"staff {staff} names other strings than staff {chosen}: a part has one tuning, so staff {chosen}'s are kept.");
+        return strings;
     }
 
     /// <summary>The <c>instrument</c> preset or the <c>tuning</c> these open strings are
