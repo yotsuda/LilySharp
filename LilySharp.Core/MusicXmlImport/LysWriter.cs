@@ -1748,7 +1748,10 @@ internal static partial class LysWriter
                 : rel != null
                     ? rel.Chord(c.Select(m => new ImportNote { Step = m.Step, Alter = m.Alter, Quarter = m.Quarter, Octave = m.Octave }).ToList())
                     : "<" + string.Join(" ", c.Select(m => PitchToken(m.Step, m.Alter, m.Octave, m.Quarter))) + ">";
-            return body + Value(head.NoteValue, head.Dots) + (i == columns.Count - 1 && groupSlur ? "(" : "");
+            // The column's marks are its notes' (a chord's are said once, on the chord, as a
+            // main chord's are), before the group's slur opens.
+            string marks = string.Concat(c.SelectMany(m => m.Marks).Distinct().Select(m => "@" + m));
+            return body + Value(head.NoteValue, head.Dots) + marks + (i == columns.Count - 1 && groupSlur ? "(" : "");
         });
         return keyword + " { " + string.Join(" ", tokens) + " }";
     }

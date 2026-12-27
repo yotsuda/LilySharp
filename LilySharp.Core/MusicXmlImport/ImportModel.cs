@@ -427,6 +427,11 @@ internal sealed class ImportGraceNote
     public bool SlurStart { get; set; }
     /// <summary>A member of the grace chord the previous grace note opens (<c>&lt;chord/&gt;</c>).</summary>
     public bool ChordWithPrev { get; set; }
+    /// <summary>The marks the grace note writes in its own <c>&lt;notations&gt;</c>, as Lily#
+    /// spells them after the <c>@</c>: the fermata, articulations, plain ornaments and levels
+    /// (session 1437; a grace note carried none until then, so <c>lysc xml</c>'s own
+    /// <c>grace { e''16@accent }</c> came back bare).</summary>
+    public List<string> Marks { get; } = new();
 }
 
 /// <summary>One sung syllable on a note.</summary>

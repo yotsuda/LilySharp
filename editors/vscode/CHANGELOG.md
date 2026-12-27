@@ -4,6 +4,8 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[import]` **Importing MusicXML keeps a grace note's own marks** (accent, staccato, fermata, a scoop or fall, an ornament, a dynamic): a grace note came back bare.
+
 - `[import]` **Importing MusicXML keeps a dynamic written on the note itself** (in its `<notations>`, not in a direction): it was dropped with no word.
 
 - `[import]` **Importing MusicXML keeps the side a file puts on a dynamic itself**: a `<dynamics placement="above">` came back on the staff's own side, as only the side of its direction was read.

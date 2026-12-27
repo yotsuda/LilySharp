@@ -1589,7 +1589,7 @@ internal static partial class MusicXmlReader
             // <notations>, so all of them were dropped.
             if (Local(el, "notations") is { } restNotations)
             {
-                ReadMarks(restNotations, note);
+                ReadMarks(restNotations, note.Articulations);
                 ReadTuplets(restNotations, el, note);
             }
             return note;
@@ -1654,7 +1654,7 @@ internal static partial class MusicXmlReader
                     case "stop": note.SlurStop = true; break;
                 }
             }
-            ReadMarks(notations, note);
+            ReadMarks(notations, note.Articulations);
             // A trill's wavy line is a trill spanner (session 1236): `@trillSpan` on the note it
             // starts on — in place of the trill-mark's `@trill`, the spanner prints the "tr" —
             // and `@!trillSpan` on the note it stops on. A stop BEFORE a start on one note is a
@@ -1749,15 +1749,16 @@ internal static partial class MusicXmlReader
         return note;
     }
 
-    /// <summary>The fermata and the &lt;articulations&gt; marks, for a note or a rest.</summary>
-    private static void ReadMarks(XElement notations, ImportNote note)
+    /// <summary>The fermata and the &lt;articulations&gt; marks, for a note, a rest or a grace
+    /// note: into <paramref name="marks"/>.</summary>
+    private static void ReadMarks(XElement notations, List<string> marks)
     {
         // Fermata is a direct <notations> child, not one of <articulations>.
-        if (Local(notations, "fermata") != null && !note.Articulations.Contains("fermata"))
-            note.Articulations.Add("fermata");
+        if (Local(notations, "fermata") != null && !marks.Contains("fermata"))
+            marks.Add("fermata");
         foreach (var a in Local(notations, "articulations")?.Elements() ?? Enumerable.Empty<XElement>())
-            if (ArticulationMark(a.Name.LocalName) is { } mark && !note.Articulations.Contains(mark))
-                note.Articulations.Add(mark);
+            if (ArticulationMark(a.Name.LocalName) is { } mark && !marks.Contains(mark))
+                marks.Add(mark);
     }
 
     /// <summary>
@@ -1853,7 +1854,7 @@ internal static partial class MusicXmlReader
         var graceAlter = ReadAlter(graceAlterText);
         if (!graceAlter.Spelled)
             WarnOfAnUnspelledAlter(report, measureNo, graceAlterText);
-        return new ImportGraceNote
+        var grace = new ImportGraceNote
         {
             Step = stepIdx < 0 ? 0 : stepIdx,
             Alter = graceAlter.Alter,
@@ -1869,6 +1870,18 @@ internal static partial class MusicXmlReader
                 (string?)s.Attribute("type") == "start"
                 && (string?)s.Attribute("number") is null or "1"),
         };
+        // Its own marks, as a main note's are (session 1437: none were read). A line (a trill's
+        // wavy line, a glissando) is not a grace note's to start; a level said above says so.
+        if (Local(el, "notations") is { } notations)
+        {
+            ReadMarks(notations, grace.Marks);
+            foreach (var o in Local(notations, "ornaments")?.Elements() ?? Enumerable.Empty<XElement>())
+                if (OrnamentMark(o.Name.LocalName) is { } mark && !grace.Marks.Contains(mark))
+                    grace.Marks.Add(mark);
+            foreach (var (level, above) in NotationLevels(el))
+                grace.Marks.Add(level + (above == true && level != "niente" ? ".up" : ""));
+        }
+        return grace;
     }
 
     /// <summary>The levels a note writes on itself, in its <c>&lt;notations&gt;</c> (MusicXML's

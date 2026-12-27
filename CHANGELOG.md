@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[import]` **`lysc import` reads a grace note's own marks.** A grace note came back bare: the accent, staccato, tenuto, fermata, scoop or fall that `lysc xml` writes in its notations — and another program's ornament or dynamic there — were all dropped, so `grace { e''16@accent }` went out and came back as `grace { e''16 }`. They are read now, a grace chord's said once on the chord.
+
 - `[import]` **`lysc import` reads a dynamic written on the note itself.** MusicXML has two places for a level: a `<direction>` at its moment, or the note's own `<notations>`. The second was not read at all, so such an `f` or `sfz` was dropped with no word. It marks its note now, with the side it says; on a chord's later head it is the chord's, unless the chord has one already.
 
 - `[import]` **`lysc import` reads the side a MusicXML file puts on a dynamic itself.** A file may say `placement` on the `<dynamics>` element and not only on its `<direction>`; that side was not read, so an `f` placed above came back as the staff's own side. It is read now, and where both say a side, the dynamic's own is the one kept (`@f.up` / `@f.down` as before, only where it is not the side the mark gets unsaid).
