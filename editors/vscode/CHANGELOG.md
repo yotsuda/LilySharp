@@ -4,7 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
-- `[preview]` **The score holds still while a line plays in a view too low for the page's first line under the page's head**, as with the mixer open beside it: the view went up and down with every note of that line, back to the page's top and down to the line again. The line is now brought into view once, and the view moves again only for the next line. A part soloed or muted while it plays — or the speed, or a flag moved — no longer sends the view back to the page's top: the playback that goes on keeps the view's place.
+- `[preview]` **The score holds still while a line plays in a view too low for the page's first line under the page's head**, as with the mixer open beside it: the view went up and down with every note of that line, back to the page's top and down to the line again. The line is now brought into view once, and the view moves again only for the next line. A part soloed or muted while it plays — or the speed, or a flag moved — no longer sends the view back to the page's top: the playback that goes on keeps the view's place, and the header's bar no longer shows the A flag's bar for a moment.
 
 - `[import]` **Importing MusicXML keeps a grace note's own marks** (accent, staccato, fermata, a scoop or fall, an ornament, a dynamic): a grace note came back bare.
 

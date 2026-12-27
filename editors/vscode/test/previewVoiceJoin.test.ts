@@ -298,6 +298,6 @@ describe('a chosen voice\'s phrase on the preview', () => {
             assert.equal(p.started.length, 0);
             assert.match(p.said.at(-1)!, /not said \(the score is playing\)/);
         }
-        assert.match(extension, /stopPlayback\(\);\s*\/\/ A voice's phrase still sounding gives way to the score \(playVoiceSample\)\.\s*if \(voiceSampleSource\) \{ try \{ voiceSampleSource\.stop\(\); \} catch \(e\) \{ \/\* ended \*\/ \} voiceSampleSource = null; \}/);
+        assert.match(extension, /stopPlayback\(\);\s*barHeldThrough = false;[^\n]*\n[^\n]*litBar = lastLitBar;[^\n]*\s*\/\/ A voice's phrase still sounding gives way to the score \(playVoiceSample\)\.\s*if \(voiceSampleSource\) \{ try \{ voiceSampleSource\.stop\(\); \} catch \(e\) \{ \/\* ended \*\/ \} voiceSampleSource = null; \}/);
     });
 });

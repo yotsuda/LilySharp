@@ -3484,6 +3484,8 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
         /** The bar over the time (owner's request 2026-11-19: it was the practice panel's last line,
          *  "118 bars placed"): the bar playing — paused, the one it stopped in; stopped, the A flag's,
          *  where Play starts — of the bars printed, by the numbers printed. */
+        // The playback stopped only to go on from the moment now sounding (startPlayback's goesOn).
+        var barHeldThrough = false;
         function showBarInfo() {
             const now = document.getElementById('barNow'), end = document.getElementById('barLast');
             let bars;
@@ -3491,7 +3493,7 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
             let last = -1;
             for (const b of bars) if (b) last = b.m;
             const m = playingNow() ? (litBar >= 0 ? litBar : Math.max(0, abFrom))
-                : paused && lastLitBar >= 0 ? lastLitBar
+                : (paused || barHeldThrough) && lastLitBar >= 0 ? lastLitBar
                 : stoppedAt && stoppedAt.bar >= 0 ? stoppedAt.bar : Math.max(0, abFrom);
             for (const e of [now, document.getElementById('barSlash'), end]) e.hidden = last < 0;
             if (last < 0) { now.textContent = end.textContent = ''; return; }
@@ -3624,7 +3626,12 @@ export function getPreviewHtml(fontUri: string, braceFontUri: string, cspSource:
                 startPlayback(notes, offset, tones, here, countFix, origin, span);
                 loopEntry = entry;
             }
+            // (going on, the header's bar stays the bar playing through the stop: it showed the A flag's,
+            // where a Play starts, for a frame — Ripresa's report 2026-12-27, "1 / 20" as a part was soloed)
+            barHeldThrough = goesOn;
             stopPlayback();
+            barHeldThrough = false;
+            if (goesOn && lastLitBar >= 0) litBar = lastLitBar;   // (…and until its first notes light)
             // A voice's phrase still sounding gives way to the score (playVoiceSample).
             if (voiceSampleSource) { try { voiceSampleSource.stop(); } catch (e) { /* ended */ } voiceSampleSource = null; }
             playSpan = span || 0;   // (a stretch the recording stops with: Alt+M's bar)
