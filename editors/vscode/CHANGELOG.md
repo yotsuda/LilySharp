@@ -2,7 +2,9 @@
 
 All notable changes to the Lily# VS Code extension are documented here.
 
-## Unreleased
+## 0.21.0
+
+**Before you update:** this Lily# sings only with **Cantoria 0.8.0** or newer, which no longer drives NEUTRINO (`[singing]` below); VS Code updates Cantoria by itself, and an older one is asked to update. Some numbers read silently before are now errors (LYS0050, LYS7003, LYS0015; `[lang]` below).
 
 - `[ai]` **Adding the MCP server to Claude Code works from a folder whose path holds `&` or `%`**: on Windows `claude` is now found on PATH and run without a shell, or, as npm's `claude.cmd`, with every argument escaped for cmd (a path with `&` ended the command there).
 
@@ -22,9 +24,9 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 - `[ai]` **Lily#'s MCP server reads and writes `.lys` files only**: a `file` of another kind is turned away before it is read, and a proposal is written only to a `.lys` file.
 
-- `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001.** Cantoria no longer sings through NEUTRINO: its terms, revised on 11 December 2026, restrict its use from other products. The no-voice notices, the walkthrough's *Get a singing voice* and its page, the README and the site's singing page no longer name it, and *Choose NEUTRINO Folder…* is gone from the buttons; to sing Japanese for the first time, they say, choose NIT SONG070 F001 in *Cantoria: Download a Voice…* (about 5 MB, no engine, no GPU; a published work credits it, CC BY 3.0). The examples of a voice, in the docs, the AI's guides and the messages, name `diffsinger/Qixuan` where they named `neutrino/MERROW`, and the site's songs a voice that still sings. A failure only NEUTRINO reported (`phrase-failed`) is no longer explained.
+- `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001.** Cantoria no longer sings through NEUTRINO: its terms, revised on 11 December 2026, restrict its use from other products. The no-voice notices, the walkthrough's *Get a singing voice* and its page, the README and the site's singing page no longer name it, and *Choose NEUTRINO Folder…* is gone from the buttons; to sing Japanese for the first time, they say, choose NIT SONG070 F001 in *Cantoria: Download a Voice…* (about 5 MB, no engine, no GPU; a published work credits it, CC BY 3.0). The examples of a voice, in the docs, the AI's guides and the messages, name `diffsinger/Qixuan` where they named `neutrino/MERROW`, and the site's songs a voice that still sings. A failure only NEUTRINO reported (`phrase-failed`) is no longer explained. Lily# now needs Cantoria 0.8.0 or newer, the first without NEUTRINO: an older one is asked to update.
 
-- `[singing]` **Choose UTAU Folder… stands among the engines' folders.** Where no voice is installed, or none sings the words' language, the editor's buttons — and the walkthrough's *Get a singing voice* — now offer Cantoria's *Choose UTAU Voicebanks Folder…* beside DiffSinger and VOICEVOX, in the alphabet's order; for English, Chinese and Korean it stands beside the DiffSinger folder, since a voicebank made for that language sings it. Lily# now needs Cantoria 0.7.1 or newer, which has that command: an older one is asked to update.
+- `[singing]` **Choose UTAU Folder… stands among the engines' folders.** Where no voice is installed, or none sings the words' language, the editor's buttons — and the walkthrough's *Get a singing voice* — now offer Cantoria's *Choose UTAU Voicebanks Folder…* beside DiffSinger and VOICEVOX, in the alphabet's order; for English, Chinese and Korean it stands beside the DiffSinger folder, since a voicebank made for that language sings it.
 
 ## 0.20.0
 

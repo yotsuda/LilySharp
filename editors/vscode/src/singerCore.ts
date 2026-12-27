@@ -162,11 +162,12 @@ export function singsLanguage(voice: Pick<CantoriaVoice, 'language' | 'languages
     return voice.languages?.includes(language) ?? voice.language === language;
 }
 
-/** The oldest Cantoria Lily# sings with (0.7.1: Choose UTAU Voicebanks Folder…, which the no-voice guides
+/** The oldest Cantoria Lily# sings with (0.8.0: no NEUTRINO, whose terms, revised 2026-12-11, restrict its
+ *  use from other products, so no older Cantoria sings for Lily#; 0.7.1: Choose UTAU Voicebanks Folder…, which the no-voice guides
  *  and the walkthrough offer; 0.7.0: Download a Voice… taking the words' language, and Sinsy and UTAU;
  *  0.5.0 brought `plan`, `parameters` and `sing`'s `onProgress`). An older one is told to update and does
  *  not sing. */
-export const CANTORIA_MIN_VERSION = '0.7.1';
+export const CANTORIA_MIN_VERSION = '0.8.0';
 
 /** What to tell the writer when the Cantoria installed is under {@link CANTORIA_MIN_VERSION}, or
  *  undefined when it is not (or its version is not numbers: a developer's build). */

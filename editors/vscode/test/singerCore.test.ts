@@ -110,9 +110,9 @@ describe('the engine\'s wire, and the extension\'s API', () => {
     it('takes the Cantoria extension\'s exports when they are the first API with all it answers, and nothing else', () => {
         assert.equal(CANTORIA_EXTENSION_ID, 'yotsuda.cantoria');
         const api = {
-            version: '0.7.1', apiVersion: 1, status: async () => ({ ready: true, voice: 'MERROW', problems: [] }), voices: async () => [],
+            version: '0.8.0', apiVersion: 1, status: async () => ({ ready: true, voice: 'diffsinger/Qixuan', problems: [] }), voices: async () => [],
             sing: async () => ({ wav: 'x', duration: 1 }), parameters: async () => [], release: () => undefined,
-            resolveSinger: async () => ({ voice: 'neutrino/MERROW' }), plan: async () => ({ ready: true, singers: [] }),
+            resolveSinger: async () => ({ voice: 'diffsinger/Qixuan' }), plan: async () => ({ ready: true, singers: [] }),
         };
         assert.equal(cantoriaApiOf(api), api);
         assert.equal(cantoriaApiOf({ ...api, apiVersion: 2 }), undefined);
@@ -121,10 +121,10 @@ describe('the engine\'s wire, and the extension\'s API', () => {
         assert.equal(cantoriaApiOf(undefined), undefined);
     });
 
-    it('stops with an update below its version floor, 0.7.1 (Choose UTAU Voicebanks Folder…)', () => {
-        assert.equal(CANTORIA_MIN_VERSION, '0.7.1');
-        assert.equal(cantoriaTooOld('0.7.0'), 'Cantoria 0.7.0 is older than this Lily# needs (0.7.1 or newer), so the lyrics are not sung. Update Cantoria?');
-        assert.equal(cantoriaTooOld('0.7.1'), undefined);
+    it('stops with an update below its version floor, 0.8.0 (no NEUTRINO)', () => {
+        assert.equal(CANTORIA_MIN_VERSION, '0.8.0');
+        assert.equal(cantoriaTooOld('0.7.1'), 'Cantoria 0.7.1 is older than this Lily# needs (0.8.0 or newer), so the lyrics are not sung. Update Cantoria?');
+        assert.equal(cantoriaTooOld('0.8.0'), undefined);
         assert.equal(cantoriaTooOld('0.10.1'), undefined);      // by numbers
         assert.equal(cantoriaTooOld('dev'), undefined);
         assert.equal(cantoriaTooOld(undefined), undefined);

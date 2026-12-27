@@ -4,7 +4,9 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
-## Unreleased
+## 0.21.0
+
+**Before you update:** this Lily# sings only with **Cantoria 0.8.0** or newer, which no longer drives NEUTRINO (`[singing]` below); an older Cantoria is asked to update and does not sing. And some numbers read silently before are now errors: full-width digits (`c４`), a number too large to read (LYS0050), and a written 0 in a count or a ratio (`R1*0`, `tuplet 3/0`, `time 4/0` …); a second `transpose` or `pitch` at the top level or in one score's header (LYS7003); a number glued to a drum in a chord (LYS0015).
 
 - `[lsp]` **StreamJsonRpc 2.26.154**, which takes MessagePack 2.5.307: the 2.5.302 it took carried a known advisory (GHSA-qhrr-8q5h-9q3h). The language server speaks JSON and never ran MessagePack's code; the build no longer warns.
 
@@ -52,13 +54,13 @@ workflow attaches that section to the GitHub Release verbatim.
 
 - `[editor]` **A Markdown preview draws its `lily#` fences two at a time** (a document of many fences asked the language server for all of them at once).
 
-- `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). Cantoria no longer sings through NEUTRINO, whose terms, revised on 11 December 2026, restrict its use from other products: the notices, the walkthrough, the docs and the site no longer name it, the examples of a voice name `diffsinger/Qixuan`, and the site's songs a voice that still sings.
+- `[singing]` **NEUTRINO is gone; Japanese starts with NIT SONG070 F001** (Download a Voice: about 5 MB, no engine, no GPU; CC BY 3.0). Cantoria no longer sings through NEUTRINO, whose terms, revised on 11 December 2026, restrict its use from other products: the notices, the walkthrough, the docs and the site no longer name it, the examples of a voice name `diffsinger/Qixuan`, and the site's songs a voice that still sings. Lily# now needs Cantoria 0.8.0 or newer, the first without NEUTRINO: an older one is asked to update.
 
 - `[audio]` **A chord row sounds the guitar diagram it shows.** Where the score draws a diagram under a row's chord (`chordDiagrams all`, a written shape such as `B7(x21202)`, the chordShapes table), the row — held, or struck at the strokes it `plays` — sounds that diagram's strings: each open string with the capo and its fret, a muted one silent. It sounded the chord's tones close, as a keyboard voices them, so G drawn as 320003 sounded G B D. A row with no diagram sounds as before.
 
 - `[cli]` **`lysc timeline` gives the strums: `strums`, a part each, `{part, row, tuning, capo, strokes}`, each stroke `[beat, beats, shape, way]`.** A part's `chord(…)` / `diagram(…)` items (their `q` and bare values too) and a chord row's chords at the strokes of the strokes part it `plays` are strummed: the shape held as `lysc shape` writes it, counted from the capo (a name alone in its usual shape, a row's chord in the shape the score draws), and the way, `"down"` for `@downBow`, `"up"` for `@upBow`, else `null`. A dancer holds and strums them (Shosa's request 9). The protocol stays 1.
 
-- `[singing]` **The editor offers Cantoria's *Choose UTAU Voicebanks Folder…*** beside the other engines' folders where no voice sings the score. Lily# now needs Cantoria 0.7.1 or newer.
+- `[singing]` **The editor offers Cantoria's *Choose UTAU Voicebanks Folder…*** beside the other engines' folders where no voice sings the score.
 
 ## 0.20.0
 
