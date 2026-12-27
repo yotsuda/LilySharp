@@ -4,6 +4,12 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[engraving]` **Two parts of a condensed staff writing one `@niente@cresc … @f` show one circled hairpin and one f**: a second, uncircled hairpin and a second f were drawn. Exported MusicXML gives the later part's wedge its niente too.
+
+- `[export]` **Exported MusicXML stops a condensed staff's part's wedge at a repeat sign**, where Lily# lets no line cross: it ran on to that part's level in the next section.
+
+- `[import]` **Importing MusicXML keeps the side of a grace note's dynamic** (one placed below over lyrics came back above) **and of a hairpin cut at a repeat sign** (started again in the next section, it came back on the staff's own side).
+
 - `[preview]` **The score holds still while a line plays in a view too low for the page's first line under the page's head**, as with the mixer open beside it: the view went up and down with every note of that line, back to the page's top and down to the line again. The line is now brought into view once, and the view moves again only for the next line. A part soloed or muted while it plays — or the speed, or a flag moved — no longer sends the view back to the page's top: the playback that goes on keeps the view's place, and the header's bar no longer shows the A flag's bar for a moment.
 
 - `[import]` **Importing MusicXML keeps a grace note's own marks** (accent, staccato, fermata, a scoop or fall, an ornament, a dynamic): a grace note came back bare.

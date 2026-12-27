@@ -6,6 +6,14 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[engraving]` **Two parts of a `condensedStaff` writing one `@niente@cresc … @f` print one circled hairpin and one f.** The later part's niente was taken for a level printed twice before the two hairpins were compared, so its hairpin had no circle and was drawn as a second one, uncircled, under a second f. In `lysc xml` the later part's wedge says `niente="yes"` too, with no bare `<n/>` beside it.
+
+- `[export]` **`lysc xml` stops a `condensedStaff` part's wedge where the section rule cuts it.** Such a wedge runs to its own part's next level, not to the other part's the page ends the hairpin at; it was not judged at a section's edge, so in `|: A :| B` it ran over the repeat sign to its level in B. It stops at its section's end now when no line may cross there, as the page's hairpins do.
+
+- `[import]` **`lysc import` gives a grace note's dynamic the side its line would not.** A level in a grace note's own `<notations>` was written `.up` whenever placed above and never `.down`, so over lyrics a level placed below came back above. A grace note is now a moment of its voice's line, as on the page.
+
+- `[import]` **A hairpin `lysc import` cuts at a repeat sign starts again on the side it stood.** Cut at the section's edge and started again on the next section's first note, it took the staff's side, and the level that ends it went with it.
+
 - `[editor]` **The preview holds still while a line plays in a view too low for the page's first line under the page's head** (the mixer open beside the score, a small window): the view went back to the page's top and down to the line again with every note. The line is brought into view once, and the view moves again only for the next line. A part soloed or muted while it plays (or the speed, or a flag moved) no longer sends the view back to the page's top: the playback that goes on keeps the view's place.
 
 - `[import]` **`lysc import` reads a grace note's own marks.** A grace note came back bare: the accent, staccato, tenuto, fermata, scoop or fall that `lysc xml` writes in its notations — and another program's ornament or dynamic there — were all dropped, so `grace { e''16@accent }` went out and came back as `grace { e''16 }`. They are read now, a grace chord's said once on the chord.
