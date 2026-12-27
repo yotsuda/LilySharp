@@ -6,6 +6,8 @@ workflow attaches that section to the GitHub Release verbatim.
 
 ## Unreleased
 
+- `[import]` **`lysc import` reads a dynamic written on the note itself.** MusicXML has two places for a level: a `<direction>` at its moment, or the note's own `<notations>`. The second was not read at all, so such an `f` or `sfz` was dropped with no word. It marks its note now, with the side it says.
+
 - `[import]` **`lysc import` reads the side a MusicXML file puts on a dynamic itself.** A file may say `placement` on the `<dynamics>` element and not only on its `<direction>`; that side was not read, so an `f` placed above came back as the staff's own side. It is read now, and where both say a side, the dynamic's own is the one kept (`@f.up` / `@f.down` as before, only where it is not the side the mark gets unsaid).
 
 ## 0.21.0

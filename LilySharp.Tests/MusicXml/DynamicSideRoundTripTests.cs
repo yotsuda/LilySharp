@@ -234,4 +234,23 @@ public class DynamicSideRoundTripTests
             + LevelPlacedItself("mf", "below", "above", 2) + LevelPlacedItself("ff", null, "above", 3))).Item1;
         Assert.Contains("c'4@f.up d'4@p.up e'4@mf f'4@ff.up", lys);
     }
+
+    /// <summary>A level written on a note's own <c>&lt;notations&gt;</c> (MusicXML's other
+    /// place for one) marks that note, with the side it says (session 1437: these were dropped
+    /// whole, with no word).</summary>
+    [Fact]
+    public void AForeignFile_ALevelOnTheNotesOwnNotations_MarksThatNote()
+    {
+        static string Note(string step, string notations)
+            => $"<note><pitch><step>{step}</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>"
+               + (notations.Length > 0 ? "<notations>" + notations + "</notations>" : "") + "</note>";
+        string xml = "<score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>4</beats>"
+            + "<beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>"
+            + Note("C", "<dynamics><p/></dynamics>") + Note("D", "")
+            + Note("E", "<dynamics placement=\"above\"><sfz/></dynamics>") + Note("F", "<dynamics placement=\"below\"><f/></dynamics>")
+            + "</measure></part></score-partwise>";
+        string lys = new MusicXmlImporter().Import(xml).Item1;
+        Assert.Contains("c'4@p d'4 e'4@sfz.up f'4@f", lys);
+    }
 }

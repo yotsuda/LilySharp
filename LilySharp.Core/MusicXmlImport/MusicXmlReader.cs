@@ -569,6 +569,17 @@ internal static partial class MusicXmlReader
                                 report.Warn(measureNo, "a voice's gap has no plain note value, so its next note stands early.");
                             target.AddRange(pendingAnnotations);
                             pendingAnnotations.Clear();
+                            // A level written on the note itself (<notations><dynamics>, the other
+                            // place MusicXML has for one) marks this note as a direction at its
+                            // moment would, with the side it says (session 1437: dropped until then).
+                            foreach (var dyn in Els(Local(el, "notations"), "dynamics"))
+                            {
+                                bool? above = (string?)dyn.Attribute("placement") switch { "above" => true, "below" => false, _ => null };
+                                foreach (var level in dyn.Elements().Where(l => l.Name.LocalName != "other-dynamics"))
+                                    pendingDynamics.Add(level.Name.LocalName == "n"
+                                        ? new("niente", position, staff, voice)
+                                        : new(level.Name.LocalName, position, staff, voice, null, above));
+                            }
                             AttachDue(note, staff, voice);
                             note.LeadingGrace.AddRange(pendingGrace);
                             pendingGrace.Clear();
