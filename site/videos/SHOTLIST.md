@@ -54,7 +54,7 @@
 | 17 | `scan-transform.mp4` | scan — Check what it read | なし | 約 20 秒 |
 | 18 | `sing-first.mp4` | sing — A first song | **あり** | 約 20 秒（曲の長さ） |
 | 19 | `sing-band.mp4` | sing — Who sings which section, and harmony | **あり** | 約 20 秒（曲の長さ） |
-| 20 | `from-a-recording.mp4` | Home — Audio → a score、recording — What it does、README | **あり** | 1 分 50 秒 |
+| 20 | `from-a-recording.mp4` | Home — 冒頭（ヒーロー）、recording — What it does、README | **あり** | 1 分 50 秒 |
 
 20 は手で撮った物ではない: Ripresa の台本 `C:\MyProj\Ripresa\samples\lily-stems\lily-stems.ripresa` から作った
 紹介動画（声つき、2026-12-27）を 1280×720 に落とした物。作り方と撮り直し方は Ripresa の `docs/HANDOFF.md`。

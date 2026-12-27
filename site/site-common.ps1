@@ -99,7 +99,7 @@ function Get-HeadMeta([string]$title, [string]$desc, [string]$page) {
 <meta property="og:title" content="$t">
 <meta property="og:description" content="$d">
 <meta property="og:url" content="$url">
-<meta property="og:image" content="${SiteUrl}hero-vscode.png">
+<meta property="og:image" content="${SiteUrl}videos/from-a-recording.png">
 <meta name="twitter:card" content="summary_large_image">
 "@
 }

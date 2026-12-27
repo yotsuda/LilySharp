@@ -209,8 +209,7 @@ $template = @'
     <li><a href="songs.html">Hear music composed by AI &rarr;</a></li>
   </ul>
   {{HERO_SHOT}}
-  <p class="caption">The source and the engraving, side by side. The preview follows your
-  keystrokes — it does not wait for a save.</p>
+  <p class="caption">{{HERO_CAPTION}}</p>
 </div></header>
 
 <section id="begin"><div class="wrap">
@@ -236,12 +235,6 @@ $template = @'
       <h3>Audio → a score, by Orecchiante</h3>
       <p class="sub">Give it a song. About a minute later the whole song is written down: the
       melody with its words, the chords, the bass and the drums.</p>
-      <figure class="demo-video" style="margin:0 0 14px">
-        <video poster="videos/from-a-recording.png" controls playsinline preload="none"><source src="videos/from-a-recording.mp4" type="video/mp4"></video>
-        <figcaption>From an MP3 to a score with its words, then the voice and the bass of the
-        recording alone (1:50, with sound). Music: <a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting
-        Takes Time”</a> by Josh Woodward, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</figcaption>
-      </figure>
       <div class="paper"><img src="songs/Spring-Breeze-Bicycle-heard-verse.svg" alt="Eight bars heard from a recording of a sung pop song: chords F, C/E, Dm7, B-flat, Gm7, C over a vocal staff with Japanese words under its notes, a bass staff and a drum staff" loading="lazy"></div>
       <p class="note" style="margin:6px 0 0">The first verse as Orecchiante wrote it, nothing
       corrected, from the recording of this site's own <a href="songs.html#spring-breeze-bicycle">Spring
@@ -744,23 +737,27 @@ flowchart LR
     show -- "ask again" --> model
 '@
 
-# The hero is a clip of VS Code when there is one (`hero-vscode.mp4`, optionally with a
-# `hero-vscode.webm` beside it), else a screenshot (`hero-vscode.png` or .jpg). The clip
-# plays muted and looped, with the screenshot as its poster: what shows before it loads, and
-# all a reader who turned motion off (prefers-reduced-motion) sees. Until either exists the
-# page shows a placeholder saying what to capture.
+# The hero is the film of a recording read into a score (`videos/from-a-recording.mp4`, made
+# with Ripresa: see videos/SHOTLIST.md) when it is there, else a screenshot (`hero-vscode.png`
+# or .jpg). The film has a narrator and music, so it does not start by itself (a browser lets
+# nothing with sound start, and muted it says little): the reader presses play, and until then
+# sees its poster. Its music is another's, given under CC BY: the line under it
+# names the song, its author and the licence. Until either exists the page shows a placeholder
+# saying what to capture.
 $shotFile = @('hero-vscode.png','hero-vscode.jpg') | Where-Object { Test-Path $_ } | Select-Object -First 1
-$clips = @('hero-vscode.webm', 'hero-vscode.mp4') | Where-Object { Test-Path $_ }
-if ($clips -contains 'hero-vscode.mp4') {
-    $poster = if ($shotFile) { ' poster="' + $shotFile + '"' } else { '' }
-    $sources = ($clips | ForEach-Object {
-        '<source src="' + $_ + '" type="video/' + [IO.Path]::GetExtension($_).TrimStart('.') + '">' }) -join ''
-    $heroShot = '<div class="shot"><video class="hero-clip" autoplay muted loop playsinline' + $poster +
-                ' aria-label="Typing a .lys file in VS Code while the score preview beside it redraws">' +
-                $sources + '</video></div>' +
-                '<script>if (matchMedia("(prefers-reduced-motion: reduce)").matches)' +
-                ' document.querySelectorAll(".hero-clip").forEach(v => { v.removeAttribute("autoplay"); v.pause(); v.controls = true; });</script>'
-    Write-Host "Hero clip: $($clips -join ', ')$(if ($shotFile) { " (poster $shotFile)" })"
+$film = 'videos/from-a-recording.mp4'
+$heroCaption = 'The source and the engraving, side by side. The preview follows your keystrokes — it does not wait for a save.'
+if (Test-Path $film) {
+    $heroCaption = 'A recording read into a score with its words, then the voice and the bass of the recording alone. ' +
+                   'Press play: the film has sound and a narrator (1:50). Music: ' +
+                   '<a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting Takes Time”</a> by Josh Woodward, ' +
+                   '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'
+    $filmPoster = 'videos/from-a-recording.png'
+    $poster = if (Test-Path $filmPoster) { ' poster="' + $filmPoster + '"' } else { '' }
+    $heroShot = '<div class="shot"><video class="hero-clip" controls playsinline preload="metadata"' + $poster +
+                ' aria-label="Lily# Studio in VS Code: an MP3 is read into a score with its words, and the mixer plays the voice and the bass of the recording alone">' +
+                '<source src="' + $film + '" type="video/mp4"></video></div>'
+    Write-Host "Hero film: $film$(if ($poster) { " (poster $filmPoster)" })"
 } elseif ($shotFile) {
     $heroShot = '<div class="shot"><img src="' + $shotFile +
                 '" alt="A .lys file open in VS Code with the live score preview beside it"></div>'
@@ -786,6 +783,7 @@ if ($clips -contains 'hero-vscode.mp4') {
 $html = $template.
     Replace('{{HEAD_META}}',    (Get-HeadMeta 'Lily# Studio — sheet music from plain text' "Publication-quality sheet music from plain text in VS Code, previewed as you type and engraved by a port of LilyPond's layout engine." 'index.html').TrimEnd()).
     Replace('{{HERO_SHOT}}',    $heroShot).
+    Replace('{{HERO_CAPTION}}', $heroCaption).
     Replace('{{ODE_LYS}}',      (LysOf 'ode-to-joy')).
     Replace('{{SUN_LYS}}',      (LysOf 'rising-sun')).
     Replace('{{BLUES_LYS}}',    (LysOf 'blues-in-f')).
