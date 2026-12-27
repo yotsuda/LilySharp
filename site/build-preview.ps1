@@ -749,7 +749,7 @@ $film = 'videos/from-a-recording.mp4'
 $heroCaption = 'The source and the engraving, side by side. The preview follows your keystrokes — it does not wait for a save.'
 if (Test-Path $film) {
     $heroCaption = 'A recording read into a score with its words, then the voice and the bass of the recording alone. ' +
-                   'Press play: the film has sound and a narrator (1:53). Music: ' +
+                   'Press play: the film has sound and a narrator (1:45). Music: ' +
                    '<a href="https://www.joshwoodward.com/song/WaitingTakesTime">“Waiting Takes Time”</a> by Josh Woodward, ' +
                    '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'
     $filmPoster = 'videos/from-a-recording.png'
