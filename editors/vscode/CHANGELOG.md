@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[import]` **Importing MusicXML reports frets that differ from the strings'**: a TAB fretted in another tuning, or counted from the nut under a capo, used to come in with other numbers in silence.
 - `[import]` **Importing MusicXML tunes a guitar to its TAB's strings**: a notation staff naming the standard strings beside a TAB in drop D dropped the TAB's low D. A string retuning partway through is now reported.
 
 - `[import]` **Importing MusicXML keeps the TAB staff and the capo**: a guitar's TAB came back as a plain staff, and a capo was dropped.
