@@ -58,7 +58,8 @@ public sealed class LilyPondTabCueTests
         string tabVar = VariableOf(ly, "TabStaff");
         string tab = Body(ly, tabVar);
         Assert.Contains("\\new TabVoice \\with { fontSize = #-4 \\override Stem.length-fraction = #(magstep -4)"
-            + " \\override Beam.length-fraction = #(magstep -4) } { \\grace { d''16 } e''2 }", tab);
+            + " \\override Beam.length-fraction = #(magstep -4)"
+            + " \\override Beam.beam-thickness = #0.233333 } { \\grace { d''16 } e''2 }", tab);
         Assert.DoesNotContain("CueVoice", tab);
         if (score.StartsWith("staff"))
         {

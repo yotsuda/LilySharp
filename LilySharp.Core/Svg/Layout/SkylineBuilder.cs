@@ -1734,8 +1734,19 @@ internal sealed class SkylineBuilder
                     int noteValue = GlyphMetrics.NoteValueOf(item);
                     if (noteValue >= 8 && MusicGlyphs.Flag(noteValue, stemUp) is { } flagGlyph)
                     {
-                        var (flagUp, flagDown) = TextOutlineSkylines.MusicGlyphProfile(
-                            flagGlyph, Rendering.SharedRenderer.FontSize);
+                        // A cue's flag is a cue's (SharedRenderer.Tab draws it at the cue's
+                        // face and size), its box and outline read at the same.
+                        bool cueFlag = GrobFontSize.IsReduced(item);
+                        var (flagUp, flagDown) = cueFlag
+                            ? TextOutlineSkylines.MusicGlyphProfile(
+                                flagGlyph,
+                                Rendering.SharedRenderer.FontSize * GrobFontSize.ScaleOf(item, SizedGrob.Flag),
+                                GrobFontSize.DesignOf(item, SizedGrob.Flag))
+                            : TextOutlineSkylines.MusicGlyphProfile(
+                                flagGlyph, Rendering.SharedRenderer.FontSize);
+                        var flagBox = cueFlag
+                            ? GlyphMetrics.GetFlagBBox(GrobFontSize.FontOf(item, SizedGrob.Flag), noteValue, stemUp)
+                            : GlyphMetrics.GetFlagBBox(noteValue, stemUp);
                         // ⚠️ The half-blot Y has no observer (session 812): the tab test reads
                         // the outline's shape, and an up flag's outline tops out under the tip.
                         double flagX = x + halfStem;
@@ -1748,7 +1759,7 @@ internal sealed class SkylineBuilder
                         // MEASURED (2.26.0, Lab sessions/p856, Alone Again score tab): an up
                         //   eighth's flag at 4.525 over the tab's middle where its stem ends at
                         //   4.5, a down one's at -3.025 under a stem ending at -3.0.
-                        if (pureBeams && GlyphMetrics.GetFlagBBox(noteValue, stemUp) is var pb && pb != default)
+                        if (pureBeams && flagBox is var pb && pb != default)
                         {
                             upSkyline.MergeBox(flagX + pb.Left, flagX + pb.Right, flagUpY + pb.Bottom, flagUpY + pb.Top);
                             downSkyline.MergeBox(flagX + pb.Left, flagX + pb.Right, flagUpY + pb.Bottom, flagUpY + pb.Top);
@@ -1758,7 +1769,7 @@ internal sealed class SkylineBuilder
                             upSkyline.Merge(flagUp, flagX, flagUpY);
                             downSkyline.Merge(flagDown, flagX, flagUpY);
                         }
-                        else if (GlyphMetrics.GetFlagBBox(noteValue, stemUp) is var fb && fb != default)
+                        else if (flagBox is var fb && fb != default)
                         {
                             // No walkable music font: the glyph's designed box.
                             (stemUp ? upSkyline : downSkyline).MergeBox(

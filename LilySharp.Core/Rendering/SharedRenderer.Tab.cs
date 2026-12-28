@@ -566,7 +566,7 @@ internal static partial class SharedRenderer
         var geom = new TabStaffGeometry(fonts, staff.Tuning ?? TuningType.Guitar, pageHeight - staffY,
             staff.TabSourceClef, staff.Transposition);
         int headString = geom.StemHeadString(item, stemUp);
-        double stemBegin = TabConstants.StemBeginOffset(fonts, geom.StringCount);
+        double stemBegin = TabConstants.StemBeginOffset(fonts, geom.StringCount, item);
         double nearYDev = geom.StringY(headString) + (stemUp ? -stemBegin : stemBegin);
         if (geom.UnbeamedStemTipY(item, stemUp, headString) is not { } farYDev)
             return;
@@ -618,9 +618,14 @@ internal static partial class SharedRenderer
             var flag = MusicGlyphs.Flag(noteValue, stemUp);
             if (flag.HasValue)
                 // Same term as a notation staff's: the Flag grob and its rule do not change
-                // with the staff kind (LayoutUtilities.FlagDrawX).
-                gc.DrawGlyph(Music(flag.Value), LayoutUtilities.FlagDrawX(stemX),
-                    LayoutUtilities.FlagPlacementY(farY, stemUp), FontSize, null);
+                // with the staff kind (LayoutUtilities.FlagDrawX). A cue's flag is a cue's,
+                // its face and size as the notation staff draws it (DrawNote's flag).
+                using (GrobFontSize.IsReduced(item)
+                       ? gc.MusicFace(GrobFontSize.DesignOf(item, SizedGrob.Flag))
+                       : NullScope.Instance)
+                    gc.DrawGlyph(Music(flag.Value), LayoutUtilities.FlagDrawX(stemX),
+                        LayoutUtilities.FlagPlacementY(farY, stemUp),
+                        FontSize * GrobFontSize.ScaleOf(item, SizedGrob.Flag), null);
         }
     }
 
@@ -760,8 +765,7 @@ internal static partial class SharedRenderer
     ///   slurs and spacing read — so the room it takes is an ordinary number's. Until session
     ///   1447 a cue's number was an ordinary one's size outright.
     /// </remarks>
-    private static double TabCueScale(MusicItem item)
-        => item is NoteItem { IsCue: true } or ChordItem { IsCue: true } ? EngravingDefaults.CueScale : 1;
+    private static double TabCueScale(MusicItem item) => TabConstants.CueScaleOf(item);
 
     /// <summary>
     /// A STRUCK chord member's fret number (<c>&lt;c' e' g'@struck&gt;</c>,

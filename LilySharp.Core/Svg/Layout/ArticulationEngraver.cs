@@ -3589,7 +3589,8 @@ internal static class ArticulationEngraver
                             _ => NoteheadStyle.Default,
                         });
         var line = TabBeamQuant.Compute(beam.Group, xs, geom, up);
-        double half = EngravingDefaults.BeamThickness / 2;
+        // The drawn beam's own half (a cue beam's is thinner, BeamGroup.Thickness).
+        double half = beam.Group.Thickness / 2;
         return TabBeamMath.At(line, noteX) + (up ? -half : half);
     }
 

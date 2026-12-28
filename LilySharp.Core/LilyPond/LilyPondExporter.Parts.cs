@@ -471,9 +471,14 @@ public sealed partial class LilyPondExporter
         if (!text.Contains(Cue, StringComparison.Ordinal))
             return;
         string n = _layoutPlan.EngravingStyle.CueFontSizeStep.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+        // CueVoice's beam-thickness (0.35) in the TabStaff's space, as the TabStaff's own 0.32 is
+        // the ordinary 0.48 in it — the cue beam the page draws (BeamGroup.Thickness, session 1448).
+        string beamThickness = (Svg.EngravingDefaults.CueBeamThickness / Svg.EngravingDefaults.TabStringSpace(0))
+            .ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
         string tabCue = "\\new TabVoice \\with { fontSize = #" + n
             + " \\override Stem.length-fraction = #(magstep " + n + ")"
-            + " \\override Beam.length-fraction = #(magstep " + n + ") } { ";
+            + " \\override Beam.length-fraction = #(magstep " + n + ")"
+            + " \\override Beam.beam-thickness = #" + beamThickness + " } { ";
         string body = text[varName.Length..];
         body = CueClefBeforeACue().Replace(body, "");
         body = body.Replace(" \\cueClefUnset", "", StringComparison.Ordinal).Replace(Cue, tabCue, StringComparison.Ordinal);

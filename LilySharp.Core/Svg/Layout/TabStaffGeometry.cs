@@ -358,6 +358,35 @@ internal static class TabConstants
         => 1.35 * FretDigitHeight(fonts, stringCount) / 2;
 
     /// <summary>
+    /// <see cref="StemBeginOffset(Rendering.ScoreTextMetrics, int)"/> for the stem of
+    /// <paramref name="item"/>: a cue's number is a cue's size (<see cref="CueScaleOf"/>), so
+    /// its stem begins that much nearer the string.
+    /// </summary>
+    /// <remarks>
+    /// MEASURED (2.26.0, Lab sessions/p1448/stem, a TabVoice of <c>fontSize = #-4</c>): a full
+    ///   stem's near end 0.851 from its string, a cue's 0.536 = 0.851 × magstep(−4).
+    /// </remarks>
+    public static double StemBeginOffset(Rendering.ScoreTextMetrics fonts, int stringCount, MusicItem item)
+        => StemBeginOffset(fonts, stringCount) * CueScaleOf(item);
+
+    /// <summary>
+    /// A TabVoice item's size against an ordinary one's: the cue's magstep
+    /// (<see cref="EngravingDefaults.CueScale"/>, <c>layout { cueSize }</c>) inside
+    /// <c>cue { }</c>, 1 outside — what the number, the stem's near end and its flag take.
+    /// </summary>
+    public static double CueScaleOf(MusicItem item)
+        => IsCue(item) ? EngravingDefaults.CueScale : 1;
+
+    /// <summary>The stem table a TabVoice stem of <paramref name="item"/> is bought from: a
+    /// cue's <c>length-fraction</c> (<see cref="EngravingDefaults.CueStemDetails"/>), else the
+    /// ordinary table (null).</summary>
+    public static StemDetails? StemDetailsOf(MusicItem item)
+        => IsCue(item) ? EngravingDefaults.CueStemDetails : null;
+
+    private static bool IsCue(MusicItem item)
+        => item is NoteItem { IsCue: true } or ChordItem { IsCue: true };
+
+    /// <summary>
     /// A tab beam's <c>length-fraction</c>: 0.62, the one number LilyPond states rather than
     /// derives when it re-tunes beams for the wider tab staff.
     /// </summary>
@@ -481,6 +510,11 @@ internal static class TabBeamQuant
         // spaces on both sides and comes through untouched — in particular the STEM's
         // length-fraction stays 1, because \tabFullNotation reverts Stem.details and
         // Stem.no-stem-extend but leaves the two Beam overrides standing.
+        // ⚠️ A CUE group is quanted as a full one (session 1448). LilyPond's cue TabVoice
+        // (Stem.length-fraction magstep(−4)) ends the group's first stem 0.564 nearer the
+        // strings than the full group's; passing that fraction here moved Lily#'s 1.44, further
+        // from LilyPond than the full quant's 0.56, while a notation-staff cue beam quants to
+        // LilyPond's exactly (Lab sessions/p1448/stem s2, s3). The cause is not found.
         double space = geom.StringSpace;
         var (leftPos, rightPos, _) = BeamScoringProblem.SolveLent(
             tabGroup, xById,
@@ -801,8 +835,13 @@ internal readonly struct TabStaffGeometry
         if (NoteColumnLayout.Of(item) is not { HasStem: true })
             return null;
         int durationLog = StemCalculator.GetDurationLog(GlyphMetrics.NoteValueOf(item));
+        // A cue's stem is bought at the cue's length-fraction, and the middle-line rule that
+        // follows it then reaches the outer strings' cue stems to the middle.
+        // MEASURED (2.26.0, Lab sessions/p1448/stem): cue quarters on the inner strings of a
+        //   guitar end 4.41 half-spaces (7 × magstep(−4)) from their string; on the outer two
+        //   strings, at the middle.
         double endPosition = StemCalculator.CalculateStemEndPosition(
-            stemUp, durationLog, StaffPositionOfString(headString), null, StaffRadius);
+            stemUp, durationLog, StaffPositionOfString(headString), TabConstants.StemDetailsOf(item), StaffRadius);
         // Positions are half-spaces of THIS staff above its middle; device Y grows downward.
         return MiddleY - endPosition * StringSpace / 2.0;
     }

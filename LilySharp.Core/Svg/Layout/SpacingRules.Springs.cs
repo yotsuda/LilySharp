@@ -614,8 +614,10 @@ internal static partial class SpacingRules
         {
             var (mLo, mHi) = geom.HeadPositionRange(m);
             int rootFret = geom.StemRootDigit(m, stemUp).Fret;
+            // A cue's digit is a cue's size (TabConstants.StemBeginOffset's cue overload).
             return (stemUp ? mHi : mLo)
-                + (stemUp ? 1 : -1) * 1.35 * LilyPondTabDigitHalfHeight(rootFret) * 2 / geom.StringSpace;
+                + (stemUp ? 1 : -1) * 1.35 * LilyPondTabDigitHalfHeight(rootFret) * TabConstants.CueScaleOf(m)
+                    * 2 / geom.StringSpace;
         }
 
         double Tip(MusicItem m, double mBegin)
@@ -625,7 +627,7 @@ internal static partial class SpacingRules
                 ? 2 * mBegin - (stemUp ? mHi : mLo)
                 : StemCalculator.CalculateStemEndPosition(
                     stemUp, StemCalculator.GetDurationLog(GlyphMetrics.NoteValueOf(m)),
-                    stemUp ? mHi : mLo, null, geom.StaffRadius);
+                    stemUp ? mHi : mLo, TabConstants.StemDetailsOf(m), geom.StaffRadius);
         }
     }
 
