@@ -165,6 +165,24 @@ public class ChordVoicingFinderTests
         Assert.Empty(Fingered("guitar", "<c g bes ees' g'>")); // x35343
     }
 
+    /// <summary>
+    /// A chord with a note below the lowest open string is no matter of the hand's reach: no
+    /// string has that note, the range warning (LYS1052) says so, and its octave is the fix.
+    /// Until session 1445 LYS1055 said it too, with "leave notes out" — of `<d, a,>` on a guitar
+    /// (D2 under the low E), and of a cello's `<b,, g,>` (B1 under the C string) "cannot be bowed".
+    /// </summary>
+    [Theory]
+    [InlineData("guitar", "<d, a,>")]
+    [InlineData("guitar", "<c, e, g,>")]
+    [InlineData("cello", "<b,, g,>")]
+    public void AChordWithANoteNoStringHas_IsTheRangesWarning_NotTheHands(string instrument, string chord)
+    {
+        Assert.Empty(Fingered(instrument, chord));
+        var range = SemanticValidation.Run(SyntaxTree.Parse(
+            $"octave absolute\npart p {{ instrument {instrument} }}\nsection A {{ p {{ {chord}1 | }} }}\nform {{ A }}\n"));
+        Assert.Contains(range, d => d.Code == "LYS1052");
+    }
+
     /// <summary>Owner's request 2026-10-30: a bare <c>@diagram</c> on a <c>&lt;…&gt;</c> chord draws the
     /// chord's own notes as the part's strings fret them — on the page and in the twin, no warning;
     /// a chord no hand can hold draws none (LYS1055 says why).</summary>

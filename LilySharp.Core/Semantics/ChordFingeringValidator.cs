@@ -86,6 +86,12 @@ internal sealed class ChordFingeringValidator : ISemanticValidator
             if (!said.Add(at))
                 continue;
             var strings = tunings[chord.Key.Item1];
+            // A note below the lowest open string is on no string at all: no hand's reach and no
+            // other voicing makes it playable, the range warning (LYS1052) and the tab's (LYS5002)
+            // already say so, and the fix is its octave. Until session 1445 the chord was said to
+            // be beyond the hand as well, with "leave notes out" for the fix (`<d, a,>` on a guitar).
+            if (pitches[0] < strings.Min())
+                continue;
             if (bowed.Contains(chord.Key.Item1))
             {
                 if (pitches.Length == 2 && DoubleStop(pitches[0], pitches[1], strings))
