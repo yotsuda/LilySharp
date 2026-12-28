@@ -158,15 +158,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1448セッション（2026-12-28・YT-DELL2）
+
+開始 19499/0/2・終了 19502/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers 第1447 の残り ⑵（詳細は Lab leftovers の第1448 節）: TAB の cue の連桁の無い符幹は普通の長さ・普通の数字の縁から・普通の旗だった＝cue の length-fraction で買い（外の弦は真ん中まで・LilyPond と一致）、根元は小さい数字の縁、旗は cue の大きさ（`TabConstants.StemDetailsOf` ほか・`c59ce7252`）。双子の cue の TabVoice に cue の beam-thickness。掃きは svg・`.ly` とも 0 / 1292。残り: **連桁の cue の組は普通の組として quant**（cue の fraction を渡すと LilyPond から遠くなる・五線の cue は一致・原因は未特定）ほか 4 つ（leftovers）。
+
+## 以下は第1447セッションの経緯
+
 ### 1.1 第1447セッション（2026-12-28・YT-DELL2）
 
 開始 19487/0/2・終了 19499/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers の 2 件（詳細は Lab leftovers の第1447 節）: ① `MidiExporter` の使い回し（第1267）は欠陥なし（2 回目の `Export` は投げる・網あり）② TAB の cue の数字＝ページは cue と cue の中の装飾音を普通の大きさで描いていた（LilyPond は magstep(−4)・`891e3e92c`）、`.ly` の TabStaff は cue を `\new CueVoice` で読み LilyPond が TAB の線に符頭を描いていた（TabVoice の写しの変数・`7af40164f`）。掃きは svg・`.ly` とも 0 / 1292。残り: 数字の軸・cue の TAB の符幹の長さほか 5 つ（leftovers）。
-
-## 以下は第1446セッションの経緯
-
-### 1.1 第1446セッション（2026-12-28・YT-DELL2）
-
-開始 19474/0/2・終了 19487/0/2。3 件を閉じた（詳細は Lab leftovers の第1446 節）: ① Hatsuzuri の依頼＝ファイル先頭の `time none` で MIDI が 4 拍より後の音を黙って落としていた（`HomeSenzaMisura` 未設定・`7ab06aa8e`・返事済み、0.22.0 から）② TAB の 24 フレットより上の音＝`TabOutOfRange`／`Tunings.IsFrettable`（`f934fd0ac`）③ `tuning` だけのパートに弦の音域で LYS1052（`da05938a1`）。⚠️ 第1445 の掃きは exe-head が修正の前で測れていなかった＝今便の掃き 8 / 1292 で両便の分とも説明がついた。**掃きの前に exe-head が修正を含むことを探り譜で確かめる**。
 
 ## 2. 開いている作業
 
