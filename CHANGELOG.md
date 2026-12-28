@@ -4,7 +4,7 @@ Notable changes to Lily# are recorded here, newest first. Release notes are take
 from this file: the topmost section is the version being tagged, and the release
 workflow attaches that section to the GitHub Release verbatim.
 
-## Unreleased
+## 0.21.1
 
 - `[recording]` **New Score… offers Audio on a Mac too, and asks to install Orecchiante in a dialog.** Orecchiante reads recordings on macOS, but without it installed a Mac showed no *Audio (MP3, WAV, …)…* in File → New File… → Lily# Score…, and no *Convert Audio to Lily# (.lys)…* in the palette or the right-click, so the offer to install it never came. Now they show on Windows and macOS alike. The offer itself was a notice in the corner, shown as the New Score picker closed and easily missed, so choosing Audio seemed to do nothing; now it is a dialog that says what Orecchiante does, and once it is installed the conversion goes on to choosing the recording, without the menu chosen again.
 - `[export]` **`lysc xml` stops a hairpin where the page does when the other voice plays a phrase twice.** In `voice { riff riff } { c'2@cresc c'2 | c'1 | }`, where the page ends the crescendo at the first riff's `f`, the document stopped it at the second riff's, a bar later.
