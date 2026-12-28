@@ -158,15 +158,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1451セッション（2026-12-28・YT-DELL2）
+
+開始 19512/1/2（赤 1 は `ChordVoicingTests.TheWalk_IsCheapEnoughForAKeystroke`＝時間の網・単独で緑）・終了 19514/0/2。leftovers 第1240 節の「別の声部の強弱で終わるヘアピン」（詳細は Lab leftovers の第1451 節）: 最初の声部が 2 回弾くフレーズの f で、`lysc xml` は 1 回目の crescendo を 2 回目の f（1 小節後）で止めていた＝開始の後の最初の書き場所に（`bf0eaa8f7`・網 1・xml の掃き 0 / 1292）。次は第1240 節の残り（集められない本の wedge）から。
+
+## 以下は第1450セッションの経緯
+
 ### 1.1 第1450セッション（2026-12-28・YT-DELL2）
 
 開始 19509/0/2・終了 19513/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers 第1449・第1447 の残り（詳細は Lab leftovers の第1450 節）: p1 の残り 5 本は段割れの差（LilyPond に同じ `\break` で 19 / 20・残り 1 本は `uniformBeamedLength`）＝欠陥なし。cue の数字の harmonic の角括弧・タイの括弧を数字の高さに（`52b1d124d`・LilyPond の 0.5900 → 0.3716）・cue の dead の × の網（`40a809579`）。掃き svg 0 / 1292。zigzag の幅と数字の軸は第1447 の LILYSHARP-OWN の内側＝残した。TAB の cue の島はこれで尽きた＝次は leftovers の古い節から（一覧の先頭から順に）。
-
-## 以下は第1449セッションの経緯
-
-### 1.1 第1449セッション（2026-12-28・YT-DELL2）
-
-開始 19502/0/2・終了 19509/0/2。第1448 の残り（連桁の cue）を閉じた（`660e81856`・Lab leftovers 第1449 節）: TAB の quant に cue の 3 値、LilyPond の端の範囲は頭と半間隔だけ staff_space 倍（`staffSpace`）、TAB の連桁の間隔は TAB の 0.721。掃き svg 80 / 1292（TAB だけ・弦を明示した探り譜で LilyPond と一致 9→15 / 20・悪化 0）。依頼: Suonatore 20 の `lysc link`（`f3919d519`）。
 
 ## 2. 開いている作業
 
