@@ -448,12 +448,12 @@ internal static partial class SharedRenderer
                         DrawTabNote(fonts, note.Midi, itemX, staffY,
                             tuning, note.StringNumber, octaveShift, stringSpace, note.SourcePosition,
                             numbersOnly ? 0 : note.Dots, gc, digitGaps, note.IsDead,
-                            harmonic: note.HarmonicFret > 0);
+                            harmonic: note.HarmonicFret > 0, scale: TabCueScale(note));
                     else if (note.HasRepeatTie || (note.IsTieTarget && i == firstSoundingIndex))
                         DrawTabNote(fonts, note.Midi, itemX, staffY,
                             tuning, note.StringNumber, octaveShift, stringSpace, note.SourcePosition,
                             numbersOnly ? 0 : note.Dots, gc, digitGaps, note.IsDead,
-                            parenthesized: true);
+                            parenthesized: true, scale: TabCueScale(note));
                     if (!numbersOnly)
                         DrawUnbeamedTabStem(fonts, note, note.BaseDuration, dirGeom.TabStemUp(note),
                             columnX, staffY, staff, isBeamed, gc, pageHeight);
@@ -711,17 +711,17 @@ internal static partial class SharedRenderer
         double x, double staffY, int[] tuning, int? stringNumber, int octaveShift,
         double stringSpace, int sourcePosition, int dots, IDrawingContext gc,
         List<(int StringIndex, double Left, double Right)> digitGaps, bool isDead = false,
-        bool parenthesized = false, bool harmonic = false)
+        bool parenthesized = false, bool harmonic = false, double scale = 1)
     {
         int midiPitch = midi + octaveShift;
         var (stringNum, fret) = Tunings.CalculateFret(midiPitch, tuning, stringNumber ?? 0);
         DrawTabFret(fonts, tuning.Length, fret, stringNum, x, staffY, stringSpace, sourcePosition, gc, digitGaps, isDead,
-            parenthesized, harmonic);
+            parenthesized, harmonic, scale: scale);
         double noteY = staffY - (stringNum - 1) * stringSpace;
         double digitWidth = isDead
-            ? TabDeadHeadWidth
+            ? TabDeadHeadWidth * scale
             : LilySharp.Core.Svg.Layout.TabConstants.FretGlyphWidth(fonts, tuning.Length,
-                fret.ToString(System.Globalization.CultureInfo.InvariantCulture), TabFretEm(fonts, tuning.Length));
+                fret.ToString(System.Globalization.CultureInfo.InvariantCulture), TabFretEm(fonts, tuning.Length) * scale);
         // A harmonic's dots stand past its right angle bracket, not in it.
         if (harmonic)
             digitWidth += 2 * TabTieParenClearance;
@@ -745,6 +745,23 @@ internal static partial class SharedRenderer
     ///   ±0.545, the same as the black head's) at magstep(−2) = 0.7937.
     /// </remarks>
     private const int TabDeadHeadFontSizeStep = -2;
+
+    /// <summary>
+    /// A fret number written inside <c>cue { }</c> against an ordinary one's: the cue's magstep
+    /// (<see cref="EngravingDefaults.CueScale"/>, <c>layout { cueSize }</c>), 1 outside a cue.
+    /// </summary>
+    /// <remarks>
+    /// MEASURED (2.26.0, Lab sessions/p1447/cue/lp/qa-fixed — the cue in a TabVoice of
+    ///   <c>fontSize = #-4</c>): the cue's "0" at 1.1000 against the full numbers' 1.7459 =
+    ///   magstep(−4); the cue's grace "3" at 0.8729 against an ordinary grace's 1.3862, the same
+    ///   magstep (TabGraceDigits). The TabNoteHead takes the context's fontSize on top of its own.
+    /// ⚠️ Only the SIZE follows the cue: the number keeps an ordinary one's centre
+    ///   (<see cref="EngravingDefaults.TabHeadCenterOffset"/>), the axis the tab's stem, beam,
+    ///   slurs and spacing read — so the room it takes is an ordinary number's. Until session
+    ///   1447 a cue's number was an ordinary one's size outright.
+    /// </remarks>
+    private static double TabCueScale(MusicItem item)
+        => item is NoteItem { IsCue: true } or ChordItem { IsCue: true } ? EngravingDefaults.CueScale : 1;
 
     /// <summary>
     /// A STRUCK chord member's fret number (<c>&lt;c' e' g'@struck&gt;</c>,
@@ -873,7 +890,7 @@ internal static partial class SharedRenderer
     private static void DrawTabFret(ScoreTextMetrics fonts, int stringCount, int fret, int stringNum, double x, double staffY,
         double stringSpace, int sourcePosition, IDrawingContext gc,
         List<(int StringIndex, double Left, double Right)> digitGaps, bool isDead = false,
-        bool parenthesized = false, bool harmonic = false, bool struck = false)
+        bool parenthesized = false, bool harmonic = false, bool struck = false, double scale = 1)
     {
         // String 1 (highest pitch) is the TOP tab line; string N the bottom
         // (device down = smaller Y-up).
@@ -881,7 +898,8 @@ internal static partial class SharedRenderer
         // A dead (muted) note shows the cross head in place of the fret number
         // (TabDeadHeadWidth's remarks); its string gap is the glyph's own box.
         string fretText = fret.ToString();
-        double fretEm = TabFretEm(fonts, stringCount);
+        // A cue's number is a cue's size (TabCueScale); a struck member's shrinks from there.
+        double fretEm = TabFretEm(fonts, stringCount) * scale;
         if (struck && !isDead)
         {
             // A STRUCK member's number (TabStruckScale) is smaller, and stands left of a full one's
@@ -891,7 +909,7 @@ internal static partial class SharedRenderer
             fretEm *= TabStruckScale;
         }
         double bgWidth = isDead
-            ? TabDeadHeadWidth
+            ? TabDeadHeadWidth * scale
             : LilySharp.Core.Svg.Layout.TabConstants.FretGlyphWidth(fonts, stringCount,
                 fret.ToString(System.Globalization.CultureInfo.InvariantCulture), fretEm);
 
@@ -915,8 +933,8 @@ internal static partial class SharedRenderer
                 // The s2cross glyph, its box centred on the column like the digit is: the
                 // glyph's origin is its left edge and its Y extent is symmetric about the
                 // string (the box measured in TabDeadHeadWidth's remarks).
-                gc.DrawGlyph(Music(MusicGlyph.NoteheadXBlack), x - TabDeadHeadWidth / 2, noteY,
-                    FontSize * TabDeadHeadScale, Color.Black);
+                gc.DrawGlyph(Music(MusicGlyph.NoteheadXBlack), x - bgWidth / 2, noteY,
+                    FontSize * TabDeadHeadScale * scale, Color.Black);
                 if (harmonic)
                     DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, gc, TabHarmonicAngularity);
                 else if (parenthesized)
@@ -1043,6 +1061,7 @@ internal static partial class SharedRenderer
         int[] tuning, int octaveShift, double stringSpace, int dots, IDrawingContext gc,
         List<(int StringIndex, double Left, double Right)> digitGaps, bool opensLine = false, bool hideTied = false)
     {
+        double scale = TabCueScale(chord);
         // LP-style exclusive allocation: each chord note gets its OWN string
         // (assigned strings first, then highest pitch → highest free string),
         // ordered top string (1) → bottom for the offset pass.
@@ -1106,7 +1125,8 @@ internal static partial class SharedRenderer
                 continue;
             DrawTabFret(fonts, tuning.Length, notes[i].fret, notes[i].str, itemX + dx[i], staffY, stringSpace,
                 chord.SourcePosition, gc, digitGaps, IsDeadString(notes[i].str),
-                parenthesized: tied, harmonic: IsHarmonicString(notes[i].str), struck: IsStruckString(notes[i].str));
+                parenthesized: tied, harmonic: IsHarmonicString(notes[i].str), struck: IsStruckString(notes[i].str),
+                scale: scale);
         }
 
         // Augmentation dots sit to the right of the whole chord (its rightmost digit

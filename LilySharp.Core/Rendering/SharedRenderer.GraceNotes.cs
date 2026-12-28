@@ -239,12 +239,13 @@ internal static partial class SharedRenderer
                 if (d.IsDead)
                 {
                     gc.DrawGlyph(Music(MusicGlyph.NoteheadXBlack), d.CenterX - d.Width / 2, noteY,
-                        FontSize * TabDeadHeadScale * TabGraceFretScale, Color.Black);
+                        FontSize * TabDeadHeadScale * TabGraceFretScale * d.Scale, Color.Black);
                     continue;
                 }
+                double size = fontSize * d.Scale;
                 gc.DrawText(d.Text, d.CenterX,
-                    noteY - LilySharp.Core.Svg.Layout.TabConstants.FretBaselineDrop(fonts, stringCount, d.Text, fontSize),
-                    fontSize, TextRole.TabFret,
+                    noteY - LilySharp.Core.Svg.Layout.TabConstants.FretBaselineDrop(fonts, stringCount, d.Text, size),
+                    size, TextRole.TabFret,
                     LilySharp.Core.Svg.Layout.TabConstants.FretStyle(fonts, stringCount), TextAnchor.Middle, Color.Black);
             }
         }
@@ -253,8 +254,11 @@ internal static partial class SharedRenderer
     /// <summary>One tab grace digit: which string it sits on, its text, and its drawn span.</summary>
     /// <param name="IsDead">The head is a dead note: the cross is drawn for the number, and
     /// <paramref name="Width"/> is the cross's.</param>
+    /// <param name="Scale">The digit's size against an ordinary grace digit's: a cue's magstep
+    /// (<see cref="EngravingDefaults.CueScale"/>) for a grace written inside <c>cue { }</c>, 1
+    /// elsewhere. <paramref name="Width"/> is already at it.</param>
     internal readonly record struct TabGraceDigit(
-        int StringNum, string Text, double CenterX, double Width, bool IsDead = false);
+        int StringNum, string Text, double CenterX, double Width, bool IsDead = false, double Scale = 1);
 
     /// <summary>
     /// The fret digits a tab grace run draws — the ONE producer, read both by the renderer
@@ -284,6 +288,14 @@ internal static partial class SharedRenderer
             if (!colX.IsDefault && headIndex < colX.Length)
                 currentX = originX + colX[headIndex];
             headIndex++;
+            // A grace inside `cue { }` is a cue's size on the tab too, as its head is on the staff
+            // (GraceColumnInfo.ContextFontSizeStep). LilyPond's TabNoteHead takes the CueVoice's
+            // fontSize on top of the grace's own −4 (2.26.0, Lab sessions/p1447/cue: 0.8729 against
+            // an ordinary grace number's 1.3862 = magstep(−4)). Until session 1447 the tab drew it
+            // at an ordinary grace's size. The digit keeps the ordinary grace's centre — the axis
+            // every other reader of a grace digit takes.
+            double cue = note.ContextFontSizeStep == 0
+                ? 1 : LilySharp.Core.Svg.Layout.EmmentalerDesignSize.Magstep(note.ContextFontSizeStep);
             // ONE DIGIT PER HEAD: a tab chord prints a fret number on every string it sounds,
             // and a grace chord is no different. The resolver is asked per head so two pitches
             // of one column can land on two strings.
@@ -309,9 +321,9 @@ internal static partial class SharedRenderer
                 yield return new TabGraceDigit(
                     stringNum, fretText, currentX,
                     head.IsDead
-                        ? TabDeadHeadWidth * TabGraceFretScale
-                        : LilySharp.Core.Svg.Layout.TabConstants.FretGlyphWidth(fonts, tuningArray.Length, fretText, fontSize),
-                    head.IsDead);
+                        ? TabDeadHeadWidth * TabGraceFretScale * cue
+                        : LilySharp.Core.Svg.Layout.TabConstants.FretGlyphWidth(fonts, tuningArray.Length, fretText, fontSize * cue),
+                    head.IsDead, cue);
             }
         }
     }
