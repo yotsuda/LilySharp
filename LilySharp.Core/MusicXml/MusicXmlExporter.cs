@@ -1685,13 +1685,20 @@ public sealed class MusicXmlExporter
             return;
         }
         // Ended by another voice's level that is written already — the first voice of a
-        // `voice { } { }` is walked before the later ones: its stop stands where that level does.
-        var end = page.EndSourcePosition >= 0 && page.EndVoiceIndex != page.VoiceIndex
-            && _endsWritten.TryGetValue((page.EndSourcePosition, endPlay), out var written)
-                ? written.FindLast(w => w.Part == open.Part)
-                : default;
-        if (end.Measure != null
-            && (end.Bar > BarInPart || (end.Bar == BarInPart && end.Offset > start.Offset)))
+        // `voice { } { }` is walked before the later ones: its stop stands where that level does,
+        // the FIRST writing of it after this start (as FinishOpenSpans reads one). A phrase played
+        // twice in the first voice writes its level twice before the later voice is walked, with
+        // one source position and one play: the last writing is the second playing's, a bar on
+        // (found session 1451, Lab sessions/p1451/hp w1 — the first crescendo stopped in bar 2).
+        (string Part, int Bar, MusicXmlMeasure Measure, int Offset) end = default;
+        if (page.EndSourcePosition >= 0 && page.EndVoiceIndex != page.VoiceIndex
+            && _endsWritten.TryGetValue((page.EndSourcePosition, endPlay), out var written))
+            foreach (var w in written)
+                if (w.Part == open.Part
+                    && (w.Bar > BarInPart || (w.Bar == BarInPart && w.Offset > start.Offset))
+                    && (end.Measure == null || w.Bar < end.Bar || (w.Bar == end.Bar && w.Offset < end.Offset)))
+                    end = w;
+        if (end.Measure != null)
         {
             var stop = WedgeStop(open);
             stop.Offset = end.Offset;

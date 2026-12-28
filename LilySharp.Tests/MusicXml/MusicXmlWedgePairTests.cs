@@ -120,6 +120,17 @@ public class MusicXmlWedgePairTests
             ["bar 2 +48 f", "bar 2 crescendo#3", "bar 2 +48 stop#3"],
             Bars("c''1 | voice { c''2 c''2@f } { c'4@cresc c' c' c' } |"));
 
+    /// <summary>…and a phrase the first voice plays twice writes its level twice, at one source
+    /// position in one play, before the later voice is walked: the hairpin stops at the FIRST
+    /// writing after its start — this bar's f, where the page ends it — not the second
+    /// playing's a bar on (found session 1451, Lab sessions/p1451/hp w2).</summary>
+    [Fact]
+    public void APhrasePlayedTwiceInTheFirstVoice_EndsTheHairpinAtTheLevelAfterItsStart()
+        => Assert.Equal(
+            ["bar 1 +48 f", "bar 1 crescendo#3", "bar 1 +48 stop#3", "bar 2 +48 f"],
+            Say(Document("octave absolute\ntime 4/4\nphrase up { c''2 c''2@f | }\npart m { clef treble }\n"
+                + "section A { m {\nvoice { up up } { c'2@cresc c'2 | c'1 | }" + Tail)));
+
     /// <summary>The three things that end a hairpin, each at its own place: the next hairpin's
     /// start, a stop on the hairpin's own note (it spans that note), a level.</summary>
     [Fact]
