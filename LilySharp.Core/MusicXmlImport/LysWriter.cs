@@ -1765,15 +1765,23 @@ internal static partial class LysWriter
         var tokens = columns.Select((c, i) =>
         {
             var head = c[0];
+            // A head's string and fingering are on its pitch (MemberMarks), as a main note's:
+            // after the value for one note, inside the brackets for a chord's members.
+            var members = c.Select(m => new ImportNote
+            {
+                Step = m.Step, Alter = m.Alter, Quarter = m.Quarter, Octave = m.Octave,
+                StringNumber = m.StringNumber, Fingering = m.Fingering,
+            }).ToList();
             string body = c.Count == 1
                 ? (rel != null ? rel.Note(head.Step, head.Alter, head.Octave, head.Quarter) : PitchToken(head.Step, head.Alter, head.Octave, head.Quarter))
                 : rel != null
-                    ? rel.Chord(c.Select(m => new ImportNote { Step = m.Step, Alter = m.Alter, Quarter = m.Quarter, Octave = m.Octave }).ToList())
-                    : "<" + string.Join(" ", c.Select(m => PitchToken(m.Step, m.Alter, m.Octave, m.Quarter))) + ">";
+                    ? rel.Chord(members)
+                    : "<" + string.Join(" ", members.Select(m => PitchToken(m.Step, m.Alter, m.Octave, m.Quarter) + MemberMarks(m))) + ">";
             // The column's marks are its notes' (a chord's are said once, on the chord, as a
             // main chord's are), before the group's slur opens.
             string marks = string.Concat(c.SelectMany(m => m.Marks).Distinct().Select(m => "@" + m));
-            return body + Value(head.NoteValue, head.Dots) + marks + (i == columns.Count - 1 && groupSlur ? "(" : "");
+            return body + Value(head.NoteValue, head.Dots) + (c.Count == 1 ? MemberMarks(members[0]) : "")
+                + marks + (i == columns.Count - 1 && groupSlur ? "(" : "");
         });
         return keyword + " { " + string.Join(" ", tokens) + " }";
     }

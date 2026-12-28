@@ -943,7 +943,12 @@ public sealed class MusicXmlExporter
             // \N alone (SharedRenderer.GraceNotes' tab digits), and so does the file.
             foreach (var measure in part.Measures)
                 foreach (var note in measure.Notes)
-                    if (note.IsGrace && !note.IsRest && !note.IsUnpitched && note.Step != null && note.Tab == null)
+                    if (note.IsGrace && !note.IsRest && !note.IsUnpitched && note.Step != null && note.Tab == null
+                        // Below the lowest string it has no fret, as a page note below the TAB's
+                        // range has none (TabBelowRange). Until session 1444 it was written at fret
+                        // 0, which no string gives, and the reader said so of Lily#'s own file
+                        // (four bass books of the corpus; Lab sessions/p1444).
+                        && WrittenMidi(note) + shift >= tuning.Min())
                     {
                         int? written = note.Technicals.FirstOrDefault(t => t.Name.LocalName == "string") is { } s
                                        && int.TryParse(s.Value, out int n) ? n : null;
@@ -6797,6 +6802,14 @@ public sealed class MusicXmlExporter
                     int frameStepIn = _currentStep, frameOctaveIn = _currentOctave;
                     int firstStep = _currentStep, firstOctave = _currentOctave;
                     bool firstMember = true;
+                    // The members' strings, which the page frets them on (the grace column's heads
+                    // are a ChordItem's members): a member's own \N, else the next one outside the
+                    // brackets, as ProcessChord pairs a full-size chord's. Until session 1444 none
+                    // was written, so `grace { <b\3 d'\2>16 }` put both on string 2 in the file's
+                    // TAB and came back from import without its strings (Lab sessions/p1444/grace g3).
+                    var graceChordStrings = chord.Articulations.OfType<StringNumberAnnotationSyntax>()
+                        .Select(s => s.StringNumber).ToList();
+                    int nextGraceChordString = 0;
                     foreach (var pitch in chord.Pitches)
                     {
                         var (cstep, calter, coctave) = ResolveChordMemberPitch(
@@ -6822,6 +6835,15 @@ public sealed class MusicXmlExporter
                         };
                         // A member's own script (`<d f@accent>`), on that member's <note>.
                         ProcessGraceScripts(pitch.Articulations, memberNote);
+                        int? memberString = pitch.Articulations.OfType<StringNumberAnnotationSyntax>().FirstOrDefault()?.StringNumber;
+                        if (memberString is null && graceChordStrings.Count > 0)
+                        {
+                            memberString = graceChordStrings[nextGraceChordString];
+                            if (nextGraceChordString + 1 < graceChordStrings.Count)
+                                nextGraceChordString++;
+                        }
+                        if (memberString is int graceMemberString && graceMemberString > 0)
+                            memberNote.Technicals.Add(new System.Xml.Linq.XElement("string", graceMemberString));
                         _currentMeasure.Notes.Add(memberNote);
                         firstMember = false;
                     }

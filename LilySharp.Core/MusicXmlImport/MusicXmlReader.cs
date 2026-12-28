@@ -1569,27 +1569,36 @@ internal static partial class MusicXmlReader
     /// </summary>
     /// <remarks>LILYSHARP-OWN. A sounding pitch is the written one plus the part's
     /// <c>&lt;transpose&gt;</c>: the pitches are read under their clef, its octave change
-    /// included. The frets count from the capo (what <c>lysc xml</c> writes). A quarter tone, a
-    /// string the part does not have, and a grace note are not compared.</remarks>
+    /// included. The frets count from the capo (what <c>lysc xml</c> writes). A quarter tone and
+    /// a string the part does not have are not compared; a grace note is, since session 1444
+    /// (its string was not read until then).</remarks>
     private static void SayFretsTheStringsDoNotGive(
         ImportPart part, int[] strings, int transpose, int capo, ImportReport report)
     {
         int differ = 0, firstBar = 0;
         bool allByTheCapo = capo > 0;
+        void Compare(int bar, int octave, int step, int alter, int quarter, int? stringNumber, int? fileFret)
+        {
+            if (quarter != 0 || stringNumber is not int str || fileFret is not int fret || str > strings.Length)
+                return;
+            int sounding = 12 * (octave + 1) + StepSemitones[step] + alter + transpose;
+            int given = sounding - strings[strings.Length - str] - capo;
+            if (given == fret)
+                return;
+            if (differ++ == 0)
+                firstBar = bar + 1;
+            allByTheCapo &= fret == given + capo;
+        }
         for (int bar = 0; bar < part.Measures.Count; bar++)
             foreach (var items in part.Measures[bar].VoiceItems.Values)
                 foreach (var item in items)
                 {
-                    if (item is not ImportNote { IsRest: false, DrumName: null, Quarter: 0, StringNumber: int str, Fret: int fret } note
-                        || str > strings.Length)
+                    if (item is not ImportNote { DrumName: null } note)
                         continue;
-                    int sounding = 12 * (note.Octave + 1) + StepSemitones[note.Step] + note.Alter + transpose;
-                    int given = sounding - strings[strings.Length - str] - capo;
-                    if (given == fret)
-                        continue;
-                    if (differ++ == 0)
-                        firstBar = bar + 1;
-                    allByTheCapo &= fret == given + capo;
+                    foreach (var g in note.LeadingGrace)
+                        Compare(bar, g.Octave, g.Step, g.Alter, g.Quarter, g.StringNumber, g.Fret);
+                    if (!note.IsRest)
+                        Compare(bar, note.Octave, note.Step, note.Alter, note.Quarter, note.StringNumber, note.Fret);
                 }
         if (differ == 0)
             return;
@@ -2019,6 +2028,21 @@ internal static partial class MusicXmlReader
                 grace.Marks.Add(level);
                 if (above is { } side && level != "niente")
                     (grace.PlacedLevels ??= new())[level] = side;
+            }
+            // Its string, fret and fingering, as a main note's (session 1444: none were read).
+            if (Local(notations, "technical") is { } technical)
+            {
+                if (int.TryParse(Local(technical, "string")?.Value, out int str) && str > 0)
+                    grace.StringNumber = str;
+                if (int.TryParse(Local(technical, "fret")?.Value, out int fret) && fret >= 0)
+                    grace.Fret = fret;
+                if (Local(technical, "fingering") is { } fingering)
+                {
+                    if (int.TryParse(fingering.Value, out int finger) && finger >= 0)
+                        grace.Fingering = finger;
+                    else
+                        report.Warn(measureNo, $"fingering '{fingering.Value.Trim()}' is not a number and is dropped.");
+                }
             }
         }
         return grace;

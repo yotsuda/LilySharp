@@ -456,6 +456,14 @@ internal sealed class ImportGraceNote
     /// <c>&lt;dynamics placement&gt;</c>; null when none said one. The level's side is written
     /// only where it differs from its line's (<c>MusicXmlReader.SayDynamicSides</c>).</summary>
     public Dictionary<string, bool>? PlacedLevels { get; set; }
+    /// <summary>The written string (<c>&lt;technical&gt;&lt;string&gt;</c>), a <c>\N</c> on the grace
+    /// note as on a main one (<see cref="ImportNote.StringNumber"/>). Not read until session 1444,
+    /// so <c>lysc xml</c>'s own <c>grace { b16\3 }</c> came back as <c>grace { b16 }</c>.</summary>
+    public int? StringNumber { get; set; }
+    /// <summary>The fret the file plays it at, only compared (<see cref="ImportNote.Fret"/>).</summary>
+    public int? Fret { get; set; }
+    /// <summary>A numeric fingering, <c>@finger(N)</c> (<see cref="ImportNote.Fingering"/>).</summary>
+    public int? Fingering { get; set; }
 }
 
 /// <summary>One sung syllable on a note.</summary>

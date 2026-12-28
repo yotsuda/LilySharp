@@ -391,6 +391,9 @@ public class MusicXmlFrettedImportTests
     [InlineData("capo 2\n", "instrument guitar", "fis4 b4 e'4 a'4 |")]
     [InlineData("", "instrument guitar  tuning guitarDropD", "d,4\\6 a,4\\5 d4\\4 g4\\3 |")]
     [InlineData("", "instrument bass", "e,4 a,4 d4 g4 |")]
+    // A grace note below the lowest string, which the TAB draws at 0 (Lab sessions/p1444: four
+    // bass books of the corpus).
+    [InlineData("", "instrument bass", "grace { g,,16 } e,4 a,4 d4 g4 |")]
     public void LilySharpsOwnFrets_ComeBackInSilence(string capo, string header, string music)
     {
         var tree = SyntaxTree.Parse($"octave absolute\ntime 4/4\n{capo}part gt {{ {header} }}\n"
@@ -443,5 +446,45 @@ public class MusicXmlFrettedImportTests
         var (_, report) = new MusicXmlImporter().Import(xml);
         Assert.Single(report.Warnings, w => w.Contains("other frets"));
         Assert.Contains(report.Warnings, w => w.StartsWith("m.2: 2 notes are"));
+    }
+
+    /// <summary>A grace note's string and fingering come back, and a grace chord's members'
+    /// strings — their own, and those outside the brackets paired as a full-size chord's. Until
+    /// session 1444 the reader read no grace note's <c>&lt;technical&gt;</c>, and `lysc xml` wrote
+    /// no grace chord member's string, so its TAB put <c>&lt;b\3 d'\2&gt;</c> both on string 2
+    /// (Lab sessions/p1444/grace g1–g4).</summary>
+    [Theory]
+    [InlineData("grace { b16\\3 } c'4\\2 grace { g16\\3 } a4\\3 d'2 |", "grace { b16\\3 } c'4\\2 grace { g16\\3 } a4\\3 d'2 |")]
+    [InlineData("acciaccatura { g16\\3@finger(2) } a4\\3 grace { e'16\\1 f'16\\1 } d'2 r4 |", "acciaccatura { g16\\3@finger(2) } a4\\3 grace { e'16\\1 f'16\\1 } d'2 r4 |")]
+    [InlineData("grace { <b\\3 d'\\2>16 } c'4\\2 b2. |", "grace { <b\\3 d'\\2>16 } c'4\\2 b2. |")]
+    [InlineData("grace { <b d'>16\\3\\2 } c'4\\2 grace { <g b d'>16\\4\\3 } a4\\3 d'2 |", "grace { <b\\3 d'\\2>16 } c'4\\2 grace { <g\\4 b\\3 d'\\3>16 } a4\\3 d'2 |")]
+    public void AGraceNotesStrings_ComeBack(string music, string back)
+    {
+        var tree = SyntaxTree.Parse("octave absolute\ntime 4/4\npart gt { instrument guitar }\n"
+            + $"section A {{ gt {{ {music} }} }}\nform {{ A }}\nscore {{ staff gt\n tab gt }}");
+        Assert.False(tree.HasErrors, string.Join("; ", tree.Diagnostics));
+        string xml = new MusicXmlExporter().Export(tree).ToXml().ToString();
+        var (lys, report) = new MusicXmlImporter().Import(xml);
+        Assert.Contains(back, lys.Replace("@mark(\"A\")", ""));
+        Assert.DoesNotContain(report.Warnings, w => w.Contains("other frets"));
+    }
+
+    /// <summary>A grace note's fret is compared as a main note's (until session 1444 it was not):
+    /// one at another fret than its string gives is counted in the warning.</summary>
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public void AGraceNotesFret_IsComparedToo(int graceFret, bool said)
+    {
+        // B2 sounding (written B3, a guitar's octave above), on string 5: fret 2.
+        string grace = "<note><grace/><pitch><step>B</step><octave>3</octave></pitch><voice>1</voice><type>16th</type>"
+            + $"<notations><technical><string>5</string><fret>{graceFret}</fret></technical></notations></note>";
+        string xml = Foreign(TabClef + GuitarTranspose, grace + StandardBar());
+        var (lys, report) = new MusicXmlImporter().Import(xml);
+        Assert.Contains("grace { b16\\5 }", lys);
+        if (said)
+            Assert.Contains(report.Warnings, w => w.StartsWith("m.1: 1 note is at other frets than the file's"));
+        else
+            Assert.DoesNotContain(report.Warnings, w => w.Contains("other frets"));
     }
 }
