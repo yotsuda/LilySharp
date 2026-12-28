@@ -17,8 +17,9 @@
 // "Convert Audio to Lily# (.lys)… (Preview)" — Orecchiante is a Preview (owner's decision 2026-11-15;
 // Calamo's menu says "(Preview)" too since 2026-11-18): runs Orecchiante on a recording and opens the chart it writes,
 // with the file beside it (`x.orecchiante.json`) that the preview plays the recording by
-// (docs/audio-design.md §2). The menu shows on Windows whether or not Orecchiante is installed; run
-// without it, it offers to install it (owner's decision 2026-11-15). orecchianteCore.ts decides.
+// (docs/audio-design.md §2). The menu shows on Windows and macOS whether or not Orecchiante is
+// installed; run without it, it offers to install it (owner's decisions 2026-11-15, and 2026-12-28
+// for macOS, where it reads too). orecchianteCore.ts decides.
 
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
@@ -60,15 +61,54 @@ async function installOrecchiante(): Promise<void> {
     }
 }
 
-/** Says the reader is missing and offers its extension (as offerOmrExtension does for Calamo). */
-export async function offerOrecchiante(): Promise<void> {
+/** The reader once its extension has come in: VS Code lists an extension just installed a moment
+ *  later (extensions.onDidChange), so it is looked for again on each change, for a while. */
+async function readerAfterInstall(timeoutMs = 20000): Promise<OrecchianteLocation | undefined> {
+    const now = await findOrecchiante();
+    if (now) {
+        return now;
+    }
+    return new Promise(resolve => {
+        let done = false;
+        const finish = (where: OrecchianteLocation | undefined) => {
+            if (!done) { done = true; sub.dispose(); clearTimeout(timer); resolve(where); }
+        };
+        const sub = vscode.extensions.onDidChange(async () => {
+            const where = await findOrecchiante();
+            if (where) { finish(where); }
+        });
+        const timer = setTimeout(() => finish(undefined), timeoutMs);
+    });
+}
+
+/**
+ * Says the reader is missing and offers its extension; taken, the reader once it is in, so the
+ * conversion goes on without the menu chosen again. A dialog, not a notification (owner's report
+ * 2026-12-28: chosen from New Score… the corner notice was missed, and "Audio" seemed to do nothing).
+ */
+export async function offerOrecchiante(): Promise<OrecchianteLocation | undefined> {
     const install = 'Install Orecchiante';
     const choice = await vscode.window.showInformationMessage(
-        'Lily#: converting a recording needs the Orecchiante extension (Preview, Windows). Install it?',
+        'Converting a recording needs the Orecchiante extension.',
+        {
+            modal: true,
+            detail: 'Orecchiante Music Transcriber is free and open source (Preview, Windows and macOS). '
+                + 'It writes a song down as a Lily# score: the chords and sections, the sung melody with its words, '
+                + 'the bass and the drums. The listening runs on this computer.',
+        },
         install);
-    if (choice === install) {
-        await installOrecchiante();
+    if (choice !== install) {
+        return undefined;
     }
+    await installOrecchiante();
+    const reader = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: 'Lily#: installing Orecchiante…' },
+        () => readerAfterInstall());
+    if (!reader) {
+        void vscode.window.showInformationMessage(
+            'Lily#: once Orecchiante is installed, choose Convert Audio to Lily# (.lys)… again.');
+    }
+    return reader;
 }
 
 /** Offers the reader's update (offerOmrUpdate's twin). True when the person took it. */
@@ -360,9 +400,8 @@ async function chooseLyrics(reader: OrecchianteLocation, v: OrecchianteVersion, 
  */
 export async function convertAudio(context: vscode.ExtensionContext, uri: vscode.Uri | undefined,
     output: vscode.OutputChannel, openPreview?: (chart: vscode.Uri) => Thenable<unknown>): Promise<void> {
-    const reader = await findOrecchiante();
+    const reader = await findOrecchiante() ?? await offerOrecchiante();
     if (!reader) {
-        await offerOrecchiante();
         return;
     }
     if (!uri) {

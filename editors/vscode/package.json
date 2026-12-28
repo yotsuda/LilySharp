@@ -1498,7 +1498,7 @@
         },
         {
           "command": "lilysharp.convertAudio",
-          "when": "lilysharp.orecchianteAvailable || isWindows"
+          "when": "lilysharp.orecchianteAvailable || isWindows || isMac"
         },
         {
           "command": "lilysharp.showScan",
@@ -1703,7 +1703,7 @@
         },
         {
           "command": "lilysharp.convertAudio",
-          "when": "(lilysharp.orecchianteAvailable || isWindows) && (resourceExtname =~ /^\\.(wav|mp3|m4a|mp4|aac|flac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i)",
+          "when": "(lilysharp.orecchianteAvailable || isWindows || isMac) && (resourceExtname =~ /^\\.(wav|mp3|m4a|mp4|aac|flac)$/i || isWindows && resourceExtname =~ /^\\.wma$/i)",
           "group": "7_modification"
         },
         {

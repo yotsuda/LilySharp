@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[recording]` **New Score… offers Audio on a Mac too, and asks to install Orecchiante in a dialog.** Without Orecchiante, a Mac showed no Audio in New Score…, the palette or the right-click, though Orecchiante reads there; and the offer to install it was a corner notice easily missed. Now it is a dialog, and once Orecchiante is in, the conversion goes on to choosing the recording.
 - `[export]` **`lysc xml` stops a hairpin where the page does** when the other voice plays the phrase holding its end twice; it stopped at the second playing, a bar late.
 - `[engraving]` **A harmonic's brackets round a TAB number inside `cue { }` are a cue's height**; they kept an ordinary number's height round the smaller digit.
 - `[engraving]` **A TAB beam stands where LilyPond's does**: a beamed cue was placed as an ordinary beam, and a sixteenth's second beam line stood at a five-line staff's distance from the first.

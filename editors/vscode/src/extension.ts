@@ -1040,11 +1040,11 @@ export function activate(context: vscode.ExtensionContext) {
         // File > New File…'s one Lily# entry (owner's decision 2026-11-26): a second picker, as
         // New File… cannot hold a submenu (menuContextCore.newScoreStarts).
         vscode.commands.registerCommand('lilysharp.newScoreMenu', async () => {
-            const onWindows = process.platform === 'win32';
-            const [omr, orecchiante] = onWindows ? [undefined, undefined] : await Promise.all([findOmr(context), findOrecchiante()]);
+            // (Where both are offered anyway — Windows — neither is looked for.)
+            const [omr, orecchiante] = process.platform === 'win32' ? [undefined, undefined] : await Promise.all([findOmr(context), findOrecchiante()]);
             const editTemplate: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('gear'), tooltip: 'Edit New Score Template' };
             type Item = vscode.QuickPickItem & { command?: string };
-            const items: Item[] = newScoreStarts(onWindows, omr !== undefined, orecchiante !== undefined).map(s => s.command
+            const items: Item[] = newScoreStarts(process.platform, omr !== undefined, orecchiante !== undefined).map(s => s.command
                 ? { label: s.label, description: s.description, detail: s.detail, command: s.command, buttons: s.template ? [editTemplate] : undefined }
                 : { label: s.label, kind: vscode.QuickPickItemKind.Separator });
             const pick = vscode.window.createQuickPick<Item>();

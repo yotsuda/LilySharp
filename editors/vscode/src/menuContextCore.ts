@@ -111,8 +111,9 @@ function hasUnusedMixes(code: string): boolean {
  *  Grouped by where a piece starts, not by file type: from nothing, or from music you have.
  *  Blank comes first, so Enter alone starts the template; it carries a button to edit the template.
  *  The entry itself is hidden from the palette, where each command is found by its own name.
- *  The scan and the recording show where their own commands show in the palette: on Windows (the
- *  command offers the reader's extension) or wherever their reader is found. */
+ *  The scan and the recording show where their own commands show in the palette: where their reader
+ *  runs (the command offers its extension) — the scan on Windows, the recording on Windows and macOS
+ *  (owner's decision 2026-12-28) — or wherever their reader is found. */
 export interface NewScoreStart {
     /** A separator's heading when `command` is absent. */
     label: string;
@@ -122,14 +123,15 @@ export interface NewScoreStart {
     /** The item that carries the Edit New Score Template button. */
     template?: true;
 }
-export function newScoreStarts(onWindows: boolean, omrFound: boolean, orecchianteFound: boolean): NewScoreStart[] {
+export function newScoreStarts(platform: string, omrFound: boolean, orecchianteFound: boolean): NewScoreStart[] {
+    const onWindows = platform === 'win32';
     const starts: NewScoreStart[] = [
         { label: 'Start fresh' },
         { command: 'lilysharp.newScore', label: 'Blank', detail: 'The New Score template', template: true },
         { command: 'lilysharp.composeWithAiInChat', label: 'Compose with AI…', detail: 'Copilot\'s chat writes a new piece from what you describe' },
         { label: 'From music you have' },
     ];
-    if (onWindows || orecchianteFound) {
+    if (onWindows || platform === 'darwin' || orecchianteFound) {
         starts.push({ command: 'lilysharp.convertAudio', label: 'Audio (MP3, WAV, …)…', description: 'Preview',
             detail: 'A song written down by Orecchiante: chords, sung melody and words, bass, drums' });
     }

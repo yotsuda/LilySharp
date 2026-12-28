@@ -155,16 +155,30 @@ describe('Orecchiante, the recording reader', () => {
         // A wma on Windows alone: Orecchiante on macOS reads no WMA (its request 31, 2026-11-27).
         assert.ok(item.when.includes('|| isWindows && resourceExtname =~ /^\\.wma$/i)'), item.when);
         assert.doesNotMatch(item.when.slice(0, item.when.indexOf('|| isWindows && resourceExtname')), /wma/);
-        // Shown without the reader too: the command offers it (owner's decision 2026-11-15) — the
-        // same condition as Calamo's "Convert Image/PDF to Lily# (.lys)…", in the right-click and
-        // in the palette.
+        // Shown without the reader too, where it runs: the command offers it (owner's decisions
+        // 2026-11-15, and 2026-12-28 for macOS) — Calamo's condition for "Convert Image/PDF to Lily#
+        // (.lys)…" with macOS beside Windows, in the right-click and in the palette.
         const omr = pkg.contributes.menus['explorer/context'].find((m: { command: string }) => m.command === 'lilysharp.importImage');
         const head = (when: string) => when.slice(0, when.indexOf('&&')).trim();
-        assert.equal(head(item.when).replace('orecchianteAvailable', 'X'), head(omr.when).replace('omrAvailable', 'X'));
+        const asCalamo = (when: string) => when.replace('orecchianteAvailable', 'X').replace(' || isMac', '');
+        assert.equal(head(item.when), '(lilysharp.orecchianteAvailable || isWindows || isMac)');
+        assert.equal(asCalamo(head(item.when)), head(omr.when).replace('omrAvailable', 'X'));
         const palette = pkg.contributes.menus.commandPalette;
         const mine = palette.find((m: { command: string }) => m.command === 'lilysharp.convertAudio');
         const theirs = palette.find((m: { command: string }) => m.command === 'lilysharp.importImage');
-        assert.equal(mine.when.replace('orecchianteAvailable', 'X'), theirs.when.replace('omrAvailable', 'X'));
+        assert.equal(mine.when, 'lilysharp.orecchianteAvailable || isWindows || isMac');
+        assert.equal(asCalamo(mine.when), theirs.when.replace('omrAvailable', 'X'));
+    });
+
+    it('offers the missing reader in a dialog and, taken, goes on to the recording (owner\'s report 2026-12-28)', () => {
+        const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'orecchiante.ts'), 'utf8');
+        const offer = src.slice(src.indexOf('export async function offerOrecchiante'), src.indexOf('async function offerOrecchianteUpdate'));
+        // A dialog: a corner notice after the New Score picker closed was missed.
+        assert.match(offer, /modal: true/);
+        assert.match(offer, /Windows and macOS/);
+        assert.doesNotMatch(offer, /\(Preview, Windows\)/);
+        // The reader the install brought is the one the conversion goes on with.
+        assert.match(src, /const reader = await findOrecchiante\(\) \?\? await offerOrecchiante\(\);/);
     });
 
     it('keeps the New File… picker out of the palette, where each command is found by name (owner\'s decisions 2026-11-18, 2026-11-26)', () => {
@@ -180,14 +194,18 @@ describe('Orecchiante, the recording reader', () => {
         const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
         const newFile = pkg.contributes.menus['file/newFile'].map((m: { command: string }) => m.command);
         assert.deepEqual(newFile, ['lilysharp.newScoreMenu']);
-        const shown = (w: boolean, o: boolean, d: boolean) => newScoreStarts(w, o, d).map(s => s.command ?? `— ${s.label}`);
+        const shown = (p: string, o: boolean, d: boolean) => newScoreStarts(p, o, d).map(s => s.command ?? `— ${s.label}`);
         const fresh = ['— Start fresh', 'lilysharp.newScore', 'lilysharp.composeWithAiInChat', '— From music you have'];
-        assert.deepEqual(shown(true, false, false), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importImage', 'lilysharp.importMusicXml']);
-        assert.deepEqual(shown(false, false, false), [...fresh, 'lilysharp.importMusicXml']);
-        assert.deepEqual(shown(false, true, false), [...fresh, 'lilysharp.importImage', 'lilysharp.importMusicXml']);
-        assert.deepEqual(shown(false, false, true), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown('win32', false, false), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importImage', 'lilysharp.importMusicXml']);
+        // On a Mac the recording is offered with no reader yet: Orecchiante reads there, and the
+        // command offers it (owner's report 2026-12-28: the site promised it and the item was not there).
+        assert.deepEqual(shown('darwin', false, false), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown('darwin', true, false), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importImage', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown('linux', false, false), [...fresh, 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown('linux', true, false), [...fresh, 'lilysharp.importImage', 'lilysharp.importMusicXml']);
+        assert.deepEqual(shown('linux', false, true), [...fresh, 'lilysharp.convertAudio', 'lilysharp.importMusicXml']);
         // Blank first (Enter alone starts it) and the one that edits the template.
-        const items = newScoreStarts(true, false, false).filter(s => s.command);
+        const items = newScoreStarts('win32', false, false).filter(s => s.command);
         assert.equal(items[0].command, 'lilysharp.newScore');
         assert.deepEqual(items.filter(s => s.template).map(s => s.command), ['lilysharp.newScore']);
         // The readers still in preview say so, as their palette titles do.
