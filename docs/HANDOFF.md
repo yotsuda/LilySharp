@@ -158,15 +158,15 @@ A/B の before はその場で・ベンチは静かな窓——は `-Start` が�
 - **`docs/RULES.md` は 247,333 / 250,000 B・1,879 / 2,000 行**（第697）。
   ⇒ **次に詰まったら、割るのではなく*規則そのもの*を畳む**（印のほうが高くつく）。
 
+### 1.1 第1450セッション（2026-12-28・YT-DELL2）
+
+開始 19509/0/2・終了 19513/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers 第1449・第1447 の残り（詳細は Lab leftovers の第1450 節）: p1 の残り 5 本は段割れの差（LilyPond に同じ `\break` で 19 / 20・残り 1 本は `uniformBeamedLength`）＝欠陥なし。cue の数字の harmonic の角括弧・タイの括弧を数字の高さに（`52b1d124d`・LilyPond の 0.5900 → 0.3716）・cue の dead の × の網（`40a809579`）。掃き svg 0 / 1292。zigzag の幅と数字の軸は第1447 の LILYSHARP-OWN の内側＝残した。TAB の cue の島はこれで尽きた＝次は leftovers の古い節から（一覧の先頭から順に）。
+
+## 以下は第1449セッションの経緯
+
 ### 1.1 第1449セッション（2026-12-28・YT-DELL2）
 
 開始 19502/0/2・終了 19509/0/2。第1448 の残り（連桁の cue）を閉じた（`660e81856`・Lab leftovers 第1449 節）: TAB の quant に cue の 3 値、LilyPond の端の範囲は頭と半間隔だけ staff_space 倍（`staffSpace`）、TAB の連桁の間隔は TAB の 0.721。掃き svg 80 / 1292（TAB だけ・弦を明示した探り譜で LilyPond と一致 9→15 / 20・悪化 0）。依頼: Suonatore 20 の `lysc link`（`f3919d519`）。
-
-## 以下は第1448セッションの経緯
-
-### 1.1 第1448セッション（2026-12-28・YT-DELL2）
-
-開始 19499/0/2・終了 19502/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers 第1447 の残り ⑵（詳細は Lab leftovers の第1448 節）: TAB の cue の連桁の無い符幹は普通の長さ・普通の数字の縁から・普通の旗だった＝cue の length-fraction で買い（外の弦は真ん中まで・LilyPond と一致）、根元は小さい数字の縁、旗は cue の大きさ（`TabConstants.StemDetailsOf` ほか・`c59ce7252`）。双子の cue の TabVoice に cue の beam-thickness。掃きは svg・`.ly` とも 0 / 1292。残り: **連桁の cue の組は普通の組として quant**（cue の fraction を渡すと LilyPond から遠くなる・五線の cue は一致・原因は未特定）ほか 4 つ（leftovers）。
 
 ## 2. 開いている作業
 

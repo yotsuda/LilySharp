@@ -286,6 +286,12 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1448セッションの経緯
+
+### 1.1 第1448セッション（2026-12-28・YT-DELL2）
+
+開始 19499/0/2・終了 19502/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers 第1447 の残り ⑵（詳細は Lab leftovers の第1448 節）: TAB の cue の連桁の無い符幹は普通の長さ・普通の数字の縁から・普通の旗だった＝cue の length-fraction で買い（外の弦は真ん中まで・LilyPond と一致）、根元は小さい数字の縁、旗は cue の大きさ（`TabConstants.StemDetailsOf` ほか・`c59ce7252`）。双子の cue の TabVoice に cue の beam-thickness。掃きは svg・`.ly` とも 0 / 1292。残り: **連桁の cue の組は普通の組として quant**（cue の fraction を渡すと LilyPond から遠くなる・五線の cue は一致・原因は未特定）ほか 4 つ（leftovers）。
+
 ## 以下は第1447セッションの経緯
 
 ### 1.1 第1447セッション（2026-12-28・YT-DELL2）
