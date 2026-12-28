@@ -286,6 +286,12 @@
 # Lily# 開発ハンドオフ — 記録アーカイブ（2026-07-24 まで）
 
 
+## 以下は第1447セッションの経緯
+
+### 1.1 第1447セッション（2026-12-28・YT-DELL2）
+
+開始 19487/0/2・終了 19499/0/2。依頼の 1 枚に Lily# 宛ての open は無し。leftovers の 2 件（詳細は Lab leftovers の第1447 節）: ① `MidiExporter` の使い回し（第1267）は欠陥なし（2 回目の `Export` は投げる・網あり）② TAB の cue の数字＝ページは cue と cue の中の装飾音を普通の大きさで描いていた（LilyPond は magstep(−4)・`891e3e92c`）、`.ly` の TabStaff は cue を `\new CueVoice` で読み LilyPond が TAB の線に符頭を描いていた（TabVoice の写しの変数・`7af40164f`）。掃きは svg・`.ly` とも 0 / 1292。残り: 数字の軸・cue の TAB の符幹の長さほか 5 つ（leftovers）。
+
 ## 以下は第1446セッションの経緯
 
 ### 1.1 第1446セッション（2026-12-28・YT-DELL2）
