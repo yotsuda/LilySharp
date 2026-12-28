@@ -104,16 +104,30 @@ public sealed class LinkSong
     public PlaybackMixLine[] Mix { get; set; } = [];
     public string? Error { get; set; }
 
+    /// <summary>The version of this shape a companion reads it by — the extension's exports carry it as
+    /// <c>linkVersion</c> (editors/vscode/src/link.ts <c>LINK_VERSION</c>; <c>LinkVersionTests</c> keep the two
+    /// one number), and <c>lysc link</c> writes it beside the song. Raised only when the shape changes
+    /// incompatibly (docs/daw-link-design.md).</summary>
+    public const int Version = 2;
+
     /// <summary>The song of <paramref name="score"/> (null: a file with no score — its primary form):
     /// the score's parts, then the file's others (<see cref="LinkPart.InScore"/> false), each muted or
     /// not as the score hears it (<see cref="LinkPart.Muted"/>).</summary>
-    public static LinkSong Of(SyntaxTree tree, RenderSpec? score, string? bookPath = null)
+    /// <param name="form">A form to play instead of the score's (<c>lysc link --order</c>: the asked order,
+    /// written into the tree by <see cref="Export.SongReading.WithOrder"/>).</param>
+    /// <param name="startTempo">Beats a minute to start at instead of the song's own; later changes keep
+    /// their proportions (<see cref="Export.SongReading.Retime"/>, as <c>lysc wav --tempo</c>).</param>
+    public static LinkSong Of(SyntaxTree tree, RenderSpec? score, string? bookPath = null,
+        FormDeclarationSyntax? form = null, double? startTempo = null)
     {
         if (tree.HasErrors)
             return new LinkSong { Error = "Score has errors" };
         try
         {
-            var midi = new MidiExporter { Form = score?.Form, Score = score }.Export(tree);
+            var played = form ?? score?.Form;
+            var midi = new MidiExporter { Form = played, Score = score }.Export(tree);
+            if (startTempo is { } bpm)
+                Export.SongReading.Retime(midi, bpm);
             int tpq = midi.TicksPerQuarterNote;
             double Q(int tick) => Math.Round((double)tick / tpq, 9);
             var map = TempoMapForDaw.Of(midi, tree.GetRoot(), score).Tracks[0];
@@ -125,7 +139,7 @@ public sealed class LinkSong
             var tracks = midi.Tracks.Where(t => t.Notes.Count > 0).Select(t => (Track: t, InScore: true)).ToList();
             if (score != null)
             {
-                var all = new MidiExporter { Form = score.Form, Score = score, AllParts = true }.Export(tree);
+                var all = new MidiExporter { Form = played, Score = score, AllParts = true }.Export(tree);
                 var names = tracks.Select(t => t.Track.Name).ToHashSet(StringComparer.Ordinal);
                 tracks.AddRange(all.Tracks.Where(t => t.Notes.Count > 0 && !names.Contains(t.Name)).Select(t => (t, false)));
             }
@@ -281,6 +295,64 @@ public sealed class LinkSong
         catch (Exception ex)
         {
             return new LinkSong { Error = ex.Message };
+        }
+    }
+
+    /// <summary>
+    /// The song of the book at <paramref name="path"/> as <c>lysc link</c> gives it to a program that plays it
+    /// without the editor (Suonatore's request 20, 2026-12-28: <c>suonatore render</c>): the book read as the
+    /// editor's <c>song()</c> reads a file it does not have open — its <c>using</c>s, then the staves its singers
+    /// need — and the score chosen as that does. Never throws: what went wrong is <see cref="Error"/>.
+    /// </summary>
+    /// <param name="score">One of the book's scores; null or "" for its default.</param>
+    /// <param name="order">Section names to play instead of the score's own form (as <c>lysc wav --order</c>).</param>
+    /// <param name="startTempo">Beats a minute to start at instead of the song's own (as <c>lysc wav --tempo</c>).</param>
+    public static LinkSong FromFile(string path, string? score, IReadOnlyList<string>? order, double? startTempo)
+    {
+        string name = Path.GetFileName(path);
+        try
+        {
+            if (!File.Exists(path))
+                return new LinkSong { Error = $"There is no file {name}." };
+            string source = File.ReadAllText(path);
+            if (Parser.UsingExpander.HasUsings(source))
+                source = Parser.UsingExpander.Expand(source, path, p => File.Exists(p) ? File.ReadAllText(p) : null, out _);
+            var tree = SyntaxTree.Parse(source);
+            if (Editing.SingerParts.Wanted(tree))
+            {
+                source = Editing.SingerParts.Expand(source, tree, out _);
+                tree = SyntaxTree.Parse(source);
+            }
+            if (tree.Diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error) is { } error)
+            {
+                int line = 1 + source.AsSpan(0, Math.Min(error.Span.Start, source.Length)).Count('\n');
+                return new LinkSong { Error = $"{name} has errors (line {line}: {error.Message}). Check it with lysc check first." };
+            }
+
+            FormDeclarationSyntax? form = null;
+            if (order is not null)
+            {
+                if (Export.SongReading.WithOrder(source, tree, order, name, out string? orderError) is not { } ordered)
+                    return new LinkSong { Error = orderError };
+                (tree, form) = ordered;
+            }
+
+            // A score asked for by name is that one or an error (as `lysc notes` has it), not the default.
+            var all = RenderSpecParser.FindAll(tree);
+            if (!string.IsNullOrEmpty(score) && RenderSpecParser.FindByName(tree, score) is null)
+                return new LinkSong
+                {
+                    Error = $"{name} has no score named '{score}'. It has: "
+                        + string.Join(", ", all.Select(s => s.Name ?? "").Distinct().Select(s => s == "" ? "(the unnamed one)" : s)) + ".",
+                };
+            RenderSpec? spec;
+            try { spec = RenderSpecParser.Choose(all, string.IsNullOrEmpty(score) ? null : score); }
+            catch (Exception ex) { return new LinkSong { Error = ex.Message }; }
+            return Of(tree, spec, path, form, startTempo);
+        }
+        catch (Exception ex)
+        {
+            return new LinkSong { Error = $"{name} could not be read: {ex.Message}" };
         }
     }
 

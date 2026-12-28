@@ -787,11 +787,33 @@ reason in `error`, and exit code 0. Exit code 1 is for a wrong command line (no 
 lysc timeline song.lys                          # {"error":null,"tempo":120,...}
 lysc notes song.lys --order "Verse Chorus Chorus"
 lysc midi song.lys --order "A A B" --tempo 96   # song.mid in that order, at 96
-lysc --version --json                           # {"version":"0.16.0","protocol":1}
+lysc --version --json                           # {"version":"0.21.0","protocol":1,"linkVersion":2}
 ```
 
 The VS Code extension gives another extension the lysc it bundles:
 `vscode.extensions.getExtension('yotsuda.lilysharp').exports.lyscPath` (undefined when there is none).
+
+### link - The song a DAW or Suonatore plays, as JSON
+
+```bash
+lysc link <input.lys> [--score <name>] [--order "A B A"] [--tempo <bpm>]
+```
+
+Prints the song the extension's exports give a companion (`song(uri, { score })`, docs/daw-link-design.md
+§4), for a program that plays it without the editor — Suonatore renders a section through its VST host
+from it. The JSON is that song's own shape, its names as they are (PascalCase), with the version of the
+shape before it: `{LinkVersion, Parts, Tempo, Meters, Markers, End, TempoKey, Mix, Error}`. Every part
+of the file — the score's first, then the others with `InScore` false — with its `Notes` in quarter notes
+from the start (repeats played out), its `Channel`, `Program`, `Sound` (the part's `sound "PLUGIN/SOUND"`)
+and expression map; the tempo map a DAW is made to run by; the score's `Mix`. The file is read as the
+editor reads one it does not have open: its `using`s, then the staves its singers need.
+
+`--order` and `--tempo` mean what they mean to `wav`: `lysc link theme.lys --order Opening` is the
+Opening section alone, from quarter 0. `LinkVersion` is the extensions' `linkVersion` (also in
+`lysc --version --json`); it goes up only when the shape changes in a way a reader would misread.
+A song that cannot be read — no file, an error in it, a score or a section it has not — still prints
+the JSON, with its reason in `Error`, and exit code 0; exit code 1 is for a wrong command line. Every
+letter outside ASCII is escaped (`\uXXXX`).
 
 ### mcp - Lily#'s tools for a language model, over MCP
 

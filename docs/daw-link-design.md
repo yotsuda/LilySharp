@@ -69,6 +69,7 @@ interface LinkNote { q: number; len: number; key: number; vel: number; ch: numbe
 ```
 
 - **linkVersion 2（2026-12-04・オーナー決定「内部の識別子も直してしまいたい」＝画面の Audio に揃える）**: 録音の窓口 `recording(uri, { score? })` → `audio(uri, { score? })`、型 `LinkRecording` → `LinkAudio`、ミキサーの線の `Kind` `recording` → `audio`。形はほかに変えていない。旧名は受け付けない（Suonatore は 2 だけを読む）。
+- **`lysc link`（2026-12-28・第1449・Suonatore の依頼 20＝Cattedra の VST の WAV のため）**: 同じ `song()` をエディタなしで＝`lysc link <file> [--score] [--order] [--tempo]` が `LinkSong.FromFile`（開いていないファイルを `song()` が読むのと同じ＝`using`→歌い手の譜）を JSON（PascalCase のまま）で出し、先頭に `LinkVersion`（`LinkSong.Version`＝拡張の `LINK_VERSION`・`CliLinkTests` が両方を縛る）。`--order`／`--tempo` は `lysc wav` と同じ（`SongReading.WithOrder`・`Retime`）。読めない曲も JSON・exit 0（`Error`）。`lysc --version --json` にも `linkVersion`。
 - **L0 で実装した形（2026-11-29）**: 上の案を簡単にした＝`linkVersion: 1`・`song(uri, { score? })`（全パート＝score に無いものも・既定のミュート `Muted`・パートの一覧・各パートの音符
   `{ Q, Len, Key, Vel, Ch, Bend }`・ペダル・テンポ・拍子・マーカー・終わり・テンポの指紋 `TempoKey` を 1 回で）・`onDidChangeSong`（編集が 300 ms
   落ち着いたら・保存でも）。パートごとに分けて訊く形はやめた（1 曲の音符は多くて数万＝まとめて返してよい）。`follow` は L3 へ（プレビューに

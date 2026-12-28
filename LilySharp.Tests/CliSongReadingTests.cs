@@ -348,10 +348,12 @@ public sealed class CliSongReadingTests : IDisposable
         var (exit, output, _) = Lysc("--version", "--json");
         Assert.Equal(0, exit);
         using var json = JsonDocument.Parse(output);
-        Assert.Equal(new[] { "version", "protocol" }, Keys(json.RootElement));
+        Assert.Equal(new[] { "version", "protocol", "linkVersion" }, Keys(json.RootElement));
         // Raised only when a field changes its meaning or goes away: then this line changes with it.
         Assert.Equal(1, SongReading.Protocol);
         Assert.Equal(SongReading.Protocol, json.RootElement.GetProperty("protocol").GetInt32());
+        // The link song's (`lysc link`, the editor's song()): CliLinkTests pins it to the extension's LINK_VERSION.
+        Assert.Equal(LilySharp.Core.Playback.LinkSong.Version, json.RootElement.GetProperty("linkVersion").GetInt32());
         string plain = Lysc("--version").Out.Split('\n')[0].Trim();
         Assert.Equal(plain, "lysc " + json.RootElement.GetProperty("version").GetString());
     }

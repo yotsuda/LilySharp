@@ -52,7 +52,11 @@ static int Run(string[] args)
         // --json: for a program that calls lysc and checks it speaks what it reads
         // (`lysc timeline`/`notes`, SongReading.Protocol), as Lily# checks an OMR reader's.
         if (args.Skip(1).Contains("--json"))
-            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { version = VersionString(), protocol = SongReading.Protocol }));
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                version = VersionString(), protocol = SongReading.Protocol,
+                linkVersion = LilySharp.Core.Playback.LinkSong.Version,
+            }));
         else
             ShowVersion();
         return 0;
@@ -93,6 +97,7 @@ static int Dispatch(string command, string[] args) => command switch
     "shape" => RunShape(args),
     "timeline" => RunSong("timeline", args),
     "notes" => RunSong("notes", args),
+    "link" => RunLink(args),
     "mcp" => WantsHelp(args) ? McpServer.ShowHelp() : McpServer.Run(Console.OpenStandardInput(), Console.OpenStandardOutput()),
     _ => UnknownCommand(command)
 };
@@ -131,12 +136,14 @@ static void ShowHelp()
           shape      Print the default chord diagram of chord names (lysc shape D Am7 --tuning guitar)
           timeline   Print the tempo, time and sections as played, as JSON (for a program keeping time)
           notes      Print every note as played, as JSON (for a program keeping time)
-          mcp        Serve Lily#'s tools for a language model, as an MCP server on stdio
+          link       Print the song a DAW or Suonatore plays, as JSON (the editor's link song)
+          mcp       Serve Lily#'s tools for a language model, as an MCP server on stdio
 
         Global Options:
           -h, --help          Show this help
-          -V, --version       Show version (--version --json: {"version", "protocol"}, the
-                              version of what timeline and notes write)
+          -V, --version       Show version (--version --json: {"version", "protocol",
+                              "linkVersion"}, the versions of what timeline and notes
+                              write and of what link writes)
           --batch <list>      Run the command over every file in <list>, in ONE process
                               (- reads the list from standard input)
           -j, --parallel <n>  Engrave n files of the batch at once (0 = one per
@@ -1248,6 +1255,59 @@ static int RunSong(string command, string[] args)
     Console.WriteLine(command == "timeline"
         ? System.Text.Json.JsonSerializer.Serialize(song.Timeline, camel)
         : System.Text.Json.JsonSerializer.Serialize(new { error = song.Timeline.Error, notes = song.Notes() }));
+    return 0;
+}
+
+// ============ Link Command ============
+
+// `lysc link` (Suonatore's request 20, 2026-12-28): the song the editor's exports give a companion
+// (`song(uri, { score })`, Playback.LinkSong), for a program that plays it without the editor —
+// `suonatore render` sounds a section through its VST host for Cattedra. The JSON is LinkSong's own
+// shape (its property names as they are, PascalCase), with LinkVersion before it. Always JSON and
+// exit 0 for a song that cannot be read too (its Error says why), as `lysc notes`; exit 1 is for a
+// command line that is wrong.
+static int RunLink(string[] args)
+{
+    if (WantsHelp(args))
+    {
+        Console.WriteLine("""
+            Usage: lysc link <input.lys> [--score <name>] [--order "A B A"] [--tempo <bpm>]
+
+            Prints the song a DAW or Suonatore plays, as JSON: the editor's link song
+            (docs/daw-link-design.md §4) — {LinkVersion, Parts, Tempo, Meters, Markers, End,
+            TempoKey, Mix, Error}. Every part of the file with its notes in quarter notes from
+            the start (repeats played out), its channel, program, `sound` and expression map;
+            the tempo map the DAW is made to run by; the score's mix.
+            A song that cannot be read prints its reason as "Error", with exit code 0.
+            LinkVersion is the version of this shape (also `lysc --version --json`).
+
+            Options:
+              --score <name>     One of the song's scores (its default without)
+              --order "A B A"    Play these sections in this order instead of the score's form
+                                 (names the file has no section of are left out)
+              --tempo <bpm>      Start at this tempo; later changes keep their proportions
+            """);
+        return 0;
+    }
+
+    var r = PlayOptions(new CliParser(maxPositionals: 1)
+        .Value("score", "--score requires a score name", "--score"))
+        .Parse(args);
+    if (r.Error != null) return OptionError(r.Error, "link");
+    if (r.Positionals.Count == 0) return OptionError("Input file required", "link");
+    var play = PlayOf(r);
+    if (play.Error != null) return OptionError(play.Error, "link");
+
+    var song = LilySharp.Core.Playback.LinkSong.FromFile(r.Positionals[0], r.Get("score"), play.Order, play.Tempo);
+    var json = System.Text.Json.JsonSerializer.SerializeToNode(song)!.AsObject();
+    var output = new System.Text.Json.Nodes.JsonObject { ["LinkVersion"] = LilySharp.Core.Playback.LinkSong.Version };
+    foreach (var (key, value) in json.ToList())
+    {
+        json.Remove(key);
+        output[key] = value;
+    }
+    // The serializer escapes every non-ASCII letter (\uXXXX), so the console's code page cannot garble a name.
+    Console.WriteLine(output.ToJsonString());
     return 0;
 }
 
