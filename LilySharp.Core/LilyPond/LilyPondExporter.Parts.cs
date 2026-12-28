@@ -446,6 +446,47 @@ public sealed partial class LilyPondExporter
         _sb.Append("}\n\n");
     }
 
+    /// <summary>
+    /// For a part a tab draws that writes a <c>cue { }</c>: a second music variable, the one just
+    /// written with each cue region a <c>\new TabVoice</c> at the cue's size, for the part's
+    /// TabStaff to read (<see cref="_tabCueVars"/>).
+    /// </summary>
+    /// <remarks>
+    /// MEASURED (LilyPond 2.26.0, Lab sessions/p1447/cue): <c>\new CueVoice</c> inside a TabStaff
+    ///   is a notation voice — the TabStaff draws the cue as NOTE HEADS on its lines, with the
+    ///   cue clef, where the page draws fret numbers (qa). Nothing in the context tree can make
+    ///   the shared music read differently there: a TabStaff that <c>\denies</c> CueVoice and
+    ///   accepts a TabVoice aliased "CueVoice" puts the cue on a NEW staff below (qa-alias) —
+    ///   <c>\new</c> looks a context up by its name, not its alias. A TabVoice with the CueVoice's
+    ///   <c>fontSize</c> draws the cue's numbers at magstep(−4), its grace at the grace's −4 plus
+    ///   that (qa-fixed) — the page's sizes since session 1447 (SharedRenderer.TabCueScale).
+    /// ⚠️ A COPY OF THE TEXT, NOT A SECOND WALK: the music is walked once (a second walk would
+    ///   write the warnings and the score-once marks twice), and the cue's two words are the only
+    ///   difference. The cue clef is a notation staff's clef, so the tab copy writes none.
+    /// </remarks>
+    private void EmitTabCueVariable(string partName, string varName, int variableStart)
+    {
+        string text = _sb.ToString(variableStart, _sb.Length - variableStart);
+        const string Cue = "\\new CueVoice { ";
+        if (!text.Contains(Cue, StringComparison.Ordinal))
+            return;
+        string n = _layoutPlan.EngravingStyle.CueFontSizeStep.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+        string tabCue = "\\new TabVoice \\with { fontSize = #" + n
+            + " \\override Stem.length-fraction = #(magstep " + n + ")"
+            + " \\override Beam.length-fraction = #(magstep " + n + ") } { ";
+        string body = text[varName.Length..];
+        body = CueClefBeforeACue().Replace(body, "");
+        body = body.Replace(" \\cueClefUnset", "", StringComparison.Ordinal).Replace(Cue, tabCue, StringComparison.Ordinal);
+        string tabVar = VarName(partName + "Tab");
+        _sb.Append(tabVar).Append(body);
+        _tabCueVars[partName] = tabVar;
+    }
+
+    /// <summary>The <c>\cueClef "…" </c> EmitCue writes before a cue region.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\\cueClef ""[^""]*"" (?=\\new CueVoice \{ )", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex CueClefBeforeACue();
+
     // Whether a part's closing fermata has been written as the score's end mark (once a score).
     private bool _closingFermataWritten;
 

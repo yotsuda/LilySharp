@@ -685,7 +685,10 @@ public sealed partial class LilyPondExporter
             // (ly/engraver-init.ly, TabVoice), so a tab staff prints no right-hand finger
             // whatever the orientation says; the page letters its tab (self-acknowledged).
             AppendTabTranspose(sb, part, partName, tabSpec);
-            sb.Append('\\').Append(varName).Append(" }\n");
+            // A part that writes a cue: its tab copy, the cue a TabVoice (EmitTabCueVariable).
+            string tabVarName = partName != null && _tabCueVars.TryGetValue(partName, out var tabCueVar)
+                ? tabCueVar : varName;
+            sb.Append('\\').Append(tabVarName).Append(" }\n");
         }
         else if (partName != null && _drumParts.Contains(partName))
         {

@@ -249,6 +249,13 @@ public sealed partial class LilyPondExporter
     private bool _drumMode;
 
     /// <summary>
+    /// The music variable a part's TabStaff reads when the part writes a <c>cue { }</c>: its own
+    /// variable with each cue region a TabVoice at the cue's size (<see cref="EmitTabCueVariable"/>).
+    /// A part with no cue, or on no tab, has none — its TabStaff reads the part's variable.
+    /// </summary>
+    private readonly Dictionary<string, string> _tabCueVars = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// The part being written is played ONLY by a <c>combinedStaff</c>, so a <c>voice { } { }</c>
     /// span in it is one Voice's simultaneous music (<see cref="EmitParallel"/>).
     /// </summary>
@@ -683,6 +690,8 @@ public sealed partial class LilyPondExporter
         // only the former plays is written as one Voice's music (_combinedPart).
         var combinedNames = new HashSet<string>(StringComparer.Ordinal);
         var otherNames = new HashSet<string>(StringComparer.Ordinal);
+        // …and which a tab draws (a cue there is a TabVoice — EmitTabCueVariable).
+        var tabNames = new HashSet<string>(StringComparer.Ordinal);
         if (render != null)
         {
             foreach (var node in render.DescendantNodes())
@@ -697,7 +706,11 @@ public sealed partial class LilyPondExporter
                         break;
                     case StaffRenderSyntax or TabRenderSyntax:
                         if (RenderPartName(node) is { } n)
+                        {
                             otherNames.Add(n);
+                            if (node is TabRenderSyntax)
+                                tabNames.Add(n);
+                        }
                         break;
                 }
             }
@@ -762,7 +775,10 @@ public sealed partial class LilyPondExporter
                     };
                 _drumMode = _drumParts.Contains(name);
                 _partTranspose = EffectiveTranspose(root, name, render);
+                int variableStart = _sb.Length;
                 EmitPartVariable(varName, music, root);
+                if (tabNames.Contains(name))
+                    EmitTabCueVariable(name, varName, variableStart);
                 _drumMode = false;
             }
         }
