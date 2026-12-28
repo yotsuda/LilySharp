@@ -86,4 +86,29 @@ public sealed class TabCueDigitSizeTests
             Assert.InRange(sizes[i], want - Tolerance, want + Tolerance);
         }
     }
+
+    /// <summary>The music glyphs drawn for notes (a clef carries no source position), left to
+    /// right: their sizes.</summary>
+    private static List<double> NoteGlyphSizes(string svg) => Regex.Matches(svg,
+            "<text class=\"music\" x=\"([-\\d.]+)\" y=\"[-\\d.]+\" font-size=\"([\\d.]+)\" data-pos=\"\\d+\">")
+        .Select(m => (X: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
+                      Size: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+        .OrderBy(g => g.X).Select(g => g.Size).ToList();
+
+    /// <summary>
+    /// A dead note's cross inside <c>cue { }</c> is a cue's size, as its number would be: the
+    /// ordinary cross at <see cref="EngravingDefaults.CueScale"/> (session 1447 gave it the scale;
+    /// this row is the net it lacked until session 1450). A chord's dead member takes the chord's.
+    /// </summary>
+    [Theory]
+    [InlineData("c2@dead cue { e4@dead f4 } |")]
+    [InlineData("c2@dead cue { <e g@dead>2 } |")]
+    public void ADeadNotesCrossInsideACue_IsACuesSize(string music)
+    {
+        // On a tab alone the only note glyphs are the two crosses: the ordinary one, then the cue's.
+        var sizes = NoteGlyphSizes(Render(music, "tab gtr"));
+        Assert.Equal(2, sizes.Count);
+        double want = sizes[0] * EngravingDefaults.CueScale;
+        Assert.InRange(sizes[1], want - Tolerance, want + Tolerance);
+    }
 }
