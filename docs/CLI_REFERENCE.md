@@ -815,6 +815,18 @@ A song that cannot be read — no file, an error in it, a score or a section it 
 the JSON, with its reason in `Error`, and exit code 0; exit code 1 is for a wrong command line. Every
 letter outside ASCII is escaped (`\uXXXX`).
 
+**Options:**
+| Option | Description |
+|--------|-------------|
+| `--score <name>` | One of the song's scores (its default without); a name it has not is an `Error` |
+| `--order "A B A"` | Play these sections in this order instead of the score's form, as `wav` does |
+| `--tempo <bpm>` | Start at this tempo; later changes keep their proportions |
+
+**Example:**
+```bash
+lysc link theme.lys --order Opening           # {"LinkVersion":2,"Parts":[...],...}
+```
+
 ### mcp - Lily#'s tools for a language model, over MCP
 
 ```bash
