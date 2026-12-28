@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[engraving]` **A TAB fret number inside `cue { }` is a cue's size**, its grace notes too; they were drawn at the ordinary size while the staff above drew the cue small.
 - `[playback]` **Under a top-level `time none` every note of a bar plays**: a bar longer than four beats lost its last notes in silence.
 - `[check]` **A part with a `tuning` and no `instrument` gets the range warning from its strings**: a note no string has was said only on a TAB staff.
 - `[engraving]` **A TAB note above the 24th fret is left out of the TAB**, as one below the lowest string is; it was drawn at a fret past 24 on the lowest string, and in a chord it pushed out a note the strings do play.
