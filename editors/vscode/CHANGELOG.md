@@ -4,6 +4,8 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[engraving]` **A TAB grace note below the lowest string is left out of the TAB**, as a main note is; it was drawn as `0` on the lowest string.
+- `[check]` **A chord with a note below the lowest string gets the range warning only**, no longer also "cannot be fingered" with advice to leave notes out.
 - `[import]` **Importing MusicXML keeps a grace note's string number and fingering**, and exporting writes a grace chord's string numbers: they were dropped, and the file's TAB put the chord's notes on one string.
 - `[import]` **Importing MusicXML reports frets that differ from the strings'**: a TAB fretted in another tuning, or counted from the nut under a capo, used to come in with other numbers in silence.
 - `[import]` **Importing MusicXML tunes a guitar to its TAB's strings**: a notation staff naming the standard strings beside a TAB in drop D dropped the TAB's low D. A string retuning partway through is now reported.
