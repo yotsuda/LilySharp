@@ -2337,7 +2337,9 @@ part afl { instrument flute "Alto Flute"  transposition g  range g g''' }
 A note the preset's instrument cannot sound is warned too (LYS1052): its SOUNDING pitch below
 or above the instrument's range — a flute's B3, a soprano's D6. The pitch is what plays, so a
 transposing instrument is judged by its sound (a B♭ clarinet's written E3 sounds D3, its lowest
-note). The ranges are a professional player's, wide rather than comfortable.
+note). The ranges are a professional player's, wide rather than comfortable. A part that writes
+a `tuning` and no `instrument` is judged by its strings: the lowest open string to the 24th fret
+of the highest, as it sounds (`tuning guitar` is E2–E6, `tuning bass` E1–G4).
 
 **`range LOW HIGH`** states the part's own range: the lowest and the highest pitch it sounds,
 as absolute pitches, the lower first (`range d, bes''` is D2 to B♭5). It replaces the preset's

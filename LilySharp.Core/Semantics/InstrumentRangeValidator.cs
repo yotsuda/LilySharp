@@ -64,6 +64,18 @@ internal sealed class InstrumentRangeValidator : ISemanticValidator
                         ? "check its octave, or state the part's own range beside its transposition, e.g. 'range d, bes'''"
                         : "check its octave, or the part's instrument"));
             }
+            else if (header.Preset is null && header.FrettedTuning is { } tuning)
+            {
+                // A part tuned with no instrument (`tuning guitar`, `tuning "d, a, d g a d'"`) is
+                // fretted strings, and they bound it as a preset's range does: the lowest open
+                // string to the top fret of the highest (Tunings.TopFret) — where a preset's ends
+                // on its own strings (the guitar's E2-E6). Until session 1446 such a part was not
+                // judged, so a note no string has was said only by a TAB staff's LYS5002, and in
+                // a book with none by nothing (LYS1055 leaves such a chord to this warning).
+                var strings = Tablature.Tunings.GetTuning(tuning);
+                ranges.TryAdd(part.Name.Text, (strings.Min(), strings.Max() + Tablature.Tunings.TopFret,
+                    "the range of the part's strings", "check its octave, or the part's tuning"));
+            }
         }
         // A part that changes instrument in the music (`instrument piccolo`) is checked against
         // the instrument it changed to from there (MidiNote.Instrument).

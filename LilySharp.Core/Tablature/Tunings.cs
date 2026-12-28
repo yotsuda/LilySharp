@@ -591,9 +591,15 @@ public static partial class Tunings
     public static bool IsFrettable(int midiPitch, int[] tuning)
     {
         foreach (var open in tuning)
-            if (midiPitch - open >= 0 && midiPitch - open <= 24) return true;
+            if (midiPitch - open >= 0 && midiPitch - open <= TopFret) return true;
         return false;
     }
+
+    /// <summary>The highest fret a string is fretted at: a pitch past it on every string is off
+    /// the tab (<see cref="IsFrettable"/>), and a part's strings sound up to it on the highest
+    /// (InstrumentRangeValidator, for a part tuned with no instrument). LILYSHARP-OWN: the
+    /// guitar's and the bass's presets' ranges end there too (E6, G4).</summary>
+    public const int TopFret = 24;
 
     /// <summary>
     /// Calculates the string and fret for a given MIDI pitch: the preferred string when it can
@@ -626,7 +632,7 @@ public static partial class Tunings
             int idx = ToIndex(preferredString);
             int openPitch = tuning[idx];
             int fret = midiPitch - openPitch;
-            if (fret >= 0 && fret <= 24)
+            if (fret >= 0 && fret <= TopFret)
             {
                 return (preferredString, fret);
             }
@@ -639,7 +645,7 @@ public static partial class Tunings
         for (int idx = stringCount - 1; idx >= 0; idx--)
         {
             int fret = midiPitch - tuning[idx];
-            if (fret < 0 || fret > 24) continue;
+            if (fret < 0 || fret > TopFret) continue;
             if (fret < bestFret)
             {
                 bestString = ToStringNum(idx);
