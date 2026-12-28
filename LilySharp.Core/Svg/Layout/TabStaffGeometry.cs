@@ -411,6 +411,36 @@ internal static class TabConstants
     /// </para>
     /// </remarks>
     public const double BeamLengthFraction = 0.62;
+
+    /// <summary>
+    /// The distance between a tab beam's stacked lines on the page (score staff spaces):
+    /// LilyPond's translation with the tab's own numbers — the thicknesses over the string
+    /// gap, the beam's length-fraction (0.62, or a cue's magstep(−4)) — times the gap.
+    /// </summary>
+    /// <remarks>
+    /// LILYPOND-REF: lily/beam.cc:129-145 Beam::get_beam_translation, read off the tab beam
+    ///   grob; :783 print draws every rank at it.
+    /// MEASURED (Lab sessions/p1449/q s5, 2.26.0): 0.721 for a sixteenth group and 0.8015 for a
+    /// cue's, the same numbers <see cref="TabBeamQuant"/> quants with. Until session 1449 the
+    /// drawing stacked a tab beam at the NOTATION staff's 0.81 (a cue's 0.4865), so every
+    /// secondary line of a tab sixteenth stood 0.089 off LilyPond's while the primary agreed.
+    /// </remarks>
+    public static double BeamTranslation(BeamGroup group, double stringSpace)
+    {
+        int count = 1;
+        foreach (var m in group.Members)
+            count = System.Math.Max(count, m.BeamCount);
+        return EngravingDefaults.BeamTranslationOf(
+            group.Thickness / stringSpace,
+            BeamLengthFractionOf(group),
+            count,
+            EngravingDefaults.StaffLineThickness / stringSpace) * stringSpace;
+    }
+
+    /// <summary>A tab beam's <c>length-fraction</c>: a cue's magstep(−4) (CueVoice states it
+    /// over the TabStaff's), else <see cref="BeamLengthFraction"/>.</summary>
+    public static double BeamLengthFractionOf(BeamGroup group)
+        => group.IsCue ? group.LengthFraction : BeamLengthFraction;
 }
 
 /// <summary>
@@ -510,23 +540,30 @@ internal static class TabBeamQuant
         // spaces on both sides and comes through untouched — in particular the STEM's
         // length-fraction stays 1, because \tabFullNotation reverts Stem.details and
         // Stem.no-stem-extend but leaves the two Beam overrides standing.
-        // ⚠️ A CUE group is quanted as a full one (session 1448). LilyPond's cue TabVoice
-        // (Stem.length-fraction magstep(−4)) ends the group's first stem 0.564 nearer the
-        // strings than the full group's; passing that fraction here moved Lily#'s 1.44, further
-        // from LilyPond than the full quant's 0.56, while a notation-staff cue beam quants to
-        // LilyPond's exactly (Lab sessions/p1448/stem s2, s3). The cause is not found.
+        // A CUE group (cue { }) states the cue's three numbers on top of those, as LilyPond's
+        // CueVoice does (ly/engraver-init.ly CueVoice) and the twin's TabVoice spells out:
+        // the STEM's length-fraction magstep(−4), the Beam's length-fraction magstep(−4) in
+        // place of the tab's 0.62, and the thin beam (BeamGroup.Thickness). MEASURED (Lab
+        // sessions/p1449/q, a,8 d8 g8 b8 as a cue): all three give LilyPond's beam to the
+        // 0.01 of its svg; the stem fraction alone leaves it 0.13 off — the thickness enters
+        // the ideal length (lily/stem.cc:1167-1175, "stem only extends to center of beam").
+        // The beam's fraction moves nothing in a one-beam group; it is passed because
+        // LilyPond reads it into the translation and the forbidden-quant weight.
         double space = geom.StringSpace;
         var (leftPos, rightPos, _) = BeamScoringProblem.SolveLent(
             tabGroup, xById,
             stemPositions: stemPos,
-            beamThickness: EngravingDefaults.BeamThickness / space,
+            lengthFraction: group.IsCue ? EngravingDefaults.CueStemDetails.LengthFraction : 1.0,
+            beamThickness: group.Thickness / space,
             lineThickness: EngravingDefaults.StaffLineThickness / space,
             // The strings' span over four — (N − 1)/2 for LilyPond's own N-line positions.
             staffRadius: EngravingDefaults.StaffRadius(EngravingDefaults.TabLinePositions(geom.StringCount)),
-            beamLengthFraction: TabConstants.BeamLengthFraction,
+            beamLengthFraction: TabConstants.BeamLengthFractionOf(group),
             // LILYSHARP-OWN (owner's decision 2026-09-24): an eighth pair takes a sixteenth
             // group's stem length, so the two line up over one string (see the parameter).
-            uniformBeamedLength: true);
+            uniformBeamedLength: true,
+            // The three places LilyPond reads the staff's space undivided (see the parameter).
+            staffSpace: space);
 
         // Quanter Y is in staff POSITIONS (half-spaces) above the staff's MIDDLE; the tab
         // staff's middle is halfway down its strings, and one position is half a string gap.

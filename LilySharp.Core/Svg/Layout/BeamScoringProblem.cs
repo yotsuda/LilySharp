@@ -205,6 +205,13 @@ internal sealed class BeamScoringProblem
     //   lily/staff-symbol-referencer.cc reads off the staff symbol.
     private double _staffRadius;
 
+    // The staff's space on the page, in the score's staff spaces: 1 for every notation staff,
+    // EngravingDefaults.TabStringSpace for a tab. The quanter works "relative to a unit-scaled
+    // staff" (lily/beam-quanting.cc:227-234 divides the thicknesses, :302 the stem infos), and
+    // this is the size for the few places LilyPond leaves UNDIVIDED — see the remarks of the
+    // staffSpace parameter (SolveLent).
+    private double _staffSpace = 1.0;
+
     // Staff-line gap scoring tuning. LILYPOND-REF: lily/beam-quanting.cc:1280-1322
     /// score_forbidden_quants — the fudge_factor leniency for borderline gap cases.
     private const double BeamGapFudgeFactor = 2.2;   // beam-edge inset when testing gaps
@@ -261,6 +268,14 @@ internal sealed class BeamScoringProblem
     /// stems take the TWO-beam group's ideal length (<c>beamed-lengths</c> 3.5 for 3.26), so
     /// an eighth pair and a sixteenth group over the same strings share one height.
     /// </param>
+    /// <param name="staffSpace">
+    /// The staff's space in the score's staff spaces: 1 for a notation staff, the string gap
+    /// for a tab. Everything else this problem reads is already in the staff's OWN spaces;
+    /// this is for the three places LilyPond multiplies by its <c>staff_space_</c> without
+    /// having divided the rest — the edge range (lily/beam-quanting.cc:352-359), the
+    /// horizontal-inter scorer (:1247-1253) and the seed of a beam without visible stems
+    /// (:506). They mix the two units, and on a tab that mix is what LilyPond draws.
+    /// </param>
     /// <remarks>
     /// LILYSHARP-OWN, owner's decision 2026-09-24 (session 569, The Final Countdown's tab). On
     /// a notation staff the eighth pair and the sixteenth group over the same LOW notes line
@@ -288,14 +303,15 @@ internal sealed class BeamScoringProblem
         double? beamLengthFraction = null,
         IReadOnlyList<double>? restXPositions = null,
         bool noStemExtend = false,
-        bool uniformBeamedLength = false)
+        bool uniformBeamedLength = false,
+        double staffSpace = 1.0)
         : this()
     {
         // The defaults are the running style's (EngravingStyle — lysc --set Beam.beamThickness=…).
         Bind(group, itemXPositions, parameters, collisions, stemPositions, lengthFraction,
             beamThickness ?? EngravingDefaults.BeamThickness, headFont,
             lineThickness ?? EngravingDefaults.StaffLineThickness, staffRadius, beamLengthFraction,
-            restXPositions, noStemExtend, uniformBeamedLength);
+            restXPositions, noStemExtend, uniformBeamedLength, staffSpace);
     }
 
     private BeamScoringProblem()
@@ -370,7 +386,8 @@ internal sealed class BeamScoringProblem
         double? beamLengthFraction = null,
         IReadOnlyList<double>? restXPositions = null,
         bool noStemExtend = false,
-        bool uniformBeamedLength = false)
+        bool uniformBeamedLength = false,
+        double staffSpace = 1.0)
     {
         // Every stem on one other staff (@cross moved them all): the beam is that staff's, and is
         // quanted against its lines — solved in its frame, the answer moved back into this one.
@@ -387,7 +404,7 @@ internal sealed class BeamScoringProblem
             }
             var own = SolveLent(s_ownFrame.GetValue(group, static g => g.WithoutStaffOffsets()), itemXPositions,
                 parameters, moved, stemPositions, lengthFraction, beamThickness, headFont, lineThickness,
-                staffRadius, beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength);
+                staffRadius, beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength, staffSpace);
             return (own.LeftY + common, own.RightY + common, own.OuterMemberStemXs);
         }
         double beamThick = beamThickness ?? EngravingDefaults.BeamThickness;
@@ -402,7 +419,7 @@ internal sealed class BeamScoringProblem
             {
                 if (entry.Matches(group, itemXPositions, parameters, collisions, stemPositions,
                         lengthFraction, beamThick, headFont, lineThick, staffRadius,
-                        beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength))
+                        beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength, staffSpace))
                 {
                     t_solvedHits++;
                     return entry.Answer;
@@ -414,7 +431,7 @@ internal sealed class BeamScoringProblem
         t_problem = null;
         problem.Bind(group, itemXPositions, parameters, collisions, stemPositions, lengthFraction,
             beamThick, headFont, lineThick, staffRadius, beamLengthFraction,
-            restXPositions, noStemExtend, uniformBeamedLength);
+            restXPositions, noStemExtend, uniformBeamedLength, staffSpace);
         var (leftY, rightY) = problem.Solve();
         var outer = problem.OuterMemberStemXs;
         problem.Release();
@@ -423,7 +440,7 @@ internal sealed class BeamScoringProblem
         var answer = (leftY, rightY, outer);
         var solvedEntry = new SolvedBeam(group, itemXPositions, parameters, collisions, stemPositions,
             lengthFraction, beamThick, headFont, lineThick, staffRadius,
-            beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength, answer);
+            beamLengthFraction, restXPositions, noStemExtend, uniformBeamedLength, staffSpace, answer);
         // The newest two inputs of this group: the prelim pass and the staff skylines ask
         // the same one, and a third input evicts the oldest. A new array each time, so a
         // reader on another thread only ever sees a whole one.
@@ -507,6 +524,7 @@ internal sealed class BeamScoringProblem
         private readonly double? _beamLengthFraction;
         private readonly bool _noStemExtend;
         private readonly bool _uniformBeamedLength;
+        private readonly double _staffSpace;
 
         public (double LeftY, double RightY, (double Left, double Right) OuterMemberStemXs) Answer { get; }
 
@@ -516,7 +534,7 @@ internal sealed class BeamScoringProblem
             double lengthFraction, double beamThickness, MusicFontDesign? headFont,
             double lineThickness, double staffRadius, double? beamLengthFraction,
             IReadOnlyList<double>? restXPositions, bool noStemExtend, bool uniformBeamedLength,
-            (double, double, (double, double)) answer)
+            double staffSpace, (double, double, (double, double)) answer)
         {
             _memberXs = new double[group.Members.Length];
             for (int i = 0; i < _memberXs.Length; i++)
@@ -533,6 +551,7 @@ internal sealed class BeamScoringProblem
             _beamLengthFraction = beamLengthFraction;
             _noStemExtend = noStemExtend;
             _uniformBeamedLength = uniformBeamedLength;
+            _staffSpace = staffSpace;
             Answer = answer;
         }
 
@@ -541,14 +560,16 @@ internal sealed class BeamScoringProblem
             IReadOnlyList<BeamCollision>? collisions, IReadOnlyList<int>? stemPositions,
             double lengthFraction, double beamThickness, MusicFontDesign? headFont,
             double lineThickness, double staffRadius, double? beamLengthFraction,
-            IReadOnlyList<double>? restXPositions, bool noStemExtend, bool uniformBeamedLength)
+            IReadOnlyList<double>? restXPositions, bool noStemExtend, bool uniformBeamedLength,
+            double staffSpace)
         {
             if (!ReferenceEquals(parameters, _parameters) || !ReferenceEquals(headFont, _headFont)
                 || !Same(lengthFraction, _lengthFraction) || !Same(beamThickness, _beamThickness)
                 || !Same(lineThickness, _lineThickness) || !Same(staffRadius, _staffRadius)
                 || beamLengthFraction.HasValue != _beamLengthFraction.HasValue
                 || (beamLengthFraction.HasValue && !Same(beamLengthFraction.Value, _beamLengthFraction!.Value))
-                || noStemExtend != _noStemExtend || uniformBeamedLength != _uniformBeamedLength)
+                || noStemExtend != _noStemExtend || uniformBeamedLength != _uniformBeamedLength
+                || !Same(staffSpace, _staffSpace))
                 return false;
 
             for (int i = 0; i < _memberXs.Length; i++)
@@ -621,9 +642,11 @@ internal sealed class BeamScoringProblem
         double? beamLengthFraction,
         IReadOnlyList<double>? restXPositions,
         bool noStemExtend,
-        bool uniformBeamedLength)
+        bool uniformBeamedLength,
+        double staffSpace)
     {
         _group = group;
+        _staffSpace = staffSpace;
         _memberCount = group.Members.Length;
         _parameters = parameters ?? EngravingStyle.CurrentBeamParameters;
         var suppliedCollisions = collisions ?? Array.Empty<BeamCollision>();
@@ -1377,7 +1400,9 @@ internal sealed class BeamScoringProblem
             multiplicity = Math.Max(multiplicity, _memberBeamCounts[i]);
         }
 
-        double y = (_beamDir > 0 ? maxPos : minPos) * 0.5
+        // ⚠️ × staff_space_ (:506), against a translation already divided by it — the quant
+        //   range's mix (GenerateQuants); 1 on a notation staff.
+        double y = (_beamDir > 0 ? maxPos : minPos) * 0.5 * _staffSpace
             + _beamDir * _beamTranslation * multiplicity;
         return (y, y);
     }
@@ -1818,9 +1843,17 @@ internal sealed class BeamScoringProblem
         for (int e = 0; e < 2 && _normalStemCount > 0; e++)
         {
             // LILYPOND-REF: lily/beam-quanting.cc:349-359 quant_range_ — heads[ed] + stem_offset.
+            // ⚠️ THE HEAD AND THE HALF SPACE ARE TIMES THE STAFF'S SPACE, the stack and the
+            //   thickness are not: :353 and :356 multiply by staff_space_ while :341 and :232
+            //   have already divided the translation and the thickness by it ("TODO - why are we
+            //   dividing by staff_space_?", :340). On a notation staff that is ×1 and nothing; on
+            //   a tab (1.5) the range is wider than the beam's own frame. MEASURED (Lab
+            //   sessions/p1449/q s5, LilyPond's inspect-quants card): a cue sixteenth from the
+            //   A string forbids LilyPond every left end above −3.651, so it takes −3.917 where
+            //   Lily#, ranging at ×1, took −3.083.
             int edgeMember = e == 0 ? 0 : _memberCount - 1;
-            double headSS = (BeamSideHead(edgeMember) + _group.Members[edgeMember].StaffOffset) / 2.0;
-            double widen = 0.5
+            double headSS = (BeamSideHead(edgeMember) + _group.Members[edgeMember].StaffOffset) / 2.0 * _staffSpace;
+            double widen = 0.5 * _staffSpace
                 + (_edgeBeamCounts[e] - 1) * _beamTranslation
                 + _beamThickness * 0.5;
             if (_edgeDirs[e] > 0)
@@ -2074,13 +2107,15 @@ internal sealed class BeamScoringProblem
         // (staff_space_ = 1). Only penalize horizontal beams within the staff.
         double dy = config.RightY - config.LeftY;
 
-        if (Math.Abs(dy) < 0.001 && Math.Abs(config.LeftY) < _staffRadius)
+        // ⚠️ The radius, the half space and the tolerance are times staff_space_ there too
+        //   (:1248, :1250, :1251) — 1 on a notation staff; see the quant range in GenerateQuants.
+        if (Math.Abs(dy) < 0.001 && Math.Abs(config.LeftY) < _staffRadius * _staffSpace)
         {
             // config.LeftY is in staff-spaces; staff lines at integer positions.
             // Penalize a beam sitting exactly between two lines (half-integer).
-            double yShifted = config.LeftY - 0.5;
+            double yShifted = config.LeftY - 0.5 * _staffSpace;
             double rounded = Math.Round(yShifted);
-            if (Math.Abs(rounded - yShifted) < 0.01)
+            if (Math.Abs(rounded - yShifted) < 0.01 * _staffSpace)
             {
                 config.AddDemerit(_parameters.HorizontalInterQuantPenalty, "H");
             }

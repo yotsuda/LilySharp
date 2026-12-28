@@ -339,7 +339,11 @@ internal static partial class SharedRenderer
         // LILYPOND-REF: lily/beam.cc:129-145 get_beam_translation (beam_count < 4 ?);
         //   :783 print draws every rank at that translation.
         // The beam's OWN thickness and length-fraction: a cue beam's are 0.35 and magstep(−4).
-        double beamTranslation = grp.Translation;
+        // A TAB beam stacks at the tab's translation (TabConstants.BeamTranslation), not the
+        // notation staff's.
+        double beamTranslation = tabDirGeom.HasValue
+            ? TabConstants.BeamTranslation(grp, tabDirGeom.Value.StringSpace)
+            : grp.Translation;
         double beamThickness = grp.Thickness;
         // Tremolo-pair gap: the gap-count beams NEAREST THE NOTEHEADS stop
         // short of the stems so the repeat symbol cannot be read as an
