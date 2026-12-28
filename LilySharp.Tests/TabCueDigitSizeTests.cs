@@ -1,4 +1,4 @@
-// Lily# - Music notation compiler
+﻿// Lily# - Music notation compiler
 // Copyright (C) 2025-2026 Yoshifumi Tsuda
 //
 // This program is free software: you can redistribute it and/or modify
@@ -110,5 +110,32 @@ public sealed class TabCueDigitSizeTests
         Assert.Equal(2, sizes.Count);
         double want = sizes[0] * EngravingDefaults.CueScale;
         Assert.InRange(sizes[1], want - Tolerance, want + Tolerance);
+    }
+
+    /// <summary>The bows round the fret numbers, left to right: each one's height.</summary>
+    private static List<double> BowHeights(string svg) => Regex.Matches(svg,
+            "<path d=\"M ([-\\d.]+),([-\\d.]+) C [^\"]* ([-\\d.]+),([-\\d.]+) C [^\"]*Z\"[^>]*data-pos=\"\\d+\"/>")
+        .Select(m => (X: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
+                      H: System.Math.Abs(double.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture)
+                                         - double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))))
+        .OrderBy(b => b.X).Select(b => b.H).ToList();
+
+    /// <summary>
+    /// A harmonic's brackets round a cue's number span the cue's number: their height is the
+    /// ordinary brackets' at <see cref="EngravingDefaults.CueScale"/>, as LilyPond's (0.5900 and
+    /// 0.3716 half-heights, Lab sessions/p1450/paren). Until session 1450 they kept an ordinary
+    /// number's height round the smaller digit.
+    /// </summary>
+    [Theory]
+    [InlineData("e'2@harmonic(12) cue { e2@harmonic(12) } |")]
+    [InlineData("<c' f'@harmonic>2 cue { <c f@harmonic>2 } |")]
+    public void AHarmonicsBracketsInsideACue_AreACuesHeight(string music)
+    {
+        var heights = BowHeights(Render(music, "tab gtr"));
+        Assert.Equal(4, heights.Count);
+        Assert.InRange(heights[1], heights[0] - Tolerance, heights[0] + Tolerance);
+        double want = heights[0] * EngravingDefaults.CueScale;
+        Assert.InRange(heights[2], want - 2 * Tolerance, want + 2 * Tolerance);
+        Assert.InRange(heights[3], want - 2 * Tolerance, want + 2 * Tolerance);
     }
 }

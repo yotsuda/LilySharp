@@ -912,6 +912,9 @@ internal static partial class SharedRenderer
                 * (1 - TabStruckScale);
             fretEm *= TabStruckScale;
         }
+        // The parentheses (or a harmonic's brackets) stand the digit's own height: a cue's and a
+        // struck member's are smaller with the number, their bows' bulge and stroke are not.
+        double parenScale = fretEm / TabFretEm(fonts, stringCount);
         double bgWidth = isDead
             ? TabDeadHeadWidth * scale
             : LilySharp.Core.Svg.Layout.TabConstants.FretGlyphWidth(fonts, stringCount,
@@ -940,9 +943,9 @@ internal static partial class SharedRenderer
                 gc.DrawGlyph(Music(MusicGlyph.NoteheadXBlack), x - bgWidth / 2, noteY,
                     FontSize * TabDeadHeadScale * scale, Color.Black);
                 if (harmonic)
-                    DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, gc, TabHarmonicAngularity);
+                    DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, parenScale, gc, TabHarmonicAngularity);
                 else if (parenthesized)
-                    DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, gc);
+                    DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, parenScale, gc);
                 return;
             }
             // Bold so the fret numbers read clearly over the string lines. The baseline is
@@ -972,9 +975,9 @@ internal static partial class SharedRenderer
             // A harmonic's fret stands in angle brackets (and a tied harmonic's keeps them:
             // one pair is drawn, the harmonic's).
             if (harmonic)
-                DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, gc, TabHarmonicAngularity);
+                DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, parenScale, gc, TabHarmonicAngularity);
             else if (parenthesized)
-                DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, gc);
+                DrawTabFretParens(fonts, stringCount, x, noteY, bgWidth, parenScale, gc);
         }
     }
 
@@ -1029,10 +1032,16 @@ internal static partial class SharedRenderer
     private const double TabTieParenClearance =
         TabTieParenLineWidth + 4.0 / 3 * TabTieParenWidth + TabTieParenLineWidth / 2;
 
+    /// <param name="heightScale">The digit's size against an ordinary number's: the bows span
+    /// the digit's height, so a cue's (magstep(−4)) and a struck member's are shorter. Their
+    /// bulge, thickness and stroke are LilyPond's fixed staff-space numbers at every size.</param>
+    /// <remarks>MEASURED (2.26.0, Lab sessions/p1450/paren h1, <c>\harmonicByFret #12</c> on the
+    /// first string, ordinary and in the cue's TabVoice of fontSize −4): each bow's half-height
+    /// 0.5900 against the cue's 0.3716 (magstep(−4)); the bulge 0.3333/0.2583 in both.</remarks>
     private static void DrawTabFretParens(ScoreTextMetrics fonts, int stringCount, double x, double noteY, double digitWidth,
-        IDrawingContext gc, double angularity = TabTieParenAngularity)
+        double heightScale, IDrawingContext gc, double angularity = TabTieParenAngularity)
     {
-        double h = LilySharp.Core.Svg.Layout.TabConstants.FretDigitHeight(fonts, stringCount) / 2;
+        double h = LilySharp.Core.Svg.Layout.TabConstants.FretDigitHeight(fonts, stringCount) / 2 * heightScale;
         double control = 0.1 + 0.3 * angularity;                 // 0.22; a harmonic's 0.7
         double outer = 4.0 / 3 * TabTieParenWidth;               // 0.3333
         double inner = outer - TabTieParenHalfThickness;         // 0.2583
