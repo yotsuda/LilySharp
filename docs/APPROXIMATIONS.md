@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 517 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **650** | |
+| `OWN` | 518 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **651** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -32,7 +32,7 @@
 | `LilySharp.Core/Rendering/SharedRenderer.Overlays.cs` | 9 |
 | `LilySharp.Core/Svg/Layout/ChordNameEngraver.cs` | 9 |
 | `LilySharp.Core/Svg/Layout/DynamicEngraver.cs` | 9 |
-| `LilySharp.Core/Svg/Layout/ElementCoordinator.cs` | 8 |
+| `LilySharp.Core/Tablature/Tunings.cs` | 9 |
 
 ## APPROX — LP に対応物はあるが、形が違うと自認しているもの（61 件）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（517 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（518 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -1009,5 +1009,6 @@
 - **`Tunings.OneFingerPerFretSpan`** LILYSHARP-OWN, USER SPECIFIED (2026-09-14): "on a guitar the four fingers play four
 - **`Tunings.LowPositionTop`** LILYSHARP-OWN, USER SPECIFIED (2026-09-14): "low position is the open string up to about
 - **`Tunings.LeapResetInterval`** LILYSHARP-OWN, USER APPROVED (2026-09-14). Without it nothing brought the hand down
+- **`Tunings.TopFret`** (InstrumentRangeValidator, for a part tuned with no instrument). LILYSHARP-OWN: the
 - **`Tunings.CalculateFret`** which plans the whole voice from where the hand is (LILYSHARP-OWN, and deliberately not
 
