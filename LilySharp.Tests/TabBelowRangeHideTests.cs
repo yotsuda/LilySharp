@@ -104,6 +104,31 @@ public sealed class TabBelowRangeHideTests
         }
     }
 
+    /// <summary>
+    /// A grace note below the lowest string is left out of the tab as a main note there is,
+    /// and as LYS5002 says of it ("was omitted from the tab"); a grace chord keeps the members
+    /// a string gives. Until session 1445 the page drew each such head as fret 0 of the lowest
+    /// string (SharedRenderer.TabGraceDigits asked CalculateFret, which clamps): `grace { d,16 }`
+    /// printed a 0 on the low E, and `<d, a,>16` a 0 on the A and a 0 on the E.
+    /// </summary>
+    [Theory]
+    [InlineData("grace { d,16 } e,4 r2. |", "0")]
+    [InlineData("grace { c,16 d,16 } e,4 r2. |", "0")]
+    [InlineData("grace { <d, a,>16 } e,4 r2. |", "0 0")]
+    [InlineData("grace { <c, d,>16 } e,4 r2. |", "0")]
+    // The control: a grace the low E gives is drawn — the test sees grace digits at all.
+    // (The page writes the main notes' digits before the grace runs'.)
+    [InlineData("grace { f,16 } e,4 r2. |", "0 1")]
+    public void AGraceBelowTheLowestString_DrawsNoDigit(string body, string digits)
+    {
+        var svg = LilySharp.Core.Svg.SvgGenerator.Generate(SyntaxTree.Parse(
+            "octave absolute\ntime 4/4\npart gt { instrument guitar }\n"
+            + $"section A {{ gt {{ {body} }} }}\nform {{ A }}\nscore {{ tab gt }}"));
+        var drawn = System.Text.RegularExpressions.Regex.Matches(svg, "<text\\b[^>]*>(\\d+)</text>")
+            .Select(m => m.Groups[1].Value);
+        Assert.Equal(digits, string.Join(" ", drawn));
+    }
+
     [Fact]
     public void NotationStaff_NeverFlagged()
     {

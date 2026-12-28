@@ -273,6 +273,7 @@ internal static partial class SharedRenderer
     {
         int[] tuningArray = Tunings.GetTuning(tuning);
         int octaveShift = Tunings.SoundingShift(clef, transposition);
+        int lowestOpen = tuningArray.Min();
         double fontSize = TabFretEm(fonts, tuningArray.Length) * TabGraceFretScale;
         var colX = g.ColumnOffsets;
         // A grace number stands under its grace head's centre (EngravingDefaults.TabGraceHeadCenterOffset).
@@ -292,6 +293,13 @@ internal static partial class SharedRenderer
             // counterpart here — which is why this loop asks GraceColumnHeads for nothing.
             foreach (var head in note.Heads)
             {
+                // Below the lowest string no string gives the pitch: CalculateFret would clamp
+                // it to fret 0 of the lowest string, a note that is not the one written. The
+                // tab leaves it out, as it does a main note there (NoteItem.TabBelowRange) and a
+                // chord member there (TabResolver), and as LYS5002 already said of the grace
+                // ("was omitted from the tab"). Until session 1445 the page drew that 0.
+                if (head.Midi + octaveShift < lowestOpen)
+                    continue;
                 // The '\N' written on the grace note, when there is one. A string number is
                 // not a grob but the resolver's INPUT, so a grace can honour it although it
                 // is not a measure item (GraceHeadInfo.StringNumber); 0 means "pick a string".
