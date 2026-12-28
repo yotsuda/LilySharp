@@ -755,7 +755,7 @@ internal static partial class SharedRenderer
     ///   <c>fontSize = #-4</c>): the cue's "0" at 1.1000 against the full numbers' 1.7459 =
     ///   magstep(−4); the cue's grace "3" at 0.8729 against an ordinary grace's 1.3862, the same
     ///   magstep (TabGraceDigits). The TabNoteHead takes the context's fontSize on top of its own.
-    /// ⚠️ Only the SIZE follows the cue: the number keeps an ordinary one's centre
+    /// LILYSHARP-OWN: only the SIZE follows the cue — the number keeps an ordinary one's centre
     ///   (<see cref="EngravingDefaults.TabHeadCenterOffset"/>), the axis the tab's stem, beam,
     ///   slurs and spacing read — so the room it takes is an ordinary number's. Until session
     ///   1447 a cue's number was an ordinary one's size outright.

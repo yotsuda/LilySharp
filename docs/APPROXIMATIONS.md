@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 518 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **651** | |
+| `OWN` | 519 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **652** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（518 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（519 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -469,6 +469,7 @@
 ### `LilySharp.Core/Rendering/SharedRenderer.Tab.cs`
 - **`SharedRenderer.DrawTabMeasure`** LILYSHARP-OWN: LilyPond has no pitchless note — its slash is a style on
 - **`SharedRenderer.DrawTabMeasure`** ⚠️ LILYSHARP-OWN on a FULL tab, and deliberately so (USER DECISION,
+- **`SharedRenderer.TabCueScale`** LILYSHARP-OWN: only the SIZE follows the cue — the number keeps an ordinary one's centre
 - **`SharedRenderer.TabStemX`** ⚠️ LILYSHARP-OWN, the other half: which x IS the centre when the digits do not
 ### `LilySharp.Core/Rendering/TextFontMetrics.cs`
 - **`TextFontMetrics.SystemFace`** LILYSHARP-OWN: LilyPond has no equivalent refusal, and cannot — it resolves through
