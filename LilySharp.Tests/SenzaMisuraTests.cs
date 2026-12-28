@@ -347,6 +347,34 @@ public class SenzaMisuraTests
         Assert.All(meters, ts => Assert.Equal((3, 4), (ts.Numerator, ts.Denominator)));
     }
 
+    /// <summary>
+    /// A top-level <c>time none</c> is the home the sections open in, for the MIDI as for the
+    /// page: every note of a bar plays, however many beats it holds, and the next bar starts where
+    /// it ends. Until session 1446 the MIDI read only the home's pair (4/4 for none), so a bar of
+    /// six quarters lost its last two with no warning while the page drew them (Hatsuzuri's report
+    /// 2026-12-28); a five-beat bar lost its fifth. A section header's or the music's own
+    /// <c>time none</c> already played whole.
+    /// </summary>
+    [Theory]
+    [InlineData("e'4 g' a' c'' e'' f'' |", new[] { 64, 67, 69, 72, 76, 77 }, new[] { 0, 1, 2, 3, 4, 5 })]
+    [InlineData("e'4 g' | a' c'' e'' f'' g'' | c'2 |", new[] { 64, 67, 69, 72, 76, 77, 79, 60 }, new[] { 0, 1, 2, 3, 4, 5, 6, 7 })]
+    [InlineData("e'4 e' e' e' e' e' | c'4 | d'4 |", new[] { 64, 64, 64, 64, 64, 64, 60, 62 }, new[] { 0, 1, 2, 3, 4, 5, 6, 7 })]
+    public void ATopLevelTimeNone_PlaysEveryNoteOfABar_AndTheNextBarFollowsAtOnce(string music, int[] pitches, int[] quarters)
+    {
+        string source = $$"""
+            time none
+            octave absolute
+            part m { clef treble }
+            section A { m { {{music}} } }
+            form { A }
+            score { staff m }
+            """;
+        var midi = new LilySharp.Core.Midi.MidiExporter().Export(TestPaper.ParseAtIndentZero(source));
+        var notes = midi.Tracks.SelectMany(t => t.Notes).OrderBy(n => n.StartTick).ToList();
+        Assert.Equal(pitches, notes.Select(n => n.Pitch).ToArray());
+        Assert.Equal(quarters, notes.Select(n => n.StartTick / midi.TicksPerQuarterNote).ToArray());
+    }
+
     [Fact]
     public void APlaceholderGap_UnderTimeNone_HoldsItsSlot_AndRenders()
     {

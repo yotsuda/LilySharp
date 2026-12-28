@@ -1195,6 +1195,12 @@ public sealed class MidiExporter
                 ? SharpsOf(firstParts) : 0;
         var (homeBeats, homeBeatType) = ScoreHomeMeter.Read(_root);
         _bars.HomeMeter = new Semantics.Meter(homeBeats, homeBeatType);
+        // A top-level `time none` is the home too, as the page (MeasureBuilder.SetHomeMeter) and the
+        // twin (LilyPondExporter) read it: a section that states no meter opens senza misura. Until
+        // session 1446 only the pair was read, so such a section played in 4/4 and a bar longer than
+        // four beats lost what ran past the fourth (AlignBarLine) with no warning, while the page drew
+        // every note (Hatsuzuri's report 2026-12-28: `time none` … `e'4 g' a' c'' e'' f'' |`).
+        _bars.HomeSenzaMisura = ScoreHomeMeter.Declaration(_root) is { IsSenzaMisura: true };
         _bars.SpendPartial();
         _formDriven = _root.DescendantNodes().OfType<FormDeclarationSyntax>().Any();
         _formPlayed = false;
