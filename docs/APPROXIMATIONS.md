@@ -14,8 +14,8 @@
 |---|---:|---|
 | `APPROX` | 61 | LP に対応物はあるが、形が違うと自認しているもの |
 | `UNWATCHED` | 72 | 観測者がゼロだと自認しているもの |
-| `OWN` | 516 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
-| **計** | **649** | |
+| `OWN` | 517 | LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN) |
+| **計** | **650** | |
 
 ## 密度の高いファイル（上位 12）
 
@@ -261,7 +261,7 @@
 ### `LilySharp.Core/Svg/Model/Score.cs`
 - **`TimeSignature.NumeratorText`** numerator with its own markup; no ledger point watches one).
 
-## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（516 件）
+## OWN — LilyPond に対応物が無いと宣言しているもの (LILYSHARP-OWN)（517 件）
 
 ### `LilySharp.Core/Audio/SingerFailure.cs`
 - **`SingerFailure`** own message, as it gave it, at the end. LILYSHARP-OWN.
@@ -417,6 +417,7 @@
 - **`MidiReader`** LILYSHARP-OWN: a .mid is a performance, not a page, so every notated thing is a reading.
 ### `LilySharp.Core/MusicXmlImport/MusicXmlReader.cs`
 - **`MusicXmlReader.DeclareFretted`** LILYSHARP-OWN. The General MIDI sound is NOT asked (the decision): a program change names
+- **`MusicXmlReader.SayFretsTheStringsDoNotGive`** LILYSHARP-OWN. A sounding pitch is the written one plus the part's
 - **`MusicXmlReader.ConnectArpeggios`** LILYSHARP-OWN: the 2. MusicXML's number tells chords "arpeggiated together" (the
 - **`MusicXmlReader.ReadArpeggioBrackets`** LILYSHARP-OWN: what one bracket on two staves is. The ends that begin at one moment
 - **`MusicXmlReader.TempoWordsAlone`** LILYSHARP-OWN: MusicXML has no element for a tempo word, so the reading goes by the

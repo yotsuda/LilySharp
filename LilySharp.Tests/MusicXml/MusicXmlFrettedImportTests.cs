@@ -370,4 +370,78 @@ public class MusicXmlFrettedImportTests
         else
             Assert.DoesNotContain(report.Warnings, w => w.Contains("retuned"));
     }
+
+    /// <summary>A note with the string and the fret another program plays it at.</summary>
+    private static string Fretted(string step, int octave, int str, int fret)
+        => $"<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type>"
+            + $"<notations><technical><string>{str}</string><fret>{fret}</fret></technical></notations></note>";
+
+    /// <summary>A guitar's: written an octave above its sound.</summary>
+    private const string GuitarTranspose = "<transpose><diatonic>0</diatonic><chromatic>0</chromatic><octave-change>-1</octave-change></transpose>";
+
+    /// <summary>A bar of a guitar in the standard strings, at the frets they give: E2, B2, E3, G3
+    /// sounding on strings 6, 5, 4, 3.</summary>
+    private static string StandardBar(int lowFret = 0)
+        => Fretted("E", 3, 6, lowFret) + Fretted("B", 3, 5, 2) + Fretted("E", 4, 4, 2) + Fretted("G", 4, 3, 0);
+
+    /// <summary>Lily#'s own frets come back in silence — a capo, other strings, a bass: the
+    /// reader counts them as `lysc xml` writes them, from the sounding pitch and the capo.</summary>
+    [Theory]
+    [InlineData("", "instrument guitar", "e,4\\6 b,4 e4 g4 |")]
+    [InlineData("capo 2\n", "instrument guitar", "fis4 b4 e'4 a'4 |")]
+    [InlineData("", "instrument guitar  tuning guitarDropD", "d,4\\6 a,4\\5 d4\\4 g4\\3 |")]
+    [InlineData("", "instrument bass", "e,4 a,4 d4 g4 |")]
+    public void LilySharpsOwnFrets_ComeBackInSilence(string capo, string header, string music)
+    {
+        var tree = SyntaxTree.Parse($"octave absolute\ntime 4/4\n{capo}part gt {{ {header} }}\n"
+            + $"section A {{ gt {{ {music} }} }}\nform {{ A }}\nscore {{ staff gt\n tab gt }}");
+        Assert.False(tree.HasErrors, string.Join("; ", tree.Diagnostics));
+        string xml = new MusicXmlExporter().Export(tree).ToXml().ToString();
+        Assert.Contains("<fret>", xml);
+        var (_, report) = new MusicXmlImporter().Import(xml);
+        Assert.DoesNotContain(report.Warnings, w => w.Contains("other frets"));
+    }
+
+    /// <summary>A TAB that names no strings is a guitar's in the standard strings; frets that are
+    /// another tuning's (drop D's open low D) are said, as its TAB shows other numbers. Until
+    /// session 1443 the fret was not read, and nothing was said (Lab sessions/p1443/fret f3).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FretsTheStringsDoNotGive_AreSaid(bool dropD)
+    {
+        string bar = dropD
+            ? Fretted("D", 3, 6, 0) + Fretted("B", 3, 5, 2) + Fretted("E", 4, 4, 2) + Fretted("G", 4, 3, 0)
+            : StandardBar();
+        var (lys, report) = new MusicXmlImporter().Import(Foreign(TabClef + GuitarTranspose, bar));
+        Assert.Contains(" instrument guitar ", Header(lys.Replace("\r", "")));
+        if (dropD)
+            Assert.Contains(report.Warnings, w => w.StartsWith("m.1: 1 note is at other frets than the file's: Lily# frets each"));
+        else
+            Assert.DoesNotContain(report.Warnings, w => w.Contains("other frets"));
+    }
+
+    /// <summary>A file with a capo that counts its frets from the nut is told apart: the TAB
+    /// shows them the capo's frets lower (Lab sessions/p1443/fret f2).</summary>
+    [Fact]
+    public void FretsCountedFromTheNut_UnderACapo_AreSaidSo()
+    {
+        string bar = Fretted("F", 3, 6, 1) + Fretted("B", 3, 5, 2) + Fretted("E", 4, 4, 2) + Fretted("G", 4, 3, 0);
+        var (_, report) = new MusicXmlImporter().Import(
+            Foreign(TabClef + GuitarTranspose + "<staff-details><staff-lines>6</staff-lines><capo>1</capo></staff-details>", bar));
+        Assert.Contains(report.Warnings, w => w.StartsWith("m.1: 4 notes are at other frets than the file's: the file counts them from the nut")
+            && w.EndsWith("shows them 1 lower."));
+    }
+
+    /// <summary>The warning names the first bar whose frets differ, once a part.</summary>
+    [Fact]
+    public void TheFretsWarning_NamesTheFirstBarTheyDiffer()
+    {
+        string xml = Foreign(TabClef + GuitarTranspose, StandardBar())
+            .Replace("</measure></part>", "</measure><measure number=\"2\">" + StandardBar(lowFret: 3)
+                + "</measure><measure number=\"3\">" + StandardBar(lowFret: 5) + "</measure></part>");
+        var (_, report) = new MusicXmlImporter().Import(xml);
+        Assert.Single(report.Warnings, w => w.Contains("other frets"));
+        Assert.Contains(report.Warnings, w => w.StartsWith("m.2: 2 notes are"));
+    }
 }

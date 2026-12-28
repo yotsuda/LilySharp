@@ -332,6 +332,10 @@ internal sealed class ImportNote : ImportItem
     /// <summary>The written string (MusicXML <c>&lt;technical&gt;&lt;string&gt;</c>), emitted
     /// as a <c>\N</c> on this note — inside the brackets when it is a chord member.</summary>
     public int? StringNumber { get; set; }
+    /// <summary>The fret the file plays it at (<c>&lt;technical&gt;&lt;fret&gt;</c>). Not written:
+    /// Lily# frets a note from its pitch and string. The reader only compares it with that fret
+    /// (<c>MusicXmlReader.SayFretsTheStringsDoNotGive</c>).</summary>
+    public int? Fret { get; set; }
     /// <summary>A numeric fingering (<c>&lt;technical&gt;&lt;fingering&gt;</c>), emitted as
     /// <c>@finger(N)</c>; a lettered one (p-i-m-a) has no reading here.</summary>
     public int? Fingering { get; set; }

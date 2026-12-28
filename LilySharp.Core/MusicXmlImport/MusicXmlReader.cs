@@ -696,7 +696,8 @@ internal static partial class MusicXmlReader
         // and frets (what MusicXmlExporter writes for `staff gt  tab gt`): its voices are a
         // copy, not more music, and are dropped rather than split into a part of their own.
         var tabStaves = staves.Where(s => staffClefs.GetValueOrDefault(s) == TabClef).ToList();
-        DeclareFretted(part, staffClefs, staffStrings, staffLines, report);
+        if (DeclareFretted(part, staffClefs, staffStrings, staffLines, report) is { } strings)
+            SayFretsTheStringsDoNotGive(part, strings, transposeSet ?? 0, doc.Capo ?? 0, report);
         // (The score writes the TAB back: beside the notation staff, or as the part's only staff.)
         if (tabStaves.Count > 0)
             part.Tab = tabStaves.Count < staves.Count ? ImportTab.Beside : ImportTab.Only;
@@ -1531,18 +1532,21 @@ internal static partial class MusicXmlReader
     /// not): until <c>transposition</c> took a pitch there was no word for it, and such a part
     /// was left undeclared rather than moved an octave.</para>
     /// </remarks>
-    private static void DeclareFretted(
+    /// <returns>The open strings the part is declared on (its <c>instrument</c>'s when the file
+    /// names none), or null when it is not declared fretted.</returns>
+    private static int[]? DeclareFretted(
         ImportPart part, Dictionary<int, string> staffClefs, Dictionary<int, int[]> staffStrings,
         Dictionary<int, int> staffLines, ImportReport report)
     {
         var tabStaves = staffClefs.Where(c => c.Value == TabClef).Select(c => c.Key).OrderBy(s => s).ToList();
         if (tabStaves.Count == 0 && staffStrings.Count == 0)
-            return;
-        var (instrument, tuning) = staffStrings.Count > 0
-            ? FrettedWords(PartStrings(tabStaves, staffStrings, report))
-            : (staffLines.GetValueOrDefault(tabStaves[0]) == 4 ? "bass" : "guitar", null);
+            return null;
+        int[] strings = staffStrings.Count > 0
+            ? PartStrings(tabStaves, staffStrings, report)
+            : Tablature.Tunings.GetTuning(staffLines.GetValueOrDefault(tabStaves[0]) == 4 ? Syntax.TuningType.Bass : Syntax.TuningType.Guitar);
+        var (instrument, tuning) = FrettedWords(strings);
         if (instrument == null && tuning == null)
-            return;
+            return null;
         part.Instrument = instrument;
         part.Tuning = tuning;
         foreach (var measure in part.Measures)
@@ -1550,6 +1554,49 @@ internal static partial class MusicXmlReader
                 foreach (var item in items)
                     if (item is ImportNote { WavyLineOnItself: true } note)
                         note.Articulations.Add("vibrato");
+        return strings;
+    }
+
+    /// <summary>
+    /// Says where the file's frets (<c>&lt;technical&gt;&lt;fret&gt;</c>) are not the ones the
+    /// part's strings give its notes: Lily# frets a note from its sounding pitch, its string and
+    /// the capo, and writes no fret, so its TAB shows other numbers than the file's. That happens
+    /// when the file's strings are not the ones the part keeps (a retuning, two staves that name
+    /// different strings), when a TAB names no strings and is not in the preset's, or when the
+    /// file counts from the nut while it has a capo. Until session 1443 the fret was not read, and
+    /// every such TAB came in changed in silence (Lab sessions/p1443). One warning a part, at the
+    /// first bar where a fret differs.
+    /// </summary>
+    /// <remarks>LILYSHARP-OWN. A sounding pitch is the written one plus the part's
+    /// <c>&lt;transpose&gt;</c>: the pitches are read under their clef, its octave change
+    /// included. The frets count from the capo (what <c>lysc xml</c> writes). A quarter tone, a
+    /// string the part does not have, and a grace note are not compared.</remarks>
+    private static void SayFretsTheStringsDoNotGive(
+        ImportPart part, int[] strings, int transpose, int capo, ImportReport report)
+    {
+        int differ = 0, firstBar = 0;
+        bool allByTheCapo = capo > 0;
+        for (int bar = 0; bar < part.Measures.Count; bar++)
+            foreach (var items in part.Measures[bar].VoiceItems.Values)
+                foreach (var item in items)
+                {
+                    if (item is not ImportNote { IsRest: false, DrumName: null, Quarter: 0, StringNumber: int str, Fret: int fret } note
+                        || str > strings.Length)
+                        continue;
+                    int sounding = 12 * (note.Octave + 1) + StepSemitones[note.Step] + note.Alter + transpose;
+                    int given = sounding - strings[strings.Length - str] - capo;
+                    if (given == fret)
+                        continue;
+                    if (differ++ == 0)
+                        firstBar = bar + 1;
+                    allByTheCapo &= fret == given + capo;
+                }
+        if (differ == 0)
+            return;
+        string why = allByTheCapo
+            ? $"the file counts them from the nut and Lily# from the capo, so the TAB shows them {capo} lower"
+            : "Lily# frets each from its pitch, its string and the capo, and the part's strings do not give the file's frets, so the TAB shows other numbers";
+        report.Warn(firstBar, $"{differ} note{(differ == 1 ? " is" : "s are")} at other frets than the file's: {why}.");
     }
 
     /// <summary>
@@ -1814,6 +1861,8 @@ internal static partial class MusicXmlReader
             {
                 if (int.TryParse(Local(technical, "string")?.Value, out int str) && str > 0)
                     note.StringNumber = str;
+                if (int.TryParse(Local(technical, "fret")?.Value, out int fret) && fret >= 0)
+                    note.Fret = fret;
                 if (Local(technical, "fingering") is { } fingering)
                 {
                     if (int.TryParse(fingering.Value, out int finger) && finger >= 0)
