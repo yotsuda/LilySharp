@@ -405,6 +405,20 @@ public class MusicXmlFrettedImportTests
         Assert.DoesNotContain(report.Warnings, w => w.Contains("other frets"));
     }
 
+    /// <summary>A grace note no string frets — above the 24th fret of the highest — has no fret in
+    /// the file, as the TAB draws none for it. Until session 1446 `lysc xml` wrote a guitar's
+    /// grace g''' at fret 51 of the low E (the reader does not question so high a fret).</summary>
+    [Fact]
+    public void AGraceAboveTheTopFret_IsWrittenWithNoFret()
+    {
+        var tree = SyntaxTree.Parse("octave absolute\ntime 4/4\npart gt { instrument guitar }\n"
+            + "section A { gt { grace { g'''16 } e'''4 r2. | } }\nform { A }\nscore { staff gt\n tab gt }");
+        string xml = new MusicXmlExporter().Export(tree).ToXml().ToString();
+        var frets = System.Text.RegularExpressions.Regex.Matches(xml, "<fret>(\\d+)</fret>")
+            .Select(m => m.Groups[1].Value);
+        Assert.Equal(["24"], frets);
+    }
+
     /// <summary>A TAB that names no strings is a guitar's in the standard strings; frets that are
     /// another tuning's (drop D's open low D) are said, as its TAB shows other numbers. Until
     /// session 1443 the fret was not read, and nothing was said (Lab sessions/p1443/fret f3).</summary>

@@ -925,7 +925,7 @@ internal sealed record NoteItemRare
     public bool? ForcedStemUp { get; init; }
     public bool ShiftOff { get; init; }
     public bool? VoiceStemUp { get; init; }
-    public bool TabBelowRange { get; init; }
+    public bool TabOutOfRange { get; init; }
     public string? LineStartAccidental { get; init; }
     public bool Parenthesized { get; init; }
     public int HarmonicFret { get; init; }
@@ -1363,17 +1363,17 @@ public sealed record NoteItem : MusicItem
     public bool IsDead { get; init; }
 
     /// <summary>
-    /// True when this note sounds BELOW the tab's lowest string, so it cannot be
-    /// fretted (it would otherwise clamp to a wrong open string, fret 0). On a tab
-    /// staff nothing is drawn for it — no fret number, no stem, no beam — since a
-    /// wrong pitch is worse than a gap. Set per tab staff (TabResolver); ignored on
-    /// notation staves, which show the note at its true pitch. A TabOutOfRange
-    /// warning still fires (TabRangeValidator).
+    /// True when no string of the tab frets this note at 0..24 — it sounds below the lowest
+    /// string, or above the 24th fret of the highest — so it cannot be fretted (below, it would
+    /// clamp to a wrong open string, fret 0; above, to the lowest string at a fret past 24). On a
+    /// tab staff nothing is drawn for it — no fret number, no stem, no beam — since a wrong
+    /// pitch is worse than a gap. Set per tab staff (TabResolver); ignored on notation staves,
+    /// which show the note at its true pitch. LYS5002 still fires (TabRangeValidator).
     /// </summary>
-    public bool TabBelowRange
+    public bool TabOutOfRange
     {
-        get => _rare?.TabBelowRange ?? false;
-        init { if (value != TabBelowRange) _rare = (_rare ?? NoteItemRare.Empty) with { TabBelowRange = value }; }
+        get => _rare?.TabOutOfRange ?? false;
+        init { if (value != TabOutOfRange) _rare = (_rare ?? NoteItemRare.Empty) with { TabOutOfRange = value }; }
     }
 
     /// <summary>
@@ -1407,7 +1407,7 @@ public sealed record NoteItem : MusicItem
 
     /// <summary>
     /// The slash note <c>/4</c>: a slash head with no pitch (MeasureCollector.CreateSlashNoteItem
-    /// gives it Midi 0). On a tab staff it is <see cref="TabBelowRange"/> — no string, no fret
+    /// gives it Midi 0). On a tab staff it is <see cref="TabOutOfRange"/> — no string, no fret
     /// number — but, unlike a note too low to fret, it is rhythm: it keeps its stem and its
     /// beam (owner's decision 2026-10-01; the beam used to run over slashes that drew no stem),
     /// and it draws no LYS5002.
@@ -1416,7 +1416,7 @@ public sealed record NoteItem : MusicItem
 
     /// <summary>A tab staff draws nothing at all for this note: it is off the fretboard and
     /// is no slash note (<see cref="IsPitchlessSlash"/> keeps its stem and beam).</summary>
-    public bool TabHidden => TabBelowRange && !IsPitchlessSlash;
+    public bool TabHidden => TabOutOfRange && !IsPitchlessSlash;
 
     /// <summary>Stem direction: beam-resolved if beamed, else asked for, else by staff position.</summary>
     public bool StemUp => StemUpOverride ?? ForcedStemUp ?? StaffPosition < 0;

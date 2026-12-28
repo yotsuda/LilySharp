@@ -85,7 +85,8 @@ internal sealed class TabRangeValidator : ISemanticValidator
                     : w.BelowRange
                         ? "note is below the tab's lowest string and was omitted from the tab " +
                           "(it shows only on the notation staff) — likely an octave too low"
-                        : "note is above the tab's range (no fret 0-24 on any string) — likely an octave too high");
+                        : "note is above the tab's range (no fret 0-24 on any string) and was omitted from the tab " +
+                          "(it shows only on the notation staff) — likely an octave too high");
             }
 
             AdviseOctaves(tree, fits, advised);

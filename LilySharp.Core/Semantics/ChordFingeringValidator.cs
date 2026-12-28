@@ -90,7 +90,11 @@ internal sealed class ChordFingeringValidator : ISemanticValidator
             // other voicing makes it playable, the range warning (LYS1052) and the tab's (LYS5002)
             // already say so, and the fix is its octave. Until session 1445 the chord was said to
             // be beyond the hand as well, with "leave notes out" for the fix (`<d, a,>` on a guitar).
-            if (pitches[0] < strings.Min())
+            // On a fretted instrument a note above the 24th fret of the highest string is on no
+            // string either (Tunings.IsFrettable; `<c''' f'''>` on a guitar until session 1446).
+            // A bowed string has no last fret, and its top is the range warning's alone.
+            if (pitches[0] < strings.Min()
+                || !bowed.Contains(chord.Key.Item1) && pitches.Any(p => !Tablature.Tunings.IsFrettable(p, strings)))
                 continue;
             if (bowed.Contains(chord.Key.Item1))
             {

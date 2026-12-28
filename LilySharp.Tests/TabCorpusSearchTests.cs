@@ -104,7 +104,7 @@ public sealed class TabCorpusSearchTests
                     double onset = time;
                     time += item.Duration.ToDouble();
                     if (item is RestItem || item is ChordItem) { restSince = true; continue; }
-                    if (item is not NoteItem note || note.IsPitchlessSlash || note.TabBelowRange) continue;
+                    if (item is not NoteItem note || note.IsPitchlessSlash || note.TabOutOfRange) continue;
                     int midi = note.Midi + shift;
                     bool leapt = previousMidi is { } prev && Math.Abs(midi - prev) >= Tunings.LeapResetInterval;
                     events.Add(new TabEvent(midi, 0,

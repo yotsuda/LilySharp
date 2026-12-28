@@ -85,7 +85,7 @@ internal static partial class SharedRenderer
         var grp = beam.Group;
 
         // A tab beam whose every member sounds below the lowest string is
-        // hidden entirely (no beam line, no stems) — see NoteItem.TabBelowRange. A slash
+        // hidden entirely (no beam line, no stems) — see NoteItem.TabOutOfRange. A slash
         // note is rhythm and keeps its beam (NoteItem.IsPitchlessSlash).
         if (grp.Members.Length > 0
             && grp.MemberItems().All(item => item is NoteItem { TabHidden: true }))

@@ -442,12 +442,7 @@ internal sealed class TabResolver
             : grace;
 
     /// <summary>A sounding pitch is playable when some string frets it at 0..24.</summary>
-    private static bool IsTabPlaceable(int sounding, int[] tun)
-    {
-        foreach (var open in tun)
-            if (sounding - open >= 0 && sounding - open <= 24) return true;
-        return false;
-    }
+    private static bool IsTabPlaceable(int sounding, int[] tun) => Tunings.IsFrettable(sounding, tun);
 
     /// <summary>
     /// Assigns every tab note a concrete string for a staff's tuning so the fret
@@ -575,15 +570,18 @@ internal sealed class TabResolver
                         if (!IsTabPlaceable(cn.Midi + shift, tun))
                             _rangeWarnings.Add(new TabRangeWarning(chord.SourcePosition, cn.Midi + shift < lowestOpen, capo, cn.Midi + shift + capo));
                     }
-                    // A member below the lowest string leaves the TAB's copy of the chord, as a
-                    // single note below it is hidden (TabBelowRange) and as LYS5002 says ("was
-                    // omitted from the tab"). Found 2026-11-13: it was clamped to fret 0 of the
-                    // lowest string — under `capo 2` the open low E of an E chord printed 0, the
-                    // capo's fret, on top of the member that string really plays. A chord wholly
-                    // below the strings is left as it was.
+                    // A member no string frets leaves the TAB's copy of the chord, as a single
+                    // note there is hidden (TabOutOfRange) and as LYS5002 says ("was omitted from
+                    // the tab"). Found 2026-11-13 below the lowest string: it was clamped to fret
+                    // 0 of the lowest string — under `capo 2` the open low E of an E chord printed
+                    // 0, the capo's fret, on top of the member that string really plays. Above
+                    // the 24th fret until session 1446: `<c''' f'''>` on a guitar printed the
+                    // f''' at fret 25 of the first string and dropped the c''' it took that
+                    // string from (LYS5006). A chord no member of which has a string is left as
+                    // it was.
                     var members = chord.Notes;
-                    if (members.Any(cn => cn.Midi + shift < lowestOpen) && members.Any(cn => cn.Midi + shift >= lowestOpen))
-                        members = members.RemoveAll(cn => cn.Midi + shift < lowestOpen);
+                    if (members.Any(cn => !IsTabPlaceable(cn.Midi + shift, tun)) && members.Any(cn => IsTabPlaceable(cn.Midi + shift, tun)))
+                        members = members.RemoveAll(cn => !IsTabPlaceable(cn.Midi + shift, tun));
                     var newNotes = AssignChordStrings(members, tun, shift, chord.SourcePosition);
                     Work(mi)[ii] = chord with { Notes = newNotes };
                     if (newNotes.Length == 0) continue;
@@ -641,11 +639,13 @@ internal sealed class TabResolver
                         // LilySharp-Omr's report #14: a comping bar warned once per slash).
                         if (!note.IsPitchlessSlash)
                             _rangeWarnings.Add(new TabRangeWarning(note.SourcePosition, below, capo, midi + capo));
-                        // Below the lowest string it would clamp to a wrong open string
-                        // (fret 0) — hide it on the tab entirely instead (see NoteItem).
-                        if (below && !note.TabBelowRange)
+                        // No string frets it: below the lowest it would clamp to a wrong open
+                        // string (fret 0), above the 24th fret to the lowest string at a fret
+                        // past 24 (until session 1446 an f''' on a guitar printed 49 on the low
+                        // E) — hide it on the tab entirely instead (see NoteItem).
+                        if (!note.TabOutOfRange)
                         {
-                            Work(mi)[ii] = note with { TabBelowRange = true };
+                            Work(mi)[ii] = note with { TabOutOfRange = true };
                         }
                     }
                     else
@@ -722,8 +722,8 @@ internal sealed class TabResolver
             // without the slide, and the writer is told, at the note the slide leaves.
             if (k > 0 && events[k].GlissandoFromPrevious && refs[k - 1].Measure >= 0
                 && !TabEvent.ShareAString(events[k - 1].Midi, events[k].Midi, tun)
-                && ItemAt(mi, ii) is NoteItem { TabBelowRange: false, StringNumber: int to }
-                && ItemAt(refs[k - 1].Measure, refs[k - 1].Item) is NoteItem { TabBelowRange: false, StringNumber: int from } left
+                && ItemAt(mi, ii) is NoteItem { TabOutOfRange: false, StringNumber: int to }
+                && ItemAt(refs[k - 1].Measure, refs[k - 1].Item) is NoteItem { TabOutOfRange: false, StringNumber: int from } left
                 && from != to)
                 _slideWarnings.Add(new TabSlideAcrossStringsWarning(left.SourcePosition, from, to));
         }

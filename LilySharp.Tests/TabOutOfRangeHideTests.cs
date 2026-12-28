@@ -24,11 +24,11 @@ namespace LilySharp.Tests;
 
 /// <summary>
 /// A note below the tab's lowest string can't be fretted; instead of clamping it
-/// to a wrong open string (fret 0), the tab hides it (<see cref="NoteItem.TabBelowRange"/>).
+/// to a wrong open string (fret 0), the tab hides it (<see cref="NoteItem.TabOutOfRange"/>).
 /// The flag is per tab staff — the companion notation staff shows the true pitch.
 /// </summary>
 [Trait("Category", "Unit")]
-public sealed class TabBelowRangeHideTests
+public sealed class TabOutOfRangeHideTests
 {
     private static MultiStaffScore Collect(string body)
     {
@@ -48,8 +48,8 @@ public sealed class TabBelowRangeHideTests
     {
         // Measure 2 (c, …) sits an octave below the bass's low E; measure 1 is playable.
         var score = Collect("e,8 f g a e f g a | c,8 d, e, f, c, d, e, f, |");
-        Assert.All(TabNotes(score, 1), n => Assert.True(n.TabBelowRange));
-        Assert.All(TabNotes(score, 0), n => Assert.False(n.TabBelowRange));
+        Assert.All(TabNotes(score, 1), n => Assert.True(n.TabOutOfRange));
+        Assert.All(TabNotes(score, 0), n => Assert.False(n.TabOutOfRange));
     }
 
     /// <summary>
@@ -129,6 +129,29 @@ public sealed class TabBelowRangeHideTests
         Assert.Equal(digits, string.Join(" ", drawn));
     }
 
+    /// <summary>
+    /// Above the 24th fret of the highest string no string gives the pitch either, and the tab
+    /// leaves it out as it does below: a main note, a grace note, a chord's member. Until session
+    /// 1446 each was clamped to the lowest string (Tunings.CalculateFret): on a guitar an f'''
+    /// printed 49 on the low E and a grace g''' 51, and `<c''' f'''>` printed the f''' at fret
+    /// 25 of the first string and dropped the c''' (LYS5006) the string really gives.
+    /// </summary>
+    [Theory]
+    [InlineData("e'''4 f'''4 r2 |", "24")]
+    [InlineData("grace { g'''16 } e'''4 r2. |", "24")]
+    [InlineData("<c''' f'''>4 r2. |", "20")]
+    // The control: a grace the first string gives is drawn (main digits come first).
+    [InlineData("grace { d'''16 } e'''4 r2. |", "24 22")]
+    public void ANoteAboveTheTopFret_DrawsNoDigit(string body, string digits)
+    {
+        var svg = LilySharp.Core.Svg.SvgGenerator.Generate(SyntaxTree.Parse(
+            "octave absolute\ntime 4/4\npart gt { instrument guitar }\n"
+            + $"section A {{ gt {{ {body} }} }}\nform {{ A }}\nscore {{ tab gt }}"));
+        var drawn = System.Text.RegularExpressions.Regex.Matches(svg, "<text\\b[^>]*>(\\d+)</text>")
+            .Select(m => m.Groups[1].Value);
+        Assert.Equal(digits, string.Join(" ", drawn));
+    }
+
     [Fact]
     public void NotationStaff_NeverFlagged()
     {
@@ -136,6 +159,6 @@ public sealed class TabBelowRangeHideTests
         var score = Collect("c,8 d, e, f, c, d, e, f, | r1 |");
         var notation = score.EnumerateStaves().First(s => !s.Staff.IsTab).Staff;
         Assert.All(notation.PrimaryVoice.Measures[0].Items.OfType<NoteItem>(),
-            n => Assert.False(n.TabBelowRange));
+            n => Assert.False(n.TabOutOfRange));
     }
 }

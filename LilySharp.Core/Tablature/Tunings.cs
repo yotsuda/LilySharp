@@ -582,6 +582,20 @@ public static partial class Tunings
     public const int LeapResetInterval = 12;
 
     /// <summary>
+    /// Whether some string of <paramref name="tuning"/> frets <paramref name="midiPitch"/> at
+    /// 0..24 — the test <see cref="CalculateFret"/> applies before it falls back. A pitch no
+    /// string frets is off the tab: below the lowest string or above the 24th fret of the
+    /// highest, and the tab draws nothing for it (NoteItem.TabOutOfRange, the grace digits, a
+    /// chord's members in TabResolver).
+    /// </summary>
+    public static bool IsFrettable(int midiPitch, int[] tuning)
+    {
+        foreach (var open in tuning)
+            if (midiPitch - open >= 0 && midiPitch - open <= 24) return true;
+        return false;
+    }
+
+    /// <summary>
     /// Calculates the string and fret for a given MIDI pitch: the preferred string when it can
     /// play the pitch, otherwise the lowest fret any string offers.
     /// </summary>

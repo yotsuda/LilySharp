@@ -170,11 +170,14 @@ public class ChordVoicingFinderTests
     /// string has that note, the range warning (LYS1052) says so, and its octave is the fix.
     /// Until session 1445 LYS1055 said it too, with "leave notes out" — of `<d, a,>` on a guitar
     /// (D2 under the low E), and of a cello's `<b,, g,>` (B1 under the C string) "cannot be bowed".
+    /// On a fretted instrument a note above the 24th fret of the highest string is on no string
+    /// either: until session 1446 a guitar's `<c''' f'''>` (F6 past E6) was beyond the hand too.
     /// </summary>
     [Theory]
     [InlineData("guitar", "<d, a,>")]
     [InlineData("guitar", "<c, e, g,>")]
     [InlineData("cello", "<b,, g,>")]
+    [InlineData("guitar", "<c''' f'''>")]
     public void AChordWithANoteNoStringHas_IsTheRangesWarning_NotTheHands(string instrument, string chord)
     {
         Assert.Empty(Fingered(instrument, chord));

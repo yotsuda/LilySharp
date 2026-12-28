@@ -214,7 +214,7 @@ public sealed class TabCorpusMeasureTests
             {
                 foreach (var item in m.Items)
                 {
-                    if (item is NoteItem nt && !nt.IsPitchlessSlash && !nt.TabBelowRange)
+                    if (item is NoteItem nt && !nt.IsPitchlessSlash && !nt.TabOutOfRange)
                         notes.Add((nt, time, mi));
                     time += item.Duration.ToDouble();
                 }

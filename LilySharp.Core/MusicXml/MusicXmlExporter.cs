@@ -913,7 +913,7 @@ public sealed class MusicXmlExporter
                 lastDrawn[item.SourcePosition] = notes;
                 switch (item)
                 {
-                    case Svg.Model.NoteItem note when !note.TabBelowRange:
+                    case Svg.Model.NoteItem note when !note.TabOutOfRange:
                         notes[0].Tab = Fretted(note.Midi, note.StringNumber);
                         break;
                     case Svg.Model.ChordItem chordItem:
@@ -944,11 +944,13 @@ public sealed class MusicXmlExporter
             foreach (var measure in part.Measures)
                 foreach (var note in measure.Notes)
                     if (note.IsGrace && !note.IsRest && !note.IsUnpitched && note.Step != null && note.Tab == null
-                        // Below the lowest string it has no fret, as a page note below the TAB's
-                        // range has none (TabBelowRange). Until session 1444 it was written at fret
-                        // 0, which no string gives, and the reader said so of Lily#'s own file
-                        // (four bass books of the corpus; Lab sessions/p1444).
-                        && WrittenMidi(note) + shift >= tuning.Min())
+                        // Where no string frets it, it has no fret, as a page note off the TAB's
+                        // range has none (TabOutOfRange). Until session 1444 a grace below the
+                        // lowest string was written at fret 0, which no string gives, and the
+                        // reader said so of Lily#'s own file (four bass books of the corpus; Lab
+                        // sessions/p1444); until session 1446 one above the 24th fret was written
+                        // past it on the lowest string.
+                        && Tablature.Tunings.IsFrettable(WrittenMidi(note) + shift, tuning))
                     {
                         int? written = note.Technicals.FirstOrDefault(t => t.Name.LocalName == "string") is { } s
                                        && int.TryParse(s.Value, out int n) ? n : null;
