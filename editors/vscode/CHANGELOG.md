@@ -4,6 +4,7 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[engraving]` **A TAB beam stands where LilyPond's does**: a beamed cue was placed as an ordinary beam, and a sixteenth's second beam line stood at a five-line staff's distance from the first.
 - `[engraving]` **A TAB stem inside `cue { }` is a cue's stem**, shorter and with a small flag; it was drawn at the ordinary length.
 - `[engraving]` **A TAB fret number inside `cue { }` is a cue's size**, its grace notes too; they were drawn at the ordinary size while the staff above drew the cue small.
 - `[playback]` **Under a top-level `time none` every note of a bar plays**: a bar longer than four beats lost its last notes in silence.
