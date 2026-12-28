@@ -4,6 +4,9 @@ All notable changes to the Lily# VS Code extension are documented here.
 
 ## Unreleased
 
+- `[playback]` **Under a top-level `time none` every note of a bar plays**: a bar longer than four beats lost its last notes in silence.
+- `[check]` **A part with a `tuning` and no `instrument` gets the range warning from its strings**: a note no string has was said only on a TAB staff.
+- `[engraving]` **A TAB note above the 24th fret is left out of the TAB**, as one below the lowest string is; it was drawn at a fret past 24 on the lowest string, and in a chord it pushed out a note the strings do play.
 - `[engraving]` **A TAB grace note below the lowest string is left out of the TAB**, as a main note is; it was drawn as `0` on the lowest string.
 - `[check]` **A chord with a note below the lowest string gets the range warning only**, no longer also "cannot be fingered" with advice to leave notes out.
 - `[import]` **Importing MusicXML keeps a grace note's string number and fingering**, and exporting writes a grace chord's string numbers: they were dropped, and the file's TAB put the chord's notes on one string.
